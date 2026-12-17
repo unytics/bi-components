@@ -31,7 +31,7 @@ dashboard(html, engine=engine, rights=rights, height=600, key="sales")
 | Argument | |
 |---|---|
 | `html` | The dashboard. A `<style>` block in it styles the frame. |
-| `engine`, `rights` | The engine that answers, and the rights of the viewer (required with an engine; `rights=None` reads every row). The answers are kept per `rights`. |
+| `engine`, `rights` | The engine that answers, and the rights of the viewer, handed to it as they are (required with an engine; with the engines of the package, `rights=None` reads every row). The answers are kept per `engine.rights_key(rights)`, called first: an engine whose rights are not a dict defines it ([Rights](engines.md#rights)). |
 | `resolve_query` | Advanced, instead of `engine`: your function, one query in, `{"columns": [...], "rows": [...], "meta": {...}}` out (`columns_for(spec)` writes the columns). It checks the query (`sanitize_spec`) and applies the rights itself (`restrict_filters`). |
 | `height` | In pixels (600). |
 | `theme` | `"light"` or `"dark"`. |

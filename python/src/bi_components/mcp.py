@@ -2,7 +2,7 @@
 
     from bi_components.mcp import create_mcp_server
 
-    mcp = create_mcp_server(engine, rights=lambda: rights_of(current_user()),   # lambda: None reads every row
+    mcp = create_mcp_server(engine, rights=lambda: rights_of(current_user()),   # what your engine reads
                             artifacts=FileSystemArtifactStore("artifacts"),
                             artifact_url=lambda saved: f"https://example.com/artifacts/{saved.id}")
     app = mcp.http_app(path="/mcp", stateless_http=True, json_response=True)   # an ASGI app
@@ -27,9 +27,10 @@ The tools, which `bi_components_reference` teaches to the model by these names:
 - `save_skill` (the model, when the person asks), with a personal store in `skills`: keeps a skill of the caller;
 
 and the `ui://` resource of the interface (`_mcp_app_page`). Every tool reads with `rights()`, the rights of whoever
-calls it, and a result of query_data is shown only to a caller with the same rights: another caller who cites its
-name gets "not a result of query_data". The engine is an `Engine` (one of this package, or yours with
-`query(spec, *, rights, options=None)` and `capabilities()`; see `docs/examples/server/engines/`); when it implements
+calls it, handed to the engine as they are, and a result of query_data is shown only to a caller whose rights have the
+same key (`engine.rights_key(rights)`): another caller who cites its name gets "not a result of query_data". The
+engine is an `Engine` (one of this package, or yours with `query(spec, *, rights, options=None)` and `capabilities()`,
+and `rights_key(rights)` when its rights are not a dict; see `docs/examples/server/engines/`); when it implements
 `Engine.check_select(sql)` and `Engine.select(sql, *, rights)`, `query_data` also takes a SELECT. A dashboard is
 checked by `Artifact(html=html).validate(engine)`. The tools are synchronous: FastMCP runs them in a thread.
 
@@ -62,7 +63,7 @@ except ImportError as error:  # pragma: no cover - the extra is not installed
 from .answer import DATE, check_answer
 from .contract import CONTRACT
 from .errors import QueryError
-from ._rights import Rights, canonical_rights, checked_rights
+from ._rights import Rights, rights_key
 from .batch import Limits
 from .engine import Engine
 from ._mcp_app import RESOURCE_URI, _artifact_problems, _library_version, _mcp_app_page, _reference_text, _resource_domains, _result_problems
@@ -123,11 +124,12 @@ def _token_author() -> str | None:
 
 # --- the results of query_data ---
 #
-# The name of a result is a signature (HMAC) of its query, normalized, and of the rights of the caller, with the key
-# of the server: the same question by the same viewer gives the same name, another viewer gets another name, and
-# nobody can write the name of a result they did not ask. The store keeps the whole result with its rights, and the
-# query. When the result is no longer kept (another instance, a restart), show_dashboard computes it again from its
-# query with the rights of the caller, only when the name is the signature of that query with those rights: right
+# The name of a result is a signature (HMAC) of its query, normalized, and of the key of the rights of the caller
+# (`engine.rights_key`), with the key of the server: the same question by the same viewer gives the same name,
+# another viewer gets another name, and nobody can write the name of a result they did not ask. The store keeps the
+# whole result with the key of its rights (never the rights), and the query. When the result is no longer kept
+# (another instance, a restart), show_dashboard computes it again from its query with the rights of the caller, only
+# when the name is the signature of that query with the key of those rights: right
 # for data that do not change while the server runs. With live data, give a ResultStore that keeps the results as
 # long as a conversation, shared by the instances (which then share result_secret).
 
@@ -153,10 +155,10 @@ def _normalized(engine: Any, request: dict) -> dict:
     return spec
 
 
-def _result_id(spec: dict, rights: Rights, key: bytes) -> str:
-    """The name of the result of a normalized query for these rights: `q_` and 8 hexadecimal digits of the HMAC of
-    the query and the rights, with the key of the server."""
-    signed = json.dumps(spec, sort_keys=True, separators=(",", ":")) + "\n" + canonical_rights(rights)
+def _result_id(spec: dict, bound: str, key: bytes) -> str:
+    """The name of the result of a normalized query for rights of this key (`engine.rights_key(rights)`): `q_` and 8
+    hexadecimal digits of the HMAC of the query and the key of the rights, with the key of the server."""
+    signed = json.dumps(spec, sort_keys=True, separators=(",", ":")) + "\n" + bound
     return "q_" + hmac.new(key, signed.encode(), hashlib.sha256).hexdigest()[:8]
 
 
@@ -260,12 +262,14 @@ def create_mcp_server(
 ) -> FastMCP:
     """A FastMCP server with the tools of dashboards on `engine`, and the ui:// resource of their interface.
 
-    - `rights()`: the rights of whoever calls a tool (`{dimension: [allowed values]}`), read at each call: from the
-      token of the session (`fastmcp.server.dependencies.get_access_token()`). Required: `rights=lambda: None` reads
-      every row.
+    - `rights()`: the rights of whoever calls a tool, read at each call: from the token of the session
+      (`fastmcp.server.dependencies.get_access_token()`). Required. Whatever your engine reads, handed to it as it is:
+      `{dimension: [allowed values]}` for the engines of this package (`rights=lambda: None` reads every row), a
+      user object or a token for an engine of yours, which then defines `rights_key(rights)`. Each tool that reads
+      data calls `engine.rights_key` first: the results of query_data and their names are bound to that key.
     - `author()`: who saves an artifact; the email or subject of the OAuth token by default.
     - `results`: where the results of query_data are kept (a `ResultStore`), each bound to the rights of its
-      caller; a `MemoryResultStore` by default.
+      caller (the key `engine.rights_key(rights)`, never the rights); a `MemoryResultStore` by default.
     - `result_secret`: the key that signs the names of the results (bytes or text, 32 characters or more); random
       for each process by default. Give the same one to the instances that share a `ResultStore`.
     - `artifacts`: where save_artifact keeps an artifact: an `ArtifactStore`, or a function `save(artifact)` (as
@@ -301,8 +305,11 @@ def create_mcp_server(
         raise ValueError("save_artifact needs artifact_url(saved): the address of a saved artifact")
     if not callable(rights):
         raise TypeError("rights is a function: rights() gives the rights of whoever calls a tool (lambda: None: every row)")
-    def session_rights() -> dict | None:
-        return checked_rights(rights())
+    def session_rights() -> tuple[Any, str]:
+        """The rights of the caller, and their key: computed first, so an engine without `rights_key` for the rights
+        it receives fails at the first call of a tool, before any query."""
+        caller = rights()
+        return caller, rights_key(engine, caller)
 
     if result_secret is None:
         result_key = secrets.token_bytes(32)
@@ -320,17 +327,17 @@ def create_mcp_server(
     tables = ", ".join((capabilities.get("views") or {}).get("tables", {})) or "no table"
     save_tool = "save_artifact" if "save_artifact" in chosen else None
 
-    def stored(result: str, caller: dict | None) -> dict | None:
-        """The entry of a result for this caller: kept for their rights, or computed again from its query when the
-        name is theirs (see above). None for a result of another caller."""
-        entry = results.get(result, rights=caller)
+    def stored(result: str, caller: Any, bound: str) -> dict | None:
+        """The entry of a result for this caller (`bound`: the key of their rights): kept for their rights, or
+        computed again from its query when the name is theirs (see above). None for a result of another caller."""
+        entry = results.get(result, rights_key=bound)
         if entry is not None:
             return entry
         spec = results.spec(result)
-        if spec is None or not hmac.compare_digest(_result_id(spec, caller, result_key), result):
+        if spec is None or not hmac.compare_digest(_result_id(spec, bound, result_key), result):
             return None
         entry = _compute(engine, spec, caller, limits, clock)
-        results.save(result, spec, entry, rights=caller)
+        results.save(result, spec, entry, rights_key=bound)
         return entry
 
     if isinstance(skills, SkillStore):
@@ -384,8 +391,8 @@ def create_mcp_server(
             """Runs a query on the data and gives you an extract of its result: the columns, at most 20 rows, the totals,
             the number of rows, and its name (q_ and 8 hexadecimal digits). Write your figures from this extract only. To
             draw the result, cite its name in show_dashboard: table="q_...", by and measure naming its columns."""
+            caller, bound = session_rights()
             request = {"measures": measures, "by": by, "time": time, "period": period, "filters": filters, "sort": sort, "limit": limit, "sql": sql}
-            caller = session_rights()
             try:
                 if sql and (measures or by or time or period or filters):
                     raise QueryError("Give sql, or measures with by, time, period and filters: not both.")
@@ -394,8 +401,8 @@ def create_mcp_server(
                 spec = _normalized(engine, request)
                 entry = _compute(engine, spec, caller, limits, clock)
                 whole = _totals(engine, spec, caller)
-                result = _result_id(spec, caller, result_key)
-                results.save(result, spec, entry, rights=caller)
+                result = _result_id(spec, bound, result_key)
+                results.save(result, spec, entry, rights_key=bound)
             except QueryError as error:  # a refusal, written to be shown
                 return _refused(f"query_data refused: {str(error)[:500]}")
             except Exception:  # noqa: BLE001 - the detail goes to the log, never to the model
@@ -425,6 +432,7 @@ def create_mcp_server(
             """Shows frozen figures in the conversation: every tag cites a result of query_data (table="q_..."), whose rows
             the server keeps in the dashboard; no filter. A live dashboard (named measures, filters) is a Claude artifact,
             not this tool. When it answers with errors, fix them and call it again."""
+            caller, bound = session_rights()
             if not isinstance(html, str) or not html.strip() or len(html) > limits.max_html:
                 return _refused(f"html must be the HTML of a dashboard, of at most {limits.max_html} characters.")
             # Only the server writes the entries of state: any written in the HTML is removed, and said
@@ -433,11 +441,10 @@ def create_mcp_server(
             checked = Artifact(html=written).validate(engine, setup="sandbox", frozen_only=True, figures=True)
             problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in TOOL_WARNINGS)]
             cited = _cited_results(written)
-            caller = session_rights()
             entries: dict[str, dict] = {}
             for result in cited:
                 try:
-                    entry = stored(result, caller)
+                    entry = stored(result, caller, bound)
                 except QueryError as error:
                     problems.append({"line": None, "message": f"{result}: {error}"})
                     continue
@@ -483,7 +490,7 @@ def create_mcp_server(
             queries: Annotated[dict[str, Any], Field(description="{ id: query }: the queries of the components of a dashboard")],
         ) -> ToolResult:
             """The queries of a live dashboard, answered with the rights of the caller (description: above)."""
-            caller = session_rights()
+            caller, _ = session_rights()
             try:
                 answers = engine.answer(queries, rights=caller, limits=limits)["answers"]
             except ValueError as error:

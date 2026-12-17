@@ -344,7 +344,7 @@ The page never writes SQL, nor a filter of the semantic layer. Names are looked 
 
 **What is trusted**: the semantic layer (the SQL of your dbt project or your Cube model, the `where` of saved queries) and your `params` (their `where` or `filters` are yours; only their value comes from the page, as a literal).
 
-**Cube** has two places for the rights, and you can use both: `rights` in the engine, and `security_context` in the token of each query, signed with `api_secret`, which Cube's `query_rewrite` or access policies read. Keep `api_secret` on the server: whoever holds it can sign any context.
+**Cube** has two places for the rights, and you can use both: `rights` in the engine, and `security_context` in the token of each query, signed with `api_secret`, which Cube's `query_rewrite` or access policies read. The filters of `rights` add to Cube's own security, they do not replace it. Keep `api_secret` on the server: whoever holds it can sign any context.
 
 **The dbt Semantic Layer** has no rights per viewer. A service token runs every query with one warehouse credential: ["all access policies set in the data platform for this credential will be respected"](https://docs.getdbt.com/docs/use-dbt-semantic-layer/setup-sl), and nothing else. A personal access token runs them with the credential of one person. So the engine on your server is the security boundary:
 

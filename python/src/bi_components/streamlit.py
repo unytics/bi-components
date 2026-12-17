@@ -9,7 +9,8 @@
 A conversation in the playground's way (docs/examples/streamlit): the model calls the tools of an MCP server
 (query_data, show_dashboard, save_artifact); each visual of `show_dashboard` is a `visual`, in a frame of its own,
 with its figures frozen; a live dashboard (`save_artifact`) is a `dashboard`, whose queries ask the engine with the
-rights of the viewer.
+rights of the viewer (whatever your engine reads: the library hands them over and keys the answers it keeps with
+`engine.rights_key(rights)`).
 
 Needs Streamlit: `pip install "bi-components[streamlit]"`. It is imported when `dashboard` or `visual` is called,
 so this module can be imported without it.
@@ -34,7 +35,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable
 
-from ._rights import checked_rights
+from ._rights import rights_key
 from .batch import _answer_batch
 
 __all__ = ["dashboard", "visual"]
@@ -116,8 +117,10 @@ def dashboard(
     """Shows a dashboard written by someone else (a user, a model) and answers its queries.
 
     - `html`: the dashboard. It is untrusted: it only ever runs in a sandboxed frame, with no network.
-    - `engine` (an `Engine`) answers each query with `rights`, the rights of the viewer (`{dimension: allowed
-      values}`; required with an engine, `rights=None` reads every row): `engine.query(spec, rights=rights)`. Errors
+    - `engine` (an `Engine`) answers each query with `rights`, the rights of the viewer, handed as they are
+      (required with an engine; for the engines of this package `{dimension: allowed values}`, `rights=None` reads
+      every row): `engine.query(spec, rights=rights)`. The answers kept between reruns are bound to
+      `engine.rights_key(rights)`, called first: an engine whose rights are not a dict defines it. Errors
       are handled as by `Engine.answer`: a `QueryError` is shown where the chart would be, anything else is logged.
     - `resolve_query(spec)`, instead of `engine`, for advanced uses: your function. It gets each query as the page
       sent it and returns `{"columns": [...], "rows": [...], "meta": {...}}` (`columns_for(spec)` writes the columns of
@@ -146,7 +149,7 @@ def dashboard(
     if engine is not None:
         if rights is _REQUIRED:
             raise TypeError("dashboard(engine=...) needs rights=: the rights of the viewer (rights=None reads every row)")
-        rights = checked_rights(rights)
+        bound = rights_key(engine, rights)   # first: an engine without a key for its rights fails here, at once
         resolve_query = lambda spec: engine.query(spec, rights=rights)  # noqa: E731
     elif not callable(resolve_query):
         raise TypeError("resolve_query is a function resolve_query(spec), which returns {'columns': [...], 'rows': [...], 'meta': {...}}")
@@ -155,8 +158,8 @@ def dashboard(
     host_state = _host_state(state, theme)
     # rpc id -> {"spec", "answer"}: the answers of the batch being served. "pending": the batch seen during the previous run.
     memory = st.session_state.setdefault(f"bi_components.dashboard.{key}", {"answers": {}, "pending": {}, "given": None, "event": 0})
-    # The rights given with an engine count too: answers computed for other rights are never shown
-    given = json.dumps([html, host_state] + ([rights] if engine is not None else []), sort_keys=True, default=str)
+    # The rights given with an engine count too, by their key: answers computed for other rights are never shown
+    given = json.dumps([html, host_state] + ([bound] if engine is not None else []), sort_keys=True, default=str)
     if memory["given"] != given:
         memory["answers"] = {}  # computed for another dashboard, state or viewer: never served again
         memory["given"] = given

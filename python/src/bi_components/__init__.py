@@ -9,17 +9,19 @@
     artifact.validate(engine)                                  # {"ok", "errors", "warnings"}, as the engine checks it
     artifact.render(engine, rights=rights)                     # its outputs: email, Teams, Slack, Google Chat, Excel, PNG
 
-- An engine (`Engine`) answers the queries of the components with the rights of the viewer (`rights`, a `Rights`:
-  `{dimension: allowed values}`, required wherever data is read; `rights=None` reads every row): `MeasuresEngine` on a
-  file of measures (`Measures`, `pip install "bi-components[duckdb]"`), `CubeEngine` with Cube, `MetricFlowEngine`
-  with MetricFlow (`pip install "bi-components[metricflow]"`), `DbtSemanticLayerEngine` with the dbt Semantic Layer
-  (`pip install "bi-components[dbt]"`). Your own: a subclass of `Engine` with `query` and `capabilities`. Each has
-  `answer`, `capabilities`, `reference` and `prompt_text`.
+- An engine (`Engine`) answers the queries of the components with the rights it is given (`rights`, a `Rights`:
+  required wherever data is read, opaque to the library, which hands them to the engine and keys what it keeps with
+  `engine.rights_key(rights)`; the engines of this package read `{dimension: allowed values}`, `rights=None` every
+  row): `MeasuresEngine` on a file of measures (`Measures`, `pip install "bi-components[duckdb]"`), `CubeEngine`
+  with Cube, `MetricFlowEngine` with MetricFlow (`pip install "bi-components[metricflow]"`), `DbtSemanticLayerEngine`
+  with the dbt Semantic Layer (`pip install "bi-components[dbt]"`). Your own: a subclass of `Engine` with `query` and
+  `capabilities` (and `rights_key` for rights that are not a dict). Each has `answer`, `capabilities`, `reference` and
+  `prompt_text`.
 - `Artifact` is a dashboard (its HTML, title, id, version): `validate`, `outputs`, `plan`, `render`. `ArtifactStore`
   keeps their versions and `ConversationStore` the conversations (`Conversation`), on the file system
   (`FileSystemArtifactStore`, `FileSystemConversationStore`) or in memory (`MemoryArtifactStore`,
   `MemoryConversationStore`); `list()` gives a `Page` of `ArtifactSummary` or `ConversationSummary`. `ResultStore`
-  and `MemoryResultStore` keep the results of `query_data`, each bound to the rights of its caller.
+  and `MemoryResultStore` keep the results of `query_data`, each bound to the key of the rights of its caller.
 - `Skill` is a markdown document that teaches the model a kind of analysis (a SKILL.md: `name`, `description`, then
   its instructions); `SkillStore` keeps them, in a folder (`FileSystemSkillStore`: read-only for the certified ones,
   kept in Git) or in memory (`MemorySkillStore`); `Skills` pairs a certified store and a personal one, for

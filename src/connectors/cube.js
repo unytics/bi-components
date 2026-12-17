@@ -528,7 +528,9 @@ export function fromCubeResults(spec, results, model, context = {}) {
 // - transport: `(path, query, headers) => answer`, to call Cube another way (a recording, in tests).
 //
 // engine.query(payload, { rowLevelFilters, options }) resolves to { contract, columns, rows, meta } (or { capabilities }), and
-// throws an Error whose message can be shown.
+// throws an Error whose message can be shown. `rowLevelFilters` add to Cube's own security, they do not replace it: in
+// the browser they are not security at all (the viewer can change them). The rights that hold are those Cube applies
+// from the token it verifies (its security context, query_rewrite, access policies).
 export function createCubeEngine(settings = {}) {
   const { url = 'http://localhost:4000', token = null, headers = null, timeoutMs = 30000, continueWaitMs = CONTINUE_WAIT_MS, fetch: fetchFn } = settings;
   const transport = settings.transport || httpTransport(url, { fetch: fetchFn, timeoutMs });

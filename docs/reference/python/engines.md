@@ -50,6 +50,7 @@ This endpoint answers the components written with `table="sales"` (SQL expressio
 class Engine:
     def query(self, spec, *, rights, options=None) -> dict  # yours: {"columns", "rows", "meta"}
     def capabilities(self) -> dict                               # yours
+    def rights_key(self, rights) -> str                          # yours when rights are not a dict or None
     def check_select(self, sql) -> None                          # optional: one SELECT for query_data
     def select(self, sql, *, rights) -> tuple[list[str], list[tuple]]  # optional
     def answer(self, batch, *, rights, limits=Limits(), options=None, on_event=None) -> dict
@@ -66,7 +67,7 @@ answers = engine.answer(body, rights={"region": ["West"]})   # {"answers": {id: 
 system = engine.reference(setup="sandbox") + engine.prompt_text()
 ```
 
-The base of every engine. Write `query(spec, *, rights, options=None) -> {"columns", "rows", "meta"}` (`columns_for(spec)` of `bi_components.answer` writes the columns of a query) and `capabilities() -> dict`; it gives `answer(batch, ...)` (a request of `<source-api>`, `{"answers": {id: answer}}`: it checks the `contract` of each query before `query` and writes it in each answer, so `query` returns no contract), `reference(*, setup=None, outputs=True)` and `prompt_text()` (the tags it accepts and its names, for a model), `dictionary` (the names, for the validator), `validation_options()` (what [`Artifact.validate(engine)`](artifacts.md#check-a-dashboard-before-you-show-it) gives the validator) and `Engine.schema(name)` (the JSON Schemas of the contract). Optional: `check_select(sql) -> None` (raises `QueryError`) and `select(sql, *, rights) -> (columns, rows)`, one `SELECT` for `query_data`. `rights`: see [Rights](index.md#rights).
+The base of every engine. Write `query(spec, *, rights, options=None) -> {"columns", "rows", "meta"}` (`columns_for(spec)` of `bi_components.answer` writes the columns of a query) and `capabilities() -> dict`; it gives `answer(batch, ...)` (a request of `<source-api>`, `{"answers": {id: answer}}`: it checks the `contract` of each query before `query` and writes it in each answer, so `query` returns no contract), `reference(*, setup=None, outputs=True)` and `prompt_text()` (the tags it accepts and its names, for a model), `dictionary` (the names, for the validator), `validation_options()` (what [`Artifact.validate(engine)`](artifacts.md#check-a-dashboard-before-you-show-it) gives the validator) and `Engine.schema(name)` (the JSON Schemas of the contract). Optional: `check_select(sql) -> None` (raises `QueryError`) and `select(sql, *, rights) -> (columns, rows)`, one `SELECT` for `query_data`. `rights_key(rights) -> str`: the key of the rights, required when they are neither a dict nor None. `rights`: see [Rights](#rights).
 
 Every engine of the package is a subclass of `Engine` (`MeasuresEngine` in `bi_components.measures`, `CubeEngine`, `MetricFlowEngine`, `DbtSemanticLayerEngine`), made by its class: subclass one to change a step. The contract: [Query contract](../query-contract.md).
 
@@ -98,6 +99,40 @@ engine = MeasuresEngine("measures.yaml", duckdb.connect("sales.duckdb"))
 ```
 
 For named measures, `MeasuresEngine("measures.yaml", connection)` reads a [file of measures](../measures-file.md) (a path, a dict or a `Measures`) on DuckDB, and is an engine that makes all the [checks](#what-each-function-checks) and looks the names up in the file. `Measures.load(path_or_dict)` reads and checks a file of measures. `MeasuresEngine.combine(a, b)` of `bi_components.measures` answers with several files (a `CombinedEngine`).
+
+## Rights { #rights }
+
+``` python
+# bi_components
+Rights = Any                                   # whatever the host and its engine agree on
+Engine.rights_key(self, rights) -> str         # the key of the rights: what results are bound to
+```
+
+Every path that reads data takes `rights`, a required keyword with no default: `engine.query`, `engine.answer`, `engine.select`, `plan.answers`, `artifact.render`, `streamlit.dashboard`, and a function for `create_mcp_server` and `create_chat_app`. The library carries them without reading them: it hands them to the engine, as they are, on every path. What they are is agreed between the host and its engine: a dict, a user object, a token.
+
+**Whose rights.** Not always the viewer's: the rights a query runs with. A page sends those of who looks at it; a scheduled send runs with those of its owner, or renders once per recipient with each one's; a shared artifact may run with those of its author. Hence the name `rights`, not `viewer`.
+
+**`rights_key`.** Where the library keeps or signs a result (the [`ResultStore`](artifacts.md#resultstore) of `query_data` and the names `q_...` of its results, the answers [`streamlit.dashboard`](streamlit.md) keeps between reruns), it binds it to `engine.rights_key(rights)`, never to the rights. These paths call it first, so an engine without the key it needs fails on its first query, with a `TypeError`. By default, `rights_key` gives a canonical text of None or a mapping (the same for the same rights in any order; None and `{}` alike), and refuses any other object: `TypeError("your engine receives rights of type User: define rights_key(rights) to give their cache key")`. It never falls back on `str(rights)` or `id(rights)`. The key you write must be:
+
+| Rule | Why |
+|---|---|
+| Deterministic across processes and restarts | The names of results are HMACs that every instance sharing `result_secret` computes alike, and a `ResultStore` may be shared. Never `id()` or `hash()`. |
+| Different for rights that may see different rows | Two callers with the same key share results. Equal for equal rights, or results are computed again for nothing. |
+| Without a secret in clear | Result stores keep it and it is signed into the names: hash a token (`hashlib.sha256`), or give the stable id of the user and of their groups. |
+
+``` python
+class Warehouse(Engine):
+    def query(self, spec, *, rights, options=None):   # rights: the User of your sign-in
+        return run(spec, as_user=rights.id)              # the row access policies of the warehouse apply
+    def rights_key(self, rights):
+        return "user:" + rights.id
+```
+
+An engine that wraps others hands them the rights, and returns their key: `ViewsEngine` returns the key of the engine it wraps; `CombinedEngine` (`MeasuresEngine.combine`) the key of its engines, or their keys in order as a JSON list when they differ. Write yours the same way.
+
+`None` means nothing to the library. The engines of the package read it as every row, written on purpose; an engine of yours decides, and may refuse it.
+
+**The dimension-filter convention.** The engines of the package (`MeasuresEngine`, `CubeEngine`, `MetricFlowEngine`, `DbtSemanticLayerEngine`, and `ViewsEngine` for the tables its views read) take `rights` as `{dimension: [allowed values]}`, applied inside each engine with `restrict_filters`. A help for engines without security of their own, not a rule: a source with its own (Cube's security context, row access policies of a warehouse, row level security) expects an identity, and your engine passes it. With this convention, `rights=None` and `rights={}` read every row. A dimension with no value (`{"country": []}`) is refused ("Access denied"). A key that names no dimension of the engine (no column of the tables a view reads) is refused too, [`QueryError`](errors.md)`("Access denied: ...")`: a typo never reads every row. Anything but a mapping or None: `TypeError`. For `CubeEngine`, these filters add to Cube's own security, they do not replace it. `ViewsEngine` filters the tables a view reads by column: a table-mode query or a `SELECT` needs this convention, and other rights are refused there with a `TypeError`, while its other queries go to your engine with the rights as they came.
 
 ## CubeEngine, MetricFlowEngine, DbtSemanticLayerEngine { #semantic-layers }
 

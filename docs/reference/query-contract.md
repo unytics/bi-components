@@ -68,7 +68,7 @@ The tags never say how a figure is computed. Your rules stay where they are, and
 - **Definitions.** `revenue`, `margin_rate`, `like_for_like_sales`: one definition, yours. A tag asks for the name.
 - **Calendars and comparisons.** `compare="year"` arrives as `"period_comparison_method": "yoy"`. What the year before is (the same days, the same weekdays, the comparable stores, a retail calendar of 4-4-5 weeks) is for your engine to decide. It may answer methods of its own, declared in its [capabilities](#capabilities) with a label: `<option-filter option="period_comparison_method" choices="year:Last year, comparable_445:Comparable period">`, or `compare="comparable_445"` on a card.
 - **Backends.** One query may run on Snowflake, the next on DuckDB, a cache or an API: route by measure, by size, by freshness.
-- **Rights.** Your engine knows who is looking, from the session of your app. Apply their rights to every query.
+- **Rights.** Your engine knows who is looking, from the session of your app. Apply their rights to every query: as filters on dimensions, or by passing an identity to a source with its own security ([Rights](#rights)).
 - **Your own switches.** `param-*` attributes (`param-calendar="retail_445"`: weeks, fiscal years, the comparable stores) and the options of the page reach your engine as `params` and `options`: see [Your own parameters](#your-own-parameters). The Host of a sandbox also has `variables` (`embedDashboard(container, { state: { variables: { locale: 'fr', region: 'emea' } } })`): who is looking, and how. They never travel in a query; `resolveQuery` reads them from `dashboard.state.variables`.
 - **Formats, labels and variations.** `format`, `label` and `variation` on the `columns` of each answer, or `format` and `label` in the dictionary of the capabilities: the display follows your definitions.
 
@@ -584,6 +584,19 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `sanitize_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python/engines.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](measures-file.md), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](../guides/semantic-layers.md). When you have an engine of your own, keep it: the [backend guide](#a-complete-server) has a short endpoint to start from, in any language.
 
 These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here. See [Security model](../guides/security.md).
+
+### Rights: who reads which rows { #rights }
+
+The rights are your server's, never the page's. The contract carries none: a query says what to compute, the server adds with which rights. Two ways, both valid:
+
+| Your source | The rights | Who applies them |
+|---|---|---|
+| No security of its own (a file of measures, MetricFlow, the dbt Semantic Layer, the SQL of a view) | Filters on dimensions, `{"country": ["France"]}` | Your engine, with `restrict_filters`: the convention of the engines of the Python package |
+| Security of its own (Cube's security context, row access policies of a warehouse, row level security of Postgres or Supabase) | An identity: a user, a token | The source; your engine passes the identity, and may add filters on top |
+
+In Python, `rights` is opaque to the library: it hands them to your engine on every path, and binds the results it keeps (the results of `query_data`, the answers of Streamlit) to `engine.rights_key(rights)`, a key your engine gives for rights that are not a dict. Not always the viewer's: a scheduled send runs with the rights of its owner or of each recipient, a shared artifact may run with those of its author. See [Rights](python/engines.md#rights).
+
+A filter the page applies itself (`rowLevelFilters` of a connector in the browser, `restrictFilters` in the Host) is security only when the query is checked again on the server, or the source applies the rights of a token it verifies (Cube, Supabase): anyone can change what runs in their own browser.
 
 ## The contract
 

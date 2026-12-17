@@ -47,9 +47,9 @@ class AuditedResults(MemoryResultStore):
         super().__init__()
         self.saved = []
 
-    def save(self, name, spec, result, *, rights):
+    def save(self, name, spec, result, *, rights_key):
         self.saved.append(name)
-        super().save(name, spec, result, rights=rights)
+        super().save(name, spec, result, rights_key=rights_key)
 
 
 class SignedIn(DemoIdentity):

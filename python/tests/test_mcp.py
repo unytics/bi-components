@@ -167,7 +167,7 @@ class ServerTest(unittest.TestCase):
         results = MemoryResultStore()
         mcp = self.server(results=results, clock=lambda: "2026-01-02T03:04:05Z")
         extract = self.query(mcp, measures=["revenue"], by=["country"])
-        self.assertEqual(results.get(extract["id"], rights=None)["meta"]["computed_at"], "2026-01-02T03:04:05Z")
+        self.assertEqual(results.get(extract["id"], rights_key=self.engine.rights_key(None))["meta"]["computed_at"], "2026-01-02T03:04:05Z")
 
     def test_the_results_of_query_data_in_the_store_given_and_computed_again_when_forgotten(self):
         results = MemoryResultStore()
@@ -175,15 +175,15 @@ class ServerTest(unittest.TestCase):
         extract = self.query(mcp, measures=["revenue", "orders"], by=["country"], sort="revenue desc")
         spec = {"contract": 2, "mode": "semantic", "measures": ["revenue", "orders"], "dimensions": ["country"], "sort_by": "revenue", "sort_ascending": False}
         # The name of a result signs its query and the rights of the caller with the key of the server
-        self.assertEqual(extract["id"], result_id(spec, None, SECRET.encode()))
-        self.assertNotEqual(extract["id"], result_id(spec, {"country": ["France"]}, SECRET.encode()))
-        self.assertNotEqual(extract["id"], result_id(spec, None, b"another key of thirty-two bytes!"))
+        self.assertEqual(extract["id"], result_id(spec, self.engine.rights_key(None), SECRET.encode()))
+        self.assertNotEqual(extract["id"], result_id(spec, self.engine.rights_key({"country": ["France"]}), SECRET.encode()))
+        self.assertNotEqual(extract["id"], result_id(spec, self.engine.rights_key(None), b"another key of thirty-two bytes!"))
         self.assertEqual(results.spec(extract["id"]), spec)
-        self.assertEqual(extract["totals"]["orders"], sum(row["orders"] for row in results.get(extract["id"], rights=None)["rows"]))
+        self.assertEqual(extract["totals"]["orders"], sum(row["orders"] for row in results.get(extract["id"], rights_key=self.engine.rights_key(None))["rows"]))
         kept = results.forget(extract["id"])
         shown = call(mcp, "show_dashboard", {"html": f'<bar-chart table="{extract["id"]}" by="country" measure="revenue"></bar-chart>'})
         self.assertFalse(shown.is_error, shown.content[0].text)
-        self.assertEqual(results.get(extract["id"], rights=None)["rows"], kept["rows"])
+        self.assertEqual(results.get(extract["id"], rights_key=self.engine.rights_key(None))["rows"], kept["rows"])
         with self.assertRaisesRegex(ValueError, "32 characters"):
             self.server(result_secret="short")
         self.assertEqual(shown.structured_content["version"], library_version())
@@ -200,7 +200,7 @@ class ServerTest(unittest.TestCase):
         results = MemoryResultStore()
         mcp = self.server(rights=lambda: caller["rights"], results=results, result_secret=SECRET)
         admin = self.query(mcp, measures=["revenue"], by=["country"])
-        self.assertGreater(len({row["country"] for row in results.get(admin["id"], rights=None)["rows"]}), 1)
+        self.assertGreater(len({row["country"] for row in results.get(admin["id"], rights_key=self.engine.rights_key(None))["rows"]}), 1)
         caller["rights"] = {"country": ["France"]}
         page = f'<data-table table="{admin["id"]}" by="country" measure="revenue"></data-table>'
         for forgotten in (False, True):
@@ -213,10 +213,10 @@ class ServerTest(unittest.TestCase):
         # Bob's own query has its own name, with his rows only; the admin's result stays the admin's
         bob = self.query(mcp, measures=["revenue"], by=["country"])
         self.assertNotEqual(bob["id"], admin["id"])
-        self.assertEqual({row["country"] for row in results.get(bob["id"], rights=caller["rights"])["rows"]}, {"France"})
+        self.assertEqual({row["country"] for row in results.get(bob["id"], rights_key=self.engine.rights_key(caller["rights"]))["rows"]}, {"France"})
         shown = call(mcp, "show_dashboard", {"html": f'<data-table table="{bob["id"]}" by="country" measure="revenue"></data-table>'})
         self.assertFalse(shown.is_error, shown.content[0].text)
-        self.assertIsNone(results.get(admin["id"], rights=caller["rights"]))
+        self.assertIsNone(results.get(admin["id"], rights_key=self.engine.rights_key(caller["rights"])))
 
     def test_rights_that_name_nothing_refuse_the_query(self):
         # Fail closed: a rights key that is no dimension (a typo, a renamed column) refuses, it never reads every row

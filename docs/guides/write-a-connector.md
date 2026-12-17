@@ -84,6 +84,25 @@ In short: a comparison is a second query, moved onto the current period; periods
 
 Why not the comparison of the engine itself, such as Cube's `compareDateRange`? It gives the rows of two periods in one request, but by day where the periods do not match, and with the order and the limit of the first period applied to both. Two plain queries give the answer of the measures engine.
 
+## Rights
+
+`rights` is what your server and your engine agree on: the library hands it to `query` on every path (a page, a tool of a model, a scheduled send) and never reads it. The example above takes the convention of the engines of the package, `{dimension: [values]}`, applied with `restrict_filters`: right for an engine with no security of its own. When your engine has its own (a security context, row access policies, row level security), give it the user, and say how the library keys what it keeps for them:
+
+``` python
+import hashlib
+
+class SecuredEngine(MyEngine):
+    def query(self, spec: dict, *, rights: User, options: dict | None = None) -> dict:
+        spec = sanitize_spec(spec, comparisons=["yoy", "mom", "prev_period", "yoy_364"])
+        return LAYER.query(spec, lambda simple: run_as(simple, token=rights.token))  # the engine applies its rules
+
+    def rights_key(self, rights: User) -> str:
+        # Deterministic across processes, different for users who see different rows, never the token in clear
+        return "user:" + hashlib.sha256(rights.token.encode()).hexdigest()
+```
+
+Without `rights_key`, the MCP tools and Streamlit refuse a `User` on the first query (`TypeError`): their results are bound to that key, never to `str(rights)`. An engine that wraps another returns the key of the engine it hands the rights to. Each rule: [Rights](../reference/python/engines.md#rights).
+
 ## Without `run`
 
 The layer is two pure steps, for a connector that sends its queries itself (in a batch, from a worker): `LAYER.plan(spec)` gives `{"queries": [...]}`, and `LAYER.compose(plan, rows_of_each_query)` the answer. After `first_day` and `last_day`, `compose` gives `{"period": [first, last]}`: plan again with `LAYER.plan(spec, period)`. In JavaScript, `planQueries(spec, engine, { period })` and `composeAnswer(plan, rows)`; the Cube connector's `toCubeQueries` and `fromCubeResults` are built on them.
@@ -103,6 +122,8 @@ const { dashboard } = createDashboard({
 });
 installDashboard(dashboard);
 ```
+
+A connector in the browser runs in the viewer's browser: a filter it adds for the rights (`rowLevelFilters`, `restrictFilters`) is security only when the query is checked again on a server, or when the engine applies the rights of a token it verifies itself (Cube, Supabase). Anyone can change what runs in their own page.
 
 [`createDashboard`](https://github.com/unytics/bi-components/blob/main/src/dashboard.js) provides everything else: the filters, the period, the options, the theme and the subscriptions. Add `download: saveFile` (from [`src/export.js`](https://github.com/unytics/bi-components/blob/main/src/export.js)) next to `query` for the components to offer their [download](../reference/components.md#download) button; without it they show none. The [existing connectors](https://github.com/unytics/bi-components/tree/main/src/connectors) are the examples to read. The [Supabase connector](https://github.com/unytics/bi-components/blob/main/src/connectors/supabase.js) is one, built on the layer: its engine checks each query, then calls `answerQuery(spec, engine, run)`. Load your connector with the modules of the components you use, instead of `bi-components.js`, which would install its own:
 

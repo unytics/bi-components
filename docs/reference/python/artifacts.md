@@ -1,6 +1,6 @@
 # Artifacts and stores
 
-`bi_components` (`Artifact`) and `bi_components.store`: a dashboard, its check, and where the dashboards, the conversations and the results of `query_data` are kept. Guides: [Claude and ChatGPT](../../guides/claude-chatgpt.md), [Generative AI](../../guides/generative-ai.md). The other pages of the [Python library](index.md): its layers, its objects and the [rights](index.md#rights) every path takes.
+`bi_components` (`Artifact`) and `bi_components.store`: a dashboard, its check, and where the dashboards, the conversations and the results of `query_data` are kept. Guides: [Claude and ChatGPT](../../guides/claude-chatgpt.md), [Generative AI](../../guides/generative-ai.md). The other pages of the [Python library](index.md): its layers, its objects and the [rights](engines.md#rights) every path takes.
 
 ## Artifact { #artifact }
 
@@ -175,8 +175,8 @@ In the folder, an artifact is a folder of JSON files, one per version (`<id>/1.j
 ``` python
 # bi_components; MemoryResultStore() by default
 class ResultStore:
-    def save(self, name, spec, result, *, rights) -> None  # PermissionError: kept for other rights
-    def get(self, name, *, rights) -> dict | None          # None for other rights
+    def save(self, name, spec, result, *, rights_key) -> None  # PermissionError: kept for another key
+    def get(self, name, *, rights_key) -> dict | None          # None for another key
     def spec(self, name) -> dict | None
 ```
 
@@ -184,7 +184,7 @@ class ResultStore:
 create_mcp_server(engine, rights=rights_of_caller, results=MyRedisResults())  # shared by the instances of a server
 ```
 
-The results of `query_data`, kept with the rights they were computed with: `results` of [`create_mcp_server`](conversation.md#mcp).
+The results of `query_data`, kept with the key of the rights they were computed with (`rights_key`, a text: [`engine.rights_key(rights)`](engines.md#rights)): `results` of [`create_mcp_server`](conversation.md#mcp). A store never receives the rights themselves, so it never serializes an identity.
 
 ### Write a storage { #write-a-storage }
 
@@ -194,7 +194,7 @@ Another storage, a database or object storage, is a subclass that writes a few p
 |---|---|
 | `ArtifactStore` | `read_version(id, version)`, `version_numbers(id)`, `write_version(artifact, *, replace=False)` (False when that version is taken), `summaries()` (`(order, summary)` pairs), `set_summary(id, summary, *, keep_order=False)` and `remove(id)` |
 | `ConversationStore` | `read(id)`, `write(conversation)`, `summaries()` and `remove(id)` |
-| `ResultStore` | `save(name, spec, result, *, rights)` (raises `PermissionError` when `name` is kept for other rights), `get(name, *, rights)` (None for other rights) and `spec(name)`; compare the rights as `bi_components.store.canonical_rights(rights)` writes them (`None` and `{}` are the same) |
+| `ResultStore` | `save(name, spec, result, *, rights_key)` (raises `PermissionError` when `name` is kept for another key), `get(name, *, rights_key)` (None for another key) and `spec(name)`; keep `rights_key` with the result and compare it as a text |
 
 Two more extension points give fixed ids and times, for tests and recordings: `new_id()` (the id of a new artifact, 16 random hexadecimal digits) and `now()` (the time of a save, `2026-12-13T09:30:00Z`) on `ArtifactStore`, `now()` on `ConversationStore`; `create_mcp_server(clock=...)` gives the time of a result of `query_data`. [`record.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) of the example server records its conversations with them.
 

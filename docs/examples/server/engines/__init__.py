@@ -3,9 +3,11 @@
 An engine is a `bi_components.Engine`, with
 - `query(spec, *, rights, options=None) -> {"columns": [...], "rows": [...], "meta": {...}}`: one query of a component, checked (raise
   a bi_components.QueryError to refuse it: its message is shown in the component), with the rights of the viewer
-  (`rights`: `{dimension: [allowed values]}`, as bi_components.spec.restrict_filters takes them; None: every row;
-  a right on a name the engine does not know: QueryError("Access denied: ..."));
+  (`rights`, opaque to the library; here `{dimension: [allowed values]}`, as bi_components.spec.restrict_filters
+  takes them; None: every row; a right on a name the engine does not know: QueryError("Access denied: ..."));
 - `capabilities()`: what it answers (bi_components.contract.build_capabilities), for {"mode": "capabilities"} and the validator;
+- `rights_key(rights)`: the key of the rights, which binds the results kept for them; the class gives it for a dict
+  or None, an engine that wraps another returns that engine's (as each wrapper here does);
 and from the class `answer(batch, rights=..., limits=...)` (the queries of a page), `reference()` and `prompt_text()` (for a
 model); `Artifact(html=html).validate(engine)` checks a dashboard against it and `Artifact(html=html).render(engine,
 rights=...)` renders its outputs.
@@ -111,6 +113,10 @@ class LazyEngine(Engine):
 
     def capabilities(self) -> dict:
         return self.engine.capabilities()
+
+    def rights_key(self, rights: Rights) -> str:
+        # A wrapper hands the rights to the engine it wraps: the key is that engine's
+        return self.engine.rights_key(rights)
 
     def validation_options(self) -> dict:
         return self.engine.validation_options()

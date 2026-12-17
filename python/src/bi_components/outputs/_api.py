@@ -31,7 +31,7 @@ from typing import Any, Callable, Iterable
 from ..answer import check_answer, columns_for, holds_variations
 from ..contract import CONTRACT
 from ..errors import QueryError, RenderError
-from .._rights import Rights, checked_rights
+from .._rights import Rights
 from ._key import query_key
 
 log = logging.getLogger("bi_components")
@@ -145,8 +145,10 @@ class Plan:
     def answers(self, engine: Any, *, rights: Rights, frozen_by: str | None = None,
                 computed_at: datetime | str | None = None) -> dict:
         """The answers file of the plan (the JSON ``render`` reads): each query answered by
-        ``engine.query(spec, rights=rights)`` (an ``Engine``), with ``rights``, those of whoever the outputs are for
-        (required: ``rights=None`` reads every row).
+        ``engine.query(spec, rights=rights)`` (an ``Engine``), with ``rights`` handed as they are (required): those of
+        whoever the outputs are for (the owner of a scheduled send, each recipient, the author of a shared artifact).
+        The library never reads them; for the engines of this package they are ``{dimension: allowed values}`` and
+        ``rights=None`` reads every row.
 
         A query that raises (a ``QueryError`` or any other exception) is written in ``errors`` as "Query failed",
         never with the text of the exception, which goes to the log (logger ``bi_components``). The outputs that
@@ -290,7 +292,6 @@ def _answers_with_errors(the_plan: Plan, engine: Any, *, rights: Rights, frozen_
     """``Plan.answers``, and the exceptions of the queries that failed, by key."""
     if not (hasattr(engine, "query") and callable(engine.query)):
         raise TypeError("plan.answers takes an Engine: answers_from(run) for a function, answers_from_results(results) for your results")
-    rights = checked_rights(rights)
     return _answers_from(the_plan, lambda spec: engine.query(spec, rights=rights), frozen_by=frozen_by, computed_at=computed_at)
 
 

@@ -113,7 +113,7 @@ At the root of `bi_components`:
 
 | Name | What it is |
 |---|---|
-| `Engine` | The base of every engine: `query(spec, *, rights, options=None)` and `capabilities()` to write, then `answer(batch, *, rights, limits=...)` (a request of `<source-api>`), `reference()` and `prompt_text()` (for a model). `rights` is the rights of the viewer, `{dimension: allowed values}`, or `None` for every row. |
+| `Engine` | The base of every engine: `query(spec, *, rights, options=None)` and `capabilities()` to write, then `answer(batch, *, rights, limits=...)` (a request of `<source-api>`), `reference()` and `prompt_text()` (for a model). `rights` is opaque to the library, handed to the engine as it is: the engines of the package read `{dimension: allowed values}`, or `None` for every row; yours may read a user object or a token, and defines `rights_key(rights)`, the key of the results kept for them. |
 | `MeasuresEngine(measures, connection)` | The engine of a [file of measures](https://unytics.io/bi-components/guides/measures-and-sql/#a-file-of-measures) (a path, a dict, or a `Measures`) on DuckDB. YAML needs `pip install "bi-components[yaml]"`. |
 | `CubeEngine(url, api_secret=...)` | The same engine, on the measures of a [Cube](https://unytics.io/bi-components/reference/semantic-layers/#cube) server, through its REST API. No dependency. |
 | `MetricFlowEngine(manifest, connection)` | The same engine, on the metrics of a dbt project (its folder or its semantic manifest): [MetricFlow](https://unytics.io/bi-components/reference/semantic-layers/#metricflow) computes them. Needs `pip install "bi-components[metricflow]"`. |
@@ -121,7 +121,7 @@ At the root of `bi_components`:
 | `Measures.load("measures.yaml")` | Reads and checks a file of measures: `.dictionary` is for the validator, `.prompt_text()` for a model. |
 | `Limits` | What an answer and a batch may hold: rows, bytes, queries. |
 | `QueryError` | A refused query: a `ValueError` whose message is shown where the chart would be. |
-| `Rights` | The type of `rights`: `{dimension: allowed values}`, or `None`. |
+| `Rights` | The type of `rights`: `Any`, whatever the host and its engine agree on (`{dimension: allowed values}` or `None` for the engines of the package). |
 | `columns_for(spec, labels=..., formats=..., variations=..., variation_columns=False)` | The `columns` of the answer to a query, from the query alone: what an engine of your own returns next to its rows (`compile_sql` gives the SQL of the same query). For a comparison, `<m>_prev`, and `<m>_variation` with `variation_columns=True`, when the rows hold it. |
 | `label_of(answer, column)`, `format_of(answer, column)` | The displayed name and the format of a column of an answer, for code that reads answers. |
 | `check_answer(spec, answer)` | Checks an answer against its query as the components do (its `columns`), and raises a `ValueError` that says what to write. |

@@ -167,6 +167,10 @@ class CubeEngine(Engine):
     - `transport`: a function `(path, query, headers) -> answer`, to call Cube another way (or a recording, in
       tests). By default urllib, with `timeout` seconds.
     The secret and the token are kept private: never in a message, a log or the repr.
+
+    Its `rights` are `{dimension: allowed values}` (None: every row), the filter convention of the engines of this
+    package: these filters add to Cube's own security (`security_context`, its `query_rewrite` and access policies),
+    they do not replace it.
     Extension points: those of `Engine`.
     """
 
@@ -584,6 +588,7 @@ class CubeEngine(Engine):
         - `rights`: the rights of the viewer, `{dimension: allowed values}`, applied by the engine (`restrict_filters`),
           and given to `security_context(rights)` when it is a function: the claims of the token of this query, for
           the rules Cube applies itself (`query_rewrite`, `access_policy`). A right on no dimension: "Access denied".
+          These filters add to Cube's own security, they do not replace it.
 
         `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts. What Cube
         does not answer in one query (comparisons, weeks a year before, bins) is `bi_components.engine_layer`."""

@@ -19,8 +19,9 @@ library at the version of this package (`static_dir()`, under static/), and
 - POST api/queries {queries} -> {answers}: the queries of a saved dashboard, in the panel (`engine.answer`);
 - GET api/artifacts/{id}: a saved dashboard, as JSON (with `artifacts=` a store only).
 
-What it leaves to you: who is looking (`rights(request)`, required: `lambda request: None` reads every row; with a
-sign-in middleware of yours, `request.user` or `request.state`), where artifacts are kept
+What it leaves to you: who is looking (`rights(request)`, required, whatever your engine reads: `lambda request:
+None` reads every row with the engines of this package; with a sign-in middleware of yours, `request.user` or
+`request.state`), where artifacts are kept
 (`artifacts=` an ArtifactStore; none by default: the model cannot save a dashboard), the prompt (`system`), and a sign-in. An example to copy, not a
 stable API. The playground of the
 documentation is this kit with all of these: https://github.com/unytics/bi-components/tree/main/docs/examples/server
@@ -95,8 +96,9 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, rights: Ca
     - `artifacts`: where save_artifact keeps the dashboards (an `ArtifactStore`), and where api/artifacts reads them.
       None (the default): nothing is saved: the model has no save_artifact tool, and api/artifacts answers 404;
     - `rights(request)`: the rights of whoever sent the request (a Starlette `Request`: its `user`, `state`,
-      headers or cookies, as your sign-in sets them), `{dimension: [values]}`, for the tools of api/ask and for
-      api/queries. Required: `rights=lambda request: None` reads every row;
+      headers or cookies, as your sign-in sets them), for the tools of api/ask and for api/queries, handed to the
+      engine as they are: `{dimension: [values]}` for the engines of this package (`rights=lambda request: None`
+      reads every row), or what your engine reads (a user object, a token), with its `rights_key`. Required;
     - `skills`: the skills the model may read (`bi_components.skills`): a `Skills`, or a `SkillStore` of certified
       skills. As `rights`, a function `personal(request)` gives the personal store of whoever sent the request (a
       store alone is everyone's). The prompt lists the certified skills and the personal ones of whoever asks, at

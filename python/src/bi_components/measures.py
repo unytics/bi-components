@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from ._js import fail
-from ._rights import Rights, checked_rights, refuse_unknown_rights
+from ._rights import Rights, checked_rights, refuse_unknown_rights, rights_key
 from .answer import DATE, VARIATIONS, columns_for
 from .batch import _plain
 from .contract import COMPARISON_LABELS, CONTRACT, _check_query_contract, _is_capabilities_query, _is_contract, _show_contract
@@ -699,6 +699,12 @@ class CombinedEngine(Engine):
 
     def __init__(self, engines: list[MeasuresEngine]):
         self.engines = engines
+
+    def rights_key(self, rights: Rights) -> str:
+        """The key of its engines, which receive the same rights: theirs when they all give the same one, else their
+        keys in order, as a JSON list (deterministic, and different whenever one of them differs)."""
+        keys = [rights_key(engine, rights) for engine in self.engines]
+        return keys[0] if len(set(keys)) == 1 else json.dumps(keys, separators=(",", ":"))
 
     @property
     def dictionary(self) -> dict[str, Any]:

@@ -46,7 +46,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Iterable, Mapping
 
-from ._rights import Rights, canonical_rights
+from ._rights import Rights
 
 if TYPE_CHECKING:  # imported for the annotations only: the engine and the outputs import this module
     from .engine import Engine
@@ -55,7 +55,7 @@ if TYPE_CHECKING:  # imported for the annotations only: the engine and the outpu
 __all__ = [
     "Artifact", "ArtifactSummary", "ArtifactStore", "FileSystemArtifactStore", "MemoryArtifactStore",
     "Conversation", "ConversationSummary", "ConversationStore", "FileSystemConversationStore", "MemoryConversationStore", "Page",
-    "ResultStore", "MemoryResultStore", "canonical_rights",
+    "ResultStore", "MemoryResultStore",
 ]
 
 ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
@@ -222,10 +222,12 @@ class Artifact:
                now: datetime.datetime | str | None = None, frozen_by: str | None = None,
                computed_at: datetime.datetime | str | None = None) -> RenderResult:
         """Its outputs, rendered statically (an email with its images and attachments, the cards of Teams, Slack and
-        Google Chat, Excel, PNG), their queries answered by `engine` (an `Engine`) with `rights` (those of whoever
-        the outputs are for: `{dimension: allowed values}`; required: `rights=None` reads every row), the filters
-        frozen at their defaults. Returns a `bi_components.outputs.RenderResult`. Rendering never touches the
-        network; `RenderResult.send` (`bi_components.channels`) is the optional brick that sends.
+        Google Chat, Excel, PNG), their queries answered by `engine` (an `Engine`) with `rights`, handed to
+        `engine.query` as they are (required): those of whoever the outputs are for, the owner of a scheduled send,
+        each recipient, or the author of a shared artifact; for the engines of this package `{dimension: allowed
+        values}`, `rights=None` reading every row. The filters frozen at their defaults. Returns a
+        `bi_components.outputs.RenderResult`. Rendering never touches the network; `RenderResult.send`
+        (`bi_components.channels`) is the optional brick that sends.
 
         - `outputs`: this output, or these (an id, or a kind: email, teams, slack, google_chat, xlsx, png).
         - `today`, `timezone`: as `plan`; `frozen_by`, `computed_at`: as `Plan.answers`; `link`, `link_hosts`,
@@ -800,26 +802,33 @@ class FileSystemConversationStore(ConversationStore):
 
 class ResultStore(ABC):
     """The results of `query_data` (`bi_components.mcp`), by name (`q_` and 8 hexadecimal digits): the whole result
-    `{columns, rows, meta}`, the rights it was computed with, and its query, to compute it again when the result is
-    forgotten. A result is bound to the rights of whoever asked it: `get` gives it only for the same rights. Subclass
-    it to share them between the instances of a server (Redis, a database): keep the rights with the result, and
-    compare them as `canonical_rights(rights)` writes them, the same text for `None` and `{}` (`MemoryResultStore` does).
+    `{columns, rows, meta}`, the key of the rights it was computed with, and its query, to compute it again when the
+    result is forgotten. A result is bound to the rights of whoever asked it: `get` gives it only for the same key.
+    The key is `engine.rights_key(rights)`, a text (`bi_components.mcp` computes it): a store never receives the
+    rights themselves, so it never serializes an identity. Subclass it to share them between the instances of a
+    server (Redis, a database): keep the key with the result and compare it as a text (`MemoryResultStore` does).
 
     Extension points, the methods a subclass writes: `save`, `get`, `spec`."""
 
     @abstractmethod
-    def save(self, name: str, spec: dict, result: dict, *, rights: Rights) -> None:
-        """Keeps the result `name`, its query `spec`, and the rights it was computed with. Raises `PermissionError`
-        when `name` is kept for other rights: a result is never replaced by another viewer's."""
+    def save(self, name: str, spec: dict, result: dict, *, rights_key: str) -> None:
+        """Keeps the result `name`, its query `spec`, and `rights_key`, the key of the rights it was computed with.
+        Raises `PermissionError` when `name` is kept for another key: a result is never replaced by another viewer's."""
 
     @abstractmethod
-    def get(self, name: str, *, rights: Rights) -> dict | None:
-        """The result, or None when it is not kept (any more), or was computed with other rights than `rights`."""
+    def get(self, name: str, *, rights_key: str) -> dict | None:
+        """The result, or None when it is not kept (any more), or was computed with rights of another key."""
 
     @abstractmethod
     def spec(self, name: str) -> dict | None:
         """The query of the result, or None when it is not kept. `bi_components.mcp` computes it again with the
         rights of the caller only when the name is that caller's (it is a signature of the query and the rights)."""
+
+
+def _checked_key(rights_key: Any) -> str:
+    if not isinstance(rights_key, str):
+        raise TypeError(f"rights_key is the text engine.rights_key(rights) gives, not {type(rights_key).__name__}")
+    return rights_key
 
 
 class MemoryResultStore(ResultStore):
@@ -829,7 +838,7 @@ class MemoryResultStore(ResultStore):
 
     def __init__(self, size: int = 200):
         self.size = size
-        self._results: OrderedDict[str, tuple[str, dict]] = OrderedDict()   # name -> (rights, { columns, rows, meta })
+        self._results: OrderedDict[str, tuple[str, dict]] = OrderedDict()   # name -> (key of the rights, { columns, rows, meta })
         self._specs: OrderedDict[str, dict] = OrderedDict()                 # name -> the normalized query
         self._lock = threading.Lock()
 
@@ -840,8 +849,8 @@ class MemoryResultStore(ResultStore):
         while len(store) > size:
             store.popitem(last=False)
 
-    def save(self, name: str, spec: dict, result: dict, *, rights: Rights) -> None:
-        bound = canonical_rights(rights)
+    def save(self, name: str, spec: dict, result: dict, *, rights_key: str) -> None:
+        bound = _checked_key(rights_key)
         with self._lock:
             kept = self._results.get(name)
             if kept is not None and kept[0] != bound:
@@ -849,9 +858,10 @@ class MemoryResultStore(ResultStore):
             self._remember(self._specs, name, spec, self.size * 10)
             self._remember(self._results, name, (bound, result), self.size)
 
-    def get(self, name: str, *, rights: Rights) -> dict | None:
+    def get(self, name: str, *, rights_key: str) -> dict | None:
+        bound = _checked_key(rights_key)
         kept = self._results.get(name)
-        return kept[1] if kept is not None and kept[0] == canonical_rights(rights) else None
+        return kept[1] if kept is not None and kept[0] == bound else None
 
     def spec(self, name: str) -> dict | None:
         return self._specs.get(name)

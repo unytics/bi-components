@@ -15,10 +15,18 @@ the cards, Excel, PNG) rendered with `Artifact(html=html).render(engine, rights=
 An engine of your own is a subclass of `Engine` with two methods: `query(spec, *, rights, options=None)`, one query
 of a component, and `capabilities()`, what it accepts. The others come with the class.
 
-`rights` is always the same thing, and always required: the rights of the viewer, `{dimension: allowed values}` as
-`restrict_filters` takes them. `rights=None` reads every row, written on purpose; `{}` (restricted on nothing) reads
-every row too; a dimension allowed `[]` reads nothing. A right on a name the engine does not know is refused
-(`QueryError("Access denied: ...")`), never ignored. The engine applies them to every query.
+`rights` is always required, and opaque to the library: the rights the query runs with, whatever the host and its
+engine agree on (a dict, a user object, a token). Not always the viewer's: a scheduled send runs with the rights of
+its owner or of each recipient, a shared artifact may run with those of its author. The library hands them to the
+engine and never reads them; it binds what it keeps (the results of `query_data` and their names, the answers kept
+by `bi_components.streamlit`) to their key, `engine.rights_key(rights)`. None means nothing to the library: the
+engines of this package read it as every row; an engine of yours decides, and may refuse it.
+
+The engines of this package read `{dimension: allowed values}`, as `restrict_filters` takes them: None and `{}` read
+every row; a dimension allowed `[]` reads nothing; a right on a name the engine does not know is refused
+(`QueryError("Access denied: ...")`), never ignored. That convention helps an engine without security of its own. An
+engine whose source has its own (a security context, row access policies, row level security) receives the identity
+that source expects, and defines `rights_key`.
 """
 
 from __future__ import annotations
@@ -26,14 +34,15 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import Any, Callable
 
-from ._rights import Rights, checked_rights
+from ._rights import Rights, default_rights_key
 from .batch import Limits, _answer_queries
 
 __all__ = ["Engine", "Rights"]
 
 
 class Engine(ABC):
-    """An engine: it answers the queries of the components, with the rights of the viewer (`rights`).
+    """An engine: it answers the queries of the components, with the rights it is given (`rights`, opaque to the
+    library).
 
     Subclass it with `query` and `capabilities`; `answer`, `reference` and `prompt_text` use them, and so do
     `Artifact.render(engine)` and `Artifact.validate(engine)`.
@@ -41,6 +50,8 @@ class Engine(ABC):
     Extension points, the methods a subclass writes:
 
     - `query(spec, *, rights, options=None)` and `capabilities()`: required;
+    - `rights_key(rights)`: the key of the rights, required when they are neither None nor a mapping (see its
+      docstring); an engine that wraps another returns the key of the engine it hands the rights to;
     - `prompt_text()`: the names a model reads, when `capabilities()` does not say enough;
     - `check_select(sql)` and `select(sql, *, rights)`: one SELECT a model wrote (`query_data(sql=...)`);
     - `validation_options()`: what `Artifact.validate(engine)` gives the validator besides `capabilities()` (a
@@ -49,8 +60,9 @@ class Engine(ABC):
 
     @abstractmethod
     def query(self, spec: Any, *, rights: Rights, options: dict | None = None) -> dict[str, Any]:
-        """One query of a component, as the page sent it, checked (`sanitize_spec`), with `rights` applied
-        (`restrict_filters`; a right on a name the engine does not know raises `QueryError("Access denied: ...")`).
+        """One query of a component, as the page sent it, checked (`sanitize_spec`), with `rights` applied as
+        your engine reads them (the engines of this package: `{dimension: allowed values}`, with `restrict_filters`;
+        a right on a name the engine does not know raises `QueryError("Access denied: ...")`).
         Returns `{"contract", "columns", "rows", "meta"}`: `columns` describes each column of the rows, in the order to
         display (`bi_components.answer.columns_for(spec)` writes those of a query); the periods of a time series are
         in the column `date`. Raises `QueryError` (a `ValueError`) to refuse it: its message is
@@ -74,8 +86,8 @@ class Engine(ABC):
         """Answers one request of `<source-api>`: `{"queries": {id: spec}}` (or the queries alone) ->
         `{"answers": {id: {"contract", "columns", "rows", "meta"} | {"contract", "error"}}}`, ready for `json.dumps`.
 
-        - `rights`: the rights of the viewer, `{dimension: allowed values}`, applied to each query. Required:
-          `rights=None` reads every row (`{}` too).
+        - `rights`: the rights the queries run with, handed to `query` as they are, never read here. Required (the
+          engines of this package: `{dimension: allowed values}`, `rights=None` reads every row).
         - `limits`: what one answer and the batch may hold (`Limits`; a field set to None: no limit). An answer
           past them is refused, not cut. Each `meta` gets `computed_at`. An answer of `query` that does not describe its
           rows in `columns` is refused (`bi_components.answer.check_answer`).
@@ -87,13 +99,30 @@ class Engine(ABC):
         the message of a `QueryError` is the answer of that query; any other exception is logged (logger
         `bi_components`) and answered "Query failed". Raises `QueryError` when `batch` is not a batch of at most
         `limits.max_queries` queries: answer it with a 400."""
-        rights = checked_rights(rights)
-
         def resolve(spec: Any) -> Any:
             return self.query(spec, rights=rights) if options is None else self.query(spec, rights=rights, options=options)
 
         return {"answers": _answer_queries(batch, resolve, limits=limits, on_event=on_event,
                                           capabilities=self.capabilities)}
+
+    def rights_key(self, rights: Rights) -> str:
+        """The key of `rights`: one text that stands for them where the library keeps or signs a result (the
+        `ResultStore` of `query_data` and the names `q_...` of its results, the answers `bi_components.streamlit`
+        keeps). Those paths call it first, so an engine that needs one and lacks it fails on its first query.
+
+        Its contract:
+
+        - deterministic across processes and restarts: the names of results are HMACs that every instance sharing
+          `result_secret` must compute alike, and a `ResultStore` may be shared (never `id(rights)` nor `hash()`);
+        - different for rights that may see different rows (and the same for equal rights, or results are computed
+          again for nothing);
+        - no secret in clear: result stores keep it and it is signed into the names; hash a token
+          (`hashlib.sha256`), or give the stable id of the user and of their groups.
+
+        By default: a canonical text of None or a mapping (the dimension-filter convention of the engines
+        of this package; None and `{}` give the same key); any other object raises `TypeError`. An engine that wraps
+        others returns the key of the engine it hands the rights to."""
+        return default_rights_key(rights)
 
     def check_select(self, sql: str) -> str:
         """Optional: one SELECT a model wrote (`query_data(sql=...)` of `bi_components.mcp`), checked: the SQL as it
@@ -102,8 +131,8 @@ class Engine(ABC):
 
     def select(self, sql: str, *, rights: Rights) -> tuple[list[str], list[tuple]]:
         """Optional: `(columns, rows)` of one SELECT (`check_select` first), with `rights` applied to each table it
-        reads (a right on no column of any table: `QueryError("Access denied: ...")`). The base class takes named
-        measures only: NotImplementedError."""
+        reads (`ViewsEngine`: a right on no column of any table, `QueryError("Access denied: ...")`). The base class
+        takes named measures only: NotImplementedError."""
         raise NotImplementedError(f"{type(self).__name__} takes named measures only, no SQL")
 
     def validation_options(self) -> dict[str, Any]:

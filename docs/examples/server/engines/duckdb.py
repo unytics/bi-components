@@ -74,6 +74,10 @@ class PlaygroundEngine(Engine):
     def query(self, spec: Any, *, rights: Rights, options: dict | None = None) -> dict[str, Any]:
         return self._engine.query(spec, rights=rights, options=options)
 
+    def rights_key(self, rights: Rights) -> str:
+        # The rights go to the engine it wraps: the key is that engine's
+        return self._engine.rights_key(rights)
+
     def check_select(self, sql: Any) -> str:
         """The SELECT as it runs: checked by `registry.check_sql`, written by sqlglot. Raises a ViewError (a QueryError)."""
         return self._engine.check_select(sql)

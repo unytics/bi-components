@@ -122,7 +122,9 @@ class RecordedTest(unittest.TestCase):
                 return (await client.call_tool("query_data", arguments, raise_on_error=False)).content[0].text
         text = asyncio.run(call())
         name = re.search(r'"id": "(q_[0-9a-f]{8})"', text)
-        kept = next((store.get(name[1], rights=self.agent.identity.rights(record.PROFILE)) for store in self.agent.results.values() if name and store.get(name[1], rights=self.agent.identity.rights(record.PROFILE))), None)
+        # The stores keep the key of the rights (engine.rights_key), not the rights
+        key = self.agent.engines.get(engine)[1].rights_key(self.agent.identity.rights(record.PROFILE))
+        kept = next((store.get(name[1], rights_key=key) for store in self.agent.results.values() if name and store.get(name[1], rights_key=key)), None)
         return text, kept
 
     def test_the_recordings_are_there(self):

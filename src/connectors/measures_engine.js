@@ -439,7 +439,9 @@ export function boundsSQL(model) {
 }
 
 // The SQL of a checked query, and the columns of its answer. `bounds`: [first, last] day of the data, needed by a
-// comparison without a period (see boundsSQL). `rowLevelFilters`: { dimension: allowed values }.
+// comparison without a period (see boundsSQL). `rowLevelFilters`: { dimension: allowed values }. In a page (DuckDB-WASM)
+// they are a convenience, not security: the viewer can change what runs in their browser, and the data is there. Rights
+// that must hold are applied on a server (`bi_components.measures`, or this function behind your endpoint).
 export function compileMeasuresQuery(model, spec, { rowLevelFilters = null, bounds = null } = {}) {
   const filters = restrictFilters(spec.filters, rowLevelFilters);
   const { measures, dimensions, attributes } = spec;

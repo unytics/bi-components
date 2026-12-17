@@ -121,6 +121,8 @@ export function sanitizeFilters(filters) {
 // A condition ({ between }, { contains }) on such a dimension is evaluated here, against the allowed values, and
 // replaced by those that pass: it never reaches rows outside the scope, and the server sees a plain list there.
 // A user allowed nothing on a dimension (empty list) is refused: the function never returns an empty filter.
+// It is security only where the viewer cannot change the code that calls it: in a Host page whose queries a server
+// checks again, or on a server. In the viewer's own page it is a convenience: they can change what runs there.
 //   restrictFilters({ store_code: 'M001' }, { store_code: ['M001', 'M002'] })  ->  { store_code: 'M001' }
 //   restrictFilters({ amount: { between: [10, 50] } }, { amount: [5, 20, 40, 90] })  ->  { amount: [20, 40] }
 export function restrictFilters(filters, rowLevelFilters) {

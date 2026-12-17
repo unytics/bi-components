@@ -391,28 +391,34 @@ class MemoryResultStoreTest(unittest.TestCase):
         store = MemoryResultStore(size=2)
         self.assertIsInstance(store, ResultStore)
         for index in range(25):
-            store.save(f"q_{index:08x}", {"measures": [str(index)]}, {"rows": [index]}, rights=None)
-        self.assertIsNone(store.get("q_00000000", rights=None))
-        self.assertEqual(store.get(f"q_{24:08x}", rights=None), {"rows": [24]})
+            store.save(f"q_{index:08x}", {"measures": [str(index)]}, {"rows": [index]}, rights_key="*")
+        self.assertIsNone(store.get("q_00000000", rights_key="*"))
+        self.assertEqual(store.get(f"q_{24:08x}", rights_key="*"), {"rows": [24]})
         # The queries are kept ten times longer, to compute a result again
         self.assertEqual(store.spec(f"q_{5:08x}"), {"measures": ["5"]})
         self.assertIsNone(store.spec("q_00000000"))
         self.assertEqual(store.forget(f"q_{24:08x}"), {"rows": [24]})
-        self.assertIsNone(store.get(f"q_{24:08x}", rights=None))
+        self.assertIsNone(store.get(f"q_{24:08x}", rights_key="*"))
         self.assertEqual(store.spec(f"q_{24:08x}"), {"measures": ["24"]})
 
-    def test_a_result_is_given_only_for_the_rights_it_was_computed_with(self):
+    def test_a_result_is_given_only_for_the_key_of_the_rights_it_was_computed_with(self):
+        # The store gets the key of the rights (engine.rights_key), never the rights: it compares texts
         store = MemoryResultStore()
-        store.save("q_0000000a", {"measures": ["revenue"]}, {"rows": [1]}, rights={"country": ["France"]})
-        self.assertEqual(store.get("q_0000000a", rights={"country": ["France"]}), {"rows": [1]})
-        self.assertIsNone(store.get("q_0000000a", rights={"country": ["Spain"]}))
-        self.assertIsNone(store.get("q_0000000a", rights=None))
+        store.save("q_0000000a", {"measures": ["revenue"]}, {"rows": [1]}, rights_key="user:alice")
+        self.assertEqual(store.get("q_0000000a", rights_key="user:alice"), {"rows": [1]})
+        self.assertIsNone(store.get("q_0000000a", rights_key="user:bob"))
+        self.assertIsNone(store.get("q_0000000a", rights_key="*"))
         with self.assertRaises(PermissionError):
-            store.save("q_0000000a", {"measures": ["revenue"]}, {"rows": [2]}, rights=None)
-        self.assertEqual(store.get("q_0000000a", rights={"country": ["France"]}), {"rows": [1]})
-        # No rights and {} are the same: every row
-        store.save("q_0000000b", {"measures": ["revenue"]}, {"rows": [3]}, rights={})
-        self.assertEqual(store.get("q_0000000b", rights=None), {"rows": [3]})
+            store.save("q_0000000a", {"measures": ["revenue"]}, {"rows": [2]}, rights_key="*")
+        self.assertEqual(store.get("q_0000000a", rights_key="user:alice"), {"rows": [1]})
+        # A key is a text: the rights themselves are refused, never serialized
+        for wrong in ({"country": ["France"]}, None, object()):
+            with self.subTest(wrong=wrong), self.assertRaisesRegex(TypeError, "rights_key"):
+                store.get("q_0000000a", rights_key=wrong)
+            with self.subTest(wrong=wrong), self.assertRaisesRegex(TypeError, "rights_key"):
+                store.save("q_0000000c", {}, {"rows": []}, rights_key=wrong)
+        with self.assertRaises(TypeError):
+            store.get("q_0000000a", rights={"country": ["France"]})  # the former argument: gone
 
     def test_another_storage_is_a_subclass(self):
         with self.assertRaises(TypeError):

@@ -63,3 +63,7 @@ class CubeForTheTools(Engine):
 
     def query(self, spec, *, rights: Rights, options=None):
         return self.rows.query(spec, rights=rights, options=options)
+
+    def rights_key(self, rights: Rights) -> str:
+        # The rights go to `rows`: the key is its own
+        return self.rows.rights_key(rights)

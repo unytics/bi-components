@@ -8,6 +8,23 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 - The download of a component (CSV and Excel) holds every column it shows, in that order: the periods of a time series first (missing from a heatmap with `time`; headed by their grain, "Day", "Mois", instead of `date` on the other charts), then the dimensions, attributes and measures, each measure followed by the period compared with and its variation when the answer has them (a table and a score card with `compare` left them out; a chart left out the variation).
 
+### Changed: rights are opaque, the engine interprets them
+
+`rights` was `{dimension: allowed values}` everywhere, checked by the library on every path. That fits an engine without security of its own, not a source that expects an identity (a security context, row access policies, row level security) nor an engine whose rules no dict describes. The library now carries `rights` without reading them: it hands them to the engine, and binds what it keeps to their key, `engine.rights_key(rights)`.
+
+- `rights` keeps its name, its places (`Engine.query`, `Engine.answer`, `Engine.select`, `create_mcp_server`, `create_chat_app`, `Plan.answers`, `Artifact.render`, `bi_components.streamlit.dashboard`) and stays required, with no default. Its type `bi_components.Rights` is `Any`: a dict, a user object, a token, whatever the host and its engine agree on. None means nothing to the library: the engines of the package read it as every row, an engine of yours decides.
+- **New: `Engine.rights_key(rights) -> str`**, the key the results of `query_data`, their names `q_...` (HMACs) and the answers kept by Streamlit are bound to. By default, a canonical text of None or a mapping (as before); any other object raises `TypeError("your engine receives rights of type User: define rights_key(rights) to give their cache key")`, never a key guessed with `str()` or `id()`. The MCP tools that read data and `streamlit.dashboard` call it first, so a missing key fails on the first query. A key is deterministic across processes, different for rights that may see different rows, and holds no secret in clear (hash a token).
+- **Breaking:** `ResultStore.save(name, spec, result, *, rights_key)` and `get(name, *, rights_key)` take the key instead of the rights; a store keeps and compares that text, and never serializes an identity. `bi_components.store.canonical_rights` is gone: `engine.rights_key(rights)` gives the key.
+- The library no longer checks `rights` in `Engine.answer`, the MCP tools, `Plan.answers`, `Artifact.render`, the result stores nor Streamlit. The engines of the package (`MeasuresEngine`, `CubeEngine`, `MetricFlowEngine`, `DbtSemanticLayerEngine`, `ViewsEngine`) still read `{dimension: allowed values}` in their `query`, with the same refusals and messages; with `Engine.answer`, rights that are not a mapping now fail each query ("Query failed", logged) instead of the whole call. `CubeEngine`: these filters add to Cube's own security, they do not replace it.
+- `ViewsEngine` hands your engine the rights as they came, and returns its key; a table-mode query or a `SELECT` filters the tables of the views by column, so it refuses rights that are not `{column: allowed values}` or None, with a `TypeError` that says so. `CombinedEngine` returns the key of its engines (their keys as a JSON list when they differ).
+
+  | Before | Now |
+  |---|---|
+  | `store.save(name, spec, result, rights=rights)` | `store.save(name, spec, result, rights_key=engine.rights_key(rights))` |
+  | `store.get(name, rights=rights)`, compared with `canonical_rights(rights)` | `store.get(name, rights_key=key)`, compared as a text |
+  | An engine of yours receives `{dimension: values}` or None | It receives what your host gives (a dict, a user, a token); for anything but a dict or None, define `rights_key(rights)` |
+  | An engine that wraps another forwards `query` | It forwards `rights_key` too: `return self.inner.rights_key(rights)` |
+
 ## 1.19.1 (2026-12-17)
 
 A fix of the time series of contract 2: a chart names its periods by their grain again ("CO2 by day", not "CO2 by date"), and the texts of the grains are keyed `grain.*` instead of `explorer.grain.*`.

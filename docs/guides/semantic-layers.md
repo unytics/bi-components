@@ -48,7 +48,7 @@ An empty list of countries means no access, never no filter. The dbt Semantic La
 
 ## Cube
 
-Through your server, `CubeEngine(url, api_secret=...)` is the engine above. From the browser, the page asks Cube itself, with a short token your backend signs for the viewer; Cube applies its own rules to every query, and a filter of the page cannot widen them:
+Through your server, `CubeEngine(url, api_secret=...)` is the engine above: its `rights` filters add to Cube's own security, they do not replace it. From the browser, the page asks Cube itself, with a short token your backend signs for the viewer; Cube applies its own rules to every query, and a filter of the page cannot widen them (a filter the page adds itself is no security: the viewer can change it):
 
 ``` html
 <source-cube url="https://cube.example.com/cubejs-api/v1" token-url="/cube-token"></source-cube>
@@ -79,4 +79,5 @@ Install in five steps, the keys, the audit and the limits: [Supabase](../referen
 | What the engines answer and refuse | [What they answer](../reference/semantic-layers.md#what-they-answer) |
 | Why the dbt Semantic Layer has no browser connector | [Security](../reference/semantic-layers.md#why-there-is-no-connector-for-the-browser) |
 | Another layer | [Write a connector](write-a-connector.md) |
+| Give an engine a user or a token instead of filters | [Rights](../reference/python/engines.md#rights) |
 | Run Cube on your machine | [Cube · 1 · B](../examples/code/cube.md) |

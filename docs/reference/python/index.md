@@ -69,10 +69,10 @@ A method lives on the object it acts on: a dashboard is checked with `artifact.v
 
 ``` python
 # bi_components
-Rights = Mapping[str, Any] | None
+Rights = Any   # whatever the host and its engine agree on
 ```
 
-Every path that reads data takes `rights`, a required keyword: `engine.answer`, `engine.query`, `engine.select`, `plan.answers`, `artifact.render`, `streamlit.dashboard`, and a function for `create_mcp_server` and `create_chat_app`. `rights` is `{dimension: [allowed values]}` (the type `bi_components.Rights`). `rights=None` and `rights={}` read every row: written, never implied by a forgotten argument. A dimension with no value (`{"country": []}`) is refused ("Access denied"). A key that names no dimension of the engine (no column of the tables a view reads) is refused too, [`QueryError`](errors.md)`("Access denied: ...")`: a typo never reads every row.
+Every path that reads data takes `rights`, a required keyword: `engine.answer`, `engine.query`, `engine.select`, `plan.answers`, `artifact.render`, `streamlit.dashboard`, and a function for `create_mcp_server` and `create_chat_app`. The library carries them to the engine without reading them, and binds what it keeps to their key, `engine.rights_key(rights)`. The engines of the package read `{dimension: [allowed values]}`, `rights=None` every row: written, never implied by a forgotten argument. An engine of yours may receive a user object or a token, and defines `rights_key`. The whole contract, whose rights a query runs with and the key: [Rights](engines.md#rights).
 
 | Object | What it is for | The typical call |
 |---|---|---|
