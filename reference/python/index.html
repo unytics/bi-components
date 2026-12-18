@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/bi_components_logo.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -4826,7 +4826,7 @@
 <tr>
 <td>MCP server</td>
 <td><code>bi_components.mcp</code></td>
-<td><code>create_mcp_server(engine, ...)</code>: five tools and the <code>ui://</code> resource</td>
+<td><code>create_mcp_server(engine, caller=...)</code>: the tools of a model, the <code>ui://</code> resource; <code>Caller</code>, <code>HostTool</code></td>
 <td><a href="../../guides/claude-chatgpt/">Claude and ChatGPT</a></td>
 <td><a href="conversation/#mcp">MCP server</a>, <a href="skills/">Skills</a></td>
 </tr>
@@ -4866,7 +4866,7 @@
 <div class="highlight"><pre><span></span><code><span class="c1"># bi_components</span>
 <span class="n">Rights</span> <span class="o">=</span> <span class="n">Any</span>   <span class="c1"># whatever the host and its engine agree on</span>
 </code></pre></div>
-<p>Every path that reads data takes <code>rights</code>, a required keyword: <code>engine.answer</code>, <code>engine.query</code>, <code>engine.select</code>, <code>plan.answers</code>, <code>artifact.render</code>, <code>streamlit.dashboard</code>, and a function for <code>create_mcp_server</code> and <code>create_chat_app</code>. The library carries them to the engine without reading them, and binds what it keeps to their key, <code>engine.rights_key(rights)</code>. The engines of the package read <code>{dimension: [allowed values]}</code>, <code>rights=None</code> every row: written, never implied by a forgotten argument. An engine of yours may receive a user object or a token, and defines <code>rights_key</code>. The whole contract, whose rights a query runs with and the key: <a href="engines/#rights">Rights</a>.</p>
+<p>Every path that reads data takes <code>rights</code>, a required keyword: <code>engine.answer</code>, <code>engine.query</code>, <code>engine.select</code>, <code>plan.answers</code>, <code>artifact.render</code>, <code>streamlit.dashboard</code>, and, for <code>create_mcp_server</code> and <code>create_chat_app</code>, the <code>rights</code> of the <a href="conversation/#caller"><code>Caller</code></a> their function <code>caller(request)</code> gives for each request. The library carries them to the engine without reading them, and binds what it keeps to their key, <code>engine.rights_key(rights)</code>. The engines of the package read <code>{dimension: [allowed values]}</code>, <code>rights=None</code> every row: written, never implied by a forgotten argument. An engine of yours may receive a user object or a token, and defines <code>rights_key</code>. The whole contract, whose rights a query runs with and the key: <a href="engines/#rights">Rights</a>.</p>
 <table>
 <thead>
 <tr>
@@ -4909,7 +4909,12 @@
 <tr>
 <td><a href="conversation/#mcp"><code>create_mcp_server</code></a></td>
 <td>The engine as MCP tools, for a model.</td>
-<td><code>create_mcp_server(engine, rights=lambda: None)</code></td>
+<td><code>create_mcp_server(engine, caller=lambda request: Caller(rights=None))</code></td>
+</tr>
+<tr>
+<td><a href="conversation/#caller"><code>Caller</code>, <code>HostTool</code></a></td>
+<td>Who sends a request (rights, user, stores), made once per request by the host; a tool of the host next to those of the package.</td>
+<td><code>Caller(rights=rights_of(user), user=user.email, artifacts=store)</code></td>
 </tr>
 <tr>
 <td><a href="conversation/#agent"><code>Agent</code></a></td>
@@ -5091,11 +5096,15 @@
 <td><a href="artifacts/">Artifacts and stores</a></td>
 </tr>
 <tr>
-<td><code>Skill</code>, <code>SkillSummary</code>, <code>SkillStore</code>, <code>FileSystemSkillStore</code>, <code>MemorySkillStore</code>, <code>Skills</code></td>
+<td><code>Skill</code>, <code>SkillSummary</code>, <code>SkillStore</code>, <code>FileSystemSkillStore</code>, <code>MemorySkillStore</code>, <code>LayeredSkillStore</code></td>
 <td><a href="skills/">Skills</a></td>
 </tr>
 <tr>
-<td><code>QueryError</code>, <code>BIComponentsError</code></td>
+<td><code>Caller</code></td>
+<td><a href="conversation/#caller">Caller and HostTool</a></td>
+</tr>
+<tr>
+<td><code>QueryError</code>, <code>BIComponentsError</code> (and in <code>bi_components.errors</code>: <code>Forbidden</code>, <code>NotFound</code>, <code>Invalid</code>...)</td>
 <td><a href="errors/">Errors</a></td>
 </tr>
 <tr>
@@ -5108,7 +5117,7 @@
 </tr>
 <tr>
 <td><code>__version__</code></td>
-<td>The version of the package (<code>"1.21.0"</code>), the version of the JavaScript library it carries; <code>"0.0.0"</code> when it is not installed.</td>
+<td>The version of the package (<code>"1.22.0"</code>), the version of the JavaScript library it carries; <code>"0.0.0"</code> when it is not installed.</td>
 </tr>
 </tbody>
 </table>

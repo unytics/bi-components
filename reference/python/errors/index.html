@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/bi_components_logo.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -4539,7 +4539,11 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">MeasuresError</span><span class="p">(</span><span class="n">BIComponentsError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span>     <span class="c1"># a refused file of measures; .errors, every problem</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">ChannelError</span><span class="p">(</span><span class="n">BIComponentsError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span>      <span class="c1"># a channel refused before sending; never the address</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">RenderError</span><span class="p">(</span><span class="n">BIComponentsError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">)</span>     <span class="c1"># the renderer of the outputs could not run</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">SkillError</span><span class="p">(</span><span class="n">BIComponentsError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span>        <span class="c1"># a refused skill: its front matter, its name, a read-only store</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ArtifactError</span><span class="p">(</span><span class="n">BIComponentsError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span>     <span class="c1"># a refused artifact: an id, a save or a read the store refuses</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SkillError</span><span class="p">(</span><span class="n">BIComponentsError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span>        <span class="c1"># a refused skill: its front matter, its name, a save refused</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Forbidden</span><span class="p">(</span><span class="n">ArtifactError</span><span class="p">,</span> <span class="n">SkillError</span><span class="p">)</span>             <span class="c1"># status 403: an object the person may not write, an action not given</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">NotFound</span><span class="p">(</span><span class="n">ArtifactError</span><span class="p">,</span> <span class="n">SkillError</span><span class="p">)</span>              <span class="c1"># status 404: no such artifact or skill, for this person</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Invalid</span><span class="p">(</span><span class="n">ArtifactError</span><span class="p">,</span> <span class="n">SkillError</span><span class="p">)</span>               <span class="c1"># status 422: an id, a document or a dashboard refused</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components</span><span class="w"> </span><span class="kn">import</span> <span class="n">QueryError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.errors</span><span class="w"> </span><span class="kn">import</span> <span class="n">MeasuresError</span>
@@ -4547,6 +4551,7 @@
 <span class="k">raise</span> <span class="n">QueryError</span><span class="p">(</span><span class="s2">"Unknown measure: profit"</span><span class="p">)</span>  <span class="c1"># shown where the chart would be</span>
 </code></pre></div>
 <p><code>engine.answer</code> shows the message of a <code>QueryError</code> only: any other exception, a <code>BIComponentsError</code> too, is "Query failed", its detail in the log. See <a href="../engines/#what-each-function-checks">What each function checks</a>.</p>
+<p><code>Forbidden</code>, <code>NotFound</code> and <code>Invalid</code> are what a store of <a href="../artifacts/#artifactstore">artifacts</a> or <a href="../skills/">skills</a> refuses, each both an <code>ArtifactError</code> and a <code>SkillError</code>, with its HTTP <code>status</code>. The methods of the stores raise <code>Invalid</code> for a text that is no id and <code>Forbidden</code> in a read-only store; the primitives you write raise them for your policy (<code>Forbidden</code> for what this person may not write). Their messages can be shown to the model: <code>save_artifact</code>, <code>get_skill</code> and <code>save_skill</code> tell it, and it can react (save a copy of an object it may not write).</p>
 
 
 

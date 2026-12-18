@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/bi_components_logo.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -4869,7 +4869,7 @@
 <span class="n">Rights</span> <span class="o">=</span> <span class="n">Any</span>                                   <span class="c1"># whatever the host and its engine agree on</span>
 <span class="n">Engine</span><span class="o">.</span><span class="n">rights_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rights</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span>         <span class="c1"># the key of the rights: what results are bound to</span>
 </code></pre></div>
-<p>Every path that reads data takes <code>rights</code>, a required keyword with no default: <code>engine.query</code>, <code>engine.answer</code>, <code>engine.select</code>, <code>plan.answers</code>, <code>artifact.render</code>, <code>streamlit.dashboard</code>, and a function for <code>create_mcp_server</code> and <code>create_chat_app</code>. The library carries them without reading them: it hands them to the engine, as they are, on every path. What they are is agreed between the host and its engine: a dict, a user object, a token.</p>
+<p>Every path that reads data takes <code>rights</code>, a required keyword with no default: <code>engine.query</code>, <code>engine.answer</code>, <code>engine.select</code>, <code>plan.answers</code>, <code>artifact.render</code>, <code>streamlit.dashboard</code>, and for <code>create_mcp_server</code> and <code>create_chat_app</code> the <code>rights</code> of the <a href="../conversation/#caller"><code>Caller</code></a> that <code>caller(request)</code> gives for each request. The library carries them without reading them: it hands them to the engine, as they are, on every path. What they are is agreed between the host and its engine: a dict, a user object, a token.</p>
 <p><strong>Whose rights.</strong> Not always the viewer's: the rights a query runs with. A page sends those of who looks at it; a scheduled send runs with those of its owner, or renders once per recipient with each one's; a shared artifact may run with those of its author. Hence the name <code>rights</code>, not <code>viewer</code>.</p>
 <p><strong><code>rights_key</code>.</strong> Where the library keeps or signs a result (the <a href="../artifacts/#resultstore"><code>ResultStore</code></a> of <code>query_data</code> and the names <code>q_...</code> of its results, the answers <a href="../streamlit/"><code>streamlit.dashboard</code></a> keeps between reruns), it binds it to <code>engine.rights_key(rights)</code>, never to the rights. These paths call it first, so an engine without the key it needs fails on its first query, with a <code>TypeError</code>. By default, <code>rights_key</code> gives a canonical text of None or a mapping (the same for the same rights in any order; None and <code>{}</code> alike), and refuses any other object: <code>TypeError("your engine receives rights of type User: define rights_key(rights) to give their cache key")</code>. It never falls back on <code>str(rights)</code> or <code>id(rights)</code>. The key you write must be:</p>
 <table>

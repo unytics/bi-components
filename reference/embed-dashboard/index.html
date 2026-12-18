@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/bi_components_logo.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5089,7 +5089,7 @@
 <h2 id="engines-in-the-host">Engines in the Host<a class="headerlink" href="#engines-in-the-host" title="Permanent link">¶</a></h2>
 <p>The frame never calls an engine itself, even one that runs in the browser. Your page does, in <code>resolveQuery</code>, after the checks of <code>embedDashboard</code>.</p>
 <h3 id="httpresolver"><code>httpResolver(url, options)</code>: your endpoint<a class="headerlink" href="#httpresolver" title="Permanent link">¶</a></h3>
-<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">httpResolver</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/bi-components@1.21.0/dist/bi-components-host.js'</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">httpResolver</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/bi-components@1.22.0/dist/bi-components-host.js'</span><span class="p">;</span>
 
 <span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="nx">httpResolver</span><span class="p">(</span><span class="s1">'/api/queries'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">profile</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
@@ -5344,7 +5344,7 @@
 </code></pre></div>
 <p><code>answers</code> is a list or a <code>Map</code> of <code>{ spec, rows }</code>. <code>options</code>: <code>maxRows</code> per answer (10), <code>maxLength</code> of the text (4,000 characters). Each value is put on one line and clipped to 80 characters. Build it from what your Host holds, never from text the frame sends: then a script of the dashboard cannot write in the context of your model. The values come from your database: text in the data reaches the model.</p>
 <h2 id="showmcpdashboard"><code>showMcpDashboard(element, options)</code><a class="headerlink" href="#showmcpdashboard" title="Permanent link">¶</a></h2>
-<p>The interface of an <a href="../../guides/claude-chatgpt/">MCP App</a>: a dashboard in the conversation of an assistant. Exported by <code>bi-components-host.js</code>. The server writes the <code>ui://</code> resource whose page calls it: in Python, <code>create_mcp_server(engine, script=...)</code> of <code>bi_components.mcp</code> serves it, with the origins of its policy.</p>
+<p>The interface of an <a href="../../guides/claude-chatgpt/">MCP App</a>: a dashboard in the conversation of an assistant. Exported by <code>bi-components-host.js</code>. The server writes the <code>ui://</code> resource whose page calls it: in Python, <code>create_mcp_server(engine, caller=..., script=...)</code> of <code>bi_components.mcp</code> serves it, with the origins of its policy.</p>
 <p>The page of that resource calls <code>showMcpDashboard(element, { resources, css, lang, hostStyles })</code>. By default the dashboard takes the colours and the font of the client (<code>hostContext.styles.variables</code>); <code>hostStyles: false</code> keeps the look of the library and of your <code>resources</code> (the MCP App of <code>create_mcp_server</code> does). The theme of the client, light or dark, applies either way. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in <code>embedDashboard</code> the <code>structuredContent.html</code> of each result of the tool, never its arguments. It shows frozen figures only: a tag whose <code>table</code> names an entry of state in the page (<code>table="q_..."</code>, a <code>&lt;script type="application/json" data-bi-state&gt;</code> written by the server) reads its rows; a tag that cites no result says that the conversation shows results of <code>query_data</code> only. No query leaves, no tool is called. A result whose <code>structuredContent.version</code> is another version than <code>version</code> (the version of the library the server serves) is shown with that version, from jsDelivr, or with the files of the server when jsDelivr cannot give it. Other options: <code>version</code>, <code>timeoutMs</code> (30,000), <code>onError(error)</code>.</p>
 <h2 id="fetchcapabilities"><code>fetchCapabilities(source, options)</code><a class="headerlink" href="#fetchcapabilities" title="Permanent link">¶</a></h2>
 <p>Asks an engine what it accepts, once: <code>source</code> is a <code>resolveQuery</code>, called with <code>{ mode: 'capabilities' }</code>, or the address of a <code>&lt;source-api&gt;</code> endpoint. Resolves to the checked <a href="../query-contract/#capabilities">capabilities</a>, or <code>null</code> for an engine that does not answer them (an error, no capabilities, no answer in <code>timeoutMs</code>, 10 s). Capabilities of a wrong shape throw a <code>TypeError</code>. <code>options</code>, for an address: <code>headers</code>, <code>body</code>, <code>credentials</code>, <code>timeoutMs</code>, <code>fetch</code>. Its use: <a href="../query-contract/#reading-it">Reading it</a>.</p>

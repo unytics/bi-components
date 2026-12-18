@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/bi_components_logo.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5715,7 +5715,7 @@
 <p><code>build_capabilities(...)</code> checks the shape; <code>engine.answer</code> adds the <code>contract</code> of the answer. In a Host, <code>resolveQuery</code> returns the same object for <code>{ mode: 'capabilities' }</code>.</p>
 <h3 id="reading-it">Reading it<a class="headerlink" href="#reading-it" title="Permanent link">¶</a></h3>
 <p><code>fetchCapabilities</code> asks once, and gives <code>null</code> for an engine that does not answer (an error, an answer without capabilities, no answer in 10 seconds):</p>
-<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">fetchCapabilities</span><span class="p">,</span><span class="w"> </span><span class="nx">validateDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/bi-components@1.21.0/dist/bi-components-host.js'</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">fetchCapabilities</span><span class="p">,</span><span class="w"> </span><span class="nx">validateDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/bi-components@1.22.0/dist/bi-components-host.js'</span><span class="p">;</span>
 
 <span class="kd">const</span><span class="w"> </span><span class="nx">capabilities</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetchCapabilities</span><span class="p">(</span><span class="nx">resolveQuery</span><span class="p">);</span><span class="w">  </span><span class="c1">// or the address of a &lt;source-api&gt; endpoint:</span>
 <span class="c1">// await fetchCapabilities('/api/queries', { headers: { authorization: `Bearer ${token}` } });</span>

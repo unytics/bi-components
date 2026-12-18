@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/bi_components_logo.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -4677,7 +4677,7 @@
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/server/requirements.txt
 <span class="nv">PUBLIC_URL</span><span class="o">=</span>https://your-tunnel.example/mcp<span class="w"> </span>uvicorn<span class="w"> </span>server:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/server<span class="w"> </span>--port<span class="w"> </span><span class="m">8080</span>
 </code></pre></div>
-<p>Your own server is one call of the Python package, <code>create_mcp_server(engine, rights=...)</code> of <code>bi_components.mcp</code> (<code>pip install "bi-components[mcp]"</code>), on your engine, with your tools next to it: <a href="../../reference/python/conversation/#mcp">An MCP server</a>.</p>
+<p>Your own server is one call of the Python package, <code>create_mcp_server(engine, caller=...)</code> of <code>bi_components.mcp</code> (<code>pip install "bi-components[mcp]"</code>), on your engine: <code>caller(request)</code> gives the <code>Caller</code> of each tool call (the rights of the person, their stores), and your tools go next to them (<code>host_tools</code>): <a href="../../reference/python/conversation/#mcp">An MCP server</a>.</p>
 <p>Then add the address in the client:</p>
 <ul>
 <li><strong>Claude</strong>: Settings, Connectors, Add custom connector. Turn it on in the conversation.</li>
@@ -4691,7 +4691,7 @@
 <p>Reopened tomorrow, the chart shows the figures the model read. It asks for nothing, and has no filter.</p>
 <h2 id="3-live-dashboards-a-claude-artifact">3. Live dashboards: a Claude artifact<a class="headerlink" href="#3-live-dashboards-a-claude-artifact" title="Permanent link">¶</a></h2>
 <p>Ask "Make it a dashboard I can explore, as an artifact." Claude writes a page of its own: the tags on named measures, and one script line at the version of the server's package.</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.21.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.22.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">period-filter</span> <span class="na">default</span><span class="o">=</span><span class="s">"this_month"</span><span class="p">&gt;&lt;/</span><span class="nt">period-filter</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">value-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"country"</span><span class="p">&gt;&lt;/</span><span class="nt">value-filter</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">bi-row</span><span class="p">&gt;</span>

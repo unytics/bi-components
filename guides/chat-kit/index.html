@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/bi_components_logo.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2594,6 +2594,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#who-is-asking-the-caller" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who is asking: the caller
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#skills-analyses-the-model-learns" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4565,6 +4576,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#who-is-asking-the-caller" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who is asking: the caller
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#skills-analyses-the-model-learns" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4694,13 +4716,15 @@ python<span class="w"> </span>-m<span class="w"> </span>bi_components<span class
 <p>To stream the answer, give <code>ask</code> a <code>stream</code> of the same call, which yields <code>{"thinking": delta}</code>, <code>{"text": delta}</code>, then <code>{"tool_calls": [...]}</code>: the page shows the thinking in a block that folds once the answer starts, the text as it is written, each call as it starts and ends, with a Stop button. Without it, the answer comes whole.</p>
 <p>Open <a href="http://127.0.0.1:8000/">http://127.0.0.1:8000/</a>. Without <code>--measures</code>, the measures are guessed from the columns: one sum per number, a dimension per text. <code>--engine module:attribute</code> takes an engine of yours.</p>
 <h3 id="3-copy-it-then-adapt">3. Copy it, then adapt<a class="headerlink" href="#3-copy-it-then-adapt" title="Permanent link">¶</a></h3>
-<p>The app is <a href="https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py"><code>bi_components/chat.py</code></a>, a page and three endpoints. Copy it to add a sign-in, the rights of each viewer, a store for the dashboards and your own prompt. The page is <code>createChat</code> of <code>bi-components/chat</code>, with <code>chat.css</code>: replace its texts, its colours (<code>--bic-chat-*</code>) or its parts. Its composer has a <strong>New chat</strong> button (+) only with <code>newChatButton: true</code>, as this app sets it: a page with its own list of conversations starts one there.</p>
+<p>The app is <a href="https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py"><code>bi_components/chat.py</code></a>, a page and three endpoints. Copy it to add a sign-in, the rights of each viewer, a store for the dashboards and your own prompt: all but the prompt go in one function, <code>caller(request)</code> (<a href="#who-is-asking-the-caller">below</a>). The page is <code>createChat</code> of <code>bi-components/chat</code>, with <code>chat.css</code>: replace its texts, its colours (<code>--bic-chat-*</code>) or its parts. Its composer has a <strong>New chat</strong> button (+) only with <code>newChatButton: true</code>, as this app sets it: a page with its own list of conversations starts one there.</p>
 <h2 id="bring-your-own-chat">Bring your own chat<a class="headerlink" href="#bring-your-own-chat" title="Permanent link">¶</a></h2>
 <p>Open WebUI, the AI SDK or your React app keep their thread. They need three pieces of the library, not the kit.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.agent</span><span class="w"> </span><span class="kn">import</span> <span class="n">Agent</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_mcp_server</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components</span><span class="w"> </span><span class="kn">import</span> <span class="n">Caller</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.agent</span><span class="w"> </span><span class="kn">import</span> <span class="n">Agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_TOOLS</span><span class="p">,</span> <span class="n">create_mcp_server</span>
 
-<span class="n">server</span> <span class="o">=</span> <span class="n">create_mcp_server</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">rights</span><span class="o">=</span><span class="n">rights_of_the_user</span><span class="p">,</span> <span class="n">artifacts</span><span class="o">=</span><span class="n">store</span><span class="p">,</span> <span class="n">artifact_url</span><span class="o">=</span><span class="k">lambda</span> <span class="n">saved</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"/artifacts/</span><span class="si">{</span><span class="n">saved</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">server</span> <span class="o">=</span> <span class="n">create_mcp_server</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">caller</span><span class="o">=</span><span class="k">lambda</span> <span class="n">request</span><span class="p">:</span> <span class="n">Caller</span><span class="p">(</span><span class="n">rights</span><span class="o">=</span><span class="n">rights_of_the_user</span><span class="p">(),</span> <span class="n">artifacts</span><span class="o">=</span><span class="n">store</span><span class="p">),</span>
+                           <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="o">*</span><span class="n">DEFAULT_TOOLS</span><span class="p">,</span> <span class="s2">"save_artifact"</span><span class="p">],</span> <span class="n">artifact_url</span><span class="o">=</span><span class="k">lambda</span> <span class="n">saved</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"/artifacts/</span><span class="si">{</span><span class="n">saved</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="n">turn</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Agent</span><span class="p">(</span><span class="n">ask</span><span class="p">,</span> <span class="n">server</span><span class="p">)</span><span class="o">.</span><span class="n">turn</span><span class="p">([</span><span class="o">*</span><span class="n">history</span><span class="p">,</span> <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">question</span><span class="p">}])</span>
 <span class="c1"># turn.parts: what to show; turn.history: what to send back with the next question</span>
 </code></pre></div>
@@ -4711,9 +4735,13 @@ python<span class="w"> </span>-m<span class="w"> </span>bi_components<span class
 <span class="kd">const</span><span class="w"> </span><span class="nx">panel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">mountArtifactPanel</span><span class="p">(</span><span class="nx">side</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">artifact</span><span class="o">:</span><span class="w"> </span><span class="nx">part</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="nx">httpResolver</span><span class="p">(</span><span class="s1">'/api/queries'</span><span class="p">)</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
 <p>A visual holds its figures, read by <code>query_data</code> with the rights of who asked. An artifact holds none: its queries go to your server with the rights of who looks at it.</p>
+<h2 id="who-is-asking-the-caller">Who is asking: the caller<a class="headerlink" href="#who-is-asking-the-caller" title="Permanent link">¶</a></h2>
+<p>The app reads each request through one function of yours, <code>caller(request)</code>, which returns a <code>Caller</code>: the <code>rights</code> handed to your engine as they are, the <code>user</code> (author of what they save), and their stores, <code>artifacts</code> and <code>skills</code>. Called once per request, it goes to every tool the model calls.</p>
+<p><code>create_chat_app(engine, ask, caller=lambda request: Caller(rights=rights_of(request.user), user=request.user.email, artifacts=store_of(request.user)), tools=[*DEFAULT_TOOLS, "save_artifact"])</code>: the model saves in the store of whoever asked.</p>
+<p><code>save_artifact</code>, <code>get_skill</code> and <code>save_skill</code> come only when <code>tools</code> names them; without a store in the caller, the tool tells the model nothing is kept. The tools of your application go next to them with <code>host_tools=[HostTool(name, description, input_schema, run)]</code>: <code>run(arguments, *, caller)</code> gets the arguments of the model and the caller; what it raises as a <code>ValueError</code> (or an error of the package) is told to the model. Details: <a href="../../reference/python/conversation/#caller">Caller and HostTool</a>.</p>
 <h2 id="skills-analyses-the-model-learns">Skills: analyses the model learns<a class="headerlink" href="#skills-analyses-the-model-learns" title="Permanent link">¶</a></h2>
-<p>A skill is a markdown document that teaches the model one kind of analysis: a <code>SKILL.md</code> whose front matter gives its <code>name</code> (a slug) and its <code>description</code> (when to use it), then its steps, as the Agent Skills convention writes it. The certified skills live in a folder of your repository, <code>skills/&lt;name&gt;/SKILL.md</code>, reviewed like code; each user may keep their own, in a store your server gives them.</p>
-<p>Give them to the server: <code>create_mcp_server(engine, rights=..., skills=Skills(certified=FileSystemSkillStore("skills", read_only=True), personal=lambda: store_of(current_user())))</code>, <code>personal</code> optional (<code>create_chat_app</code> takes <code>skills=</code> too, with <code>personal=lambda request: ...</code>). At each question, the prompt lists the name and description of every skill the person can use, certified and their own; the model reads one with <code>get_skill</code> when a question calls for it, and keeps a new one with <code>save_skill</code> when the person asks. A personal skill cannot take the name of a certified one. Without skills, nothing changes. Examples and a storage of yours: <a href="../../reference/python/skills/#skills">Skills</a>.</p>
+<p>A skill is a markdown document that teaches the model one kind of analysis: a <code>SKILL.md</code> whose front matter gives its <code>name</code> (a slug) and its <code>description</code> (when to use it), then its steps, as the Agent Skills convention writes it. Reviewed skills live in a folder of your repository, <code>skills/&lt;id&gt;/SKILL.md</code>, read-only and reviewed like code; each user may keep their own, in a store your server gives them. Each skill has an opaque <code>id</code>, apart from its name: two skills of one name may coexist.</p>
+<p>Give them in the caller, in layers, and name the tools: <code>Caller(..., skills=LayeredSkillStore(FileSystemSkillStore("skills", read_only=True, metadata={"label": "Certified"}), store_of(user)))</code>, with <code>tools=[*DEFAULT_TOOLS, *SKILL_TOOLS]</code>. At each question, the prompt lists the skills of the person, <code>- name (id: X, Certified): description</code>; the model reads one with <code>get_skill(id)</code> when a question calls for it, and keeps a new one with <code>save_skill</code> when the person asks. A reviewed skill is not overwritten: the model saves a copy of its own. Without the skill tools, nothing changes. Examples and a storage of yours: <a href="../../reference/python/skills/#skills">Skills</a>.</p>
 <h2 id="who-checks-what">Who checks what<a class="headerlink" href="#who-checks-what" title="Permanent link">¶</a></h2>
 <table>
 <thead>

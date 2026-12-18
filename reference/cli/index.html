@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/bi_components_logo.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5012,7 +5012,7 @@ python -m bi_components render &lt;file.html&gt; --answers answers.json [options
 <h2 id="python-chat"><code>python -m bi_components chat</code><a class="headerlink" href="#python-chat" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code>python -m bi_components chat [--model module:function] [--measures file.yaml] [--data file.csv] [options]
 </code></pre></div>
-<p>Serves the <a href="../../guides/chat-kit/">chat kit</a> on your data, with Starlette: the page, the library, <code>POST /api/ask</code>, <code>POST /api/queries</code> and <code>GET /api/artifacts/{id}</code>. A starting point, to copy and adapt (<a href="../python/conversation/#chat"><code>create_chat_app</code></a>). It needs <code>pip install "bi-components[chat]"</code>.</p>
+<p>Serves the <a href="../../guides/chat-kit/">chat kit</a> on your data, with Starlette: the page, the library, <code>POST /api/ask</code>, <code>POST /api/queries</code> and <code>GET /api/artifacts/{id}</code>. A starting point, to copy and adapt (<a href="../python/conversation/#chat"><code>create_chat_app</code></a>). It serves one person, on their own machine: every row (<code>caller=lambda request: Caller(rights=None, artifacts=store)</code>), and the default tools with <code>save_artifact</code>. It needs <code>pip install "bi-components[chat]"</code>.</p>
 <table>
 <thead>
 <tr>
