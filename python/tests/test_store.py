@@ -393,6 +393,13 @@ class ConversationStoreTest(Folder):
                 store.get("old")
         with self.assertRaisesRegex(Invalid, "reads contract 2"):
             Conversation.from_dict({"id": "x"})
+        # An old file never stops the store: the index leaves it out (with the reason in the log), get still refuses it
+        with self.assertLogs("bi_components", "WARNING") as logged:
+            store.rebuild_index()
+        self.assertIn("left out of the index", logged.output[0])
+        self.assertEqual([summary.id for summary in store.list()], ["a"])
+        with self.assertRaises(Invalid):
+            store.get("old")
 
     def test_list_and_delete(self):
         store = FileSystemConversationStore(self.root)

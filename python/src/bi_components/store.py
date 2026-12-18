@@ -43,6 +43,7 @@ import re
 import secrets
 import shutil
 import tempfile
+import logging
 import threading
 from abc import ABC, abstractmethod
 from collections import OrderedDict
@@ -55,6 +56,8 @@ from ._rights import Rights
 from .contract import CONTRACT, _is_contract, _show_contract
 from .errors import Invalid, NotFound
 from .origin import _serving
+
+log = logging.getLogger("bi_components")
 
 if TYPE_CHECKING:  # imported for the annotations only: the engine and the outputs import this module
     from .engine import Engine
@@ -599,9 +602,18 @@ class FileSystemArtifactStore(ArtifactStore):
         _write(self.root / INDEX, index)
         return index
 
+    def _readable(self, conversation_id: str) -> Conversation | None:
+        """The conversation of a file, for the index; one this version cannot read (another contract) stays out of it,
+        with its reason in the log, and is refused when asked for (`get`): one old file never stops the store."""
+        try:
+            return self.read(conversation_id)
+        except Invalid as error:
+            log.warning("%s: left out of the index of %s", error, self.root)
+            return None
+
     def rebuild_index(self) -> None:
         """Reads every file again to write the index: after files were copied into the folder, or written by another
-        process at the same time."""
+        process at the same time. A file of another contract is left out of the index (see `_readable`)."""
         with self._lock:
             self._rebuilt()
 
@@ -828,16 +840,25 @@ class FileSystemConversationStore(ConversationStore):
         return index if index is not None else self._rebuilt()
 
     def _rebuilt(self) -> dict:
-        found = [self.read(path.stem) for path in self.root.glob("*.json") if ID.fullmatch(path.stem)]
+        found = [self._readable(path.stem) for path in self.root.glob("*.json") if ID.fullmatch(path.stem)]
         ordered = sorted((ConversationSummary.of(c) for c in found if c is not None), key=lambda c: (c.updated_at, c.id))
         index = {"format": 1, "seq": len(ordered), "conversations": {summary.id: {**summary.to_dict(), "seq": seq}
                                                                      for seq, summary in enumerate(ordered, start=1)}}
         _write(self.root / INDEX, index)
         return index
 
+    def _readable(self, conversation_id: str) -> Conversation | None:
+        """The conversation of a file, for the index; one this version cannot read (another contract) stays out of it,
+        with its reason in the log, and is refused when asked for (`get`): one old file never stops the store."""
+        try:
+            return self.read(conversation_id)
+        except Invalid as error:
+            log.warning("%s: left out of the index of %s", error, self.root)
+            return None
+
     def rebuild_index(self) -> None:
         """Reads every file again to write the index: after files were copied into the folder, or written by another
-        process at the same time."""
+        process at the same time. A file of another contract is left out of the index (see `_readable`)."""
         with self._lock:
             self._rebuilt()
 
