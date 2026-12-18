@@ -186,6 +186,12 @@ test('answers: columns, rows and meta, errors, capabilities', () => {
   assertAnswer({ contract: 2, columns: [{ name: 'basket_amount', bin_width: 50 }, { name: 'orders' }], rows: [{ basket_amount: 0, orders: 412 }] });
   assertAnswer({ contract: 2, columns: [{ name: 'sum(revenue)' }, { name: 'active' }, { name: 'note' }], rows: [{ 'sum(revenue)': 1, active: true, note: null }] });
   assertAnswer({ contract: 2, columns: [{ name: 'revenue' }], rows: [] });
+  // A note on the columns of a comparison: how the engine compared (an optional field of contract 2)
+  assertAnswer({
+    contract: 2,
+    columns: [{ name: 'revenue' }, { name: 'revenue_prev', role: 'previous', of: 'revenue', note: 'Comparable days' }, { name: 'revenue_variation', role: 'variation', of: 'revenue', note: 'Comparable days' }],
+    rows: [{ revenue: 1067, revenue_prev: 1000, revenue_variation: 0.015 }],
+  }, 'a note', { contract: 2, mode: 'semantic', measures: ['revenue'], period_comparison_method: 'yoy' });
   assertAnswer({ contract: 2, columns: [{ name: 'region', role: 'dimension' }, { name: 'revenue', role: 'measure' }], rows: [] }, 'named', { contract: 2, mode: 'named', name: 'mix' });
   assertAnswer({ contract: 2, error: 'Unknown measures: margin' });
   assertAnswer({ contract: 2, capabilities: { modes: ['semantic'] } });
@@ -204,6 +210,9 @@ test('answers: columns, rows and meta, errors, capabilities', () => {
     { contract: 2, columns: [{ name: 'revenue', variation: 'points' }], rows: [] },
     { contract: 2, columns: [{ name: 'amount', bin_width: 0 }], rows: [] },
     { contract: 2, columns: [{ name: 'revenue', format: 3 }], rows: [] },
+    { contract: 2, columns: [{ name: 'revenue', note: '' }], rows: [] },
+    { contract: 2, columns: [{ name: 'revenue', note: ' ' }], rows: [] },
+    { contract: 2, columns: [{ name: 'revenue', note: 3 }], rows: [] },
     // the five keys of meta of contract 1
     { contract: 2, columns: [], rows: [], meta: { formats: { revenue: 'eur' } } },
     { contract: 2, columns: [], rows: [], meta: { labels: { revenue: 'Revenue' } } },

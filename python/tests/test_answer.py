@@ -15,8 +15,8 @@ sys.path.insert(0, str(HERE.parent / "src"))
 
 import bi_components  # noqa: E402
 from bi_components.answer import (  # noqa: E402
-    DATE, bin_width, check_answer, check_date_name, columns_for, format_of, holds_variations, label_of, previous_column,
-    variation_column, variation_format,
+    DATE, bin_width, check_answer, check_date_name, columns_for, comparison_note, format_of, holds_variations, label_of,
+    previous_column, variation_column, variation_format,
 )
 
 # The example of the contract: a time series by country, with a comparison, of a rate read in points
@@ -72,6 +72,17 @@ class HelpersTest(unittest.TestCase):
         self.assertEqual(previous_column(renamed, "revenue"), "last_year")
         self.assertIsNone(variation_column(renamed, "revenue"))  # then the component computes it from previous
         self.assertIsNone(previous_column(renamed, "orders"))
+
+    def test_comparison_note(self):
+        # What the engine says of its comparison: the note of the variation, else of the previous value (`comparisonNote`)
+        def noted(previous=None, variation=None):
+            return {"columns": [{"name": "revenue"},
+                                {"name": "revenue_prev", "role": "previous", "of": "revenue", **({"note": previous} if previous else {})},
+                                {"name": "revenue_variation", "role": "variation", "of": "revenue", **({"note": variation} if variation else {})}]}
+        self.assertEqual(comparison_note(noted("Date to date", "Comparable days"), "revenue"), "Comparable days")
+        self.assertEqual(comparison_note(noted(" Date to date "), "revenue"), "Date to date")
+        self.assertIsNone(comparison_note(noted(), "revenue"))
+        self.assertIsNone(comparison_note({"columns": [{"name": "revenue", "note": "x"}]}, "revenue"))
 
     def test_variation_format(self):
         self.assertEqual(variation_format(ANSWER, "placement_rate"), "absolute")
@@ -235,6 +246,15 @@ class CheckAnswerTest(unittest.TestCase):
         named = {"mode": "named", "name": "top"}
         self.assertTrue(check_answer(named, {"columns": [{"name": "store", "role": "dimension"}, {"name": "sales", "role": "measure"},
                                                          {"name": "sales_prev", "role": "previous", "of": "sales"}], "rows": []}))
+
+    def test_a_note_is_a_text(self):
+        noted = {**ANSWER, "columns": [{**column, "note": "Comparable days, constant scope"} if column.get("role") else column for column in ANSWER["columns"]]}
+        self.assertIs(check_answer(SPEC, noted), noted)
+        self.assertTrue(check_answer(SPEC, {**ANSWER, "columns": [*ANSWER["columns"], {"name": "x", "note": "Any column"}]}))
+        for value, shown in (("", '""'), ("  ", '"  "'), (3, "3"), (None, "null")):
+            with self.subTest(note=value):
+                self.assertEqual(self.refused(SPEC, {**ANSWER, "columns": [*ANSWER["columns"], {"name": "x", "note": value}]}),
+                                 f'The column x has note {shown}: a note is a text that says how the comparison was made ("date to date"), or no note at all.')
 
     def test_a_key_of_the_rows_that_columns_does_not_describe(self):
         self.assertEqual(self.refused(SPEC, {**ANSWER, "rows": [{**ANSWER["rows"][0], "margin": 1, "cost": 2}]}),

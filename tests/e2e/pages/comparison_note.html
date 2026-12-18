@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The note of a comparison: what the engine says of how it compared, on hover only</title>
+  <script src="../../../dist/bi-components.js" defer></script>
+</head>
+<body>
+  <score-card id="card" measure="revenue" compare="year"></score-card>
+  <p>Revenue: <bi-value id="value" measure="revenue" compare="year"></bi-value>.</p>
+  <data-table id="table" by="store" measure="revenue" compare="year"></data-table>
+  <line-chart id="chart" by="store" measure="revenue" compare="year"></line-chart>
+  <period-filter max="2026-11-30" default="2026-06-01, 2026-11-29"></period-filter>
+  <source-api url="/fake-api/queries"></source-api>
+</body>
+</html>

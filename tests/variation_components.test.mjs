@@ -135,3 +135,72 @@ test('frozen figures: a cited result shows the variation of the engine, never on
   assert.match(card.contentElement.innerHTML, />-0\.9%</);
   assert.doesNotMatch(card.contentElement.innerHTML, /10\.0%|-10%/);
 });
+
+// The answer of an engine that chooses its comparison itself, and says which in `note`: shown on hover only
+const NOTED = {
+  ...LIKE_FOR_LIKE,
+  columns: [
+    ...LIKE_FOR_LIKE.columns.slice(0, 2),
+    { name: 'revenue_prev', role: 'previous', of: 'revenue', note: 'Comparable days, constant scope' },
+    { name: 'revenue_variation', role: 'variation', of: 'revenue', note: 'Comparable days, constant scope' },
+  ],
+};
+
+test('<score-card>: the note of the comparison is the tooltip and the description of the badge, never written', async () => {
+  const html = await cardHtml(NOTED, 'revenue');
+  assert.match(html, /<p class="delta-row" title="Comparable days, constant scope">/);
+  assert.match(html, /role="img" aria-label="\+1\.5% [^"]*" aria-description="Comparable days, constant scope">\+1\.5%</);
+  // the text of the card is unchanged: no note between the tags
+  assert.doesNotMatch(html.replace(/<[^>]*>/g, ''), /Comparable/);
+  // without a note, no title
+  assert.doesNotMatch(await cardHtml(LIKE_FOR_LIKE, 'revenue'), /title=|aria-description/);
+});
+
+test('<bi-value>: the note on hover of the change or of the previous value, and in the words for screen readers', async () => {
+  const draw = async (attributes) => {
+    const value = element('bi-value', { compare: 'year', ...attributes });
+    value.spokenElement = { textContent: '' };
+    await value.generate_html({ ...NOTED, previous: null }, { measures: ['revenue'] });
+    return value;
+  };
+  const both = await draw({});
+  const change = both.contentElement.nodes.find((node) => node.textContent === '+1.5%');
+  assert.equal(change.title, 'Comparable days, constant scope');
+  assert.equal(both.contentElement.nodes.map((node) => node.textContent ?? node).join('').includes('Comparable'), false);
+  assert.match(both.spokenElement.textContent, /\(Comparable days, constant scope\)$/);
+  const previous = await draw({ show: 'previous' });
+  assert.equal(previous.contentElement.nodes[0].title, 'Comparable days, constant scope');
+  // show="value": no comparison shown, no note
+  const value = await draw({ show: 'value' });
+  assert.equal(value.contentElement.nodes[0].title, undefined);
+  assert.equal(value.spokenElement.textContent, '');
+});
+
+test('<data-table>: the note on hover of the header "Δ" (described to screen readers) and of its cells', () => {
+  const html = tableHtml(NOTED, 'revenue');
+  assert.match(html, /<th class="number" title="Comparable days, constant scope" aria-description="Comparable days, constant scope">Δ<\/th>/);
+  assert.match(html, /<td class="number up" title="Comparable days, constant scope">\+1\.5%<\/td>/);
+  // the other columns have none
+  assert.match(html, /<td class="number">€1,067|<td class="number">1,067/);
+  assert.doesNotMatch(html.replace(/<[^>]*>/g, ''), /Comparable/);
+});
+
+test('frozen figures: the note of a cited result is kept, and shown on hover', async () => {
+  const { answerFromState } = await import('../src/state_results.js');
+  const entry = {
+    contract: 2,
+    columns: [
+      { name: 'revenue', type: 'number', label: 'Revenue', format: 'eur' },
+      { name: 'revenue_prev', type: 'number', role: 'previous', of: 'revenue', note: 'Date to date' },
+      { name: 'revenue_variation', type: 'number', role: 'variation', of: 'revenue', note: 'Date to date' },
+    ],
+    rows: [{ revenue: 900, revenue_prev: 1000, revenue_variation: -0.009 }],
+    meta: { computed_at: '2026-12-09T10:00:00Z', row_count: 1 },
+  };
+  const spec = { mode: 'table', table: 'q_1a2b3c4d', measures: ['revenue'] };
+  const answer = answerFromState('q_1a2b3c4d', entry, spec);
+  assert.deepEqual(answer.columns.map((column) => column.note), [undefined, 'Date to date', 'Date to date']);
+  const card = element('score-card', { compare: '' });
+  await card.generate_html({ ...answer, previous: null, trend: null }, spec);
+  assert.match(card.contentElement.innerHTML, /title="Date to date"/);
+});

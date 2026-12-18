@@ -550,6 +550,27 @@ const commentaryAnswers = (plan, values = {}) => ({
   })),
 });
 
+test('the note of a comparison (columns[i].note) is in no output: a tooltip of the page, never a text', async () => {
+  const plan = planOutputs(COMMENTARY, { today: '2026-12-01' });
+  const answers = commentaryAnswers(plan);
+  for (const answer of Object.values(answers.answers)) {
+    answer.columns = answer.columns.map((column) => (column.role ? { ...column, note: 'Comparable days, constant scope' } : column));
+  }
+  const { ok, files, report } = await renderOutputs(COMMENTARY, answers, { now: NOW, png: async () => ({ bytes: new Uint8Array([137, 80, 78, 71]), width: 600, height: 300, alt: 'chart' }) });
+  assert.ok(ok, JSON.stringify(report));
+  // (the Excel file unzipped, the parts of the mail in base64 decoded)
+  const read = (one) => (one.name.endsWith('.xlsx') ? Object.values(unzip(one.bytes)).join('')
+    : one.name.endsWith('.png') ? '' : text(one.bytes).replace(/^[A-Za-z0-9+/=\r\n]{40,}$/gm, (part) => Buffer.from(part.replace(/\s/g, ''), 'base64').toString('utf8')));
+  assert.ok(files.some((one) => one.name.endsWith('.xlsx')) && files.some((one) => one.name.endsWith('.eml')));
+  for (const one of files) {
+    const content = read(one);
+    if (one.name !== 'report.json') {
+      assert.match(content, /851,204|851204|4\.2%/, one.name);  // the figures are there, the note of their comparison is not
+    }
+    assert.doesNotMatch(content, /Comparable days/, one.name);
+  }
+});
+
 test('commentary: one query per distinct value, the text in every message, the values formatted', async () => {
   const plan = planOutputs(COMMENTARY, { today: '2026-12-01' });
   // The card and two values ask the same revenue: one query; orders: one

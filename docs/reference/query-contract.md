@@ -160,7 +160,7 @@ The filter on a component's own dimension is left out of its query: a bar chart 
 
 `rows` is a list of plain objects, **keyed by the names of the columns**: `row.country`, `row.revenue`. A row holds no key that `columns` does not list. Values are numbers, strings, booleans or `null`; dates are `"YYYY-MM-DD"` strings.
 
-A column is `{ name, label?, format?, variation?, role?, of?, bin_width? }`. Only `name` is required:
+A column is `{ name, label?, format?, variation?, role?, of?, bin_width?, note? }`. Only `name` is required:
 
 | Field | Values | On | Used by |
 |---|---|---|---|
@@ -171,6 +171,7 @@ A column is `{ name, label?, format?, variation?, role?, of?, bin_width? }`. Onl
 | `role` | `previous` or `variation`, with `of`; in mode `named` also `measure` or `dimension` | A column the query does not name | `previous`: the value of the measure on the period compared with, drawn as a second series. `variation`: its variation, **authoritative**: when the answer has it, every reader shows it as it is and never recomputes it from `previous` (see [A comparison](#a-comparison)). |
 | `of` | The name of a measure of the query | With `role` | Which measure the column belongs to, whatever the name of the column. |
 | `bin_width` | A number above 0 | The dimension named by `bins` | The histogram: this dimension was cut into bins of that width. See [A histogram](#a-histogram). |
+| `note` | A text, not empty | Any; shown for `role` `previous` or `variation` | How your engine compared ("Comparable days, constant scope"): a tooltip on the comparison, never written. See [A comparison](#a-comparison). |
 
 No reader guesses a column from its name: `revenue_prev` and `revenue_variation` are the names the engines of the package write, never a convention to rely on. A column of your own may be named `last_year`, with `role` and `of`.
 
@@ -184,6 +185,7 @@ The page refuses an answer that does not follow these rules, with a message that
 | A name of the query with no column | `The answer does not describe revenue, country in "columns": each name of the query has a column.` |
 | A key of `meta` of contract 1 | `meta.formats is contract 1: write it as "format" on the column revenue (contract 2).` The same for `labels` (`label`), `comparisons` (a column with `role: "previous"`), `bins` (`bin_width`), `time_col` (the column `date`). |
 | `role` without `of`, or `of` naming no measure of the query | `The column revenue_prev has role "previous" but of names no measure of the query.` |
+| `note` that is not a text, or empty | `The column revenue_prev has note "": a note is a text that says how the comparison was made ("date to date"), or no note at all.` |
 | A time series without `date` | `A query with date_granularity is answered with its periods in the column "date"; this answer has none.` |
 
 To refuse a query, answer `{ "contract": 2, "error": "Unknown measures: margin" }` to `<source-api>`, or throw an `Error` in `resolveQuery`. The message is shown in the component that asked.
@@ -256,6 +258,8 @@ The column of the periods is always `date`, in modes `semantic` and `table`, wha
 A score card shows the variation as a colored badge; a line or bar chart draws the comparison period as a second series; a table adds a column named "Δ" next to each measure that has a `previous` column.
 
 **A `variation` column is authoritative.** When the answer has one, every reader shows its value as it is: the score card, the table, the charts and every output (Teams, email, Slack, Google Chat, xlsx, text). None recomputes or corrects it from `previous`. It may be computed on another base than the previous value shown. A like-for-like comparison shows the revenue and the previous revenue of all the stores (+8.2 %, new stores included), while its variation covers only the stores open both years (+1.5 %): answer `revenue_variation: 0.015`, and the card shows `+1.5 %`. Only when the answer has no `variation` column does the component compute it from `previous`.
+
+**Say which rule you applied with `note`.** An engine that chooses its comparison itself (date to date, comparable days, a constant scope) writes it on its `previous` and `variation` columns: `{ "name": "revenue_variation", "role": "variation", "of": "revenue", "note": "Comparable days, constant scope" }`, rather than in their `label`, which would weigh on legends and headers. The components show it only when the comparison is hovered: the badge of `<score-card>`, the change of `<bi-value>`, the header and the cells of the "Δ" column of `<data-table>`, a line under the period compared with in the tooltip of a chart, the change of `<measures-explorer>`. Screen readers get it as a description. It is never written on the page, and the outputs (email, chat cards, xlsx, PNG) leave it out. The note of the `variation` column wins over that of `previous`. An optional field: the contract stays 2.
 
 The variation is in the format of `variation` of its measure:
 
@@ -605,7 +609,7 @@ The same contract is two files, [JSON Schema](https://json-schema.org/) 2020-12:
 | File | What it describes |
 |---|---|
 | [`query-spec.schema.json`](https://unytics.io/bi-components/schema/query-spec.schema.json) | A query: the modes `semantic`, `table`, `named` and `capabilities`, filters and their conditions, the period, comparisons, bins, params, sort and limit. `#/$defs/batch` is the body of a request of `<source-api>`. |
-| [`answer.schema.json`](https://unytics.io/bi-components/schema/answer.schema.json) | An answer: `columns` (`#/$defs/column`: label, format, variation, role, bin width), `rows` and `meta`, an error, or the capabilities of the engine. `#/$defs/batch` is the answer to a request of `<source-api>`. |
+| [`answer.schema.json`](https://unytics.io/bi-components/schema/answer.schema.json) | An answer: `columns` (`#/$defs/column`: label, format, variation, role, bin width, note), `rows` and `meta`, an error, or the capabilities of the engine. `#/$defs/batch` is the answer to a request of `<source-api>`. |
 
 They are published with the packages too: `bi-components/schema/query-spec.schema.json` in npm, `Engine.schema("query-spec")` in Python.
 
@@ -765,7 +769,7 @@ from bi_components.comparisons import comparison_range
 comparison_range("yoy_364", ("2026-03-02", "2026-03-08"))   # ("2025-03-03", "2025-03-09"): Monday to Sunday again
 ```
 
-A method of your own (`comparable_445`) is a name the components send as it is: your engine computes the period and answers a column of role `previous` for each measure (and one of role `variation` if you compute it, on the base it chooses), as for the others.
+A method of your own (`comparable_445`) is a name the components send as it is: your engine computes the period and answers a column of role `previous` for each measure (and one of role `variation` if you compute it, on the base it chooses), as for the others, with a `note` that says the rule if the reader needs it.
 
 ## Test your engine
 

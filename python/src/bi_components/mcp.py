@@ -299,10 +299,11 @@ def _compute(engine: Any, spec: dict, rights: Any, limits: ToolLimits, clock: Ca
 
         # As the answer describes them: a column of the period compared with (`role` previous) or of the variation
         # the engine computed (`role` variation, shown as it is) keeps its role and its measure (`of`), and a measure
-        # how its variation reads (`variation`: ratio or absolute)
+        # how its variation reads (`variation`: ratio or absolute), and a comparison what the engine says of it (`note`,
+        # shown on hover by the frozen visuals)
         columns = [
             {"name": column["name"], "type": column_type(column),
-             **{key: column[key] for key in ("label", "format", "role", "of", "variation") if column.get(key) is not None}}
+             **{key: column[key] for key in ("label", "format", "role", "of", "variation", "note") if column.get(key) is not None}}
             for column in answer["columns"]
         ]
         meta = {"certified": True}

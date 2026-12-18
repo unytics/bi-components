@@ -59,7 +59,8 @@ export function columnOf(columns, name) {
 // described in `columns` with the label and the format of the result. No re-aggregation: `by` must cover the grain of the result.
 // `measure="ca_2025 as CA 2025"` reads the column ca_2025 and shows "CA 2025"; the rows keep the names the tag wrote.
 // Each measure named brings the columns of role previous and variation of the result whose `of` is its column, with
-// `of` the name the tag wrote (and the measure keeps `variation`, ratio or absolute): src/answer.js reads them.
+// `of` the name the tag wrote, and its `note` (and the measure keeps `variation`, ratio or absolute): src/answer.js
+// reads them.
 export function answerFromState(id, entry, spec) {
   // Kept with the conversation, and read again later, maybe by another version of the library: its contract says
   // whether this one reads it
@@ -113,7 +114,7 @@ export function answerFromState(id, entry, spec) {
   // A column of role previous or variation the tag names itself keeps its role when the tag names its measure too;
   // otherwise it is a plain number, in the format its role gives it (that of its measure; "pct" for a ratio)
   const described = asked.map((name) => {
-    const { label, format, variation, role, of } = columns[read[name]];
+    const { label, format, variation, role, of, note } = columns[read[name]];
     const shown = name !== read[name] ? splitAlias(name).alias : label;
     const measure = measures.includes(name);
     const comparison = measure && (role === 'previous' || role === 'variation') && Object.hasOwn(columns, of ?? '');
@@ -123,15 +124,15 @@ export function answerFromState(id, entry, spec) {
       : null;
     return {
       name,
-      ...(owner ? { role, of: owner } : {}),
+      ...(owner ? { role, of: owner, ...(note ? { note } : {}) } : {}),
       ...(shown ? { label: shown } : {}),
       ...(format || implied ? { format: format || implied } : {}),
       ...(measure && variation && !comparison ? { variation } : {}),
     };
   });
   for (const { of, column } of compared) {
-    const { name, role, label, format } = column;
-    described.push({ name, role, of, ...(label ? { label } : {}), ...(format ? { format } : {}) });
+    const { name, role, label, format, note } = column;
+    described.push({ name, role, of, ...(label ? { label } : {}), ...(format ? { format } : {}), ...(note ? { note } : {}) });
   }
   const meta = entry.meta && typeof entry.meta === 'object' ? entry.meta : {};
   return {

@@ -27,7 +27,7 @@
 
 import { ChartElement, escapeHtml, titleify } from './base_chart.js';
 import { parseFormat, parseFormats } from '../format.js';
-import { answerColumn, formatOf } from '../answer.js';
+import { answerColumn, comparisonNote, formatOf } from '../answer.js';
 import { buildQuerySpec, COMPARISONS, comparisonMethod, displayName, namedIn, splitList } from '../query_spec.js';
 import { previousRange } from '../periods.js';
 import {
@@ -583,11 +583,13 @@ class MeasuresExplorer extends ChartElement {
       const delta = exact !== null && !/[1-9]/.test(this.number(exact, format)) ? 0 : exact;
       const selected = name === measure;
       const tone = ratio === null && delta === null ? '' : (delta ?? 0) > 0 ? 'up' : (delta ?? 0) < 0 ? 'down' : '';
+      // What the engine says of the comparison: on hover of the change only
+      const note = method ? comparisonNote(totals, name) : null;
       return `
         <button type="button" class="mx-kpi${selected ? ' selected' : ''}" part="measure" data-action="measure" data-index="${index}" aria-pressed="${selected}">
           <span class="mx-kpi-name">${escapeHtml(this.label(name, totals, setup))}</span>
           <span class="mx-kpi-value" title="${escapeHtml(this.number(value, format, { full: true }))}">${escapeHtml(this.number(value, format))}</span>
-          ${method ? `<span class="mx-kpi-change ${tone}">
+          ${method ? `<span class="mx-kpi-change ${tone}"${note ? ` title="${escapeHtml(note)}"` : ''}>
             ${delta === null ? `<span class="mx-muted">${escapeHtml(this.msg('explorer.no_previous'))}</span>` : delta === 0 ? `<span class="mx-muted">${escapeHtml(this.msg('explorer.no_change'))}</span>` : `
               <span class="mx-delta" title="${escapeHtml(this.number(delta, format, { full: true, sign: true }))}">${escapeHtml(this.number(delta, format, { sign: true }))}</span>
               ${format !== 'pct' && ratio !== null ? `<span class="mx-ratio">${escapeHtml(this.ratio(ratio))}</span>` : ''}`}
@@ -701,6 +703,9 @@ class MeasuresExplorer extends ChartElement {
     })));
     const format = this.format_of(measure, totals);
     const ascending = this.view.sort === 'measure:asc';
+    // What the engine says of the comparison, under the title of the headers of the change
+    const note = method ? comparisonNote(totals, measure) : null;
+    const noted = (title) => (note ? `${title}\n${note}` : title);
     return boards.map((board) => {
       const index = setup.dimensions.indexOf(board.dimension);
       const label = this.label(board.dimension, board.answer, setup);
@@ -731,7 +736,7 @@ class MeasuresExplorer extends ChartElement {
                 <th class="mx-dim">${head}</th>
                 <th class="mx-num mx-value"><button type="button" class="mx-sort" data-action="sort-board" aria-label="${escapeHtml(this.msg('explorer.sort', { label: this.label(measure, totals, setup) }))}">#<span aria-hidden="true">${ascending ? '↑' : '↓'}</span></button></th>
                 ${share ? `<th class="mx-num mx-share" title="${escapeHtml(this.msg('explorer.share'))}">%</th>` : ''}
-                ${method ? `<th class="mx-num mx-change" title="${escapeHtml(this.msg('explorer.change'))}">Δ</th><th class="mx-num mx-ratio-col" title="${escapeHtml(this.msg('explorer.change_ratio'))}">Δ%</th>` : ''}
+                ${method ? `<th class="mx-num mx-change" title="${escapeHtml(noted(this.msg('explorer.change')))}">Δ</th><th class="mx-num mx-ratio-col" title="${escapeHtml(noted(this.msg('explorer.change_ratio')))}">Δ%</th>` : ''}
               </tr>
             </thead>
             <tbody>

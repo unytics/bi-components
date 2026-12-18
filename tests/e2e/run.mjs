@@ -1686,6 +1686,59 @@ await check('score card with source-api: the queries of every card leave in one 
   await page.close();
 });
 
+await check('the note of a comparison: a tooltip on the change of a card, a value, a table and a chart, never written', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  const NOTE = 'Comparable days, constant scope';
+  // An engine that chooses its comparison rule itself, and says which on its columns of role previous and variation
+  const answer = (spec) => {
+    const rows = spec.dimensions?.includes('store')
+      ? [{ store: 'Paris', revenue: 1067, revenue_prev: 1000, revenue_variation: 0.015 }, { store: 'Lyon', revenue: 800, revenue_prev: 820, revenue_variation: -0.01 }]
+      : [{ revenue: 1867, revenue_prev: 1820, revenue_variation: 0.005 }];
+    const found = answerOf(spec, rows, { revenue: { label: 'Revenue', format: 'int' } });
+    return { ...found, columns: found.columns.map((column) => (column.role ? { ...column, note: NOTE } : column)) };
+  };
+  await page.route('**/fake-api/queries', (route) => {
+    const body = JSON.parse(route.request().postData());
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)]))) }) });
+  });
+  await page.goto(`${url}/tests/e2e/pages/comparison_note.html`);
+  await settle(page);
+
+  step('nothing of the note is written: not under, not in the components');
+  for (const selector of ['#card', '#table', '#chart']) {
+    assert.doesNotMatch(await text(page, selector), /Comparable/, selector);
+  }
+  assert.equal(await page.evaluate(() => window.bic.find('#value').shadowRoot.querySelector('.bic-content').textContent), '1,867 (+0.5%)');
+  assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /Comparable/);
+
+  step('a tooltip where the comparison is, and words for screen readers');
+  const hints = await page.evaluate(() => {
+    const root = (selector) => window.bic.find(selector).shadowRoot;
+    return {
+      card: [root('#card').querySelector('.delta-row').title, root('#card').querySelector('.delta').getAttribute('aria-description')],
+      value: [root('#value').querySelector('[part="change"]').title, root('#value').querySelector('[part="spoken"]').textContent],
+      header: [...root('#table').querySelectorAll('th')].map((th) => [th.textContent.trim(), th.title, th.getAttribute('aria-description')]),
+      cell: [...root('#table').querySelectorAll('tbody td')].map((td) => td.title),
+    };
+  });
+  assert.deepEqual(hints.card, [NOTE, NOTE]);
+  assert.deepEqual(hints.value, [NOTE, ` compared with the previous period (${NOTE})`]);
+  assert.deepEqual(hints.header, [['store', '', null], ['Revenue', '', null], ['Δ', NOTE, NOTE]]);
+  assert.deepEqual(hints.cell, ['', '', NOTE, '', '', NOTE]);
+
+  step('the chart: one more line in the tooltip of the period compared with, when it is hovered');
+  await page.evaluate(() => window.bic.find('#chart').scrollIntoView({ block: 'center' }));
+  await page.waitForFunction(() => window.bic.find('#chart').chart.getZr().animation.isFinished());
+  const point = await page.evaluate(() => window.bic.point('#chart', 'Paris'));
+  await page.mouse.move(point.x, point.y);
+  await page.waitForFunction((note) => window.bic.find('#chart').contentElement.textContent.includes(note), NOTE);
+  assert.match(await page.evaluate(() => window.bic.find('#chart').contentElement.textContent), /Paris.*Revenue.*1,067.*Previous period.*1,000.*Comparable days, constant scope/s);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('score card in the sandbox: value, comparison and sparkline arrive, also after two quick changes of period', async () => {
   const page = await open(context, `${url}/docs/examples/sandbox-direct-queries/index.html`);
   await page.waitForFunction(() => document.getElementById('log').childElementCount > 0);

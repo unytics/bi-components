@@ -365,9 +365,10 @@ class LikeForLike(Recording):
 
     VARIATION = -0.009
 
-    def __init__(self, variation=True):
+    def __init__(self, variation=True, note=None):
         super().__init__()
         self.writes_variation = variation
+        self.note = note  # what it says of its comparison, on its columns of role previous and variation
 
     def capabilities(self):
         found = super().capabilities()
@@ -379,6 +380,8 @@ class LikeForLike(Recording):
         if not method:
             return answer
         columns = [column for column in answer["columns"] if self.writes_variation or column.get("role") != "variation"]
+        if self.note:
+            columns = [{**column, "note": self.note} if column.get("role") else column for column in columns]
         names = {column["name"] for column in columns}
         rows = [{key: (self.VARIATION if key.endswith("_variation") else value) for key, value in row.items() if key in names} for row in answer["rows"]]
         return {**answer, "columns": columns, "rows": rows}
@@ -456,6 +459,21 @@ class CompareTest(unittest.TestCase):
         wrong = call(mcp, "show_dashboard", {"html": f'<score-card table="{alone["id"]}" measure="revenue" compare></score-card>'})
         self.assertTrue(wrong.is_error)
         self.assertIn("holds no comparison of revenue. Ask query_data with compare", wrong.content[0].text)
+
+    def test_the_note_of_the_comparison_is_kept_in_the_extract_and_the_dashboard_that_cites_it(self):
+        mcp = self.server(LikeForLike(note="Comparable days, constant scope"), results=MemoryResultStore())
+        extract, _ = self.query(mcp, measures=["revenue"], by=["country"], period=self.PERIOD, compare="like_for_like")
+        self.assertEqual(extract["columns"][-2:], [
+            {"name": "revenue_prev", "type": "number", "role": "previous", "of": "revenue", "note": "Comparable days, constant scope"},
+            {"name": "revenue_variation", "type": "number", "role": "variation", "of": "revenue", "note": "Comparable days, constant scope"},
+        ])
+        self.assertNotIn("note", extract["columns"][1])
+        # The frozen state of the dashboard keeps it: its visuals show it on hover
+        shown = call(mcp, "show_dashboard", {"html": f'<data-table table="{extract["id"]}" by="country" measure="revenue"></data-table>'})
+        self.assertFalse(shown.is_error, shown.content[0].text)
+        state = re.search(r'data-bi-state="q_[0-9a-f]{8}">(.*?)</script>', shown.structured_content["html"]).group(1)
+        self.assertIn({"name": "revenue_variation", "type": "number", "role": "variation", "of": "revenue", "note": "Comparable days, constant scope"},
+                      json.loads(state)["columns"])
 
     def test_totals_without_a_variation_of_the_engine_hold_the_previous_value_only(self):
         mcp = self.server(LikeForLike(variation=False))
