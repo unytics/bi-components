@@ -9,3 +9,4 @@ docs/examples/generative-ui/build/
 .scratch/
 /build/
 python/src/bi_components/_bin/
+.check/

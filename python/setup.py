@@ -17,6 +17,9 @@
   node), `bin` copies the single executable build/renderer/bic-render (.exe) there (a platform wheel, retagged by
   the job wheels of .github/workflows/tests.yml: no Node needed). Unset: none, the package uses the repository's.
 
+`python python/setup.py copy` makes the two copies only (dist/ and schema/ into src/bi_components), for the tests of a
+checkout run with PYTHONPATH=python/src.
+
 A source distribution holds the copied files and its own version (PKG-INFO): it builds without the repository.
 
 setuptools is imported at the bottom, when the file runs as a build: pip then provides it (pyproject.toml,
@@ -101,7 +104,12 @@ def copy_schemas() -> None:
         shutil.copyfile(REPOSITORY / "schema" / name, SCHEMAS / name)
 
 
-if __name__ == "__main__":  # how setuptools runs this file, for a wheel, a source distribution or an editable install
+if __name__ == "__main__" and __import__("sys").argv[1:] == ["copy"]:
+    # `python python/setup.py copy`: only the copies, from any directory, for the tests of this checkout
+    # (PYTHONPATH=python/src) after `npm run build`, without building nor installing the package (scripts/check.sh)
+    copy_built_files()
+    copy_schemas()
+elif __name__ == "__main__":  # how setuptools runs this file, for a wheel, a source distribution or an editable install
     import os
 
     from setuptools import setup

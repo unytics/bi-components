@@ -15,6 +15,13 @@ Then <http://localhost:8000/docs/examples/sales-dashboard/>.
 ## Run the tests
 
 ```bash
+scripts/check.sh          # build, npm test, the Python tests, the example server, the docs: about a minute
+scripts/check.sh --all    # and the browser tests (Chromium), the FastAPI sandbox, Streamlit, Open WebUI, Python without fastmcp
+```
+
+It works from any checkout or git worktree (`npm ci` when `node_modules` is missing, the Python package of the checkout), runs every step even after a failure, and ends with a table of the steps; `--only python` (or `js`, `docs`, `e2e`) runs one group, `--help` says the rest, and what it cannot run (Firefox, WebKit, Cube, MetricFlow, Supabase, the wheels). The commands below are its steps, one by one.
+
+```bash
 npm test
 ```
 

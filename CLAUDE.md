@@ -30,3 +30,11 @@ format that two different versions of the library may exchange, or that is saved
 - From 2.0.0, a server may answer several contracts, converting at its boundary to the one the query asks. Write
   nothing of that now.
 - A new format gets `contract` when its two ends may run different versions of the library, or when it is saved.
+
+## Checks
+
+Run `scripts/check.sh` before pushing (about a minute: build, JS and Python tests, example server, docs), and
+`scripts/check.sh --all` before a release-sized pull request (adds the browser tests, the apps, Streamlit, Open WebUI and
+Python without fastmcp). It works from any worktree; `--only python|js|docs|e2e` runs one group, logs in `.check/logs/`.
+The recorded conversations: `PYTHONPATH=python/src python docs/examples/server/record.py`, deterministic (a rerun
+changes nothing).
