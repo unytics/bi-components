@@ -88,10 +88,10 @@ class StreamlitExampleTest(unittest.TestCase):
     def test_a_question_gets_tool_calls_a_frozen_visual_and_figures(self):
         app = self.ask(self.start(), QUESTION)
         self.assertEqual([message.name for message in app.chat_message], ["user", "assistant"])
-        # The calls of the model, folded: the reference, the refusal of "turnover", the query, the visual
+        # The calls of the model, folded: the names of the data, the refusal of "turnover", the query, the visual
         self.assertEqual([expander.label for expander in app.expander], ["4 tool calls (1 refused)"])
         text = markdown(app)
-        for name in ("**bi_components_reference**", "**query_data** · refused", "**show_dashboard**"):
+        for name in ("**describe_data**", "**query_data** · refused", "**show_dashboard**"):
             self.assertIn(name, text)
         # The figures of the extract of query_data: the orders of the example server, generated up to yesterday
         total = orders_connection().execute("select sum(revenue) from orders").fetchone()[0]

@@ -68,7 +68,7 @@ if (MCP_URL) {
     const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'bi-components-tests', version: '1' } });
     assert.equal(init.serverInfo.name, 'bi-components-dashboards');
     const { tools } = await rpc('tools/list');
-    assert.deepEqual(tools.map((tool) => tool.name).sort(), ['bi_components_reference', 'query_data', 'run_queries', 'save_artifact', 'show_dashboard']);
+    assert.deepEqual(tools.map((tool) => tool.name).sort(), ['bi_components_reference', 'describe_data', 'query_data', 'run_queries', 'save_artifact', 'show_dashboard']);
     assert.ok(tools.every((tool) => tool.name === 'save_artifact' || tool.annotations?.readOnlyHint), 'every tool but save_artifact is read-only');
     assert.equal(tools.find((tool) => tool.name === 'run_queries')._meta?.ui, undefined);  // for a Claude artifact, which sees what the model sees
     assert.deepEqual(tools.find((tool) => tool.name === 'save_artifact')._meta.ui.visibility, ['model']);

@@ -22,7 +22,7 @@ The model gets a **system prompt** that describes the tags and your data diction
 
 ## The system prompt
 
-The playground gives its model the instructions of its MCP server (`{{instructions}}`), then the lines of its page, below. The rest is a tool: `bi_components_reference` answers with the tags, the rules and the measures of the engine, generated from the code and, for the measures, from a [file of measures](measures-file.md#the-text-for-a-model) (`Measures.prompt_text()`), with what each measure means and its synonyms. See [In your own chat](mcp-server.md#in-your-own-chat).
+The playground gives its model the instructions of its MCP server: those the package writes from its tools, then the lines of its page, below, then what it says of its data. The rest are tools: `describe_data` answers with the measures of the engine, from a [file of measures](measures-file.md#the-text-for-a-model) (`Measures.prompt_text()`), with what each measure means and its synonyms; `bi_components_reference` with the tags and the rules, generated from the code. See [In your own chat](mcp-server.md#in-your-own-chat).
 
 ``` text
 --8<-- "docs/examples/server/system_prompt.md"
@@ -170,13 +170,14 @@ const chat = createChat(document.getElementById('chat'), { api: '/api', newChatB
 
 | Setting | |
 |---|---|
-| `api` | The address of the endpoints: `POST <api>/ask` (`{ question, history }`, answered with the events of `Agent.stream` or JSON) and `POST <api>/queries`, one per query of the panel. `python -m bi_components chat` serves both. |
+| `api` | The address of the endpoints: `POST <api>/ask` (`{ question, history }`, and `model` with `models`, answered with the events of `Agent.stream` or JSON) and `POST <api>/queries`, one per query of the panel. `python -m bi_components chat` serves both. |
 | `ask(request, { onEvent, signal })`, `resolveQuery(spec)` | Or your own: `onEvent(event)` for each event as it streams, `signal` aborts it (the Stop button). `readAnswer(response, onEvent)` reads an answer of either kind. |
 | `body()` | What goes with each question and each query (who is looking, the engine...). |
 | `conversation` | The one shown first, `{ id, title, messages, history }`; a new one by default. |
 | `visual`, `dashboard`, `state(artifact, current)` | The options of `mountVisual`; those of the `embedDashboard` of the panel; the state a dashboard opens with. |
 | `texts`, `status`, `note`, `connected` | The words of the interface; the line of the composer and the line under it (HTML); the dot of the status in green. |
 | `newChatButton` | `true` for a **New chat** button (+) in the composer, for a page with no list of conversations of its own. |
+| `models` | The names of the models a person chooses from, the first by default: with two or more, a selector in place of the status. The choice stays with its conversation (`conversation.model`) and goes with each question, `{ question, history, model }`. `create_chat_app` sets it from the names of `model={...}`. |
 | `onSubmit(question)`, `onNewChat()`, `onRetry(message)`, `onAnswer(conversation)`, `onWide(wide)`, `onOpen(conversation)` | Your hooks; `onSubmit` returns `false` to keep the question. |
 
 It returns the chat: `root`, `main`, `header`, `title`, `thread`, `composer`, `panel`, `conversation`, and `open(conversation)`, `send(question)`, `showArtifact(id, version)`, `setTheme(mode)`, `toast(text)`, `render()`, `destroy()`. Its other exports (`icon`, `escapeHtml`, `textHtml`...) may change.

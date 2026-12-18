@@ -42,11 +42,11 @@ python -m bi_components chat --model my_models:ask --measures measures.yaml --da
 
 To stream the answer, give `ask` a `stream` of the same call, which yields `{"thinking": delta}`, `{"text": delta}`, then `{"tool_calls": [...]}`: the page shows the thinking in a block that folds once the answer starts, the text as it is written, each call as it starts and ends, with a Stop button. Without it, the answer comes whole.
 
-Open <http://127.0.0.1:8000/>. Without `--measures`, the measures are guessed from the columns: one sum per number, a dimension per text. `--engine module:attribute` takes an engine of yours.
+Open <http://127.0.0.1:8000/>. Without `--measures`, the measures are guessed from the columns. `--engine module:attribute` takes an engine of yours.
 
 ### 3. Copy it, then adapt
 
-The app is [`bi_components/chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py), a page and three endpoints. Copy it to add a sign-in, the rights of each viewer, a store for the dashboards and your own prompt: all but the prompt go in one function, `caller(request)` ([below](#who-is-asking-the-caller)). The page is `createChat` of `bi-components/chat`, with `chat.css`: replace its texts, its colours (`--bic-chat-*`) or its parts. Its composer has a **New chat** button (+) only with `newChatButton: true`, as this app sets it: a page with its own list of conversations starts one there.
+The app is [`bi_components/chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py), a page and three endpoints. Copy it to add a sign-in, the rights of each viewer, a store for the dashboards and your instructions (`instructions=`): all but the instructions go in one function, `caller(request)` ([below](#who-is-asking-the-caller)). `model={"Fast": ask_fast, "Deep": ask_deep}` lets the person choose the model. The page is `createChat` of `bi-components/chat`, with `chat.css`: replace its texts, its colours (`--bic-chat-*`) or its parts. Its composer has a **New chat** button (+) only with `newChatButton: true`, as this app sets it: a page with its own list of conversations starts one there.
 
 ## Bring your own chat
 
@@ -80,7 +80,7 @@ The app reads each request through one function of yours, `caller(request)`, whi
 
 `create_chat_app(engine, ask, caller=lambda request: Caller(rights=rights_of(request.user), user=request.user.email, artifacts=store_of(request.user)), tools=[*DEFAULT_TOOLS, "save_artifact"])`: the model saves in the store of whoever asked.
 
-`save_artifact`, `get_skill` and `save_skill` come only when `tools` names them; without a store in the caller, the tool tells the model nothing is kept. The tools of your application go next to them with `host_tools=[HostTool(name, description, input_schema, run)]`: `run(arguments, *, caller)` gets the arguments of the model and the caller; what it raises as a `ValueError` (or an error of the package) is told to the model. Details: [Caller and HostTool](../reference/python/conversation.md#caller).
+`save_artifact`, `get_skill` and `save_skill` come only when `tools` names them; without a store in the caller, the tool tells the model nothing is kept. The tools of your application go in the same list, `tools=[..., HostTool(name, description, input_schema, run)]`: `run(arguments, *, caller)` gets the arguments of the model, checked against the schema, and the caller; what it raises as a `ValueError` (or an error of the package) is told to the model. Details: [Caller and HostTool](../reference/python/conversation.md#caller).
 
 ## Skills: analyses the model learns
 

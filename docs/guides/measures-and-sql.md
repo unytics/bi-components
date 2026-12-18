@@ -106,7 +106,7 @@ The validator knows the names of the file and their synonyms: a dashboard that a
 
 ### The text for a model
 
-A model reads the file as text: one line per measure, dimension, attribute and param, with its label, format, description and synonyms, written by `Measures.load("measures.yaml").prompt_text()` in Python and `measuresText(model)` in JavaScript ([its format](../reference/measures-file.md#the-text-for-a-model)). Put it in the system prompt, where the dictionary goes, or in the answer of a tool. The [playground](generative-ai.md) does the latter: `bi_components_reference`, a tool of its MCP server, ends with it, written from [its file of measures](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml).
+A model reads the file as text: one line per measure, dimension, attribute and param, with its label, format, description and synonyms, written by `Measures.load("measures.yaml").prompt_text()` in Python and `measuresText(model)` in JavaScript ([its format](../reference/measures-file.md#the-text-for-a-model)). Put it in the system prompt, where the dictionary goes, or in the answer of a tool. The [playground](generative-ai.md) does the latter: `describe_data`, a tool of its MCP server, answers it, written from [its file of measures](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml).
 
 ## Direct SQL
 

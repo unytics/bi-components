@@ -4,7 +4,7 @@
 
 The first tab is a conversation, in the way of the playground and of Claude. The model calls the tools of the MCP
 server of the example (docs/examples/server/tools.py, imported, never copied), through the loop of the playground
-(server/agent.py): bi_components_reference, query_data, show_dashboard and save_artifact.
+(server/agent.py): describe_data, bi_components_reference, query_data, show_dashboard and save_artifact.
 
 - query_data reads the figures, with the rights of the viewer chosen above;
 - each visual of show_dashboard is a `visual` of the Python package: a sandboxed frame of its own, its figures frozen;

@@ -25,7 +25,7 @@ pip install -r docs/examples/server/requirements.txt
 PUBLIC_URL=https://your-tunnel.example/mcp uvicorn server:app --app-dir docs/examples/server --port 8080
 ```
 
-Your own server is one call of the Python package, `create_mcp_server(engine, caller=...)` of `bi_components.mcp` (`pip install "bi-components[mcp]"`), on your engine: `caller(request)` gives the `Caller` of each tool call (the rights of the person, their stores), and your tools go next to them (`host_tools`): [An MCP server](../reference/python/conversation.md#mcp).
+Your own server is one call of the Python package, `create_mcp_server(engine, caller=...)` of `bi_components.mcp` (`pip install "bi-components[mcp]"`), on your engine: `caller(request)` gives the `Caller` of each tool call (the rights of the person, their stores), `tools` lists the tools of the package and yours (`HostTool`), and `instructions` what the model must know of your data: [An MCP server](../reference/python/conversation.md#mcp).
 
 Then add the address in the client:
 

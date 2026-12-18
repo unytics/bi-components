@@ -2,6 +2,59 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## Unreleased
+
+The host chooses every tool of its server in one list, `tools`, its own (`HostTool`) next to those of the package, and writes what the model must know in one text, `instructions`, read by the chat app and by a client of the MCP server alike. The instructions and the descriptions of the tools are written from the tools the server has: they never name one it lacks. The names of the data come from a tool of their own, `describe_data`.
+
+### Added
+
+- `describe_data`, a tool of the package (read-only, in `TOOLS` and `DEFAULT_TOOLS`): the measures, dimensions, tables and comparisons of the engine, from `engine.capabilities()`. The model calls it before any `query_data`, and `bi_components_reference` only before writing a visual or a dashboard.
+- `HostTool(..., replaces="describe_data")`: a tool of the host that gives the names of the data in place of `describe_data`; the instructions name it. `ROLES` of `bi_components.mcp` lists what a `HostTool` may replace.
+- The arguments of a `HostTool` are checked against its `input_schema` (`jsonschema`, now in the extras `mcp` and `chat`): wrong, `run` is not called and the model reads `{name} refused: {path}: {message}`. A schema that is not a JSON Schema raises `ValueError` when the `HostTool` is made.
+- `tools` is checked when the server is made (`ValueError`): an unknown name (the message lists the tools of the package), a name twice, a `HostTool` with the name of a tool of the package or of another `HostTool`, `show_dashboard` without `query_data`, `save_skill` without `get_skill`, `save_artifact` without `artifact_url`, two tools for one role.
+- A choice of models in the chat app: `create_chat_app(engine, {"Fast": ask_fast, "Deep": ask_deep}, ...)`. The page shows a selector (`models` of `createChat`), the choice stays with its conversation and goes with each question (`"model"` in the body of `api/ask`, the first model without it; another name is answered 400 with the names of the app).
+- `provider_data` in what a model returns (`{"text", "tool_calls", "provider_data"}`, or a chunk `{"provider_data": ...}` of `ask.stream`): what the adapter of a provider needs again within the same question (signed thinking blocks, reasoning items). `Agent` keeps it on the assistant message and gives it back to the model until the answer; `turn.history` never holds it, and `Turn.check_history` refuses a history that does. The docstring of `bi_components.agent` and the reference say how to show the thinking (`{"thinking": delta}`; with Claude, ask for summarized thinking) and recommend 16,000 `max_tokens` or more.
+
+### Changed: `host_tools` is gone, the tools of the host go in `tools`
+
+| Before | Now |
+|---|---|
+| `create_mcp_server(engine, caller=..., tools=[*DEFAULT_TOOLS, "save_artifact"], host_tools=[HostTool(...)])` | `create_mcp_server(engine, caller=..., tools=[*DEFAULT_TOOLS, "save_artifact", HostTool(...)])`: the order of the list is the order of the tools |
+| `create_chat_app(engine, ask, caller=..., host_tools=[...])` | `create_chat_app(engine, ask, caller=..., tools=[*DEFAULT_TOOLS, HostTool(...)])` |
+
+`host_tools=` raises `TypeError`, which says to put each `HostTool` in `tools`.
+
+### Changed: `instructions` replaces `system` and `context`
+
+The host wrote its prompt in three places: `context=` (at the end of the reference), `system=` of `Agent` and `create_chat_app` (in place of the instructions of the server), and `instructions=` of FastMCP (in place of `INSTRUCTIONS`). A client of the MCP server and the chat app could then tell the model different things. Now the package writes the instructions of the tools the server has, then adds yours; `Agent` gives the model the same text.
+
+| Before | Now |
+|---|---|
+| `create_mcp_server(engine, ..., context="The orders of the shop.")` | `create_mcp_server(engine, ..., instructions="The orders of the shop.")` |
+| `create_chat_app(engine, ask, ..., context="...", system="...")` | `create_chat_app(engine, ask, ..., instructions="...")` |
+| `create_mcp_server(..., instructions=INSTRUCTIONS + "...")`: the whole text | `instructions="..."`: your part only, after that of the package; `INSTRUCTIONS` is gone |
+| `Agent(ask, server, system="...")` | `Agent(ask, server)`, with `instructions=` on the server |
+| `python -m bi_components chat --context "..."` | `python -m bi_components chat --instructions "..."` |
+
+`context=` and `system=` raise `TypeError`, which says to write `instructions=`.
+
+### Changed: `describe_data` in `DEFAULT_TOOLS`, the reference without the names of the data
+
+| Before | Now |
+|---|---|
+| `DEFAULT_TOOLS`: `bi_components_reference`, `query_data`, `show_dashboard`, `run_queries` | `describe_data` first, then the same four; `TOOLS` has eight |
+| `bi_components_reference` answered the tags, the rules and the measures and dimensions of the engine | It answers the tags and the rules of the tools the server has; the measures and dimensions come from `describe_data` |
+
+A server that lists its tools (`tools=[...]`) gets no new tool of the package until it adds it: on purpose, so that a release never changes what a model may call. Add `"describe_data"`, or a `HostTool` with `replaces="describe_data"`: without either, the model reads the names of the data nowhere.
+
+### Changed: `model` of `create_chat_app` may be a dict, `name=` is gone
+
+| Before | Now |
+|---|---|
+| `create_chat_app(engine, ask, name="Fast")` | `create_chat_app(engine, {"Fast": ask})`; several, `{"Fast": ask_fast, "Deep": ask_deep}`: the page lets the person choose |
+
+`name=` raises `TypeError`, which says to name the model in a dict. A plain function is still accepted: the page shows its name.
+
 ## 1.23.0 (2026-12-18)
 
 An engine knows where each query it answers comes from: `query_origin()` gives the tool, the page or the render the library is serving, and the saved artifact when there is one, for the measures of the host. The contract of `Engine` does not change.

@@ -63,7 +63,7 @@ Caller(rights=None, user="ana@example.com", skills=skills)    # what this person
 | `get_skill(id)` | The markdown of the skill. Without an id, the list of the skills of the caller, one line each: `- name (id: X, Label): description`; an unknown id is refused with that list. A caller without `skills` is told none is kept. |
 | `save_skill(name, description, markdown, id=None)` | Without `id`, a new skill of the caller (its `owner` is `caller.user`); with `id`, replaces that skill. A skill they may not write (`Forbidden`, a read-only layer) is refused, and the model is told to save it as a new one. A caller without a writable store is told none can be saved. |
 | The instructions of the server | The same for every caller (a client such as Claude reads them once): they end with `Skills: ...`, that `get_skill` without an id lists the skills of the person, and, with `save_skill`, that it keeps one. No skill is listed. |
-| The prompt of `Agent` | Without a `system` of yours: the instructions of the server, with one line per skill of whoever calls (`- name (id: X, Label): description`), read at each turn, so the model knows when to call `get_skill`. `caller_instructions(server)` (`bi_components.mcp`) gives that text, for a prompt of yours. |
+| The prompt of `Agent` | The instructions of the server, with one line per skill of whoever calls (`- name (id: X, Label): description`), read at each turn, so the model knows when to call `get_skill`. `caller_instructions(server)` (`bi_components.mcp`) gives that text, for a prompt of yours. |
 | No skill tool | `tools` without `get_skill`: the instructions are those of a server without skills, to the byte. |
 
 </div>

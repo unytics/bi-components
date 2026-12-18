@@ -6,17 +6,18 @@ It has the shape the loop of the example server expects of any model (`BIC_MODEL
 the system prompt, the conversation and the tools of the MCP server in, a text and the calls of tools out. Like a
 model, it calls the tools in turn and reads what they answer:
 
-1. `bi_components_reference`, once per conversation: it reads the measures and dimensions there (their names, labels
-   and synonyms);
+1. `describe_data`, once per conversation: it reads the measures and dimensions there (their names, labels and
+   synonyms);
 2. `query_data`, with the measures and the dimension it recognises in the words of the question (by month without
    one). Like a real model, it makes a mistake: a word the person used for a measure ("turnover", "sales") is sent
    as it is. query_data refuses it ("Unknown measures: turnover"); it reads the refusal, finds the name of that word
-   in the reference, and asks again;
+   in what describe_data answered, and asks again;
 3. `show_dashboard`, with tags that cite the result (`table="q_..."`): frozen figures, in a frame of their own;
 4. a text, with the figures of the extract.
 
 When the question asks for a dashboard to explore ("dashboard", "explore", "filter", "save"), it writes a live one
-instead, and keeps it with `save_artifact`: named measures, a period, a filter. Replace it with your own model: see
+instead, after reading the tags with `bi_components_reference`, and keeps it with `save_artifact`: named measures,
+a period, a filter. Replace it with your own model: see
 the README.
 """
 
@@ -36,11 +37,12 @@ def _call(name: str, number: int, **arguments) -> dict:
     return {"id": f"toy_{number}", "name": name, "arguments": arguments}
 
 
-def _names(reference: str) -> dict[str, dict[str, list[str]]]:
-    """{"Measures": {name: [words]}, "Dimensions": {...}} from the reference: a name, its label, then its synonyms."""
+def _names(data: str) -> dict[str, dict[str, list[str]]]:
+    """{"Measures": {name: [words]}, "Dimensions": {...}} from what describe_data answered: a name, its label, then its
+    synonyms."""
     found: dict[str, dict[str, list[str]]] = {"Measures": {}, "Dimensions": {}}
     section = None
-    for line in reference.splitlines():
+    for line in data.splitlines():
         if line.rstrip(":") in found:
             section = line.rstrip(":")
         elif not line.strip():
@@ -77,24 +79,29 @@ def toy_model(*, system: str, messages: list[dict], tools: list[dict]) -> dict: 
     question = messages[asked]["content"]
     turn = messages[asked + 1:]   # what the tools answered since the question
     calls = len(messages)   # the number of the next call: unique in the conversation
-    references = [message["content"] for message in messages if message["role"] == "tool" and message["name"] == "bi_components_reference" and not message["is_error"]]
-    if not references:
-        return {"text": "", "tool_calls": [_call("bi_components_reference", calls)]}
-    names = _names(references[-1])
+    def read(tool: str) -> list[str]:
+        return [message["content"] for message in messages if message["role"] == "tool" and message["name"] == tool and not message["is_error"]]
+    described = read("describe_data")
+    if not described:
+        return {"text": "", "tool_calls": [_call("describe_data", calls)]}
+    names = _names(described[-1])
     measures = _mentioned(question, names["Measures"]) or [(next(iter(names["Measures"]), "revenue"),) * 2]
     dimension = next(iter(_mentioned(question, names["Dimensions"])), (None, None))[0]
     results = [message for message in turn if message["role"] == "tool"]
     last = results[-1] if results else None
 
     if LIVE.search(question):
+        references = read("bi_components_reference")
+        if not references:
+            return {"text": "", "tool_calls": [_call("bi_components_reference", calls)]}
         return _live(question, measures, dimension, references[-1], last, calls)
 
-    # The mistake of a model: a word the person used, sent in place of the name of the reference
+    # The mistake of a model: a word the person used, sent in place of the name describe_data gives
     written = [word if word not in (name, name.replace("_", " ")) and " " not in word else name for name, word in measures[:3]]
-    if last is None or last["name"] == "bi_components_reference":
+    if last is None or last["name"] == "describe_data":
         return {"text": "", "tool_calls": [_call("query_data", calls, **_query(written, dimension))]}
     if last["name"] == "query_data" and last["is_error"]:
-        # It reads the refusal: each unknown word is a synonym of a name of the reference
+        # It reads the refusal: each unknown word is a synonym of a name describe_data gives
         unknown = {word.strip() for found in _UNKNOWN.findall(last["content"]) for word in found.split(",")}
         fixed = [name if word in unknown else word for (name, _), word in zip(measures, written)]
         if fixed == written:
