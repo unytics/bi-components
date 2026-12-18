@@ -4666,7 +4666,7 @@
 <p>Give an assistant one MCP server, and "how did each country do in November?" is answered with figures the model read, and a chart of those figures in the conversation. Ask for a dashboard to explore, and you get a <a href="../claude-artifacts/">Claude artifact</a> that filters and compares, on data the server checks for whoever opens it; ask to save it, and it becomes a page of your application.</p>
 <p>This works with clients of <a href="https://modelcontextprotocol.io/docs/extensions/apps">MCP Apps</a>, an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the sealed frame of <a href="../../guides/model-in-your-app/">A model in your app</a>, with the client as the page. The server is written in Python with <a href="https://gofastmcp.com">FastMCP</a>: the <a href="../python/conversation/#mcp">Python package</a> has it, <code>create_mcp_server(engine, ...)</code> of <code>bi_components.mcp</code>, and the tools of your application go next to them; the browser keeps the JavaScript of the library (<code>showMcpDashboard</code>, <code>embedDashboard</code>). A dashboard is the same HTML wherever it is shown; what changes is who loads the library and who answers the queries: <a href="../components/#who-loads-what-who-runs-the-queries">Who loads what</a>.</p>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">¶</a></h2>
-<p>The server has five tools by default (<code>DEFAULT_TOOLS</code>), three more when <code>tools</code> names them (<code>save_artifact</code>, <code>get_skill</code>, <code>save_skill</code>), the tools of your application (<code>HostTool</code>s in the same list), one resource, and two routes of its own. The example server has the five and <code>save_artifact</code>. Its instructions are written from the tools it has (they never name one it lacks), followed by yours (<code>instructions=</code>). The limits below are the defaults of <code>ToolLimits</code>, an option of <code>create_mcp_server</code>:</p>
+<p>The server has the four tools that read data by default, the two of the skills when <code>tools</code> names them (<code>get_skill</code>, <code>save_skill</code>), the tools of your application (<code>HostTool</code>s in the same list), then <code>run_queries</code>, always, and <code>save_artifact</code> when <code>artifact_url</code> is given; one resource, and two routes of its own. <code>tools</code> lists among <code>TOOLS</code> (<code>tools=[]</code>: none of them, for a host with its own); it never names <code>run_queries</code> nor <code>save_artifact</code>, which the entry point decides: <a href="../../guides/chat-kit/">the chat kit</a> has no Claude artifact, so its server has no <code>run_queries</code> and always <code>save_artifact</code>. The example server has the four, <code>run_queries</code> and <code>save_artifact</code>. Its instructions are written from the tools it has (they never name one it lacks), followed by yours (<code>instructions=</code>). The limits below are the defaults of <code>ToolLimits</code>, an option of <code>create_mcp_server</code>:</p>
 <table>
 <thead>
 <tr>
@@ -4703,12 +4703,12 @@
 </tr>
 <tr>
 <td><code>save_artifact({ title, html, artifact })</code></td>
-<td>the model, only when the person asks (<code>visibility: ["model"]</code>, not read-only); when <code>tools</code> names it</td>
+<td>the model, only when the person asks (<code>visibility: ["model"]</code>, not read-only); with <code>artifact_url</code></td>
 <td>Saves the HTML of a Claude artifact in the store of the caller (<code>Caller.artifacts</code>): see <a href="../claude-artifacts/#save-it-in-your-application">Save an artifact</a>.</td>
 </tr>
 <tr>
 <td><code>get_skill({ id })</code>, <code>save_skill({ name, description, markdown, id })</code></td>
-<td>the model; when <code>tools</code> names them (<code>SKILL_TOOLS</code>)</td>
+<td>the model; when <code>tools</code> names them (<code>TOOLS</code>, <code>SKILL_TOOLS</code>)</td>
 <td>Read a skill of the caller by id (without an id, the list of their skills), and save one of theirs: see <a href="../python/skills/#skills">Skills</a>.</td>
 </tr>
 <tr>
@@ -4730,7 +4730,7 @@
 </table>
 <h3 id="caller-and-host-tools">Caller and host tools<a class="headerlink" href="#caller-and-host-tools" title="Permanent link">¶</a></h3>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components</span><span class="w"> </span><span class="kn">import</span> <span class="n">Caller</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_TOOLS</span><span class="p">,</span> <span class="n">HostTool</span><span class="p">,</span> <span class="n">create_mcp_server</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">HostTool</span><span class="p">,</span> <span class="n">create_mcp_server</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">caller</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>                        <span class="c1"># the HTTP request of the tool call; None in stdio</span>
     <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>                     <span class="c1"># as the OAuth token of the session sets it</span>
@@ -4740,7 +4740,7 @@
     <span class="k">return</span> <span class="p">{</span><span class="s2">"ticket"</span><span class="p">:</span> <span class="n">tickets</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">arguments</span><span class="p">[</span><span class="s2">"subject"</span><span class="p">],</span> <span class="n">by</span><span class="o">=</span><span class="n">caller</span><span class="o">.</span><span class="n">user</span><span class="p">)}</span>
 
 <span class="n">mcp</span> <span class="o">=</span> <span class="n">create_mcp_server</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">caller</span><span class="o">=</span><span class="n">caller</span><span class="p">,</span>
-                        <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="o">*</span><span class="n">DEFAULT_TOOLS</span><span class="p">,</span> <span class="s2">"save_artifact"</span><span class="p">,</span>
+                        <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="s2">"describe_data"</span><span class="p">,</span> <span class="s2">"bi_components_reference"</span><span class="p">,</span> <span class="s2">"query_data"</span><span class="p">,</span> <span class="s2">"show_dashboard"</span><span class="p">,</span>
                                <span class="n">HostTool</span><span class="p">(</span><span class="s2">"open_ticket"</span><span class="p">,</span> <span class="s2">"Open a ticket for the data team."</span><span class="p">,</span>
                                         <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span> <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"subject"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">}},</span> <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"subject"</span><span class="p">]},</span>
                                         <span class="n">open_ticket</span><span class="p">)],</span>
@@ -4829,45 +4829,42 @@
 <span class="sd">and the identity of server.py. The MCP endpoint and the model of the playground (agent.py) both call `mcp_server`:</span>
 <span class="sd">there is no second set of tools.</span>
 
-<span class="sd">The tools, their checks and their limits are in the package (`create_mcp_server`): bi_components_reference,</span>
-<span class="sd">describe_data, query_data, show_dashboard, run_queries (for a Claude artifact, not the model) and save_artifact;</span>
-<span class="sd">get_skill and save_skill when named in `tools`. Each reads `caller(request)` once per call: a `Caller` of the package,</span>
-<span class="sd">with the rights of whoever calls and their stores. Add a tool of your application to `tools` (a `HostTool`, which gets</span>
-<span class="sd">the caller too).</span>
+<span class="sd">The tools, their checks and their limits are in the package: bi_components_reference, describe_data, query_data,</span>
+<span class="sd">show_dashboard, then get_skill and save_skill when named in `tools`. How a live dashboard is shown depends on the entry</span>
+<span class="sd">point: the MCP endpoint (`create_mcp_server`) has run_queries (for a Claude artifact, not the model) and save_artifact;</span>
+<span class="sd">the playground, a chat page, has no Claude artifact: save_artifact keeps the dashboard, which the page opens in its</span>
+<span class="sd">panel, and no run_queries (the panel asks /api/queries). Each tool reads `caller(request)` once per call: a `Caller` of</span>
+<span class="sd">the package, with the rights of whoever calls and their stores. Add a tool of your application to `tools` (a</span>
+<span class="sd">`HostTool`, which gets the caller too).</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_TOOLS</span><span class="p">,</span> <span class="n">create_mcp_server</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.chat</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_chat_server</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_mcp_server</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastmcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastMCP</span>
-
-<span class="n">TOOLS</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">DEFAULT_TOOLS</span><span class="p">,</span> <span class="s2">"save_artifact"</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">mcp_server</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">engine</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">results</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">caller</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Any</span><span class="p">],</span> <span class="n">Any</span><span class="p">],</span> <span class="n">public_url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">instructions</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
                <span class="n">artifact_url</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Any</span><span class="p">],</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">result_secret</span><span class="p">:</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-               <span class="n">clock</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">tools</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">TOOLS</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FastMCP</span><span class="p">:</span>
+               <span class="n">clock</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">tools</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">chat</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FastMCP</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The MCP server on `engine`, keeping the results of query_data in `results` (a ResultStore), for whoever</span>
 <span class="sd">    `caller(request)` says (a `Caller`: their rights, where save_artifact keeps their dashboards, their skills).</span>
 <span class="sd">    `public_url` is the public address of the MCP endpoint: the interface loads the library from PUBLIC_URL/static/,</span>
 <span class="sd">    and a saved artifact is at PUBLIC_URL/artifacts/{id} unless `artifact_url(saved)` says otherwise (the playground</span>
 <span class="sd">    gives its own page). `result_secret`: the key that signs the names of the results, the same for every server on</span>
 <span class="sd">    `results` (random by default). `clock()`: the time a result is computed at, now by default (record.py fixes it).</span>
-<span class="sd">    `tools`: those of the package (with get_skill and save_skill for the skills of the caller), and HostTools of</span>
-<span class="sd">    yours. `instructions`: what the model must know of the data and of the page, after the instructions of the tools."""</span>
-    <span class="k">return</span> <span class="n">create_mcp_server</span><span class="p">(</span>
-        <span class="n">engine</span><span class="p">,</span>
-        <span class="n">caller</span><span class="o">=</span><span class="n">caller</span><span class="p">,</span>
-        <span class="n">results</span><span class="o">=</span><span class="n">results</span><span class="p">,</span>
-        <span class="n">tools</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">tools</span><span class="p">),</span>
-        <span class="n">artifact_url</span><span class="o">=</span><span class="n">artifact_url</span> <span class="ow">or</span> <span class="p">(</span><span class="k">lambda</span> <span class="n">saved</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">public_url</span><span class="si">}</span><span class="s2">/artifacts/</span><span class="si">{</span><span class="n">saved</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
-        <span class="n">script</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">public_url</span><span class="si">}</span><span class="s2">/static/bi-components-host.js"</span><span class="p">,</span>
-        <span class="n">instructions</span><span class="o">=</span><span class="n">instructions</span><span class="p">,</span>
-        <span class="n">result_secret</span><span class="o">=</span><span class="n">result_secret</span><span class="p">,</span>
-        <span class="n">clock</span><span class="o">=</span><span class="n">clock</span><span class="p">,</span>
-    <span class="p">)</span>
+<span class="sd">    `tools`: those of the package (by default the four that read data; `TOOLS` of bi_components.mcp with get_skill and</span>
+<span class="sd">    save_skill for the skills of the caller), and HostTools of yours. `instructions`: what the model must know of the</span>
+<span class="sd">    data and of the page, after the instructions of the tools. `chat`: the server of the playground, a chat page whose</span>
+<span class="sd">    panel opens the saved dashboards (`create_chat_server`, as in `create_chat_app`), rather than the MCP endpoint."""</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"caller"</span><span class="p">:</span> <span class="n">caller</span><span class="p">,</span> <span class="s2">"results"</span><span class="p">:</span> <span class="n">results</span><span class="p">,</span> <span class="s2">"tools"</span><span class="p">:</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">tools</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">tools</span><span class="p">),</span>
+               <span class="s2">"artifact_url"</span><span class="p">:</span> <span class="n">artifact_url</span> <span class="ow">or</span> <span class="p">(</span><span class="k">lambda</span> <span class="n">saved</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">public_url</span><span class="si">}</span><span class="s2">/artifacts/</span><span class="si">{</span><span class="n">saved</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
+               <span class="s2">"script"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">public_url</span><span class="si">}</span><span class="s2">/static/bi-components-host.js"</span><span class="p">,</span> <span class="s2">"instructions"</span><span class="p">:</span> <span class="n">instructions</span><span class="p">,</span>
+               <span class="s2">"result_secret"</span><span class="p">:</span> <span class="n">result_secret</span><span class="p">,</span> <span class="s2">"clock"</span><span class="p">:</span> <span class="n">clock</span><span class="p">}</span>
+    <span class="k">return</span> <span class="n">create_chat_server</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span> <span class="k">if</span> <span class="n">chat</span> <span class="k">else</span> <span class="n">create_mcp_server</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
 </code></pre></div>
 </details>
 <details class="example">

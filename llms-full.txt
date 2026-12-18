@@ -852,7 +852,7 @@ A model that answers with figures and dashboards, every query checked by your se
 
 ![The playground: the FastAPI server runs the model, which calls the MCP tools in memory; frozen figures in the thread, live dashboards in a panel, queries answered with the viewer's rights](https://unytics.io/bi-components/assets/diagrams/playground.svg)
 
-1. The model of the playground calls the **same tools as a model in Claude**: `describe_data`, `bi_components_reference`, `query_data`, `show_dashboard`, `save_artifact`. `agent.py` calls the MCP server of `tools.py` through the in-memory client of FastMCP. No model runs online: the server reads recorded conversations.
+1. The model of the playground calls the **tools of a chat page** (no `run_queries`): `describe_data`, `bi_components_reference`, `query_data`, `show_dashboard`, `save_artifact`. `agent.py` calls the MCP server of `tools.py` through the in-memory client of FastMCP. No model runs online: the server reads recorded conversations.
 2. A **visual** of the thread holds frozen figures (`table="q_..."`), in a sandboxed frame that asks nothing. A **live dashboard** is an artifact, opened in the panel: `embedDashboard` checks each query and sends it alone to `POST api/queries`, with the profile and the engine.
 3. The MCP tools and the API are two doors to one function, `answer` of the engine (`bi_components.Engine`): the same caps, the same errors. Every query is rebuilt from known names and read with the rights of the viewer.
 4. The demo is open. Asking the model, **Send now** and **Schedule** need an account (Firebase Auth: an email link, Google, GitHub): the server checks the ID token, and a user sends only to themselves, their address or their own webhooks, within the quotas of `settings.yaml`.
@@ -3149,7 +3149,7 @@ pip install -r docs/examples/server/requirements.txt
 PUBLIC_URL=https://your-tunnel.example/mcp uvicorn server:app --app-dir docs/examples/server --port 8080
 ```
 
-Your own server is one call of the Python package, `create_mcp_server(engine, caller=...)` of `bi_components.mcp` (`pip install "bi-components[mcp]"`), on your engine: `caller(request)` gives the `Caller` of each tool call (the rights of the person, their stores), `tools` lists the tools of the package and yours (`HostTool`), and `instructions` what the model must know of your data: [An MCP server](../reference/python/conversation.md#mcp).
+Your own server is one call of the Python package, `create_mcp_server(engine, caller=...)` of `bi_components.mcp` (`pip install "bi-components[mcp]"`), on your engine: `caller(request)` gives the `Caller` of each tool call (the rights of the person, their stores), `tools` lists the tools of the package and yours (`HostTool`), `run_queries` (for the Claude artifacts) is always there and `save_artifact` with `artifact_url`, and `instructions` what the model must know of your data: [An MCP server](../reference/python/conversation.md#mcp).
 
 Then add the address in the client:
 
@@ -4222,10 +4222,10 @@ Open WebUI, the AI SDK or your React app keep their thread. They need three piec
 ``` python
 from bi_components import Caller
 from bi_components.agent import Agent
-from bi_components.mcp import DEFAULT_TOOLS, create_mcp_server
+from bi_components.chat import create_chat_server
 
-server = create_mcp_server(engine, caller=lambda request: Caller(rights=rights_of_the_user(), artifacts=store),
-                           tools=[*DEFAULT_TOOLS, "save_artifact"], artifact_url=lambda saved: f"/artifacts/{saved.id}")
+server = create_chat_server(engine, caller=lambda request: Caller(rights=rights_of_the_user(), artifacts=store),
+                            artifact_url=lambda saved: f"/artifacts/{saved.id}")   # what your panel opens
 turn = await Agent(ask, server).turn([*history, {"role": "user", "content": question}])
 # turn.parts: what to show; turn.history: what to send back with the next question
 ```
@@ -4245,15 +4245,15 @@ A visual holds its figures, read by `query_data` with the rights of who asked. A
 
 The app reads each request through one function of yours, `caller(request)`, which returns a `Caller`: the `rights` handed to your engine as they are, the `user` (author of what they save), and their stores, `artifacts` and `skills`. Called once per request, it goes to every tool the model calls.
 
-`create_chat_app(engine, ask, caller=lambda request: Caller(rights=rights_of(request.user), user=request.user.email, artifacts=store_of(request.user)), tools=[*DEFAULT_TOOLS, "save_artifact"])`: the model saves in the store of whoever asked.
+`create_chat_app(engine, ask, caller=lambda request: Caller(rights=rights_of(request.user), user=request.user.email, artifacts=store_of(request.user)))`: the model saves in the store of whoever asked.
 
-`save_artifact`, `get_skill` and `save_skill` come only when `tools` names them; without a store in the caller, the tool tells the model nothing is kept. The tools of your application go in the same list, `tools=[..., HostTool(name, description, input_schema, run)]`: `run(arguments, *, caller)` gets the arguments of the model, checked against the schema, and the caller; what it raises as a `ValueError` (or an error of the package) is told to the model. Details: [Caller and HostTool](../reference/python/conversation.md#caller).
+No Claude artifact here: `save_artifact`, always there, opens a dashboard in the panel (nothing kept without a store); no `run_queries`. `get_skill`, `save_skill` and the tools of your application go in `tools`, `tools=[..., HostTool(name, description, input_schema, run)]`: `run(arguments, *, caller)` gets the arguments of the model, checked against the schema, and the caller; what it raises as a `ValueError` (or an error of the package) is told to the model. Details: [Caller and HostTool](../reference/python/conversation.md#caller).
 
 ## Skills: analyses the model learns
 
 A skill is a markdown document that teaches the model one kind of analysis: a `SKILL.md` whose front matter gives its `name` (a slug) and its `description` (when to use it), then its steps, as the Agent Skills convention writes it. Reviewed skills live in a folder of your repository, `skills/<id>/SKILL.md`, read-only and reviewed like code; each user may keep their own, in a store your server gives them. Each skill has an opaque `id`, apart from its name: two skills of one name may coexist.
 
-Give them in the caller, in layers, and name the tools: `Caller(..., skills=LayeredSkillStore(FileSystemSkillStore("skills", read_only=True, metadata={"label": "Certified"}), store_of(user)))`, with `tools=[*DEFAULT_TOOLS, *SKILL_TOOLS]`. At each question, the prompt lists the skills of the person, `- name (id: X, Certified): description`; the model reads one with `get_skill(id)` when a question calls for it, and keeps a new one with `save_skill` when the person asks. A reviewed skill is not overwritten: the model saves a copy of its own. Without the skill tools, nothing changes. Examples and a storage of yours: [Skills](../reference/python/skills.md#skills).
+Give them in the caller, in layers, and name the tools: `Caller(..., skills=LayeredSkillStore(FileSystemSkillStore("skills", read_only=True, metadata={"label": "Certified"}), store_of(user)))`, with `tools=TOOLS`. At each question, the prompt lists the skills of the person, `- name (id: X, Certified): description`; the model reads one with `get_skill(id)` when a question calls for it, and keeps a new one with `save_skill` when the person asks. A reviewed skill is not overwritten: the model saves a copy of its own. Without the skill tools, nothing changes. Examples and a storage of yours: [Skills](../reference/python/skills.md#skills).
 
 ## Who checks what
 
@@ -9351,10 +9351,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 
 - Answer in one to three plain sentences, with the figures of the extract of query_data. Then draw them with
   show_dashboard: each visual appears in the conversation, under your text, with its figures frozen.
-- There is no Claude artifact here. When the person asks for a dashboard to filter, explore or keep, call
-  save_artifact with the HTML of the artifact (named measures, filters, no table="q_..."): the page shows it in its
-  panel, next to the conversation, and its figures follow the filters and the rights of whoever looks at it. To
-  change it, call save_artifact again with artifact="its id": a new version. Say in one sentence what it shows.
+- When you save a dashboard, say in one sentence what it shows.
 - Never write HTML in your text: the tools show it.
 ```
 
@@ -11477,7 +11474,7 @@ Address: https://unytics.io/bi-components/reference/python/conversation/
 `bi_components.mcp`, `.agent`, `.chat`, `.prompt` and `.testing`: the tools of a model on your engine, the loop of a conversation, the chat kit served, and a model without tools. Guides: [Claude and ChatGPT](../../guides/claude-chatgpt.md), [Generative AI](../../guides/generative-ai.md), [A conversational app](../../guides/chat-kit.md). The other pages of the [Python library](index.md): its layers, its objects and the [rights](index.md#rights) every path takes.
 
 ## An MCP server { #mcp }
-`bi_components.mcp` is an [MCP server](../mcp-server.md) whose answers are dashboards, with [FastMCP](https://gofastmcp.com): the tools and the `ui://` resource of the example server, by the same names, with the same answers: one list, `tools`, names those of the package and the tools of your application, in the order they are registered. By default the five that read data (`DEFAULT_TOOLS`); `save_artifact`, `get_skill` and `save_skill` ([Skills](skills.md)) when `tools` names them. Every tool gets the [`Caller`](#caller) of the request.
+`bi_components.mcp` is an [MCP server](../mcp-server.md) whose answers are dashboards, with [FastMCP](https://gofastmcp.com): the tools and the `ui://` resource of the example server, by the same names, with the same answers: one list, `tools`, names those of the package and the tools of your application, in the order they are registered. By default the four that read data; `get_skill` and `save_skill` ([Skills](skills.md)) when `tools` names them. After them, the entry point decides how a live dashboard is shown: `create_mcp_server` always has `run_queries` (a Claude artifact loads its figures through it), and `save_artifact` with `artifact_url`; the [chat kit](#chat) never has `run_queries` and always has `save_artifact`. Every tool gets the [`Caller`](#caller) of the request.
 
 <figure class="dg-figure">
 <svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="440" viewBox="0 0 340 440" role="img" aria-label="The MCP server of create_mcp_server(engine, rights, artifacts, results). A client, Claude, ChatGPT or an Agent, calls its tools; rights() is read at each call. bi_components_reference returns engine.reference() and its names. query_data runs a query with engine.query and the rights, keeps the result in the ResultStore with those rights, named q_ and 8 digits signed by the server, and returns an extract. show_dashboard checks the HTML with Artifact.validate(frozen_only) and writes the figures in. run_queries answers the queries of a live artifact with engine.answer. save_artifact saves the HTML in the ArtifactStore and returns its address.">
@@ -11545,8 +11542,7 @@ create_mcp_server(engine, *, caller, tools=None, instructions="", results=None, 
 class ToolLimits(Limits):
     max_html: int = 200_000; max_shown: int = 120_000; max_state_bytes: int = 100_000; extract_rows: int = 20
 caller_instructions(server) -> str | None
-TOOLS: tuple[str, ...]          # the eight: DEFAULT_TOOLS, save_artifact, get_skill, save_skill
-DEFAULT_TOOLS: tuple[str, ...]  # describe_data, bi_components_reference, query_data, show_dashboard, run_queries
+TOOLS: tuple[str, ...]          # what tools= names: describe_data, bi_components_reference, query_data, show_dashboard, get_skill, save_skill
 SKILL_TOOLS: tuple[str, ...]    # get_skill, save_skill
 ROLES: tuple[str, ...]          # ("describe_data",): the roles a HostTool may play
 TOOL_WARNINGS: tuple[str, ...]
@@ -11560,7 +11556,7 @@ pip install "bi-components[mcp,yaml]"
 import os
 import duckdb
 from bi_components import Caller, FileSystemArtifactStore, MeasuresEngine
-from bi_components.mcp import DEFAULT_TOOLS, HostTool, create_mcp_server
+from bi_components.mcp import HostTool, create_mcp_server
 
 engine = MeasuresEngine("measures.yaml", duckdb.connect("sales.duckdb"))
 store = FileSystemArtifactStore("artifacts")
@@ -11574,7 +11570,7 @@ def search_sources(arguments, *, caller):                  # a tool of your appl
 mcp = create_mcp_server(
     engine,
     caller=caller,
-    tools=[*DEFAULT_TOOLS, "save_artifact",
+    tools=["describe_data", "bi_components_reference", "query_data", "show_dashboard",
            HostTool("search_sources", "Find the sources of a topic.",
                     {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]},
                     search_sources, read_only=True)],
@@ -11594,18 +11590,18 @@ app = mcp.http_app(path="/mcp", stateless_http=True, json_response=True)   # uvi
 | `caller(request)` | Required: who calls a tool, a [`Caller`](#caller), read once per tool call from the HTTP request of the call (a Starlette `Request`, via FastMCP's `get_http_request()`; `None` in stdio or with the in-memory client of `Agent`). Its `rights` are handed to the engine as they are ([Rights](engines.md#rights)): with the engines of the package, `{dimension: [values]}`, and `Caller(rights=None)` reads everything; with an engine of yours, what it reads (a user object, a token), and the engine defines `rights_key`. Each tool that reads data (`query_data`, `show_dashboard`, `run_queries`) calls `engine.rights_key(rights)` first: an engine without the key it needs fails on the first call. Its `artifacts`, `skills` and `user` are the stores and the author of `save_artifact`, `get_skill` and `save_skill`. |
 | `results` | Where the results of `query_data` are kept, a [`ResultStore`](artifacts.md#resultstore): a `MemoryResultStore()` by default. A result is kept with the key of the rights it was computed with (`engine.rights_key(rights)`, never the rights), and `show_dashboard` gives it only to a caller with the same key. Another storage (shared by the instances of a server) is a subclass with `save(name, spec, result, *, rights_key)`, `get(name, *, rights_key)` and `spec(name)`. |
 | `result_secret` | The key that signs the name of each result (`q_` and 8 hexadecimal digits, an HMAC of the query and the key of the rights of the caller): a name another caller cites is refused, and only its own caller computes it again once it is forgotten. Random by default; give the same key (32 characters or more) to every instance that shares `results`. |
-| `artifact_url(saved)` | The address `save_artifact` gives of a saved artifact; required when `tools` names `save_artifact`. The tool saves in `caller.artifacts` (an [`ArtifactStore`](artifacts.md#artifactstore)) an `Artifact` with its `title`, `author=caller.user`, and `id` for a new version. A caller without a store: the model is told the dashboard stays in the conversation. What the store refuses (`Forbidden`, `NotFound`, `Invalid`, a `ValueError`) is told to the model: a review, a pull request; `Forbidden` on a new version, it is told to save a copy of its own. |
+| `artifact_url(saved)` | The address `save_artifact` gives of a saved artifact: given, the server has `save_artifact`. The tool saves in `caller.artifacts` (an [`ArtifactStore`](artifacts.md#artifactstore)) an `Artifact` with its `title`, `author=caller.user`, and `id` for a new version. A caller without a store: the model is told the dashboard stays in the conversation. What the store refuses (`Forbidden`, `NotFound`, `Invalid`, a `ValueError`) is told to the model: a review, a pull request; `Forbidden` on a new version, it is told to save a copy of its own. |
 | `script` | The address of `bi-components-host.js` the interface loads: jsDelivr at the version of the package by default, or your server's ([`static_dir()`](index.md#static-dir)). |
 | `limits` | `ToolLimits`: the [`Limits`](engines.md#limits) of `engine.answer` (`max_rows` also bounds a result of `query_data`), and those of the tools: `max_html` (200,000), the characters of the HTML given to `show_dashboard` and `save_artifact`; `max_shown` (120,000), the characters of a result of `show_dashboard` (Claude shows no widget whose result is more than about 150,000); `max_state_bytes` (100,000), the characters of one result of `query_data` written in a dashboard; `extract_rows` (20), the rows of a result the model reads. |
 | Errors | A `QueryError` of the engine is told to the model (a refusal it can correct); any other exception is logged (logger `bi_components`) and the model reads "the engine could not answer this query". |
-| `tools` | The tools of the server, in their order: names among `TOOLS` and your [`HostTool`](#caller)s. `DEFAULT_TOOLS` by default (those that read data, which need no store); `tools=[*DEFAULT_TOOLS, "save_artifact", *SKILL_TOOLS, HostTool(...)]`. Checked at creation (`ValueError`): an unknown name (the message lists those of the package), a name twice, a `HostTool` with the name of a tool of the package, `show_dashboard` without `query_data`, `save_skill` without `get_skill`, `save_artifact` without `artifact_url`, two tools for one role. A server that lists its tools gets a new tool of the package only when it adds it. |
+| `tools` | The tools of the server, in their order: names among `TOOLS` and your [`HostTool`](#caller)s. By default the four that read data, which need no store; `tools=[*TOOLS, HostTool(...)]` with the skills; `tools=[]` for none of them (a host with its own tools of data: the server has `run_queries`, and `save_artifact` with `artifact_url`). Then `run_queries`, always, and `save_artifact` with `artifact_url`. Checked at creation (`ValueError`): an unknown name (the message lists those of the package), `run_queries` or `save_artifact` (decided by the entry point: the message says what to write), a name twice, a `HostTool` with the name of a tool of the package, `show_dashboard` without `query_data`, `save_skill` without `get_skill`, two tools for one role. A server that lists its tools gets a new tool of the package only when it adds it. |
 | `instructions` | What the model is told besides the tools: the data, the habits of your company. Read after the instructions the package writes from `tools` (which never name a tool the server does not have: the data tool by its name, `describe_data` or the `HostTool` that replaces it), then a word of the skills with `get_skill`. `Agent` and `create_chat_app` give the model the same text. |
 | `clock()` | The time a result of `query_data` is computed at (`computed_at`, `2026-12-13T09:30:00Z`): now by default; your own for fixed times (tests, recordings). |
 | `name`, `version`, and the rest | Given to `FastMCP` (`website_url`, `icons`, `auth`...). `host_tools=`, `context=` and `system=` are gone: they raise `TypeError`, which says to write `tools=` or `instructions=`. |
 
 </div>
 
-The names of the module: `TOOLS`, the eight tools of the package `tools` chooses from; `DEFAULT_TOOLS`, the five registered by default; `SKILL_TOOLS`, the two of the skills; `ROLES`, the tools of the package a `HostTool` may replace; `TOOL_WARNINGS`, the warnings of the validator for which `show_dashboard` and `save_artifact` refuse a dashboard (`MODEL_WARNINGS` of [`bi_components.prompt`](#html-prompt), with `external-resource` and `no-component`); [`caller_instructions(server)`](skills.md#skills), the instructions with the skills of whoever calls.
+The names of the module: `TOOLS`, the six tools of the package `tools` chooses from; `SKILL_TOOLS`, the two of the skills; `ROLES`, the tools of the package a `HostTool` may replace; `TOOL_WARNINGS`, the warnings of the validator for which `show_dashboard` and `save_artifact` refuse a dashboard (`MODEL_WARNINGS` of [`bi_components.prompt`](#html-prompt), with `external-resource` and `no-component`); [`caller_instructions(server)`](skills.md#skills), the instructions with the skills of whoever calls.
 
 The server is a `FastMCP`: mount `http_app` in FastAPI, or open it with the in-memory `fastmcp.Client`, as the playground does. FastMCP runs each tool in a thread, so the engine never blocks the event loop. The [example server](https://github.com/unytics/bi-components/blob/main/docs/examples/server/tools.py) wires it on its engine, stores and identity.
 
@@ -11752,7 +11748,7 @@ Part = TextPart | ThinkingPart | ToolPart | VisualPart | ArtifactPart
 from bi_components.agent import Agent, Turn
 
 server = create_mcp_server(engine, caller=lambda request: Caller(rights=None, artifacts=store),
-                           tools=[*DEFAULT_TOOLS, "save_artifact"], artifact_url=lambda saved: f"/artifacts/{saved.id}")
+                           artifact_url=lambda saved: f"/artifacts/{saved.id}")
 agent = Agent(ask, server)
 turn = await agent.turn([*Turn.check_history(history), {"role": "user", "content": question}])
 return turn.to_dict()            # {"parts", "history", "title"}
@@ -11838,17 +11834,20 @@ A model that answers recorded steps, `{"text", "calls": [{"name", "arguments"}]}
 # bi_components.chat
 create_chat_app(engine, model, *, caller, tools=None, instructions="",
                 title="BI Components chat", max_steps=12, **server_options) -> Starlette
+create_chat_server(engine, *, caller, artifact_url, tools=None, instructions="", results=None, result_secret=None,
+                   script=None, limits=None, clock=None, name=..., version=..., **server_options) -> FastMCP
 ```
 
 ``` python
 store = FileSystemArtifactStore("artifacts")
 app = create_chat_app(MeasuresEngine("measures.yaml", connection), {"Fast": ask_fast, "Deep": ask_deep},
                       caller=lambda request: Caller(rights=rights_of(request.session["user"]), artifacts=store),
-                      tools=[*DEFAULT_TOOLS, "save_artifact"],  # DEFAULT_TOOLS: no save_artifact tool
                       instructions="The orders of the shop, one row per order.")
 ```
 
-`create_chat_app` is the ASGI app: `GET /`, the library under `static/` (`static_dir()`), `POST api/ask`, `POST api/queries` and `GET api/artifacts/{id}`. `caller(request)` (required) gives the [`Caller`](#caller) of whoever sent the Starlette `request`, by its session or token, once per request: `api/ask` hands it to every tool the model calls for that question, `api/queries` reads with its `rights` (with the engines of the package `Caller(rights=None)` reads every row; the engine runs in a thread, never in the event loop), and `api/artifacts/{id}` reads its `artifacts` (404 without a store or such an artifact, 403 when the store raises `Forbidden`). `tools` and `instructions` are those of `create_mcp_server`, `DEFAULT_TOOLS` by default: add `save_artifact` (its `artifact_url` is `api/artifacts/{id}` by default), `SKILL_TOOLS` ([Skills](skills.md): the prompt of each question lists the skills of whoever sent it) and your `HostTool`s; the model reads the same instructions as through MCP. `model` is a model (`ask`, as `Agent` takes it), or a dict of them by name, `{"Fast": ask_fast, "Deep": ask_deep}`: the page shows a choice of models, the first by default; the choice stays with its conversation and goes in each question (`"model": "Deep"` in the body of `api/ask`; another name is a 400 that names those of the app). `server_options` go to `create_mcp_server` (`limits`...). `context=`, `system=` and `name=` are gone: `TypeError`, which says what to write.
+`create_chat_app` is the ASGI app: `GET /`, the library under `static/` (`static_dir()`), `POST api/ask`, `POST api/queries` and `GET api/artifacts/{id}`. `caller(request)` (required) gives the [`Caller`](#caller) of whoever sent the Starlette `request`, by its session or token, once per request: `api/ask` hands it to every tool the model calls for that question, `api/queries` reads with its `rights` (with the engines of the package `Caller(rights=None)` reads every row; the engine runs in a thread, never in the event loop), and `api/artifacts/{id}` reads its `artifacts` (404 without a store or such an artifact, 403 when the store raises `Forbidden`). `tools` and `instructions` are those of `create_mcp_server`, the four tools that read data by default: add `SKILL_TOOLS` (`tools=TOOLS`; [Skills](skills.md): the prompt of each question lists the skills of whoever sent it) and your `HostTool`s. There is no Claude artifact in this page: its server never has `run_queries` (the panel asks `api/queries`) and always has `save_artifact`, after the tools of `tools` (its `artifact_url` is `api/artifacts/{id}` by default), with which a dashboard to filter, explore or keep is saved, then opened in the panel; the instructions the package writes and the description of `save_artifact` say so. Naming either in `tools` is a `ValueError`. `model` is a model (`ask`, as `Agent` takes it), or a dict of them by name, `{"Fast": ask_fast, "Deep": ask_deep}`: the page shows a choice of models, the first by default; the choice stays with its conversation and goes in each question (`"model": "Deep"` in the body of `api/ask`; another name is a 400 that names those of the app). `server_options` go to `create_chat_server` (`limits`...). `context=`, `system=` and `name=` are gone: `TypeError`, which says what to write.
+
+`create_chat_server` is that server alone, for a chat page of yours that opens the saved dashboards in its own panel (with [`Agent`](#agent)): the options of `create_mcp_server`, `artifact_url(saved)` required (the address your panel opens), no `run_queries`, always `save_artifact`, and instructions that say there is no Claude artifact in the page.
 
 [`python -m bi_components chat`](../cli.md#python-chat) serves the kit on your data, with Starlette: `pip install "bi-components[chat]"` (FastMCP, DuckDB, PyYAML). A starting point, to copy and adapt ([`chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py)).
 
@@ -12000,7 +11999,7 @@ Caller(rights=None, user="ana@example.com", skills=skills)    # what this person
 
 `Skill.parse(markdown)` reads a SKILL.md and `Skill.write(name, description, body)` writes one (`body`: markdown without front matter; `id`, to replace the skill of that id when saved); both raise [`Invalid`](errors.md) (a `SkillError` of `bi_components.errors`) with what is wrong: no front matter, a name that is no slug, no description, no instructions. Other keys of the front matter (`license`, `metadata`) stay in the document, unread.
 
-**The MCP server.** [`create_mcp_server`](conversation.md#mcp) and [`create_chat_app`](conversation.md#chat) have the tools of the skills when `tools` names them (`SKILL_TOOLS`: `tools=[*DEFAULT_TOOLS, *SKILL_TOOLS]`). Each reads the store of whoever calls, `caller(request).skills`:
+**The MCP server.** [`create_mcp_server`](conversation.md#mcp) and [`create_chat_app`](conversation.md#chat) have the tools of the skills when `tools` names them (`SKILL_TOOLS`; `tools=TOOLS`: the four that read data and the two of the skills). Each reads the store of whoever calls, `caller(request).skills`:
 
 <div class="py-api" markdown>
 
@@ -12016,10 +12015,10 @@ Caller(rights=None, user="ana@example.com", skills=skills)    # what this person
 
 ```python
 from bi_components import Caller
-from bi_components.mcp import DEFAULT_TOOLS, SKILL_TOOLS, create_mcp_server
+from bi_components.mcp import TOOLS, create_mcp_server
 
 mcp = create_mcp_server(engine, caller=lambda request: Caller(rights=None, user="ana@example.com", skills=skills),
-                        tools=[*DEFAULT_TOOLS, *SKILL_TOOLS])
+                        tools=TOOLS)
 print(mcp.instructions)          # ends with "Skills: ..."
 ```
 
@@ -13805,7 +13804,7 @@ This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/exten
 
 ## How it works
 
-The server has five tools by default (`DEFAULT_TOOLS`), three more when `tools` names them (`save_artifact`, `get_skill`, `save_skill`), the tools of your application (`HostTool`s in the same list), one resource, and two routes of its own. The example server has the five and `save_artifact`. Its instructions are written from the tools it has (they never name one it lacks), followed by yours (`instructions=`). The limits below are the defaults of `ToolLimits`, an option of `create_mcp_server`:
+The server has the four tools that read data by default, the two of the skills when `tools` names them (`get_skill`, `save_skill`), the tools of your application (`HostTool`s in the same list), then `run_queries`, always, and `save_artifact` when `artifact_url` is given; one resource, and two routes of its own. `tools` lists among `TOOLS` (`tools=[]`: none of them, for a host with its own); it never names `run_queries` nor `save_artifact`, which the entry point decides: [the chat kit](../guides/chat-kit.md) has no Claude artifact, so its server has no `run_queries` and always `save_artifact`. The example server has the four, `run_queries` and `save_artifact`. Its instructions are written from the tools it has (they never name one it lacks), followed by yours (`instructions=`). The limits below are the defaults of `ToolLimits`, an option of `create_mcp_server`:
 
 | | For | Does |
 |---|---|---|
@@ -13814,8 +13813,8 @@ The server has five tools by default (`DEFAULT_TOOLS`), three more when `tools` 
 | `query_data({ measures, by, time, period, filters, sort, limit, compare } or { sql })` | the model | Runs a query of named measures, or one `SELECT` checked as a view (`ViewRegistry.check_sql` of `bi_components.views`). The model reads an extract: the columns, at most 20 rows, the totals, the number of rows, and the name of the result, `q_` and 8 hexadecimal digits (a hash of the query). The whole result stays on the server: 2,000 rows and 100,000 characters at most. `compare` asks the engine for a [comparison](#a-comparison) (not with `sql`). |
 | `show_dashboard({ html, title })` | the model | Frozen figures only. Checks the HTML with `Artifact(html=html).validate(engine, frozen_only=True)`: every component cites a result of `query_data` (`table="q_..."`), and no filter. With errors, it answers `isError: true` and the errors as text, so the model writes again; nothing is shown. Otherwise it writes one entry of state per result the dashboard cites and answers a short summary for the model, and in `structuredContent`, for the interface only, the HTML and `version`, the version of the library that checked it. The whole result is at most 120,000 characters (see [Size](#size-and-version-of-a-result)). |
 | `run_queries({ queries })` | Claude artifacts, not the model (read-only) | Answers the queries of a live dashboard: each checked (`sanitize_spec`, and the SQL of a view), then answered by the engine (`engine.answer`), with `meta.computed_at`, in `structuredContent: {answers}`, and a short text. 2,000 rows and 256 KB per answer, 1 MB per call. Visible to the model so that a [Claude artifact](claude-artifacts.md) can call it; its description tells the model to call `query_data` instead. |
-| `save_artifact({ title, html, artifact })` | the model, only when the person asks (`visibility: ["model"]`, not read-only); when `tools` names it | Saves the HTML of a Claude artifact in the store of the caller (`Caller.artifacts`): see [Save an artifact](claude-artifacts.md#save-it-in-your-application). |
-| `get_skill({ id })`, `save_skill({ name, description, markdown, id })` | the model; when `tools` names them (`SKILL_TOOLS`) | Read a skill of the caller by id (without an id, the list of their skills), and save one of theirs: see [Skills](python/skills.md#skills). |
+| `save_artifact({ title, html, artifact })` | the model, only when the person asks (`visibility: ["model"]`, not read-only); with `artifact_url` | Saves the HTML of a Claude artifact in the store of the caller (`Caller.artifacts`): see [Save an artifact](claude-artifacts.md#save-it-in-your-application). |
+| `get_skill({ id })`, `save_skill({ name, description, markdown, id })` | the model; when `tools` names them (`TOOLS`, `SKILL_TOOLS`) | Read a skill of the caller by id (without an id, the list of their skills), and save one of theirs: see [Skills](python/skills.md#skills). |
 | The tools of your application | the model; `tools` | Each a `HostTool`, called with the arguments of the model, once checked against its schema, and the caller: see [Caller and host tools](#caller-and-host-tools). |
 | `ui://bi-components/dashboard.html` | the client | The interface: a small page that loads `bi-components-host.js` from the server itself and calls `showMcpDashboard`. Its policy (`_meta.ui.csp.resourceDomains`, which the specification applies to scripts, stylesheets, images and fonts) names the origin of the server, and jsDelivr for the [version of a result](#size-and-version-of-a-result). |
 | `PUBLIC_URL/artifacts/{id}`, `PUBLIC_URL/api/queries` | a browser | The page of a saved artifact, a Host that shows it in the sandboxed frame of `embedDashboard`, and the queries of the frame, with the protocol of `<source-api>`: the same function as `run_queries`. |
@@ -13825,7 +13824,7 @@ The server has five tools by default (`DEFAULT_TOOLS`), three more when `tools` 
 
 ```python
 from bi_components import Caller
-from bi_components.mcp import DEFAULT_TOOLS, HostTool, create_mcp_server
+from bi_components.mcp import HostTool, create_mcp_server
 
 def caller(request):                        # the HTTP request of the tool call; None in stdio
     user = request.user                     # as the OAuth token of the session sets it
@@ -13835,7 +13834,7 @@ def open_ticket(arguments, *, caller):      # a tool of your application
     return {"ticket": tickets.open(arguments["subject"], by=caller.user)}
 
 mcp = create_mcp_server(engine, caller=caller,
-                        tools=[*DEFAULT_TOOLS, "save_artifact",
+                        tools=["describe_data", "bi_components_reference", "query_data", "show_dashboard",
                                HostTool("open_ticket", "Open a ticket for the data team.",
                                         {"type": "object", "properties": {"subject": {"type": "string"}}, "required": ["subject"]},
                                         open_ticket)],
@@ -13943,45 +13942,42 @@ The two files below are those of the repository, included as they are, and run b
     and the identity of server.py. The MCP endpoint and the model of the playground (agent.py) both call `mcp_server`:
     there is no second set of tools.
 
-    The tools, their checks and their limits are in the package (`create_mcp_server`): bi_components_reference,
-    describe_data, query_data, show_dashboard, run_queries (for a Claude artifact, not the model) and save_artifact;
-    get_skill and save_skill when named in `tools`. Each reads `caller(request)` once per call: a `Caller` of the package,
-    with the rights of whoever calls and their stores. Add a tool of your application to `tools` (a `HostTool`, which gets
-    the caller too).
+    The tools, their checks and their limits are in the package: bi_components_reference, describe_data, query_data,
+    show_dashboard, then get_skill and save_skill when named in `tools`. How a live dashboard is shown depends on the entry
+    point: the MCP endpoint (`create_mcp_server`) has run_queries (for a Claude artifact, not the model) and save_artifact;
+    the playground, a chat page, has no Claude artifact: save_artifact keeps the dashboard, which the page opens in its
+    panel, and no run_queries (the panel asks /api/queries). Each tool reads `caller(request)` once per call: a `Caller` of
+    the package, with the rights of whoever calls and their stores. Add a tool of your application to `tools` (a
+    `HostTool`, which gets the caller too).
     """
 
     from __future__ import annotations
 
     from typing import Any, Callable, Iterable
 
-    from bi_components.mcp import DEFAULT_TOOLS, create_mcp_server
+    from bi_components.chat import create_chat_server
+    from bi_components.mcp import create_mcp_server
     from fastmcp import FastMCP
-
-    TOOLS = (*DEFAULT_TOOLS, "save_artifact")
 
 
     def mcp_server(*, engine: Any, results: Any, caller: Callable[[Any], Any], public_url: str, instructions: str = "",
                    artifact_url: Callable[[Any], str] | None = None, result_secret: bytes | None = None,
-                   clock: Callable[[], str] | None = None, tools: Iterable[Any] = TOOLS) -> FastMCP:
+                   clock: Callable[[], str] | None = None, tools: Iterable[Any] | None = None, chat: bool = False) -> FastMCP:
         """The MCP server on `engine`, keeping the results of query_data in `results` (a ResultStore), for whoever
         `caller(request)` says (a `Caller`: their rights, where save_artifact keeps their dashboards, their skills).
         `public_url` is the public address of the MCP endpoint: the interface loads the library from PUBLIC_URL/static/,
         and a saved artifact is at PUBLIC_URL/artifacts/{id} unless `artifact_url(saved)` says otherwise (the playground
         gives its own page). `result_secret`: the key that signs the names of the results, the same for every server on
         `results` (random by default). `clock()`: the time a result is computed at, now by default (record.py fixes it).
-        `tools`: those of the package (with get_skill and save_skill for the skills of the caller), and HostTools of
-        yours. `instructions`: what the model must know of the data and of the page, after the instructions of the tools."""
-        return create_mcp_server(
-            engine,
-            caller=caller,
-            results=results,
-            tools=list(tools),
-            artifact_url=artifact_url or (lambda saved: f"{public_url}/artifacts/{saved.id}"),
-            script=f"{public_url}/static/bi-components-host.js",
-            instructions=instructions,
-            result_secret=result_secret,
-            clock=clock,
-        )
+        `tools`: those of the package (by default the four that read data; `TOOLS` of bi_components.mcp with get_skill and
+        save_skill for the skills of the caller), and HostTools of yours. `instructions`: what the model must know of the
+        data and of the page, after the instructions of the tools. `chat`: the server of the playground, a chat page whose
+        panel opens the saved dashboards (`create_chat_server`, as in `create_chat_app`), rather than the MCP endpoint."""
+        options = {"caller": caller, "results": results, "tools": None if tools is None else list(tools),
+                   "artifact_url": artifact_url or (lambda saved: f"{public_url}/artifacts/{saved.id}"),
+                   "script": f"{public_url}/static/bi-components-host.js", "instructions": instructions,
+                   "result_secret": result_secret, "clock": clock}
+        return create_chat_server(engine, **options) if chat else create_mcp_server(engine, **options)
     ```
 
 ??? example "`server.py`: the wiring, and the HTTP app"
