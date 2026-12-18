@@ -3249,6 +3249,59 @@ await check('chat kit: an answer that streams shows its thinking, its text and i
   await page.close();
 });
 
+// A table the model writes (| a | b | then |---|---|) is a <table> in the answer: not shown as text while its first
+// rows are written, its blocks before it written once, and nothing of its text read as HTML
+await check('chat kit: a Markdown table in an answer is a table, written as it streams', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chat_stream.html`);
+  await page.waitForFunction(() => window.chat);
+  const input = page.locator('.bic-chat-composer textarea');
+  const send = (event) => page.evaluate((event) => window.answer.send(event), event);
+  await input.fill('Results by track?');
+  await input.press('Enter');
+  await page.waitForFunction(() => window.answer);
+  const cells = (selector) => page.evaluate((s) => [...document.querySelectorAll(s)].map((node) => [node.textContent, node.dataset.align || '']), selector);
+  await send({ type: 'text', text: 'Here they are:\n\n| Track | Result |\n' });
+  await page.waitForFunction(() => document.querySelector('.bic-chat-text')?.textContent.includes('Here they are:'));
+  const first = await page.evaluate(() => { window.firstBlock = document.querySelector('.bic-chat-text .bic-chat-block'); return window.firstBlock.innerHTML; });
+  assert.equal(first, '<p>Here they are:</p>');
+  // The header and a row of alignments not complete yet: no text with pipes, no table yet
+  await send({ type: 'text', text: '|:---|--' });
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => document.querySelector('.bic-chat-text').textContent.includes('|')), false);
+  await send({ type: 'text', text: '-:|\n| **Berlin** | `a|b` <img src=x onerror="window.injected=1"> |\n| Paris \\| Lyon |' });
+  await page.waitForFunction(() => document.querySelectorAll('.bic-chat-text tbody tr').length === 2);
+  assert.deepEqual(await cells('.bic-chat-text thead th[scope="col"]'), [['Track', 'left'], ['Result', 'right']]);
+  assert.deepEqual(await cells('.bic-chat-text tbody td'), [['Berlin', 'left'], ['a|b <img src=x onerror="window.injected=1">', 'right'], ['Paris | Lyon', 'left'], ['', 'right']]);
+  assert.equal(await page.evaluate(() => document.querySelector('.bic-chat-text td strong')?.textContent), 'Berlin');
+  const table = await page.evaluate(() => { window.tableBlock = document.querySelector('.bic-chat-text .bic-chat-table').parentElement; return window.tableBlock.querySelectorAll('table').length; });
+  assert.equal(table, 1);
+  // A row more, a paragraph after it: the table grows in its block, the blocks before it stay as written
+  await send({ type: 'text', text: '\n| Rome | 3 |\n\nBerlin leads.' });
+  await page.waitForFunction(() => document.querySelector('.bic-chat-text')?.textContent.includes('Berlin leads.'));
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.bic-chat-text tbody tr').length), 3);
+  assert.equal(await page.evaluate(() => document.querySelector('.bic-chat-text .bic-chat-block') === window.firstBlock && document.querySelector('.bic-chat-text .bic-chat-table').parentElement === window.tableBlock), true);
+  await page.evaluate(() => { window.tableNode = document.querySelector('.bic-chat-text table'); });
+  const text = 'Here they are:\n\n| Track | Result |\n|:---|---:|\n| **Berlin** | `a|b` <img src=x onerror="window.injected=1"> |\n| Paris \\| Lyon |\n| Rome | 3 |\n\nBerlin leads.';
+  await send({ type: 'done', title: 'Tracks', history: [{ role: 'user', content: 'Results by track?' }, { role: 'assistant', content: text }], parts: [{ type: 'text', text }] });
+  await page.locator('bi-message[from="assistant"] .bic-chat-actions').waitFor({ timeout: 5000 });
+  assert.equal(await page.evaluate(() => document.querySelector('.bic-chat-text table') === window.tableNode), true);   // the end of the turn writes it no more
+  // Wider than the message: it scrolls in its box, the message does not
+  await page.setViewportSize({ width: 420, height: 700 });
+  await page.evaluate(() => { document.querySelector('.bic-chat-text tbody td').textContent = 'x'.repeat(200); });
+  assert.deepEqual(await page.evaluate(() => {
+    const box = document.querySelector('.bic-chat-table');
+    const message = document.querySelector('bi-message[from="assistant"]');
+    return [getComputedStyle(box).overflowX, box.scrollWidth > box.clientWidth, message.scrollWidth <= message.clientWidth + 1];
+  }), ['auto', true, true]);
+  // Shown again from its parts: the same table
+  await page.evaluate(() => { const kept = window.chat.conversation; window.chat.open({ id: 'other', title: 'Other', messages: [], history: [] }); window.chat.open(kept); });
+  assert.deepEqual(await cells('.bic-chat-text thead th'), [['Track', 'left'], ['Result', 'right']]);
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.bic-chat-text tbody tr').length), 3);
+  assert.equal(await page.evaluate(() => [window.injected, document.querySelectorAll('bi-message img, [onerror]').length].join()), ',0');
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('frozen figures (table="q_...") are not interactive: a click on them filters nothing, next to live components that still filter', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/frozen.html`);
   const frame = page.mainFrame();
@@ -6297,6 +6350,10 @@ await check('bi-markdown · commentary in Markdown with bi-value: blocks from te
     const printed = await page.evaluate(() => document.querySelector('#comment').print_html());
     assert.match(printed, /<h2[^>]*>What changed<\/h2>/);
     assert.doesNotMatch(printed, /<slot|javascript:|<bi-value/);
+    // A Markdown table is text here (the chat kit reads tables, <bi-markdown> does not: a <data-table> shows rows)
+    await page.evaluate(() => { document.getElementById('empty').textContent = '| Track | Result |\n|---|---|\n| Berlin | 1 |'; });
+    await page.waitForFunction(() => document.getElementById('empty').shadowRoot.querySelector('p')?.textContent.includes('| Track | Result |'));
+    assert.equal(await page.evaluate(() => document.getElementById('empty').shadowRoot.querySelectorAll('table, th, td').length), 0);
     assert.deepEqual(page.problems, []);
     await page.close();
   }

@@ -160,7 +160,7 @@ With the `query` events of the dashboard that shows the answer, an `answer` is w
 
 ## The chat kit: `createChat` { #createchat }
 
-`bi-components/chat` (`dist/bi-components-chat.js`, next to `bi-components-host.js`, with `chat.css`) is a starting point for a conversational app, to copy and adapt: a thread, a composer, the calls of the model folded under each answer, its visuals each in a sealed frame ([`mountVisual`](embed-dashboard.md#mountvisualelement-part-options)), and a panel for the dashboards it saves ([`mountArtifactPanel`](embed-dashboard.md#mountartifactpanelelement-settings)). It renders the [parts](python/conversation.md#agent) of `bi_components.agent`, as they stream. The guide: [A conversational app](../guides/chat-kit.md).
+`bi-components/chat` (`dist/bi-components-chat.js`, next to `bi-components-host.js`, with `chat.css`) is a starting point for a conversational app, to copy and adapt: a thread, a composer, the calls of the model folded under each answer, its visuals each in a sealed frame ([`mountVisual`](embed-dashboard.md#mountvisualelement-part-options)), and a panel for the dashboards it saves ([`mountArtifactPanel`](embed-dashboard.md#mountartifactpanelelement-settings)). It renders the [parts](python/conversation.md#agent) of `bi_components.agent`, as they stream. Their text is read as Markdown (paragraphs, lists, headings, bold, italic, `code` and tables with their alignments), all of it escaped: no HTML of the model reaches the page. The guide: [A conversational app](../guides/chat-kit.md).
 
 ``` js
 import { createChat } from 'bi-components/chat';

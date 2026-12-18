@@ -2,6 +2,12 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## Unreleased
+
+### Added
+
+- The chat kit (`createChat` of `bi-components/chat`, and `textHtml`) shows the Markdown tables of the model as tables: a header row, the row of alignments (`---`, `:---`, `:---:`, `---:`), the rows of the body, pipes at the ends optional, `\|` and a pipe inside `` `code` `` kept in their cell, a short row padded and the cells past the header dropped, bold, italic and code in the cells. Everything stays escaped. In `chat.css`, `.bic-chat-table` scrolls sideways when the table is wider than the message. While an answer streams, the start of a table is held back until its row of alignments is complete, so that it never shows as text first. `<bi-markdown>` is unchanged: it reads no table, and the validator still notes one (`markdown-table`).
+
 ## 1.23.0 (2026-12-18)
 
 An engine knows where each query it answers comes from: `query_origin()` gives the tool, the page or the render the library is serving, and the saved artifact when there is one, for the measures of the host. The contract of `Engine` does not change.
