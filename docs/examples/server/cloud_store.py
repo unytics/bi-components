@@ -192,38 +192,41 @@ class DatastoreConversationStore(ConversationStore):
 # ==================================================================================================== Skills
 
 class DatastoreSkillStore(SkillStore):
-    """The personal skills of one user: one entity per skill, under their user, named as the skill. The base class of
-    the package checks the names and sets `updated_at`; `summaries` reads every skill of the user in one ancestor
-    query (no index to declare), the markdown left out of the summaries."""
+    """The personal skills of one user: one entity per skill, under their user, named as the id of the skill (a skill
+    kept before ids were opaque has its name as id). The base class of the package checks the ids, gives a new one
+    and sets `updated_at`; `summaries` reads every skill of the user in one ancestor query (no index to declare), the
+    markdown left out of the summaries."""
 
     def __init__(self, db: Datastore, parent: tuple):
         self.db = db
         self.parent = tuple(parent)
 
-    def _path(self, name: str) -> tuple:
-        return (*self.parent, "Skill", name)
+    def _path(self, skill_id: str) -> tuple:
+        return (*self.parent, "Skill", skill_id)
 
-    def read(self, name: str) -> Skill | None:
-        values = self.db.get(self._path(name))
-        return Skill.parse(values["markdown"], updated_at=values.get("updated_at") or "") if values else None
+    def read(self, skill_id: str) -> Skill | None:
+        values = self.db.get(self._path(skill_id))
+        return Skill.parse(values["markdown"], updated_at=values.get("updated_at") or "", id=skill_id,
+                           owner=values.get("owner")) if values else None
 
     def write(self, skill: Skill) -> None:
-        self.db.put(self._path(skill.name), {"name": skill.name, "description": skill.description, "updated_at": skill.updated_at,
-                                             "markdown": skill.markdown}, unindexed=("description", "markdown"))
+        self.db.put(self._path(skill.id), {"name": skill.name, "description": skill.description, "updated_at": skill.updated_at,
+                                           "owner": skill.owner, "markdown": skill.markdown}, unindexed=("description", "markdown"))
 
-    def names(self) -> list[str]:
-        return [name for name, _ in self.db.children(self.parent, "Skill")]
+    def ids(self) -> list[str]:
+        return [skill_id for skill_id, _ in self.db.children(self.parent, "Skill")]
 
-    def remove(self, name: str) -> bool:
-        path = self._path(name)
+    def remove(self, skill_id: str) -> bool:
+        path = self._path(skill_id)
         if self.db.get(path) is None:
             return False
         self.db.delete(path)
         return True
 
     def summaries(self) -> list[SkillSummary]:
-        return [SkillSummary(name, values.get("description") or "", values.get("updated_at") or "")
-                for name, values in self.db.children(self.parent, "Skill")]
+        return [SkillSummary(skill_id, values.get("name") or skill_id, values.get("description") or "", values.get("updated_at") or "",
+                             values.get("owner"))
+                for skill_id, values in self.db.children(self.parent, "Skill")]
 
 
 # ==================================================================================================== Documents of a user

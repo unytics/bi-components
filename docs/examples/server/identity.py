@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from bi_components import Caller
 
 NO_ACCESS = {"country": []}  # an empty list of allowed values means "access denied", never "no restriction"
 
@@ -68,7 +69,13 @@ class DemoIdentity:
         from the token of the session (get_access_token()) or the cookie of the request."""
         return self._session_rights
 
-    def author(self) -> str | None:
+    def caller(self, request: Any, *, artifacts: Any = None) -> Caller:
+        """Who calls a tool of the MCP endpoint (`request`: the HTTP request of the call), as the package reads it once
+        per call (bi_components.Caller): the rights of the session, who they are, and where save_artifact keeps their
+        dashboards. A real server reads them from the request: `request.user`, its token or its cookie."""
+        return Caller(rights=self.session_rights(), user=self.user(), artifacts=artifacts)
+
+    def user(self) -> str | None:
         """Who calls the tool, from the token of the session when the server checks one (OAuth): its email, its
         subject or its client; none here."""
         from fastmcp.server.dependencies import get_access_token

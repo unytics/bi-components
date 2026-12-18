@@ -346,7 +346,7 @@ def test_save_artifact_saves_a_live_dashboard_and_its_versions():
     # Not an id: refused the same way, nothing written outside the folder of the store
     for bad in ("../outside", "UPPER", "a/b"):
         refused = save(artifact=bad)
-        assert refused.is_error and "leave artifact out" in refused.content[0].text
+        assert refused.is_error and "An id is" in refused.content[0].text
 
 
 @pytest.mark.parametrize("html, message", [

@@ -14,10 +14,10 @@ sign-in is not configured, 401 without a valid token.
     DELETE api/me/conversations/{id}
     GET    api/me/artifacts                 their dashboards (summaries, no HTML), each with the conversation it comes
                                             from, its outline and its outputs: the Artifacts view
-    GET    api/me/skills                    their personal skills (summaries: name, description, updated_at), those
-                                            save_skill keeps; one of the name of a certified skill is left out
-    GET    api/me/skills/{name}             one of them: its markdown and its body
-    DELETE api/me/skills/{name}
+    GET    api/me/skills                    their personal skills (summaries: id, name, description, updated_at,
+                                            actions), those save_skill keeps
+    GET    api/me/skills/{id}               one of them: its markdown and its body
+    DELETE api/me/skills/{id}
     GET    api/admin                        the sends and the questions to the model (the admins of settings.yaml)
 """
 
@@ -31,6 +31,7 @@ from pydantic import BaseModel
 
 from bi_components import Conversation
 from bi_components.errors import SkillError
+from bi_components.skills import SkillSummary
 from bi_components.channels import CardOutput
 
 from accounts import DestinationError, Space, Spaces
@@ -109,9 +110,8 @@ def my_destinations(user: User, space: Space, email: bool = False) -> list[dict]
 
 
 def account_router(*, auth: Auth, spaces: Spaces, usage: Usage, identity: Any, email: bool = False,
-                   send_test: Callable[[Any, Any], Any] | None = None, certified_skills: Any = None) -> APIRouter:
-    """The routes of a signed-in user. `certified_skills`: the certified store (stores.certified_skills), whose names a
-    personal skill never shadows: one of theirs of such a name is not listed nor read (bi_components.skills)."""
+                   send_test: Callable[[Any, Any], Any] | None = None) -> APIRouter:
+    """The routes of a signed-in user."""
     router = APIRouter()
     signed_in = user_dependency(auth, spaces)
 
@@ -230,34 +230,28 @@ def account_router(*, auth: Auth, spaces: Spaces, usage: Usage, identity: Any, e
 
     # --- their personal skills: the Skills view (save_skill writes them, from any of their conversations) ---
 
-    def certified(name: str) -> bool:
-        try:
-            return certified_skills is not None and certified_skills.get(name) is not None
-        except SkillError:
-            return False
-
     @router.get("/api/me/skills")
     def skills(account: tuple = Depends(signed_in)) -> dict:
-        """Their own skills, by name: never anyone else's, never the certified or demo ones (api/config lists those)."""
+        """Their own skills, by id: never anyone else's, never the certified or demo ones (api/config lists those)."""
         _, space = account
-        return {"skills": [skill_card(summary, "mine") for summary in space.skills.list() if not certified(summary.name)]}
+        return {"skills": [skill_card(summary, "mine", summary.actions) for summary in space.skills.list()]}
 
-    @router.get("/api/me/skills/{name}")
-    def skill(name: str, account: tuple = Depends(signed_in)) -> dict:
+    @router.get("/api/me/skills/{skill_id}")
+    def skill(skill_id: str, account: tuple = Depends(signed_in)) -> dict:
         _, space = account
         try:
-            found = None if certified(name) else space.skills.get(name)
+            found = space.skills.get(skill_id)
         except SkillError:
             found = None
         if found is None:
             raise HTTPException(status_code=404, detail="No such skill of yours")
-        return skill_json(found, "mine")
+        return skill_json(found, "mine", space.skills.actions(SkillSummary.of(found)))
 
-    @router.delete("/api/me/skills/{name}")
-    def delete_skill(name: str, account: tuple = Depends(signed_in)) -> dict:
+    @router.delete("/api/me/skills/{skill_id}")
+    def delete_skill(skill_id: str, account: tuple = Depends(signed_in)) -> dict:
         _, space = account
         try:
-            deleted = space.skills.delete(name)
+            deleted = space.skills.delete(skill_id)
         except SkillError:
             deleted = False
         if not deleted:

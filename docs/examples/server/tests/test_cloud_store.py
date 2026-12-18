@@ -8,6 +8,7 @@ network: an in-memory client with the methods of `google.cloud.datastore.Client`
 from __future__ import annotations
 
 import datetime
+from dataclasses import replace
 import json
 import sys
 import unittest
@@ -25,8 +26,8 @@ from accounts import DestinationError, Spaces, Vault  # noqa: E402
 from auth import User  # noqa: E402
 from bi_components import Artifact, Conversation  # noqa: E402
 from cloud_store import Datastore, DatastoreArtifactStore, DatastoreConversationStore, DatastoreLog, DatastoreSkillStore  # noqa: E402
-from bi_components import Skill, Skills  # noqa: E402
-from bi_components.errors import SkillError  # noqa: E402
+from bi_components import Skill  # noqa: E402
+from bi_components.errors import Forbidden, NotFound, SkillError  # noqa: E402
 from identity import load_settings  # noqa: E402
 from sending import destinations_of, run_schedules, set_schedule  # noqa: E402
 from usage import QuotaError, Usage  # noqa: E402
@@ -118,7 +119,7 @@ class DatastoreTest(unittest.TestCase):
         page = store.list()
         self.assertEqual([summary.id for summary in page], [other.id, first.id])
         self.assertEqual((page[1].version, page[1].created_at), (2, first.created_at))
-        self.assertEqual([summary.id for summary in store.list(author="bob@example.com")], [other.id])
+        self.assertEqual([summary.id for summary in store.list(owner="bob@example.com")], [other.id])
         one = store.list(limit=1)
         self.assertEqual([summary.id for summary in store.list(limit=1, cursor=one.next_cursor)], [first.id])
         # the metadata of a version (a schedule), shown by list() when it is the latest
@@ -127,7 +128,7 @@ class DatastoreTest(unittest.TestCase):
         self.assertEqual(next(s for s in store.list() if s.id == first.id).metadata["schedule"], {"frequency": "daily"})
         store.update_metadata(first.id, 2, {"schedule": None})
         self.assertNotIn("schedule", store.get(first.id).metadata)
-        with self.assertRaises(KeyError):
+        with self.assertRaises(NotFound):
             store.update_metadata(first.id, 9, {"x": 1})
         with self.assertRaises(ValueError):
             store.get("../x")
@@ -161,21 +162,26 @@ class DatastoreTest(unittest.TestCase):
         unindexed (a skill is longer than 1500 bytes); another user's are not theirs."""
         mine = DatastoreSkillStore(self.db, ("User", "a" * 32, "Store", "skills"))
         theirs = DatastoreSkillStore(self.db, ("User", "b" * 32, "Store", "skills"))
-        saved = mine.save(Skill.write("weekly-review", "Review the week.", "1. Read revenue by day.\n" + "x" * 3000))
+        saved = mine.save(replace(Skill.write("weekly-review", "Review the week.", "1. Read revenue by day.\n" + "x" * 3000), owner="alice"))
         self.assertTrue(saved.updated_at)
-        self.assertEqual(mine.get("weekly-review").markdown, saved.markdown)
-        self.assertEqual(mine.get("weekly-review").updated_at, saved.updated_at)
-        self.assertEqual([(item.name, item.description, item.updated_at) for item in mine.list()], [("weekly-review", "Review the week.", saved.updated_at)])
+        self.assertEqual(mine.get(saved.id).markdown, saved.markdown)
+        self.assertEqual((mine.get(saved.id).updated_at, mine.get(saved.id).owner), (saved.updated_at, "alice"))
+        self.assertEqual([(item.id, item.name, item.description, item.updated_at, item.owner) for item in mine.list()],
+                         [(saved.id, "weekly-review", "Review the week.", saved.updated_at, "alice")])
         self.assertEqual(theirs.list(), [])
-        self.assertIsNone(theirs.get("weekly-review"))
-        self.assertFalse(theirs.delete("weekly-review"))
+        self.assertIsNone(theirs.get(saved.id))
+        self.assertFalse(theirs.delete(saved.id))
         with self.assertRaises(SkillError):
             mine.get("../x")
-        # Through Skills, as save_skill writes: a certified name is refused
+        # In layers, as save_skill writes: a certified skill is never written there, one of the same name is theirs
         certified = stores.certified_skills()
-        with self.assertRaises(SkillError):
-            Skills(certified=certified, personal=mine).save(Skill.write("pareto-analysis", "Mine.", "Steps."))
-        self.assertTrue(mine.delete("weekly-review"))
+        layered = stores.skills_of(certified, None, mine)
+        with self.assertRaises(Forbidden):
+            layered.save(Skill.write("pareto-analysis", "Mine.", "Steps.", id="pareto-analysis"))
+        twin = layered.save(Skill.write("pareto-analysis", "Mine.", "Steps."))
+        self.assertEqual(mine.get(twin.id).description, "Mine.")
+        self.assertTrue(mine.delete(twin.id))
+        self.assertTrue(mine.delete(saved.id))
         self.assertEqual(mine.list(), [])
         # In a space of the database
         space = Spaces(db=self.db, vault=None).of(ALICE)

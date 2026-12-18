@@ -186,7 +186,8 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
     (ORIGIN_AUTH by default), only the proxy in front of it, which sends it in X-Origin-Auth, is answered.
     `on_start()` is called as the server starts, before it listens: it must return at once (warm_up starts a thread)."""
     mcp_path = urlsplit(public_url).path or "/mcp"
-    mcp = mcp_server(engine=engine, results=results, artifacts=artifacts, identity=identity, public_url=public_url, context=context)
+    mcp = mcp_server(engine=engine, results=results, caller=lambda request: identity.caller(request, artifacts=artifacts),
+                     public_url=public_url, context=context)
     mcp_app = mcp.http_app(path=mcp_path, stateless_http=True, json_response=True)
 
     @asynccontextmanager
@@ -325,14 +326,14 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
         renderer = render or dashboard_renderer(playground.engines, identity)
         signed_in = user_dependency(playground.auth, playground.spaces)
         router.include_router(account_router(auth=playground.auth, spaces=playground.spaces, usage=playground.usage, identity=identity,
-                                             email=playground.email is not None, certified_skills=playground.certified_skills))
+                                             email=playground.email is not None))
 
-        @router.get("/api/skills/{name}")
-        def shared_skill(name: str, authorization: Annotated[str | None, Header()] = None) -> dict:
-            """A skill of the Skills view, as the model reads it (get_skill): the certified one of that name, else the
-            signed-in user's own, else the demo one. Its markdown is data: the page shows it as text, escaped."""
+        @router.get("/api/skills/{skill_id}")
+        def shared_skill(skill_id: str, authorization: Annotated[str | None, Header()] = None) -> dict:
+            """A skill of the Skills view, by id, as the model reads it (get_skill): a certified one, the signed-in user's
+            own, or a demo one. Its markdown is data: the page shows it as text, escaped."""
             user = playground.auth.optional_user(authorization)
-            found = playground.find_skill(name, playground.spaces.of(user).skills if user else None)
+            found = playground.find_skill(skill_id, playground.spaces.of(user).skills if user else None)
             if found is None:
                 raise HTTPException(status_code=404, detail="No such skill")
             return skill_json(*found)

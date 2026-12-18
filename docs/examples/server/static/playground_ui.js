@@ -14,7 +14,8 @@
 // GET api/model-input for "How it works", GET and POST api/artifacts/{id}/schedule for "Schedule", POST
 // api/artifacts/{id}/send for its "Send now" (sending.py), api/me/... for the account (account_api.py), and
 // GET api/me/artifacts for the Artifacts view of a signed-in user (the examples' come with api/config), and for the
-// Skills view GET api/skills/{name} (a certified or demo skill, listed by api/config) and api/me/skills (theirs).
+// Skills view GET api/skills/{id} (a skill as the model of the user reads it; the certified and demo ones listed by
+// api/config) and api/me/skills (theirs).
 //
 // The demo is open: no account to read the recorded conversations and their dashboards. Asking the model, Send now
 // and Schedule need one: they open a sign-in dialog, then go on (playground_account.js, appended to this module).
@@ -1009,7 +1010,7 @@ function create(root, data, { api = "api" }) {
   // everyone's), the demo ones (data/skills: not certified, everyone's), both listed by api/config, and, signed in,
   // the user's own (GET api/me/skills): those save_skill keeps, from any of their conversations. A card each: its
   // name, its description, its date; the same search box as the Artifacts view, on the names and descriptions. A card
-  // opens the skill (?view=skills&skill=<name>, GET api/skills/{name}): its instructions, rendered from their markdown
+  // opens the skill (?view=skills&skill=<id>, GET api/skills/{id}): its instructions, rendered from their markdown
   // by the chat kit (textHtml escapes everything: no HTML of a skill reaches the page), « Use in a new conversation »,
   // and « Request certification » for one that is not certified. « New skill » opens a conversation that helps write
   // one, which the model keeps with save_skill. The item shows when there are skills, or when the user is signed in
@@ -1020,7 +1021,7 @@ function create(root, data, { api = "api" }) {
   let mySkillsRequest = 0;
   let mySkillsFor = null;
   let mySkillsLoading = null;
-  let openedSkill = null;     // the name of the skill shown, null for the list
+  let openedSkill = null;     // the id of the skill shown, null for the list
   const SKILLS_SEARCH = 3;    // the search box, from this many skills
   const SKILL_KINDS = { mine: "Yours", certified: "Certified", demo: "Shared demo" };
   // What « New skill » starts with: the request, and the answer that frames the conversation (in its history too: the
@@ -1042,11 +1043,9 @@ I will draft it (a short name, a description of when to use it, the steps), try 
   function skillSections() {
     const shared = data.skills || [];
     const certified = shared.filter((skill) => skill.kind === "certified");
-    const taken = new Set(certified.map((skill) => skill.name));
-    // A certified skill wins its name; one of theirs wins the name of a demo (as the model reads them)
-    const mine = (mySkills || []).filter((skill) => !taken.has(skill.name));
-    const own = new Set(mine.map((skill) => skill.name));
-    const demos = shared.filter((skill) => skill.kind === "demo" && !own.has(skill.name));
+    // Each skill has its id: two of the same name (a certified one, one of theirs) are both listed, as the model reads them
+    const mine = mySkills || [];
+    const demos = shared.filter((skill) => skill.kind === "demo");
     return { mine, certified, demos, all: [...mine, ...certified, ...demos] };
   }
 
@@ -1056,9 +1055,9 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     slot("skills-search-box").hidden = all.length < SKILLS_SEARCH && !search.value;
     const query = folded(search.value.trim());
     const match = (skill) => !query || folded(`${skill.name} ${skill.description}`).includes(query);
-    const card = (skill) => `<li class="pg-art-item pg-skill-item"><button type="button" class="pg-skill-card" data-action="open-skill" data-name="${escapeHtml(skill.name)}">
+    const card = (skill) => `<li class="pg-art-item pg-skill-item"><button type="button" class="pg-skill-card" data-action="open-skill" data-id="${escapeHtml(skill.id)}">
         <b>${escapeHtml(skill.name)}</b><span class="pg-skill-desc">${escapeHtml(skill.description)}</span>${skill.updated_at ? `<small class="pg-art-meta">Updated ${escapeHtml(day(skill.updated_at))}</small>` : ""}
-      </button><div class="pg-art-foot">${skill.kind === "certified" ? certifiedMark : certifyButton("skill", skill.name, skill.name)}</div></li>`;
+      </button><div class="pg-art-foot">${skill.kind === "certified" ? certifiedMark : certifyButton("skill", skill.id, skill.name)}</div></li>`;
     const section = (id, label, items, empty) => {
       const shown = items.filter(match);
       if (!shown.length && !empty) { return ""; }
@@ -1112,10 +1111,10 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     slot("skills-item").setAttribute("aria-current", "false");
   }
 
-  // The list (name null), or one skill, read from the server: certified, the user's own, or a demo, as the model reads it
+  // The list (id null), or one skill, read from the server by its id: certified, the user's own, or a demo, as the model reads it
   let skillRequest = 0;
-  function showSkill(name, { focus = true } = {}) {
-    openedSkill = name || null;
+  function showSkill(id, { focus = true } = {}) {
+    openedSkill = id || null;
     window.history.replaceState(null, "", `?view=skills${openedSkill ? `&skill=${encodeURIComponent(openedSkill)}` : ""}`);
     const page = slot("skill-page");
     slot("skills-index").hidden = Boolean(openedSkill);
@@ -1137,26 +1136,26 @@ I will draft it (a short name, a description of when to use it, the steps), try 
         <p class="pg-skill-lead">${escapeHtml(skill.description)}</p>
         ${skill.updated_at ? `<p class="pg-skill-meta">Updated ${escapeHtml(day(skill.updated_at))}</p>` : ""}
         <div class="pg-skill-actions">
-          <button type="button" class="pg-primary" data-action="use-skill" data-name="${escapeHtml(skill.name)}">${icon("chat", 16, 2)}Use in a new conversation</button>
-          ${skill.kind === "certified" ? "" : certifyButton("skill", skill.name, skill.name, "pg-secondary")}
-          ${skill.kind === "mine" ? `<button type="button" class="pg-secondary pg-danger" data-action="delete-skill" data-name="${escapeHtml(skill.name)}">${icon("trash")}Delete</button>` : ""}
+          <button type="button" class="pg-primary" data-action="use-skill" data-id="${escapeHtml(skill.id)}" data-name="${escapeHtml(skill.name)}">${icon("chat", 16, 2)}Use in a new conversation</button>
+          ${skill.kind === "certified" ? "" : certifyButton("skill", skill.id, skill.name, "pg-secondary")}
+          ${(skill.actions || []).includes("delete") ? `<button type="button" class="pg-secondary pg-danger" data-action="delete-skill" data-id="${escapeHtml(skill.id)}" data-name="${escapeHtml(skill.name)}">${icon("trash")}Delete</button>` : ""}
         </div>
         <div class="pg-skill-body">${textHtml(skill.body)}</div>`;
       if (focus) { page.querySelector("#pg-skill-name").focus({ preventScroll: true }); }
     }, (error) => {
       if (asked !== skillRequest) { return; }
-      page.innerHTML = `${back}<p class="pg-art-empty">${error.status === 404 ? `No skill is named “${escapeHtml(openedSkill)}”${account.state.user ? "" : ": sign in to open one of yours"}.` : escapeHtml(error.message)}</p>`;
+      page.innerHTML = `${back}<p class="pg-art-empty">${error.status === 404 ? `No skill has the id “${escapeHtml(openedSkill)}”${account.state.user ? "" : ": sign in to open one of yours"}.` : escapeHtml(error.message)}</p>`;
     });
   }
 
   // « Use in a new conversation »: a new chat, its question begun with the skill to follow; the user writes the rest
-  function useSkill(name) {
+  function useSkill(id, name) {
     if (!model) { slot("modal").hidden = false; return; }
     const empty = chat.conversation.live && !chat.conversation.messages.length;
     if (empty) { openConversation(chat.conversation); } else { startLive(); }
     window.history.replaceState(null, "", window.location.pathname);
     const input = chat.composer.querySelector("textarea");
-    input.value = `Follow the skill ${name}: `;
+    input.value = `Follow the skill ${name} (id ${id}): `;
     input.dispatchEvent(new Event("input"));
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
@@ -1178,15 +1177,15 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     chat.composer.querySelector("textarea").focus();
   }
 
-  async function deleteSkill(name) {
+  async function deleteSkill(id, name) {
     const yes = await openDialog(`<h2 id="pg-form-title">Delete this skill?</h2>
       <p>“${escapeHtml(name)}” is deleted for good: the model no longer reads it.</p>
       <div class="pg-dialog-actions"><button type="button" class="pg-secondary" data-close>Cancel</button><button type="button" class="pg-primary pg-danger-fill" data-yes>Delete</button></div>`,
     (dialog, close) => { dialog.querySelector("[data-yes]").addEventListener("click", () => close(true)); });
     if (!yes) { return; }
-    try { await account.request(`me/skills/${encodeURIComponent(name)}`, { method: "DELETE" }); }
+    try { await account.request(`me/skills/${encodeURIComponent(id)}`, { method: "DELETE" }); }
     catch (error) { if (error.status !== 404) { chat.toast(error.message); return; } }
-    mySkills = (mySkills || []).filter((skill) => skill.name !== name);
+    mySkills = (mySkills || []).filter((skill) => skill.id !== id);
     showSkill(null);
     chat.toast("Skill deleted");
   }
@@ -1316,10 +1315,10 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     "new-chat": newChat,
     artifacts: () => openLibrary(),
     skills: () => (skillsOpen ? showSkill(null) : openSkills()),
-    "open-skill": (target) => showSkill(target.dataset.name),
-    "use-skill": (target) => useSkill(target.dataset.name),
+    "open-skill": (target) => showSkill(target.dataset.id),
+    "use-skill": (target) => useSkill(target.dataset.id, target.dataset.name),
     "new-skill": () => newSkill(),
-    "delete-skill": (target) => deleteSkill(target.dataset.name),
+    "delete-skill": (target) => deleteSkill(target.dataset.id, target.dataset.name),
     "request-certification": (target) => requestCertification(target.dataset.kind, target.dataset.title),
     "open-artifact": (target) => openArtifact(target.dataset.id),
     "library-output": (target) => {

@@ -29,7 +29,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-from bi_components import Artifact, FileSystemArtifactStore, FileSystemConversationStore, FileSystemSkillStore, Skill, SkillStore
+from bi_components import (Artifact, FileSystemArtifactStore, FileSystemConversationStore, FileSystemSkillStore, LayeredSkillStore, Skill,
+                           SkillStore)
 from bi_components.skills import SkillSummary
 
 
@@ -259,65 +260,46 @@ def artifact_cards(artifacts: Any, conversations: Any, *, limit: int | None = No
 
 # --- the skills of the playground (bi_components.skills): certified, demo, and each user's own ---
 #
-#   skills/<name>/SKILL.md          certified: reviewed in a pull request, read-only, the same for everyone
-#   data/skills/<name>/SKILL.md     the demo skills: not certified, read-only, shown to everyone, as the examples
-#                                   that are not certified (« Shared demos »)
+#   skills/<id>/SKILL.md            certified: reviewed in a pull request, read-only, the same for everyone; the id of
+#                                   each is the name of its folder
+#   data/skills/<id>/SKILL.md       the demo skills: not certified, read-only, shown to everyone, as the examples
+#                                   that are not certified (« Shared demos »); their ids start with demo.
 #   each user's own                 their personal skills: in their folder (accounts.py), or in the database
-#                                   (cloud_store.DatastoreSkillStore); only they read and write them
+#                                   (cloud_store.DatastoreSkillStore); only they read and write them; random ids
 #
-# The model of a signed-in user reads the certified ones and, as personal, theirs and the demo ones (PersonalSkills).
+# The model of a signed-in user reads the three, in layers (`skills_of`); a skill of theirs may have the name of a
+# certified one: each is read by its id.
 
 CERTIFIED_SKILLS = Path(__file__).resolve().parent / "skills"
 DEMO_SKILLS = SEED / "skills"
 
 
 def certified_skills(folder: Path = CERTIFIED_SKILLS) -> FileSystemSkillStore:
-    return FileSystemSkillStore(folder, read_only=True)
+    return FileSystemSkillStore(folder, read_only=True, metadata={"label": "Certified"})
 
 
 def demo_skills(folder: Path = DEMO_SKILLS) -> FileSystemSkillStore:
-    return FileSystemSkillStore(folder, read_only=True)
+    return FileSystemSkillStore(folder, read_only=True, metadata={"label": "Shared demo"}, prefix="demo.")
 
 
-class PersonalSkills(SkillStore):
-    """The personal skills of one user as the model reads them: their own store, then the demo skills (read-only,
-    everyone's) for a name they have none of. save_skill writes in their store only, and a skill of theirs of the
-    same name as a demo one is theirs to read; they delete theirs only."""
-
-    def __init__(self, own: SkillStore, shared: SkillStore | None = None):
-        self.own = own
-        self.shared = shared
-
-    def read(self, name: str) -> Skill | None:
-        found = self.own.read(name)
-        return found if found is not None or self.shared is None else self.shared.read(name)
-
-    def write(self, skill: Skill) -> None:
-        self.own.write(skill)
-
-    def names(self) -> list[str]:
-        return list(dict.fromkeys([*self.own.names(), *(self.shared.names() if self.shared is not None else [])]))
-
-    def remove(self, name: str) -> bool:
-        return self.own.remove(name)
-
-    def summaries(self) -> list[SkillSummary]:
-        mine = self.own.summaries()
-        taken = {summary.name for summary in mine}
-        return [*mine, *(summary for summary in (self.shared.summaries() if self.shared is not None else []) if summary.name not in taken)]
+def skills_of(certified: SkillStore | None, demos: SkillStore | None, own: SkillStore | None) -> SkillStore | None:
+    """The skills the model of one user reads (a `LayeredSkillStore`): the certified ones and, signed in (`own`, their
+    store, where save_skill writes), the demo ones and theirs. None: no skill at all."""
+    layers = [store for store in (certified, demos if own is not None else None, own) if store is not None]
+    return LayeredSkillStore(*layers) if layers else None
 
 
 SKILL_KINDS = ("mine", "certified", "demo")
 
 
-def skill_card(summary: SkillSummary | Skill, kind: str) -> dict:
-    """A skill as the Skills view lists it: its name, description, date, and `kind`: "certified", "demo" (shared, not
-    certified) or "mine" (the user's own)."""
-    return {"name": summary.name, "description": summary.description, "updated_at": summary.updated_at, "kind": kind,
-            "certified": kind == "certified"}
+def skill_card(summary: SkillSummary | Skill, kind: str, actions: tuple = ()) -> dict:
+    """A skill as the Skills view lists it: its id, name, description, date, `kind`: "certified", "demo" (shared, not
+    certified) or "mine" (the user's own), and what the user may do with it (`actions`: delete for theirs)."""
+    return {"id": summary.id, "name": summary.name, "description": summary.description, "updated_at": summary.updated_at,
+            "kind": kind, "certified": kind == "certified", "actions": list(actions)}
 
 
-def skill_json(skill: Skill, kind: str) -> dict:
+def skill_json(skill: Skill, kind: str, actions: tuple = ()) -> dict:
     """A skill as the page shows it: its card, its whole markdown and its body (the instructions, without the front
     matter), which the page renders as text, escaped."""
-    return {**skill_card(skill, kind), "markdown": skill.markdown, "body": skill.body}
+    return {**skill_card(skill, kind, actions), "markdown": skill.markdown, "body": skill.body}

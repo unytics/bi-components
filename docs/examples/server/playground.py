@@ -36,6 +36,7 @@ from bi_components.mcp import MODEL_TOOLS, SKILL_TOOLS
 from accounts import Spaces, Vault
 from auth import Auth
 from bi_components.errors import SkillError
+from bi_components.skills import SkillSummary
 
 from stores import artifact_cards, outline, output_kinds, seeded_conversation_store, skill_card, usage_log, user_spaces
 from usage import Usage
@@ -215,21 +216,20 @@ class Playground:
 
     @cached_property
     def shared_skills(self) -> list[dict]:
-        """The certified skills, then the demo ones whose name no certified skill has: a card each, for the Skills
-        view (api/config). Read once: they change with a deployment only."""
+        """The certified skills, then the demo ones: a card each, for the Skills view (api/config). Read once: they
+        change with a deployment only."""
         certified = [skill_card(summary, "certified") for summary in self.certified_skills.list()] if self.certified_skills else []
-        taken = {card["name"] for card in certified}
-        demos = [skill_card(summary, "demo") for summary in self.demo_skills.list() if summary.name not in taken] if self.demo_skills else []
+        demos = [skill_card(summary, "demo") for summary in self.demo_skills.list()] if self.demo_skills else []
         return [*certified, *demos]
 
-    def find_skill(self, name: str, own: Any = None) -> tuple[Any, str] | None:
-        """(the skill, its kind) as the model of that user reads it: the certified one, theirs (`own`, their store),
-        the demo one; None."""
+    def find_skill(self, skill_id: str, own: Any = None) -> tuple[Any, str, tuple] | None:
+        """(the skill, its kind, what the user may do with it) as the model of that user reads it, by id: a certified
+        one, theirs (`own`, their store), a demo one; None."""
         try:
             for kind, store in (("certified", self.certified_skills), ("mine", own), ("demo", self.demo_skills)):
-                found = store.get(name) if store is not None else None
+                found = store.get(skill_id) if store is not None else None
                 if found is not None:
-                    return found, kind
+                    return found, kind, tuple(store.actions(SkillSummary.of(found)))
         except SkillError:
             return None
         return None

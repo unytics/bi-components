@@ -36,15 +36,15 @@ import threading
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from bi_components import MemoryResultStore, MemorySkillStore, Skills
+from bi_components import Caller, MemoryResultStore, MemorySkillStore
 from bi_components.agent import HIDDEN_TOOLS, MAX_STEPS, Turn  # noqa: F401 - HIDDEN_TOOLS: for the tests
 from bi_components.agent import Agent as Loop  # the loop of the package; Agent, below, is the playground's
-from bi_components.mcp import MODEL_TOOLS  # noqa: F401 - run_queries is for the dashboards themselves (a Claude artifact)
+from bi_components.mcp import MODEL_TOOLS, SKILL_TOOLS  # noqa: F401 - run_queries is for the dashboards themselves (a Claude artifact)
 from bi_components.mcp import caller_instructions
 
 from engines.cube import CubeForTheTools
-from stores import PersonalSkills
-from tools import mcp_server
+from stores import skills_of
+from tools import TOOLS, mcp_server
 
 MAX_QUESTION = 2_000
 # The title of a conversation the user keeps: asked of the model once, after its first answer (one short call, counted
@@ -84,24 +84,6 @@ def model_from_env() -> tuple[Callable[..., Any] | None, str | None]:
     module = importlib.import_module(module_name)
     label = getattr(module, "label", None)
     return getattr(module, function), (label() if callable(label) else None) or name
-
-
-class Viewer:
-    """The identity of the tools of one question: the rights of the viewer the page names (its account menu), where
-    the MCP server reads those of its session. A real application reads the signed-in user instead (identity.py)."""
-
-    def __init__(self, identity: Any, profile: Any):
-        self.identity = identity
-        self.profile = profile
-
-    def rights(self, profile: Any) -> dict:
-        return self.identity.rights(profile)
-
-    def session_rights(self) -> dict | None:
-        return self.identity.rights(self.profile)
-
-    def author(self) -> str | None:
-        return self.profile if isinstance(self.profile, str) else None
 
 
 class Agent:
@@ -145,12 +127,17 @@ class Agent:
         """The engine the tools use: the one the page names, Cube, or the default."""
         return "cube" if engine_id == "cube" and self.cube is not None else self.engines.get(engine_id)[0]
 
-    def skills(self, own: Any = None) -> Skills | None:
-        """The skills of one question: the certified ones, and the personal ones of whoever asks, `own` (their store,
-        where save_skill writes) with the demo ones. Without `own` (no one signed in), the certified ones only."""
-        if self.certified_skills is None and own is None:
-            return None
-        return Skills(certified=self.certified_skills, personal=PersonalSkills(own, self.demo_skills) if own is not None else None)
+    def skills(self, own: Any = None) -> Any:
+        """The skills of one question (a SkillStore): the certified ones and, signed in, the demo ones and their own,
+        `own` (their store, where save_skill writes). Without `own` (no one signed in), the certified ones only."""
+        return skills_of(self.certified_skills, self.demo_skills, own)
+
+    def caller(self, profile: Any = None, artifacts: Any = None, skills: Any = None) -> Caller:
+        """Who asks one question, as the tools read them (bi_components.Caller): the rights of the viewer the page
+        names (its account menu), where the MCP server reads those of its session; the store of their dashboards and
+        their skills. A real application reads the signed-in user instead (identity.py)."""
+        return Caller(rights=self.identity.rights(profile), user=profile if isinstance(profile, str) else None,
+                      artifacts=artifacts if artifacts is not None else self.artifacts, skills=self.skills(skills))
 
     def tools(self, engine_id: Any = None, profile: Any = None, artifacts: Any = None, skills: Any = None):
         """The MCP server of the tools, on the engine chosen, with the rights of `profile`: the same function as the
@@ -165,9 +152,11 @@ class Agent:
         else:
             engine = self.engines.running[engine_id]
         results = self.results.setdefault(engine_id, MemoryResultStore())
-        return mcp_server(engine=engine, results=results, artifacts=artifacts if artifacts is not None else self.artifacts, identity=Viewer(self.identity, profile),
-                          public_url=self.public_url, context=self.context, artifact_url=self.artifact_url, result_secret=self.result_secret,
-                          clock=self.clock, skills=self.skills(skills))
+        who = self.caller(profile, artifacts, skills)   # one question: one caller, for every tool it calls
+        has_skills = self.certified_skills is not None or self.demo_skills is not None or skills is not None
+        return mcp_server(engine=engine, results=results, caller=lambda request: who, public_url=self.public_url, context=self.context,
+                          artifact_url=self.artifact_url, result_secret=self.result_secret, clock=self.clock,
+                          tools=[*TOOLS, *(SKILL_TOOLS if has_skills else ())])
 
     def system_prompt(self, tools: Any = None) -> str:
         """What a model is told before the conversation: the instructions of the MCP server, and the page. Given the

@@ -1,5 +1,5 @@
 """Tests of the skills of the playground: the certified ones (skills/), the demo ones (data/skills), each user's own
-(their space, api/me/skills), what the page reads of them (api/config, api/skills/{name}), and the model that reads
+(their space, api/me/skills), what the page reads of them (api/config, api/skills/{id}), and the model that reads
 and saves them (get_skill, save_skill) from any conversation of a signed-in user. No network, no browser: a fake
 verifier of the tokens, a recorded model.
 
@@ -19,8 +19,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
 import bi_components.testing  # noqa: E402
-from bi_components import FileSystemSkillStore, MemorySkillStore, Skill, Skills  # noqa: E402
-from bi_components.errors import SkillError  # noqa: E402
+from bi_components import FileSystemSkillStore, MemorySkillStore, Skill  # noqa: E402
+from bi_components.errors import Forbidden  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 import server  # noqa: E402
@@ -49,11 +49,14 @@ class SkillFilesTest(unittest.TestCase):
     def test_the_certified_and_demo_skills(self):
         certified, demos = stores.certified_skills(), stores.demo_skills()
         self.assertEqual([item.name for item in certified.list()], ["pareto-analysis"])
-        self.assertEqual([item.name for item in demos.list()], ["period-over-period", "promotion-impact"])
+        self.assertEqual([item.id for item in certified.list()], ["pareto-analysis"])
+        self.assertEqual([(item.id, item.name, item.label) for item in demos.list()],
+                         [("demo.period-over-period", "period-over-period", "Shared demo"), ("demo.promotion-impact", "promotion-impact", "Shared demo")])
         self.assertTrue(certified.read_only and demos.read_only)
-        with self.assertRaises(SkillError):
-            certified.save(Skill.write("pareto-analysis", "Changed.", "Steps."))
-        with self.assertRaises(SkillError):
+        self.assertEqual(certified.list()[0].actions, ())
+        with self.assertRaises(Forbidden):
+            certified.save(Skill.write("pareto-analysis", "Changed.", "Steps.", id="pareto-analysis"))
+        with self.assertRaises(Forbidden):
             certified.delete("pareto-analysis")
 
     def test_they_name_the_measures_and_dimensions_of_the_demo_engine(self):
@@ -62,7 +65,7 @@ class SkillFilesTest(unittest.TestCase):
         known = set(MODEL.measures) | set(MODEL.dimensions) | QUERY_WORDS | compared
         for store in (stores.certified_skills(), stores.demo_skills()):
             for summary in store.list():
-                body = store.get(summary.name).body
+                body = store.get(summary.id).body
                 named = {word for word in re.findall(r"`([a-z_]+)`", body)}
                 self.assertTrue(named, summary.name)
                 self.assertLessEqual(named, known, f"{summary.name} names {named - known}")
@@ -71,29 +74,34 @@ class SkillFilesTest(unittest.TestCase):
 
 
 class PersonalSkillsTest(unittest.TestCase):
-    def test_their_own_then_the_demo_ones(self):
+    def test_the_certified_the_demo_then_their_own(self):
         own = MemorySkillStore()
-        personal = stores.PersonalSkills(own, stores.demo_skills())
-        self.assertEqual([item.name for item in personal.list()], ["period-over-period", "promotion-impact"])
-        # Theirs wins the name of a demo, for them only; they delete theirs, never a demo
-        personal.save(Skill.write("period-over-period", "My way.", "1. Mine."))
-        self.assertEqual(personal.get("period-over-period").description, "My way.")
-        self.assertEqual(stores.demo_skills().get("period-over-period").description[:7], "Explain")
-        self.assertEqual([item.description for item in personal.list() if item.name == "period-over-period"], ["My way."])
-        self.assertTrue(personal.delete("period-over-period"))
-        self.assertFalse(personal.delete("period-over-period"))
-        self.assertEqual(personal.get("period-over-period").description[:7], "Explain")
-        # The certified name is refused by Skills, as save_skill does
-        with self.assertRaises(SkillError):
-            Skills(certified=stores.certified_skills(), personal=personal).save(Skill.write("pareto-analysis", "Mine.", "Steps."))
+        layered = stores.skills_of(stores.certified_skills(), stores.demo_skills(), own)
+        self.assertEqual([item.id for item in layered.list()], ["pareto-analysis", "demo.period-over-period", "demo.promotion-impact"])
+        self.assertEqual([item.id for item in stores.skills_of(stores.certified_skills(), stores.demo_skills(), None).list()], ["pareto-analysis"])
+        self.assertIsNone(stores.skills_of(None, None, None))
+        # One of the name of a demo is a new skill of theirs, next to the demo; they delete theirs, never a demo
+        mine = layered.save(Skill.write("period-over-period", "My way.", "1. Mine."))
+        self.assertEqual(layered.get(mine.id).description, "My way.")
+        self.assertEqual(layered.get("demo.period-over-period").description[:7], "Explain")
+        self.assertEqual(sorted(item.description[:7] for item in layered.list() if item.name == "period-over-period"), ["Explain", "My way."])
+        self.assertEqual([item.actions for item in layered.list() if item.id == mine.id], [("edit", "delete")])
+        self.assertTrue(layered.delete(mine.id))
+        self.assertFalse(layered.delete(mine.id))
+        # A certified or demo skill is never written nor deleted
+        for skill_id in ("pareto-analysis", "demo.period-over-period"):
+            with self.assertRaises(Forbidden):
+                layered.save(Skill.write("pareto-analysis", "Mine.", "Steps.", id=skill_id))
+            with self.assertRaises(Forbidden):
+                layered.delete(skill_id)
 
     def test_a_space_keeps_them_in_its_folder_made_at_the_first_use(self):
         with tempfile.TemporaryDirectory() as folder:
             space = Spaces(Path(folder)).by_key("a" * 32)
             self.assertFalse((Path(folder) / ("a" * 32) / "skills").exists())
             self.assertIsInstance(space.skills, FileSystemSkillStore)
-            space.skills.save(Skill.write("weekly-review", "Review the week.", "1. Read revenue."))
-            self.assertTrue((Path(folder) / ("a" * 32) / "skills" / "weekly-review" / "SKILL.md").is_file())
+            saved = space.skills.save(Skill.write("weekly-review", "Review the week.", "1. Read revenue."))
+            self.assertTrue((Path(folder) / ("a" * 32) / "skills" / saved.id / "SKILL.md").is_file())
 
 
 class SkillsApiTest(unittest.TestCase):
@@ -115,8 +123,9 @@ class SkillsApiTest(unittest.TestCase):
 
     def test_the_config_lists_the_certified_and_demo_skills_and_artifacts(self):
         config = self.client.get("/api/config").json()
-        self.assertEqual([(item["name"], item["kind"], item["certified"]) for item in config["skills"]],
-                         [("pareto-analysis", "certified", True), ("period-over-period", "demo", False), ("promotion-impact", "demo", False)])
+        self.assertEqual([(item["id"], item["name"], item["kind"], item["certified"]) for item in config["skills"]],
+                         [("pareto-analysis", "pareto-analysis", "certified", True), ("demo.period-over-period", "period-over-period", "demo", False),
+                          ("demo.promotion-impact", "promotion-impact", "demo", False)])
         self.assertTrue(all(item["description"] and item["updated_at"] for item in config["skills"]))
         self.assertNotIn("markdown", config["skills"][0])
         # A few examples are certified, the others are demos
@@ -129,39 +138,36 @@ class SkillsApiTest(unittest.TestCase):
         self.assertEqual((opened["kind"], opened["certified"]), ("certified", True))
         self.assertTrue(opened["markdown"].startswith("---\nname: pareto-analysis"))
         self.assertFalse(opened["body"].startswith("---"))
-        self.assertEqual(self.client.get("/api/skills/period-over-period").json()["kind"], "demo")
-        for name in ("nothing-here", "Not_A_Name", "..%2Fx"):
-            self.assertEqual(self.client.get(f"/api/skills/{name}").status_code, 404, name)
-        # Ana's own: hers to read, signed in only; hers wins the name of a demo, for her only
-        self.ana.skills.save(Skill.write("weekly-review", "Review the week.", "1. Read revenue by day."))
-        self.ana.skills.save(Skill.write("period-over-period", "My way.", "1. Mine."))
-        self.assertEqual(self.client.get("/api/skills/weekly-review").status_code, 404)
-        self.assertEqual(self.client.get("/api/skills/weekly-review", headers=BOB).status_code, 404)
-        self.assertEqual(self.client.get("/api/skills/weekly-review", headers=ANA).json()["kind"], "mine")
-        self.assertEqual(self.client.get("/api/skills/period-over-period", headers=ANA).json()["description"], "My way.")
-        self.assertEqual(self.client.get("/api/skills/period-over-period", headers=BOB).json()["kind"], "demo")
+        self.assertEqual(self.client.get("/api/skills/demo.period-over-period").json()["kind"], "demo")
+        for skill_id in ("nothing-here", "Not_A_Name", "..%2Fx", "period-over-period"):
+            self.assertEqual(self.client.get(f"/api/skills/{skill_id}").status_code, 404, skill_id)
+        # Ana's own: hers to read, signed in only, by its id; one of the name of a demo is another skill
+        weekly = self.ana.skills.save(Skill.write("weekly-review", "Review the week.", "1. Read revenue by day."))
+        twin = self.ana.skills.save(Skill.write("period-over-period", "My way.", "1. Mine."))
+        self.assertEqual(self.client.get(f"/api/skills/{weekly.id}").status_code, 404)
+        self.assertEqual(self.client.get(f"/api/skills/{weekly.id}", headers=BOB).status_code, 404)
+        opened = self.client.get(f"/api/skills/{weekly.id}", headers=ANA).json()
+        self.assertEqual((opened["id"], opened["kind"], opened["actions"]), (weekly.id, "mine", ["edit", "delete"]))
+        self.assertEqual(self.client.get(f"/api/skills/{twin.id}", headers=ANA).json()["description"], "My way.")
+        self.assertEqual(self.client.get("/api/skills/demo.period-over-period", headers=ANA).json()["kind"], "demo")
 
     def test_my_skills_are_mine_only(self):
         self.assertEqual(self.client.get("/api/me/skills").status_code, 401)
-        self.ana.skills.save(Skill.write("weekly-review", "Review the week.", "1. Read revenue by day."))
+        weekly = self.ana.skills.save(Skill.write("weekly-review", "Review the week.", "1. Read revenue by day."))
         listed = self.client.get("/api/me/skills", headers=ANA).json()["skills"]
-        self.assertEqual([(item["name"], item["kind"], item["certified"]) for item in listed], [("weekly-review", "mine", False)])
+        self.assertEqual([(item["id"], item["name"], item["kind"], item["certified"], item["actions"]) for item in listed],
+                         [(weekly.id, "weekly-review", "mine", False, ["edit", "delete"])])
         self.assertEqual(self.client.get("/api/me/skills", headers=BOB).json(), {"skills": []})
-        self.assertEqual(self.client.get("/api/me/skills/weekly-review", headers=ANA).json()["body"], "1. Read revenue by day.")
-        self.assertEqual(self.client.get("/api/me/skills/weekly-review", headers=BOB).status_code, 404)
+        self.assertEqual(self.client.get(f"/api/me/skills/{weekly.id}", headers=ANA).json()["body"], "1. Read revenue by day.")
+        self.assertEqual(self.client.get(f"/api/me/skills/{weekly.id}", headers=BOB).status_code, 404)
         # Bob deletes nothing of hers, nor a certified or demo skill
-        self.assertEqual(self.client.delete("/api/me/skills/weekly-review", headers=BOB).status_code, 404)
+        self.assertEqual(self.client.delete(f"/api/me/skills/{weekly.id}", headers=BOB).status_code, 404)
         self.assertEqual(self.client.delete("/api/me/skills/pareto-analysis", headers=BOB).status_code, 404)
-        self.assertEqual(self.client.delete("/api/me/skills/period-over-period", headers=BOB).status_code, 404)
-        self.assertEqual(self.client.delete("/api/me/skills/weekly-review").status_code, 401)
-        self.assertEqual(self.client.delete("/api/me/skills/weekly-review", headers=ANA).json(), {"deleted": True})
+        self.assertEqual(self.client.delete("/api/me/skills/demo.period-over-period", headers=BOB).status_code, 404)
+        self.assertEqual(self.client.delete(f"/api/me/skills/{weekly.id}").status_code, 401)
+        self.assertEqual(self.client.delete(f"/api/me/skills/{weekly.id}", headers=ANA).json(), {"deleted": True})
         self.assertEqual(self.client.get("/api/me/skills", headers=ANA).json(), {"skills": []})
         self.assertTrue(stores.certified_skills().get("pareto-analysis") is not None)
-        # One saved before a certified skill took its name (written in her store directly) is neither listed nor read
-        self.ana.skills.write(Skill.write("pareto-analysis", "Mine.", "Steps."))
-        self.assertEqual(self.client.get("/api/me/skills", headers=ANA).json(), {"skills": []})
-        self.assertEqual(self.client.get("/api/me/skills/pareto-analysis", headers=ANA).status_code, 404)
-        self.assertTrue(self.client.get("/api/skills/pareto-analysis", headers=ANA).json()["certified"])
 
     def test_the_model_saves_a_skill_from_a_conversation_and_reads_it_in_the_next(self):
         """save_skill in a conversation of Ana's: her store; a certified name refused; her next question lists it in
@@ -178,27 +184,27 @@ class SkillsApiTest(unittest.TestCase):
 
         body = "1. Read revenue and orders by week.\n2. Compare with the week before."
         with mock.patch.object(server.agent, "model", model(
-                {"calls": [{"name": "save_skill", "arguments": {"name": "pareto-analysis", "description": "Mine.", "markdown": body}}]},
+                {"calls": [{"name": "save_skill", "arguments": {"id": "pareto-analysis", "name": "pareto-analysis", "description": "Mine.", "markdown": body}}]},
                 {"calls": [{"name": "save_skill", "arguments": {"name": "weekly-review", "description": "Review the week.", "markdown": body}}]},
                 {"text": "Saved: weekly-review."})):
             answer = self.client.post("/api/ask", headers=ANA, json={"question": "Keep this as a skill: weekly-review."}).json()
         tools = [part for part in answer["parts"] if part["type"] == "tool"]
         self.assertEqual([(part["name"], part["error"]) for part in tools], [("save_skill", True), ("save_skill", False)])
-        self.assertIn("certified skill", tools[0]["output"])
-        self.assertEqual(self.ana.skills.get("weekly-review").body, body)
+        self.assertIn("read-only", tools[0]["output"])
+        self.assertEqual([skill.body for skill in map(self.ana.skills.get, self.ana.skills.ids())], [body])
         self.assertEqual(self.client.get("/api/me/skills", headers=ANA).json()["skills"][0]["name"], "weekly-review")
         self.assertIn("get_skill", systems[0][1])
         self.assertIn("save_skill", systems[0][1])
-        self.assertIn("- pareto-analysis: Find the few items", systems[0][0])
-        self.assertIn("- period-over-period: Explain", systems[0][0])   # a demo, read as one of hers
+        self.assertIn("- pareto-analysis (id: pareto-analysis, Certified): Find the few items", systems[0][0])
+        self.assertIn("- period-over-period (id: demo.period-over-period, Shared demo): Explain", systems[0][0])
         # The next question: her skill is in the prompt; Bob's prompt has the certified and demo ones only
         for headers in (ANA, BOB):
             with mock.patch.object(server.agent, "model", model({"text": "Hello."})):
                 self.client.post("/api/ask", headers=headers, json={"question": "Hi"})
-        self.assertIn("- weekly-review: Review the week.", systems[-2][0])
+        self.assertRegex(systems[-2][0], r"- weekly-review \(id: [0-9a-f]{16}\): Review the week\.")
         self.assertNotIn("weekly-review", systems[-1][0])
-        self.assertIn("- pareto-analysis:", systems[-1][0])
-        self.assertIsNone(self.spaces.of(user("bob")).skills.get("weekly-review"))
+        self.assertIn("- pareto-analysis (id: pareto-analysis", systems[-1][0])
+        self.assertEqual(self.spaces.of(user("bob")).skills.list(), [])
 
 
 if __name__ == "__main__":
