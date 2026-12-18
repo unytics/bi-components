@@ -424,7 +424,9 @@ def _instructions(names: set[str], data: str | None) -> str:
     if live:
         where = "a Claude artifact" if "run_queries" in names else "an artifact"
         saved = ", saved with save_artifact only when the person asks" if "save_artifact" in names else ""
-        lines.append(f"A live dashboard, of named measures, only when asked: {where}{saved}.")
+        # Next to show_dashboard, a live dashboard is the exception; without it, the only way to draw
+        when = ", of named measures, only when asked" if "show_dashboard" in names else ""
+        lines.append(f"A live dashboard{when}: {where}{saved}.")
     return " ".join(lines)
 
 

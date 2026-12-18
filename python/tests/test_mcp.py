@@ -256,6 +256,10 @@ class ServerTest(unittest.TestCase):
         full = create_mcp_server(self.engine, caller=calling(lambda: None), instructions="The orders of the shop.")
         self.assertIn("Call bi_components_reference only before writing a visual (show_dashboard) or a live dashboard", full.instructions)
         self.assertTrue(full.instructions.endswith("\n\nThe orders of the shop."), full.instructions)
+        self.assertIn("A live dashboard, of named measures, only when asked: a Claude artifact.", full.instructions)
+        # Without show_dashboard, a live dashboard is the only way to draw: never "only when asked"
+        live = create_mcp_server(self.engine, caller=calling(lambda: None), tools=["run_queries"], instructions="Draw when it helps.")
+        self.assertEqual(live.instructions, "A live dashboard: a Claude artifact.\n\nDraw when it helps.")
 
     def test_describe_data_gives_the_dictionary_and_the_reference_the_tags(self):
         mcp = self.server()
