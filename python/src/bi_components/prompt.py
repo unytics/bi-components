@@ -11,7 +11,8 @@
 
 For a model that answers with one block of HTML and calls no tool. A model that calls the tools of an MCP server
 (`bi_components.agent`) is told the instructions of the server instead (`create_mcp_server(..., instructions=...)`):
-it reads the tags with the tool bi_components_reference, and its mistakes in the refusals of the tools.
+it reads the names of the data with the tool describe_data, the tags with bi_components_reference, and its mistakes
+in the refusals of the tools. This prompt carries the data dictionary itself (`system()`): it has no tool to ask.
 `MODEL_WARNINGS`: the warnings of the validator that are mistakes when a model writes the page.
 
 Ports of `src/conversation.js`: the cases of tests/fixtures/conversation.json run in both languages.

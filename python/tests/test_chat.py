@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import io
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -72,8 +73,8 @@ class ChatAppTest(unittest.TestCase):
         self.engine = load_engine(measures=str(MEASURES), data=[str(DATA / "orders.csv")])
 
     def app(self, model, rights=lambda request: None):
-        return create_chat_app(self.engine, model, caller=lambda request: Caller(rights=rights(request), artifacts=self.store),
-                               tools=[*DEFAULT_TOOLS, "save_artifact"], name="Recorded")
+        return create_chat_app(self.engine, {"Recorded": model} if model else None, caller=lambda request: Caller(rights=rights(request), artifacts=self.store),
+                               tools=[*DEFAULT_TOOLS, "save_artifact"])
 
     def test_the_rights_of_whoever_sent_the_request(self):
         # caller(request): the tools of api/ask and api/queries read with the rights of the request that called them
@@ -211,6 +212,62 @@ class ChatAppTest(unittest.TestCase):
         self.assertEqual(json.loads(body.decode()[len("data: "):]), {"type": "error", "message": "The model could not answer. Try again in a moment."})
         # Refusals before the stream stay plain answers
         self.assertEqual(call(self.app(model), "POST", "/api/ask", {"question": ""}, headers=[(b"accept", b"text/event-stream")])[0], 422)
+
+    def test_the_choice_of_the_model(self):
+        def named(name):
+            seen = []
+
+            def ask(*, system, messages, tools):  # noqa: ARG001
+                seen.append(messages[-1]["content"])
+                return f"{name} answers."
+            ask.seen = seen
+            return ask
+
+        fast, deep = named("Fast"), named("Deep")
+        app = create_chat_app(self.engine, {"Fast": fast, "Deep": deep}, caller=lambda request: Caller(rights=None))
+        # The page offers the names, the first one by default, in place of the name of the model
+        page = call(app, "GET", "/")[2].decode()
+        self.assertIn('"models": ["Fast", "Deep"]', page)
+        self.assertIn('"connected": true', page)
+        # api/ask: the model named, the first without a name
+        for body, expected in (({"question": "Hi"}, "Fast answers."), ({"question": "Hi", "model": "Deep"}, "Deep answers."),
+                               ({"question": "Hi", "model": "Fast"}, "Fast answers.")):
+            status, _, answer = call(app, "POST", "/api/ask", body)
+            self.assertEqual(status, 200, answer)
+            self.assertEqual(json.loads(answer)["parts"], [{"type": "text", "text": expected}])
+        self.assertEqual((len(fast.seen), len(deep.seen)), (2, 1))
+        for wrong in ("Slow", 3, None):
+            status, _, answer = call(app, "POST", "/api/ask", {"question": "Hi", "model": wrong})
+            self.assertEqual(status, 400, wrong)
+            self.assertIn("send one of Fast, Deep, or none for Fast", json.loads(answer)["detail"])
+        # One function: its name in the status, no choice; the name of the dict as it is
+        alone = call(create_chat_app(self.engine, fast, caller=lambda request: Caller(rights=None)), "GET", "/")[2].decode()
+        self.assertIn(r'"status": "\u003ci>\u003c/i>ask"', alone)
+        self.assertNotIn('"models"', alone)
+        self.assertIn(r"\u003c/i>Recorded", call(self.app(fast), "GET", "/")[2].decode())
+        for model, error in (({}, TypeError), ({"": fast}, ValueError), ({"Fast": "not a model"}, TypeError), ("ask", TypeError)):
+            with self.subTest(model=model), self.assertRaises(error):
+                create_chat_app(self.engine, model, caller=lambda request: Caller(rights=None))
+
+    def test_options_that_are_gone_say_what_to_write(self):
+        def caller(request):
+            return Caller(rights=None)
+
+        for option, hint in (("system", "instructions="), ("context", "instructions="), ("host_tools", "tools="), ("name", 'model={"Name": ask}')):
+            with self.subTest(option=option), self.assertRaisesRegex(TypeError, re.escape(hint)):
+                create_chat_app(self.engine, None, caller=caller, **{option: "x"})
+        # instructions: the instructions of the server, after those of the tools, which the model reads
+        seen = []
+
+        def model(*, system, messages, tools):  # noqa: ARG001
+            seen.append(system)
+            return "Done."
+
+        app = create_chat_app(self.engine, model, caller=caller, instructions="The orders of the shop, since 2025.")
+        self.assertEqual(call(app, "POST", "/api/ask", {"question": "Hi"})[0], 200)
+        self.assertEqual(seen, [app.state.mcp.instructions])
+        self.assertTrue(seen[0].startswith("Call describe_data first"), seen[0])
+        self.assertTrue(seen[0].endswith("\n\nThe orders of the shop, since 2025."), seen[0])
 
     def test_refusals(self):
         self.assertEqual(call(self.app(None), "POST", "/api/ask", {"question": "Hello"})[0], 404)

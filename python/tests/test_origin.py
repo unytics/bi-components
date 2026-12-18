@@ -87,8 +87,8 @@ class ServedTest(unittest.TestCase):
             Artifact(html=WEEKLY, id="weekly", version=3).plan(outputs="teams", today="2026-12-01").answers(engine, rights=caller.rights)
             return "done"
 
-        mcp = create_mcp_server(engine, caller=lambda request: Caller(rights=None), tools=DEFAULT_TOOLS,
-                                host_tools=[HostTool("figures", "Figures of the host.", {"type": "object"}, figures)])
+        mcp = create_mcp_server(engine, caller=lambda request: Caller(rights=None),
+                                tools=[*DEFAULT_TOOLS, HostTool("figures", "Figures of the host.", {"type": "object"}, figures)])
         results = self.run_tools(mcp, [("query_data", {"measures": ["revenue"], "by": ["country"]}),
                                        ("run_queries", {"queries": {"q": QUERY}}), ("figures", {})])
         self.assertFalse(any(result.is_error for result in results), results)

@@ -13,17 +13,18 @@ Or in Python, an ASGI app (Starlette, which FastMCP brings):
 One page and three endpoints, all small: the page of the kit (`createChat` of bi-components-chat.js, chat.css), the
 library at the version of this package (`static_dir()`, under static/), and
 
-- POST api/ask {question, history} -> {parts, history, title}: `Agent.turn` of `bi_components.agent`, the model
-  calling the tools of `create_mcp_server(engine)` (`bi_components.mcp`). Asked with `Accept: text/event-stream` (the
-  page does), the events of `Agent.stream` as Server-Sent Events, the last one `done` with the same JSON;
+- POST api/ask {question, history, model?} -> {parts, history, title}: `Agent.turn` of `bi_components.agent`, the
+  model calling the tools of `create_mcp_server(engine)` (`bi_components.mcp`); `model`: the name of one of the
+  models of the app (the first by default). Asked with `Accept: text/event-stream` (the page does), the events of
+  `Agent.stream` as Server-Sent Events, the last one `done` with the same JSON;
 - POST api/queries {queries, artifact?} -> {answers}: the queries of a saved dashboard, in the panel (`engine.answer`;
   `artifact`: {id, version} of the dashboard, read by `query_origin()`);
 - GET api/artifacts/{id}: a saved dashboard of the store of whoever asks, as JSON (`Caller.artifacts`).
 
 What it leaves to you: who is looking (`caller(request)`, required: a `Caller` with their rights, whatever your
 engine reads, opaque here, and the stores of what they see; with a sign-in middleware of yours, from `request.user`
-or `request.state`), the tools (`tools=`: save_artifact, get_skill, save_skill; yours with `host_tools=`), the prompt
-(`system`), and a sign-in. An example to copy, not a stable API. The playground of the documentation is this kit with
+or `request.state`), the tools (`tools=`: save_artifact, get_skill, save_skill, and yours, `HostTool`), what the
+model must know of the data and the page (`instructions`), the models the page offers, and a sign-in. An example to copy, not a stable API. The playground of the documentation is this kit with
 all of these: https://github.com/unytics/bi-components/tree/main/docs/examples/server
 """
 
@@ -52,7 +53,7 @@ from .caller import Caller
 from .contract import CONTRACT
 from .agent import STREAM_HEADERS, Agent, Turn, sse
 from .errors import Forbidden, NotFound
-from .mcp import DEFAULT_TOOLS, create_mcp_server
+from .mcp import DEFAULT_TOOLS, HostTool, _refuse_gone, create_mcp_server
 from .origin import QueryOrigin, query_origin_set
 from .store import ID, FileSystemArtifactStore
 from .validate import static_dir
@@ -73,9 +74,12 @@ async def _json_body(request: Request) -> Any:
         return JSONResponse({"detail": "The body is not JSON: send a JSON object, encoded in UTF-8."}, status_code=400)
 
 
-def _page_html(title: str = "BI Components chat", *, status: str = "", note: str = "", connected: bool = False) -> str:
-    """The page of the kit: chat.css, and createChat on the endpoints next to it."""
-    settings = json.dumps({"api": "api", "status": status, "note": note, "connected": connected, "newChatButton": True}).replace("<", "\\u003c")
+def _page_html(title: str = "BI Components chat", *, status: str = "", note: str = "", connected: bool = False,
+               models: list[str] | None = None) -> str:
+    """The page of the kit: chat.css, and createChat on the endpoints next to it. `models`: the names of the models a
+    person chooses from (a selector in place of the status), when there are several."""
+    settings = {"api": "api", "status": status, "note": note, "connected": connected, "newChatButton": True, **({"models": models} if models else {})}
+    settings = json.dumps(settings).replace("<", "\\u003c")
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -96,25 +100,50 @@ def _page_html(title: str = "BI Components chat", *, status: str = "", note: str
 """
 
 
-def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, caller: Callable[[Request], Caller],
-                    tools: Iterable[str] | None = None, context: str = "", system: str | None = None, title: str = "BI Components chat",
-                    max_steps: int = 12, name: str | None = None, **server_options: Any) -> Starlette:
+def _models(model: Any) -> dict[str, Callable[..., Any]]:
+    """The models of the app by name: `{name: ask}` as given, or one function, named by its `__name__`. {} for None.
+    Raises TypeError or ValueError for anything else."""
+    if model is None:
+        return {}
+    if callable(model):
+        return {getattr(model, "__name__", None) or "model": model}
+    if not isinstance(model, dict) or not model:
+        raise TypeError('model is a function ask(*, system, messages, tools), or {"Name": ask, ...} for a choice in the page (the first by default), or None')
+    for name, ask in model.items():
+        if not isinstance(name, str) or not name.strip() or len(name) > 100:
+            raise ValueError(f"The name of a model is a text of 1 to 100 characters, not {name!r}")
+        if not callable(ask):
+            raise TypeError(f"The model {name} is a function ask(*, system, messages, tools)")
+    return dict(model)
+
+
+def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[..., Any]] | None, *, caller: Callable[[Request], Caller],
+                    tools: Iterable[str | HostTool] | None = None, instructions: str = "", title: str = "BI Components chat",
+                    max_steps: int = 12, **server_options: Any) -> Starlette:
     """The app of the kit on `engine` (an `Engine`: one of this package, or yours with `query(spec, *, rights)` and `capabilities()`).
 
-    - `model`: `ask(*, system, messages, tools)` (see `bi_components.agent`); None: api/ask answers 404;
+    - `model`: `ask(*, system, messages, tools)` (see `bi_components.agent`), whose name the page shows; or
+      `{"Name": ask, ...}`, from which the person chooses in the page, for the conversation (the first by default;
+      api/ask takes `model`, a name); None: api/ask answers 404;
     - `caller(request)`: who sends the request (a Starlette `Request`: its `user`, `state`, headers or cookies, as your
       sign-in sets them), a `Caller`: their `rights`, handed to the engine as they are (opaque:
       `Caller(rights=None)` reads every row with the engines of this package), their `user`, and the stores of what
       they see (`artifacts`, `skills`). Called once per request: api/ask hands it to every tool the model calls,
       api/queries reads with its rights, api/artifacts with its store. Required;
-    - `tools`: the tools of the server, among `bi_components.mcp.TOOLS`: `DEFAULT_TOOLS` by default; add
-      save_artifact (to the store of the caller), get_skill and save_skill (the skills of the caller, listed in the
-      prompt at each question);
-    - `context`: what the model is told of the data; `system`: the whole prompt (the instructions of the server by default);
-    - `name`: the name of the model the page shows; `title`: the title of the page;
-    - `server_options` go to `create_mcp_server` (`host_tools`, limits...)."""
+    - `tools`: the tools of the server, as `create_mcp_server` takes them: names of `bi_components.mcp.TOOLS` and your
+      `HostTool`s, in their order; `DEFAULT_TOOLS` by default. Add save_artifact (to the store of the caller, shown in
+      the panel), get_skill and save_skill (the skills of the caller, listed in the prompt at each question);
+    - `instructions`: what the model must know of the data and of the page, after the instructions the tools write:
+      the instructions of the MCP server, which the model reads as its system prompt, with the skills of whoever
+      asks when the server has get_skill (`caller_instructions`);
+    - `title`: the title of the page;
+    - `server_options` go to `create_mcp_server` (limits, results...)."""
+    _refuse_gone(server_options)
+    if "name" in server_options:
+        raise TypeError('name= is gone: give model={"Name": ask}, whose name the page shows (several for a choice)')
     if not callable(caller):
         raise TypeError("caller is a function: caller(request) gives the Caller of a request (Caller(rights=None): every row)")
+    models = _models(model)
 
     def caller_of(request: Request) -> Caller:
         found = caller(request)
@@ -128,23 +157,31 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, caller: Ca
             raise PermissionError("The tools of the chat app are called for a request of the app")
         return found
 
-    chosen = list(DEFAULT_TOOLS if tools is None else tools)
-    if "save_artifact" in chosen:
+    # A list, read once (create_mcp_server checks it): a tool of saved artifacts opens them in the panel
+    chosen = list(DEFAULT_TOOLS) if tools is None else list(tools) if isinstance(tools, (list, tuple)) else tools
+    if isinstance(chosen, list) and "save_artifact" in chosen:
         server_options.setdefault("artifact_url", lambda saved: f"api/artifacts/{saved.id}")
-    server = create_mcp_server(engine, caller=tool_caller, tools=chosen, context=context, **server_options)
-    agent = Agent(model, server, system=system, max_steps=max_steps) if model is not None else None
-    status = f"<i></i>{html.escape(name or getattr(model, '__name__', 'model'))}" if model else "<i></i>No model connected"
-    page = _page_html(title, status=status, connected=model is not None, note="The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel.")
+    server = create_mcp_server(engine, caller=tool_caller, tools=chosen, instructions=instructions, **server_options)
+    agents = {name: Agent(ask, server, max_steps=max_steps) for name, ask in models.items()}
+    names = list(models)
+    status = f"<i></i>{html.escape(names[0])}" if len(names) == 1 else "<i></i>No model connected" if not names else ""
+    page = _page_html(title, status=status, connected=bool(names), models=names if len(names) > 1 else None,
+                      note="The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel.")
 
     async def index(request: Request) -> HTMLResponse:
         return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
     async def ask(request: Request) -> Response:
-        if model is None:
+        if not agents:
             return JSONResponse({"detail": "No model is connected"}, status_code=404)
         body = await _json_body(request)
         if isinstance(body, Response):
             return body
+        chosen_model = body.get("model", names[0]) if isinstance(body, dict) else names[0]
+        if chosen_model not in agents:
+            shown = json.dumps(chosen_model, ensure_ascii=False, default=str)[:100]
+            return JSONResponse({"detail": f"model={shown} is not a model of this app: send one of {', '.join(names)}, or none for {names[0]}"}, status_code=400)
+        agent = agents[chosen_model]
         question = body.get("question") if isinstance(body, dict) else None
         try:
             if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION:
@@ -293,7 +330,7 @@ def _load_engine(*, engine: str = "measures", measures: str | None = None, data:
 
 
 USAGE = """Usage: python -m bi_components chat [--model module:function] [--measures file.yaml] [--data [table=]file.csv ...]
-                                [--engine measures | module:attribute] [--context text] [--host 127.0.0.1] [--port 8000]
+                                [--engine measures | module:attribute] [--instructions text] [--host 127.0.0.1] [--port 8000]
 
 Serves the chat kit: a thread, a composer, frozen visuals and a panel of live dashboards, the model calling the tools
 of the MCP server of dashboards. A starting point, to copy and adapt (bi_components/chat.py)."""
@@ -307,7 +344,7 @@ def _main(argv: list[str]) -> int:
     parser.add_argument("--engine", default="measures", help='"measures" (default): a file of measures on DuckDB; or module:attribute')
     parser.add_argument("--measures", help="a file of measures (YAML or JSON)")
     parser.add_argument("--data", action="append", default=[], help="a CSV, Parquet or JSON file, as a table (name=path)")
-    parser.add_argument("--context", default="", help="what the model is told of the data")
+    parser.add_argument("--instructions", default="", help="what the model must know of the data, after the instructions of the tools")
     parser.add_argument("--title", default="BI Components chat")
     parser.add_argument("--artifacts", help="the folder where the dashboards the model saves are kept (a temporary folder by default)")
     parser.add_argument("--host", default="127.0.0.1")
@@ -323,8 +360,8 @@ def _main(argv: list[str]) -> int:
 
     # The command serves one person, on their own machine: every row
     store = FileSystemArtifactStore(options.artifacts or tempfile.mkdtemp(prefix="bi-components-chat-"))
-    app = create_chat_app(engine, model, caller=lambda request: Caller(rights=None, artifacts=store), tools=[*DEFAULT_TOOLS, "save_artifact"],
-                          context=options.context, title=options.title, name=options.model)
+    app = create_chat_app(engine, {options.model: model} if model else None, caller=lambda request: Caller(rights=None, artifacts=store),
+                          tools=[*DEFAULT_TOOLS, "save_artifact"], instructions=options.instructions, title=options.title)
     print(f"The chat: http://{options.host}:{options.port}/")
     uvicorn.run(app, host=options.host, port=options.port, log_level="warning")
     return 0

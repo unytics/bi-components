@@ -5,7 +5,8 @@ The page of the interface (`_mcp_app_page`, the `ui://` resource) loads `bi-comp
 `showMcpDashboard`, which shows the dashboard of each result of `show_dashboard` (frozen figures, whose rows the
 server wrote in it) in the sandboxed frame of `embedDashboard` (src/mcp_app.js). A live dashboard is a Claude
 artifact (`_artifact_text`, `_artifact_problems`). The client lets the page load files from the origins of
-`_resource_domains` only. `_reference_text` is what the tool bi_components_reference answers. Pure: no dependency.
+`_resource_domains` only. `_reference_text` is what the tool bi_components_reference answers, `_data_text` what
+describe_data answers. Pure: no dependency.
 """
 
 from __future__ import annotations
@@ -93,33 +94,49 @@ def _mcp_app_page(script: str, *, resources: Iterable[str] = (), css: str = "", 
     ])
 
 
-def _rules_text() -> str:
+def _rules_text(tools: Iterable[str] = ("query_data", "show_dashboard")) -> str:
     """The rules of the frame and of the tools, for the model: a visual of the conversation cites results of
-    query_data, and only them; a live dashboard is an artifact."""
-    return "\n".join([
-        "## Where the dashboard runs",
-        "",
-        "show_dashboard shows an HTML fragment of these tags (no <html>, <head> or <body>) in the conversation, in a",
-        "sandboxed frame with no network. The server checks it: when it answers with errors, fix them and call it again.",
-        "",
-        "## Figures you read, then draw",
-        "",
-        "- To answer with figures, call query_data first: it gives you an extract of the result (at most 20 rows, its",
-        "  totals, its number of rows) and its name, q_ followed by 8 hexadecimal digits. Write your figures from it only.",
-        '- To draw that result, cite it: table="q_...", with by and measure naming its columns as they are. A result is',
-        "  never aggregated again: by names every text or date column of the result (a score-card cites a result of",
-        "  one row). The server writes its rows in the dashboard: it shows the same figures each time, with no query.",
-        '  A label of your own: measure="ca_2025 as CA 2025"; format and sort-by name the label or the column.',
-        "- For any change against a previous period, give query_data compare: each measure m gets m_prev and",
-        "  m_variation, computed by the engine. Cite m_variation as it is (the engine may compute it on another base",
-        "  than m_prev). Never compare two results of query_data yourself.",
-        "- A tag that cites the measure of such a result shows its comparison: a chart draws the previous period, a",
-        "  data-table a column Δ, a score-card or a bi-value the change with compare (the word alone).",
-        '- show_dashboard shows frozen figures only: every component cites a result (table="q_..."), with no filter tag',
-        "  (<period-filter>, <value-filter>, <option-filter>) and no time. Nothing in it is clickable.",
-        "- A live dashboard (named measures, filters, to explore or keep) is never shown by show_dashboard: only when",
-        "  asked, as an artifact.",
-        "",
+    query_data, and only them; a live dashboard is an artifact. Of the tools of `tools` only."""
+    tools = set(tools)
+    show, query = "show_dashboard" in tools, "query_data" in tools
+    lines: list[str] = []
+    if show:
+        lines += [
+            "## Where the dashboard runs",
+            "",
+            "show_dashboard shows an HTML fragment of these tags (no <html>, <head> or <body>) in the conversation, in a",
+            "sandboxed frame with no network. The server checks it: when it answers with errors, fix them and call it again.",
+            "",
+        ]
+    if query:
+        lines += ["## Figures you read, then draw" if show else "## Figures you read", ""]
+        lines += [
+            "- To answer with figures, call query_data first: it gives you an extract of the result (at most 20 rows, its",
+            "  totals, its number of rows) and its name, q_ followed by 8 hexadecimal digits. Write your figures from it only.",
+        ]
+        if show:
+            lines += [
+                '- To draw that result, cite it: table="q_...", with by and measure naming its columns as they are. A result is',
+                "  never aggregated again: by names every text or date column of the result (a score-card cites a result of",
+                "  one row). The server writes its rows in the dashboard: it shows the same figures each time, with no query.",
+                '  A label of your own: measure="ca_2025 as CA 2025"; format and sort-by name the label or the column.',
+            ]
+        lines += [
+            "- For any change against a previous period, give query_data compare: each measure m gets m_prev and",
+            "  m_variation, computed by the engine. Cite m_variation as it is (the engine may compute it on another base",
+            "  than m_prev). Never compare two results of query_data yourself.",
+        ]
+        if show:
+            lines += [
+                "- A tag that cites the measure of such a result shows its comparison: a chart draws the previous period, a",
+                "  data-table a column Δ, a score-card or a bi-value the change with compare (the word alone).",
+                '- show_dashboard shows frozen figures only: every component cites a result (table="q_..."), with no filter tag',
+                "  (<period-filter>, <value-filter>, <option-filter>) and no time. Nothing in it is clickable.",
+                "- A live dashboard (named measures, filters, to explore or keep) is never shown by show_dashboard: only when",
+                "  asked, as an artifact.",
+            ]
+        lines.append("")
+    lines += [
         "## Layout",
         "",
         "- No where attribute, no external script, style, image or font.",
@@ -127,7 +144,8 @@ def _rules_text() -> str:
         "  side; <tab-group> holds <section>s, one tab each, named by their first <h2>.",
         "- To comment on what the figures mean, write a <bi-markdown> after the components it comments on, with a",
         "  <bi-value> for every figure (it computes it), never a number typed in the text. The server warns of one.",
-    ])
+    ]
+    return "\n".join(lines)
 
 
 def _library_version() -> str:
@@ -141,23 +159,37 @@ def _artifact_script(version: str | None = None) -> str:
     return f"https://cdn.jsdelivr.net/npm/bi-components@{version or _library_version()}/dist/bi-components.js"
 
 
-def _artifact_text(script: str | None = None, tool: str = "run_queries", save_tool: str | None = None) -> str:
-    """A live dashboard in a Claude artifact, for the model: a page whose figures this connector gives to whoever
-    opens it, with their own rights, through the tool `tool`. The page is the tags and one script line (`script`,
-    _artifact_script() by default): in Claude, bi-components.js asks the first connector of the page that has `tool`
+def _artifact_text(script: str | None = None, tool: str | None = "run_queries", save_tool: str | None = None) -> str:
+    """A live dashboard, for the model: a page whose figures are given to whoever opens it, with their own rights. In
+    a Claude artifact, through the tool `tool` of this connector (None: a server without it, whose artifacts are
+    opened by the application, `save_tool`). The page is the tags and one script line (`script`, _artifact_script() by
+    default): in Claude, bi-components.js asks the first connector of the page that has `tool`
     (src/connectors/claude-mcp.js). `save_tool`: the tool that saves the artifact in the application, when the
     server has one."""
     script = script or _artifact_script()
-    lines = [
-        "## A live dashboard in a Claude artifact",
-        "",
-        "Only when asked for a dashboard to explore, keep or share: a page with no figure in it, whose components ask",
-        f"this connector when it is opened, with the rights of the viewer. The page calls {tool}: you do not.",
+    if tool:
+        lines = [
+            "## A live dashboard in a Claude artifact",
+            "",
+            "Only when asked for a dashboard to explore, keep or share: a page with no figure in it, whose components ask",
+            f"this connector when it is opened, with the rights of the viewer. The page calls {tool}: you do not.",
+        ]
+    else:
+        lines = [
+            "## A live dashboard",
+            "",
+            "Only when asked for a dashboard to explore, keep or share: a page with no figure in it, whose components ask",
+            "the server when it is opened, with the rights of the viewer.",
+        ]
+    lines += [
         'Named measures, no table="q_...", and this line first, with no source tag:',
         "",
         f'<script src="{script}" defer></script>',
         "",
-        f'Declare the capability {{"mcp": {{"servers": [{{"server": "NAME", "tools": ["{tool}"]}}]}}}}, NAME: this connector as named in Claude.',
+    ]
+    if tool:
+        lines.append(f'Declare the capability {{"mcp": {{"servers": [{{"server": "NAME", "tools": ["{tool}"]}}]}}}}, NAME: this connector as named in Claude.')
+    lines += [
         "A <source-view> only for what the measures cannot say (its SQL is checked at each run), with no date in it.",
         'The period: a <period-filter> with the relative default of the question (default="this_month" for "this month";',
         'this_year, 30d, 90d, 365d); two dates (default="2026-11-01, 2026-11-30") only for a fixed period it names.',
@@ -167,9 +199,9 @@ def _artifact_text(script: str | None = None, tool: str = "run_queries", save_to
     return "\n".join(lines)
 
 
-def _engine_text(capabilities: dict | None) -> str:
+def _engine_text(capabilities: dict | None, *, query: bool = True) -> str:
     """What the engine accepts, for the model: its measures and dimensions, the tables a <source-view> may read, its
-    comparisons. A port of `engineText` of the former server in JavaScript."""
+    comparisons. A port of `engineText` of the former server in JavaScript. `query`: the server has query_data."""
     capabilities = capabilities if isinstance(capabilities, dict) else {}
     sections: list[str] = []
     dictionary = capabilities.get("dictionary") if isinstance(capabilities.get("dictionary"), dict) else {}
@@ -182,7 +214,8 @@ def _engine_text(capabilities: dict | None) -> str:
     views = capabilities.get("views") if isinstance(capabilities.get("views"), dict) else {}
     if isinstance(views.get("tables"), dict) and views["tables"]:
         dialect = views.get("dialect") or "SQL"
-        sections += ["", f"## What query_data(sql=...) and a <source-view> may read ({dialect} SQL, one SELECT)", "", *(f"- {table}: {', '.join(columns)}" for table, columns in views["tables"].items())]
+        reader = "query_data(sql=...) and a <source-view>" if query else "a <source-view>"
+        sections += ["", f"## What {reader} may read ({dialect} SQL, one SELECT)", "", *(f"- {table}: {', '.join(columns)}" for table, columns in views["tables"].items())]
     comparisons = capabilities.get("comparisons")
     if isinstance(comparisons, list):
         words = {name: word for word, name in COMPARISONS.items()}
@@ -192,17 +225,28 @@ def _engine_text(capabilities: dict | None) -> str:
         # engine, with what it says of it)
         described = lambda text, item: f"{text}: {item['description']}" if item.get("description") else text  # noqa: E731
         known = [described(labelled(f'compare="{words.get(item["name"], item["name"])}"', item), item) for item in items if isinstance(item.get("name"), str)]
-        sections += ["", f"Comparisons, in query_data and a live dashboard: {'; '.join(known)}." if known else "The engine knows no comparison: no compare."]
+        where = "in query_data and a live dashboard" if query else "in a live dashboard"
+        sections += ["", f"Comparisons, {where}: {'; '.join(known)}." if known else "The engine knows no comparison: no compare."]
     return "\n".join(sections).strip()
 
 
-def _reference_text(capabilities: dict | None, *, context: str = "", artifact: bool | str = False, save_tool: str | None = None) -> str:
-    """The text of `bi_components_reference`: the tags the engine accepts in a sandbox, the rules of the frame and
-    of the tools, the names of the engine, then `context` (the scope of the user, say). `artifact`: True (or the
-    address of bi-components.js) adds how to write a live dashboard in a Claude artifact (artifact_text), and
-    `save_tool` the tool that saves it in the application."""
-    artifact_part = _artifact_text(artifact if isinstance(artifact, str) else None, save_tool=save_tool) if artifact else ""
-    parts = [_components_reference(capabilities=capabilities, setup="sandbox").rstrip(), _rules_text(), artifact_part, _engine_text(capabilities), context.strip()]
+def _data_text(capabilities: dict | None, *, query: bool = True) -> str:
+    """The text of `describe_data`: the measures and dimensions of the engine, the tables its SQL may read, its
+    comparisons (`_engine_text`). `query`: the server has query_data."""
+    return _engine_text(capabilities, query=query) or "This engine declares no measure and no dimension."
+
+
+def _reference_text(capabilities: dict | None, *, tools: Iterable[str] = ("query_data", "show_dashboard"), artifact: bool | str = False,
+                    save_tool: str | None = None) -> str:
+    """The text of `bi_components_reference`: the tags the engine accepts in a sandbox (`capabilities` leaves out what
+    it refuses; never its names, which describe_data gives), and the rules of the frame and of the tools of `tools`
+    (the tools of the server). `artifact`: True (or the address of bi-components.js) adds how to write a live dashboard
+    (_artifact_text: in a Claude artifact when `tools` has run_queries), and `save_tool` the tool that saves it in the
+    application."""
+    tools = set(tools)
+    run_tool = "run_queries" if "run_queries" in tools else None
+    artifact_part = _artifact_text(artifact if isinstance(artifact, str) else None, tool=run_tool, save_tool=save_tool) if artifact else ""
+    parts = [_components_reference(capabilities=capabilities, setup="sandbox").rstrip(), _rules_text(tools), artifact_part]
     return "\n\n".join(part for part in parts if part) + "\n"
 
 

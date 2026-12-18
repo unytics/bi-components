@@ -69,7 +69,8 @@ class TurnTest(unittest.TestCase):
 
         turn = self.turn(model)
         self.assertEqual([part["type"] for part in turn.parts], ["text", "tool", "tool", "visual", "tool", "artifact", "text"])
-        self.assertEqual(seen[0]["system"], "Be brief.")   # the instructions of the server
+        self.assertEqual(seen[0]["system"], self.server.instructions)   # the instructions of the server
+        self.assertTrue(seen[0]["system"].endswith("\n\nBe brief."), seen[0]["system"])
         self.assertEqual([tool["name"] for tool in seen[0]["tools"]], list(MODEL_TOOLS))   # never run_queries
         visual = turn.parts[3]
         self.assertEqual(visual["title"], "By country")
@@ -96,21 +97,49 @@ class TurnTest(unittest.TestCase):
         self.assertIn("There is no tool 'no_such_tool'", turn.history[4]["content"])
         self.assertEqual(turn.title, "Revenue by country?")
 
-    def test_an_async_model_and_a_system_of_ones_own(self):
+    def test_an_async_model_reads_the_instructions_of_the_server_only(self):
         async def model(*, system, messages, tools):  # noqa: ARG001
             return f"{system}: {len(messages)}"
-        turn = asyncio.run(Agent(model, self.server, system="Page.\n" + system_prompt(self.server)).turn([{"role": "user", "content": "Hi"}]))
-        self.assertEqual(turn.parts, [{"type": "text", "text": "Page.\nBe brief.: 1"}])
+        turn = asyncio.run(Agent(model, self.server).turn([{"role": "user", "content": "Hi"}]))
+        self.assertEqual(turn.parts, [{"type": "text", "text": f"{system_prompt(self.server)}: 1"}])
+        # One prompt, the server's: a system of the agent's own is refused, with what to write instead
+        with self.assertRaisesRegex(TypeError, r"instructions="):
+            Agent(model, self.server, system="Page.")
+        with self.assertRaisesRegex(TypeError, "Agent takes no prompt"):
+            Agent(model, self.server, prompt="Page.")
 
     def test_an_open_client(self):
         async def main():
             async with Client(self.server) as client:
-                return await Agent(lambda **_: "Hello", client).turn([{"role": "user", "content": "Hi"}])
-        self.assertEqual(asyncio.run(main()).parts, [{"type": "text", "text": "Hello"}])
+                return await Agent(lambda *, system, **_: system, client).turn([{"role": "user", "content": "Hi"}])
+        # The instructions its server gave when it connected
+        self.assertEqual(asyncio.run(main()).parts, [{"type": "text", "text": self.server.instructions}])
         with self.assertRaises(TypeError):
             Agent(lambda **_: "x", object())
         with self.assertRaises(TypeError):
             Agent("not a model", self.server)
+
+    def test_the_provider_data_of_a_question_goes_back_to_the_model_and_no_further(self):
+        seen = []
+        replies = [
+            {"text": "Let me look.", "tool_calls": [{"id": "c1", "name": "query_data", "arguments": {"measures": ["revenue"]}}],
+             "provider_data": {"blocks": [{"type": "thinking", "signature": "s1"}]}},
+            {"text": "Revenue is up.", "provider_data": [{"type": "thinking", "signature": "s2"}]},
+        ]
+
+        def model(*, system, messages, tools):  # noqa: ARG001
+            seen.append(json.loads(json.dumps(messages)))
+            return replies[len(seen) - 1]
+
+        turn = self.turn(model)
+        # Given back, unchanged, on the assistant message it came with, within the question
+        self.assertEqual(seen[1][1], {"role": "assistant", "content": "Let me look.", "tool_calls": replies[0]["tool_calls"],
+                                      "provider_data": {"blocks": [{"type": "thinking", "signature": "s1"}]}})
+        # Not in the history: the next question starts without it, and a history that holds it is refused
+        self.assertNotIn("provider_data", json.dumps(turn.history))
+        self.assertEqual(checked_history(turn.history), turn.history)
+        with self.assertRaises(ValueError):
+            checked_history([*turn.history[:1], {**turn.history[1], "provider_data": {"blocks": []}}])
 
     def test_the_steps_are_bounded(self):
         def forever(*, system, messages, tools):  # noqa: ARG001
@@ -135,6 +164,7 @@ class HistoryTest(unittest.TestCase):
     @unittest.skipIf(duckdb is None, "fastmcp is not installed")
     def test_reply_of(self):
         self.assertEqual(reply_of("Hi"), {"text": "Hi", "tool_calls": []})
+        self.assertEqual(reply_of({"text": "Hi", "provider_data": {"id": "r1"}}), {"text": "Hi", "tool_calls": [], "provider_data": {"id": "r1"}})
         self.assertEqual(reply_of({"tool_calls": [{"name": "query_data", "arguments": '{"measures": ["revenue"]}'}]}),
                          {"text": "", "tool_calls": [{"id": "call_0", "name": "query_data", "arguments": {"measures": ["revenue"]}}]})
         with self.assertRaises(TypeError):
@@ -199,6 +229,26 @@ class StreamTest(unittest.TestCase):
                 self.assertEqual([(message["role"], message["content"]) for message in done["history"] if message["role"] == "assistant"],
                                  [("assistant", "Let me look."), ("assistant", " France leads. ")])
                 self.assertEqual(done["title"], "Revenue by country?")
+
+    def test_a_streamed_provider_data_goes_back_to_the_model_within_the_question(self):
+        seen = []
+        steps = [
+            [{"thinking": "Revenue."}, {"provider_data": {"draft": 1}}, {"text": "Let me look."}, {"provider_data": {"signed": "s1"}},
+             {"tool_calls": [{"id": "c1", "name": "query_data", "arguments": {"measures": ["revenue"]}}]}],
+            [{"text": "Up."}],
+        ]
+        model = self.streaming(steps)
+        stream = model.stream
+
+        def recorded(**request):
+            seen.append(json.loads(json.dumps(request["messages"])))
+            return stream(**request)
+
+        model.stream = recorded
+        done = collected(Agent(model, self.server).stream(self.question))[-1]
+        self.assertEqual(seen[1][1]["provider_data"], {"signed": "s1"})   # the last one given, as it is
+        self.assertNotIn("provider_data", json.dumps(done["history"]))
+        self.assertNotIn("provider_data", json.dumps(done["parts"]))
 
     def test_the_turn_is_the_last_event(self):
         turn = Agent(self.streaming(self.STEPS), self.server).turn_sync(self.question)

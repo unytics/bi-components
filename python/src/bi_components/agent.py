@@ -10,15 +10,30 @@
     turn.parts      # what a page shows: texts, tool calls, frozen visuals, live artifacts
     turn.history    # the messages to send back with the next question
 
-The model is yours, any provider: `ask(*, system, messages, tools)` returns a text, or `{"text", "tool_calls"}`
-(it may be async). No provider SDK here. A model that streams also has `ask.stream(*, system, messages, tools)`, an
-iterable (sync or async) of chunks: `{"thinking": delta}`, `{"text": delta}` (or a bare text), `{"tool_calls": [...]}`
-and anything else (`{"usage": ...}`) the loop ignores. Without it, the loop asks `ask` and gives its text at once.
+The model is yours, any provider: `ask(*, system, messages, tools)` returns a text, or `{"text", "tool_calls"}`, or
+`{"text", "tool_calls", "provider_data"}` (it may be async). No provider SDK here: the adapter to each provider is
+yours. A model that streams also has `ask.stream(*, system, messages, tools)`, an iterable (sync or async) of chunks:
+`{"thinking": delta}`, `{"text": delta}` (or a bare text), `{"tool_calls": [...]}`, `{"provider_data": ...}` and
+anything else (`{"usage": ...}`) the loop ignores. Without it, the loop asks `ask` and gives its text at once.
 
+    system:   the instructions of the MCP server (`create_mcp_server(..., instructions=...)`), with the skills of
+              whoever asks when it has get_skill (`caller_instructions`): the same text for every client of the server
     messages: {"role": "user", "content": text}
-              {"role": "assistant", "content": text, "tool_calls": [{"id", "name", "arguments": {...}}]}
+              {"role": "assistant", "content": text, "tool_calls": [{"id", "name", "arguments": {...}}], "provider_data": ...}
               {"role": "tool", "tool_call_id": id, "name": name, "content": text, "is_error": bool}
     tools:    [{"name", "description", "input_schema"}], as tools/list of the MCP server gives them
+
+`provider_data`: what the model needs again within one question and the loop never reads (the signed thinking blocks
+of Claude, the thought signatures of Gemini, the reasoning items of OpenAI). The loop keeps it on that assistant
+message and gives it back unchanged, in `messages`, to the next calls of the model for the same question (after its
+tool calls); with several `{"provider_data": ...}` chunks, the last one. It does not survive the question: it is not
+in `Turn.history` (the APIs of the providers drop the reasoning of the questions before; its raw blocks never travel to
+the browser), and a history sent back with it is refused (`Turn.check_history`).
+
+To show the reasoning of the model while it thinks, give its deltas as `{"thinking": delta}` chunks of `ask.stream`:
+with Claude, the adapter asks for summarized thinking (`thinking: {"type": "adaptive", "display": "summarized"}`): the
+text of the thinking is omitted by default. Ask the model for 16,000 output tokens at
+least (`max_tokens`): save_artifact receives the HTML of a whole dashboard in one argument, cut at 4,096.
 
 The loop asks the model, calls the tools it names through the in-memory client of FastMCP, gives it their results
 (a refusal too: the model corrects itself, as in Claude), and stops when it answers without a call, or after
@@ -128,8 +143,9 @@ _Ask = Callable[..., Union[str, dict, Awaitable[Union[str, dict]]]]
 
 @dataclass
 class Turn:
-    """The answer to one question: `parts` (what a page shows), `history` (every message, the new ones included:
-    send it back with the next question) and `title` (of the first visual or artifact, or the question).
+    """The answer to one question: `parts` (what a page shows), `history` (every message, the new ones included,
+    without their `provider_data`: send it back with the next question) and `title` (of the first visual or artifact,
+    or the question).
     Extension points: none (a value)."""
 
     parts: list[Part] = field(default_factory=list)
@@ -165,18 +181,22 @@ class Turn:
 
 
 def _reply_of(answer: Any) -> dict:
-    """What the model function returned, as `{"text", "tool_calls"}`: a text alone is an answer without a call."""
+    """What the model function returned, as `{"text", "tool_calls"}`, and `provider_data` when the model gave it (kept
+    as it is, never read): a text alone is an answer without a call."""
     if isinstance(answer, str):
         return {"text": answer, "tool_calls": []}
     if not isinstance(answer, dict):
-        raise TypeError("the model returns a text, or {'text': ..., 'tool_calls': [...]}")
+        raise TypeError("the model returns a text, or {'text': ..., 'tool_calls': [...], 'provider_data': ...}")
     calls = []
     for number, call in enumerate(answer.get("tool_calls") or []):
         arguments = call.get("arguments") or {}
         if isinstance(arguments, str):   # some providers give the arguments as JSON text
             arguments = json.loads(arguments or "{}")
         calls.append({"id": str(call.get("id") or f"call_{number}"), "name": str(call.get("name")), "arguments": arguments})
-    return {"text": str(answer.get("text") or ""), "tool_calls": calls}
+    reply = {"text": str(answer.get("text") or ""), "tool_calls": calls}
+    if answer.get("provider_data") is not None:
+        reply["provider_data"] = answer["provider_data"]
+    return reply
 
 
 def _shortened(value: Any, size: int = SHOWN) -> str:
@@ -185,16 +205,17 @@ def _shortened(value: Any, size: int = SHOWN) -> str:
 
 
 def _system_prompt(server: Any) -> str:
-    """What the model is told when the `Agent` has no `system`: the instructions of the MCP server
-    (`create_mcp_server(..., instructions=...)`); with get_skill, the skills of whoever calls, read at each turn (the
-    store of skills of the caller of this turn)."""
+    """What the model is told: the instructions of the MCP server (`create_mcp_server(..., instructions=...)`); with
+    get_skill, the skills of whoever calls, read at each turn (the store of skills of the caller of this turn). For an
+    open `fastmcp.Client`, the instructions its server gave when the client connected."""
     if server is None:
         return ""
     if isinstance(server, FastMCP):
         from .mcp import caller_instructions   # imported late: the module needs the extra mcp too
 
         return caller_instructions(server) or ""
-    return getattr(server, "instructions", None) or ""
+    initialized = getattr(server, "initialize_result", None)
+    return getattr(initialized, "instructions", None) or getattr(server, "instructions", None) or ""
 
 
 def _has_skills(server: Any) -> bool:
@@ -232,8 +253,9 @@ class Agent:
     - `model`: `ask(*, system, messages, tools)`, see above (and `ask.stream` for a model that streams);
     - `server`: the MCP server (`create_mcp_server`, a `FastMCP`), called through the in-memory client of FastMCP,
       or a `fastmcp.Client` already open;
-    - `system`: what the model is told; the instructions of the server by default, when `server` is the server, with
-      the skills of whoever calls (their `Caller.skills`, read at each turn) when it has get_skill;
+    The model is told the instructions of the server (`create_mcp_server(..., instructions=...)`), with the skills of
+    whoever calls (their `Caller.skills`, read at each turn) when it has get_skill: the same text as any client of the
+    server reads, never another one. Write the prompt there.
     - `hidden`: the tools the model never gets (`run_queries`: for the dashboards themselves);
     - `max_steps`: the calls of the model, at most, for one question.
 
@@ -242,17 +264,21 @@ class Agent:
     events, `turn_sync(messages)` outside an event loop. `messages` is not changed.
     Extension points: none; the model and the server are yours."""
 
-    def __init__(self, model: _Ask, server: Any, *, system: str | None = None, hidden: tuple[str, ...] = HIDDEN_TOOLS,
-                 max_steps: int = MAX_STEPS) -> None:
+    def __init__(self, model: _Ask, server: Any, *, hidden: tuple[str, ...] = HIDDEN_TOOLS, max_steps: int = MAX_STEPS,
+                 **options: Any) -> None:
         from fastmcp import Client
 
+        if "system" in options:
+            raise TypeError("system= is gone: the model reads the instructions of the server. Write the prompt in "
+                            "create_mcp_server(..., instructions=...) (create_chat_app(..., instructions=...))")
+        if options:
+            raise TypeError(f"Agent takes no {', '.join(sorted(options))}")
         if not callable(model):
             raise TypeError("model is a function ask(*, system, messages, tools)")
         if not isinstance(server, (FastMCP, Client)):
             raise TypeError("server is the MCP server (create_mcp_server) or an open fastmcp.Client")
         self.model = model
         self.server = server
-        self.system = system
         self.hidden = tuple(hidden)
         self.max_steps = max_steps
 
@@ -270,14 +296,12 @@ class Agent:
         from fastmcp import Client
 
         if isinstance(self.server, Client):
-            async for event in _events(self.model, list(messages), self.server, self.system, self.max_steps, self.hidden):
+            async for event in _events(self.model, list(messages), self.server, _system_prompt(self.server), self.max_steps, self.hidden):
                 yield event
             return
         # In a thread: the store of skills of the caller may read files or a database. The thread keeps the context
         # (the caller of the request of create_chat_app), so the store is that of whoever asks
-        if self.system is not None:
-            system = self.system
-        elif _has_skills(self.server):
+        if _has_skills(self.server):
             system = await asyncio.to_thread(_system_prompt, self.server)
         else:
             system = _system_prompt(self.server)
@@ -319,25 +343,29 @@ async def _events(model: _Ask, messages: list[dict], client: Client, system: str
     for _ in range(max_steps):
         arguments = {"system": system or "", "messages": list(messages), "tools": tools}
         if callable(stream):
-            text, calls = [], []
+            text, calls, kept = [], [], None
             async for chunk in _chunks(stream(**arguments)):
                 chunk = {"text": chunk} if isinstance(chunk, str) else chunk
                 if not isinstance(chunk, dict):
-                    raise TypeError("model.stream gives texts, or {'thinking' | 'text' | 'tool_calls': ...}")
+                    raise TypeError("model.stream gives texts, or {'thinking' | 'text' | 'tool_calls' | 'provider_data': ...}")
                 for kind in ("thinking", "text"):
                     if chunk.get(kind):
                         _folded(parts, kind, str(chunk[kind]))
                         yield {"type": kind, "text": str(chunk[kind])}
                 text.append(str(chunk.get("text") or ""))
                 calls.extend(chunk.get("tool_calls") or [])
-            reply = _reply_of({"text": "".join(text), "tool_calls": calls})
+                if chunk.get("provider_data") is not None:
+                    kept = chunk["provider_data"]
+            reply = _reply_of({"text": "".join(text), "tool_calls": calls, "provider_data": kept})
         else:
             answer = model(**arguments)
             reply = _reply_of(await answer if inspect.isawaitable(answer) else answer)
             if reply["text"].strip():
                 _folded(parts, "text", reply["text"])
                 yield {"type": "text", "text": reply["text"]}
-        messages.append({"role": "assistant", "content": reply["text"], **({"tool_calls": reply["tool_calls"]} if reply["tool_calls"] else {})})
+        # provider_data: given back to the next calls of this question as it is, never read
+        messages.append({"role": "assistant", "content": reply["text"], **({"tool_calls": reply["tool_calls"]} if reply["tool_calls"] else {}),
+                         **({"provider_data": reply["provider_data"]} if "provider_data" in reply else {})})
         if not reply["tool_calls"]:
             break
         for call in reply["tool_calls"]:
@@ -356,7 +384,9 @@ async def _events(model: _Ask, messages: list[dict], client: Client, system: str
     parts = [part for part in parts if part["type"] not in ("text", "thinking") or part["text"]]
     question = next((message["content"] for message in reversed(messages) if message["role"] == "user"), "")
     titled = next((part["title"] for part in parts if part["type"] in ("visual", "artifact") and part.get("title")), None)
-    yield {"type": "done", "parts": parts, "history": messages, "title": titled or question.strip()[:60]}
+    # The history leaves the provider_data of the question: it does not survive it, nor travel to the browser
+    history = [{key: value for key, value in message.items() if key != "provider_data"} for message in messages]
+    yield {"type": "done", "parts": parts, "history": history, "title": titled or question.strip()[:60]}
 
 
 def sse(event: dict) -> str:

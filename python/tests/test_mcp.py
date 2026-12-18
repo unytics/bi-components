@@ -123,7 +123,7 @@ class ServerTest(unittest.TestCase):
                          list(DEFAULT_TOOLS))
         with self.assertRaisesRegex(ValueError, "artifact_url"):
             create_mcp_server(self.engine, caller=calling(lambda: None), tools=["save_artifact"])
-        with self.assertRaisesRegex(ValueError, "Unknown tools: query"):
+        with self.assertRaisesRegex(ValueError, "Unknown tool: query. The tools of the library are describe_data, "):
             create_mcp_server(self.engine, caller=calling(lambda: None), tools=["query"])
         with self.assertRaises(TypeError):
             create_mcp_server(self.engine)  # the caller is required: Caller(rights=None) reads every row
@@ -146,7 +146,7 @@ class ServerTest(unittest.TestCase):
 
         tool = HostTool(name="lookup_code", description="Reads the label of a code of the catalog.", read_only=True,
                         input_schema={"type": "object", "properties": {"code": {"type": "string"}}}, run=lookup)
-        mcp = self.server(caller=lambda request: Caller(rights={"country": ["France"]}, user="ana"), host_tools=[tool])
+        mcp = self.server(caller=lambda request: Caller(rights={"country": ["France"]}, user="ana"), tools=[*DEFAULT_TOOLS, tool, "save_artifact"])
         listed = {item.name: item for item in run(mcp, lambda client: client.list_tools())}
         self.assertEqual(listed["lookup_code"].input_schema, tool.input_schema)
         self.assertTrue(listed["lookup_code"].annotations.read_only_hint)
@@ -162,10 +162,116 @@ class ServerTest(unittest.TestCase):
         with self.assertLogs("bi_components", "ERROR"):
             crashed = call(mcp, "lookup_code", {"code": "crash"})
         self.assertEqual(crashed.content[0].text, "lookup_code failed.")
-        for wrong in ({"name": "query_data"}, {"name": "a b"}, {"input_schema": {"type": "string"}}, {"description": ""}):
+        for wrong in ({"name": "query_data"}, {"name": "a b"}, {"input_schema": {"type": "string"}}, {"description": ""},
+                      {"input_schema": {"type": "object", "properties": {"code": {"type": "text"}}}}, {"replaces": "query_data"}):
             with self.subTest(wrong=wrong), self.assertRaises((ValueError, TypeError)):
                 options = {"name": "lookup_code", "description": "d", "input_schema": {"type": "object"}, "run": lookup, **wrong}
-                self.server(host_tools=[HostTool(**options)])
+                self.server(tools=[*DEFAULT_TOOLS, HostTool(**options)])
+
+    def test_the_arguments_of_a_tool_of_the_host_are_checked_against_its_schema(self):
+        ran = []
+        schema = {"type": "object", "properties": {"code": {"type": "string"}, "limit": {"type": "integer", "minimum": 1},
+                                                   "where": {"type": "object", "properties": {"shop": {"type": "string"}}}},
+                  "required": ["code"], "additionalProperties": False}
+        tool = HostTool("lookup_code", "Reads a code.", schema, lambda arguments, *, caller: ran.append(arguments) or "ok")
+        mcp = self.server(tools=[*DEFAULT_TOOLS, tool])
+        for arguments, said in (({}, "lookup_code refused: arguments: 'code' is a required property"),
+                                ({"code": 3}, "lookup_code refused: code: 3 is not of type 'string'"),
+                                ({"code": "a", "limit": 0}, "lookup_code refused: limit: 0 is less than the minimum of 1"),
+                                ({"code": "a", "where": {"shop": 2}}, "lookup_code refused: where.shop: 2 is not of type 'string'"),
+                                ({"code": "a", "shop": "s1"}, "lookup_code refused: arguments: Additional properties are not allowed ('shop' was unexpected)")):
+            with self.subTest(arguments=arguments):
+                refused = call(mcp, "lookup_code", arguments)
+                self.assertTrue(refused.is_error)
+                self.assertEqual(refused.content[0].text, said)
+        self.assertEqual(ran, [])   # run is never called with arguments its schema refuses
+        self.assertEqual(call(mcp, "lookup_code", {"code": "a", "limit": 2}).content[0].text, "ok")
+        self.assertEqual(ran, [{"code": "a", "limit": 2}])
+        # The schema itself is checked when the tool is made
+        with self.assertRaisesRegex(ValueError, "The input_schema of lookup_code is not a JSON Schema"):
+            HostTool("lookup_code", "Reads a code.", {"type": "object", "required": "code"}, lambda arguments, *, caller: "ok")
+
+    def test_one_list_of_tools_checked_at_creation(self):
+        def names(mcp):
+            return [tool.name for tool in run(mcp, lambda client: client.list_tools())]
+
+        mine = HostTool("search_sources", "Find sources.", {"type": "object"}, lambda arguments, *, caller: "found")
+        # In the order given, the tools of the host among those of the library
+        mcp = create_mcp_server(self.engine, caller=calling(lambda: None), tools=["query_data", mine, "describe_data", "show_dashboard"])
+        self.assertEqual(names(mcp), ["query_data", "search_sources", "describe_data", "show_dashboard"])
+        self.assertEqual(TOOLS[0], "describe_data")
+        self.assertIn("describe_data", DEFAULT_TOOLS)
+        refused = {
+            "Two tools have the name query_data": ["query_data", "query_data"],
+            "Two tools have the name search_sources": [mine, mine],
+            "has the name of a tool of the library": [HostTool("save_skill", "Mine.", {"type": "object"}, lambda arguments, *, caller: "")],
+            "show_dashboard needs query_data": ["show_dashboard"],
+            "save_skill needs get_skill": ["save_skill"],
+            "describe_data and lookup both play the role describe_data": [
+                "describe_data", HostTool("lookup", "The data.", {"type": "object"}, lambda arguments, *, caller: "", replaces="describe_data")],
+        }
+        for message, tools in refused.items():
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                create_mcp_server(self.engine, caller=calling(lambda: None), tools=tools)
+        for tools in ("query_data", [3], mine):
+            with self.subTest(tools=tools), self.assertRaises(TypeError):
+                create_mcp_server(self.engine, caller=calling(lambda: None), tools=tools)
+        # save_artifact needs no run_queries: a host may open its artifacts itself
+        self.assertEqual(names(self.server(tools=["describe_data", "save_artifact"])), ["describe_data", "save_artifact"])
+
+    def test_the_options_that_are_gone_say_what_to_write(self):
+        for option, hint in (("host_tools", "put each HostTool in tools="), ("context", "instructions="), ("system", "instructions=")):
+            with self.subTest(option=option), self.assertRaisesRegex(TypeError, re.escape(hint)):
+                create_mcp_server(self.engine, caller=calling(lambda: None), **{option: []})
+        with self.assertRaisesRegex(TypeError, "instructions is a text"):
+            create_mcp_server(self.engine, caller=calling(lambda: None), instructions=None)
+
+    def test_the_instructions_and_the_descriptions_name_only_the_tools_of_the_server(self):
+        def described(mcp):
+            return {tool.name: f"{tool.description} {json.dumps(tool.input_schema)}" for tool in run(mcp, lambda client: client.list_tools())}
+
+        data = HostTool("catalog", "The measures of the catalog.", {"type": "object"}, lambda arguments, *, caller: "revenue", replaces="describe_data")
+        cases = [
+            [*DEFAULT_TOOLS, "save_artifact", "get_skill", "save_skill"],
+            ["bi_components_reference", "run_queries"],
+            ["query_data"],
+            ["describe_data", "query_data", "show_dashboard"],
+            [data, "bi_components_reference", "query_data", "show_dashboard", "save_artifact"],
+            ["describe_data", "save_artifact"],
+        ]
+        for tools in cases:
+            names = {tool if isinstance(tool, str) else tool.name for tool in tools}
+            mcp = create_mcp_server(self.engine, caller=calling(lambda: None), tools=tools, artifact_url=lambda saved: "")
+            texts = {"instructions": mcp.instructions or "", **described(mcp)}
+            for absent in set(TOOLS) - names:
+                for where, text in texts.items():
+                    with self.subTest(tools=sorted(names), absent=absent, where=where):
+                        self.assertNotIn(absent, text.replace("query_data(sql=...)", "") if absent != "query_data" else text)
+        # The tool of the data by the name of whatever plays its role, first
+        mcp = create_mcp_server(self.engine, caller=calling(lambda: None), tools=cases[4], artifact_url=lambda saved: "")
+        self.assertTrue(mcp.instructions.startswith("Call catalog first, before any query_data or live dashboard"), mcp.instructions)
+        self.assertIn("Use the names catalog gives.", described(mcp)["query_data"])
+        self.assertIn("The names of the data come from catalog.", described(mcp)["bi_components_reference"])
+        # The reference only before writing a visual or a dashboard; the host's instructions after those of the tools
+        full = create_mcp_server(self.engine, caller=calling(lambda: None), instructions="The orders of the shop.")
+        self.assertIn("Call bi_components_reference only before writing a visual (show_dashboard) or a live dashboard", full.instructions)
+        self.assertTrue(full.instructions.endswith("\n\nThe orders of the shop."), full.instructions)
+
+    def test_describe_data_gives_the_dictionary_and_the_reference_the_tags(self):
+        mcp = self.server()
+        data = call(mcp, "describe_data", {})
+        self.assertFalse(data.is_error)
+        text = data.content[0].text
+        self.assertIn("## Measures and dimensions", text)
+        self.assertIn("- revenue: Revenue, eur.", text)
+        self.assertIn('Comparisons, in query_data and a live dashboard: compare="year"', text)
+        reference = call(mcp, "bi_components_reference", {}).content[0].text
+        self.assertIn("<bar-chart", reference)
+        self.assertNotIn("## Measures and dimensions", reference)
+        self.assertNotIn("- revenue: Revenue", reference)
+        tool = next(tool for tool in run(mcp, lambda client: client.list_tools()) if tool.name == "describe_data")
+        self.assertTrue(tool.annotations.read_only_hint)
+        self.assertNotIn("ui", tool.model_dump(by_alias=True, exclude_none=True).get("_meta", {}))   # visible to the model, for every client
 
     def test_run_queries_names_no_tool_the_server_does_not_have(self):
         def described(mcp):
@@ -186,15 +292,15 @@ class ServerTest(unittest.TestCase):
             return {tool.name: tool.description for tool in run(mcp, lambda client: client.list_tools())}
 
         full = described(self.server())["bi_components_reference"]
-        self.assertTrue(full.startswith("Read this before query_data and show_dashboard: "), full)
-        self.assertIn("what query_data may read", full)
+        self.assertTrue(full.startswith("Read this only before writing a visual (show_dashboard) or a live dashboard (an artifact), once: "), full)
+        self.assertIn("The names of the data come from describe_data.", full)
         alone = described(create_mcp_server(self.engine, caller=calling(lambda: None), tools=["bi_components_reference", "run_queries"]))["bi_components_reference"]
-        self.assertTrue(alone.startswith("Read this before writing a dashboard: "), alone)
+        self.assertTrue(alone.startswith("Read this only before writing a live dashboard (an artifact), once: "), alone)
         for name in set(TOOLS) - {"bi_components_reference"}:
             self.assertNotIn(name, alone)
-        shown = described(create_mcp_server(self.engine, caller=calling(lambda: None), tools=["bi_components_reference", "show_dashboard"]))["bi_components_reference"]
-        self.assertTrue(shown.startswith("Read this before show_dashboard: "), shown)
-        self.assertNotIn("query_data", shown)
+        shown = described(create_mcp_server(self.engine, caller=calling(lambda: None), tools=["bi_components_reference", "query_data", "show_dashboard"]))["bi_components_reference"]
+        self.assertTrue(shown.startswith("Read this only before writing a visual (show_dashboard), once: "), shown)
+        self.assertNotIn("artifact", shown)
 
     def test_every_tool_reads_with_the_rights_of_the_caller_at_each_call(self):
         caller = {"rights": {"country": ["France"]}}
@@ -469,9 +575,9 @@ class CompareTest(unittest.TestCase):
         tool = next(tool for tool in run(mcp, lambda client: client.list_tools()) if tool.name == "query_data")
         self.assertIn("never compare two results of query_data yourself. compare takes: year, month, previous, like_for_like.", tool.description)
         self.assertIn("m_prev and m_variation", tool.input_schema["properties"]["compare"]["description"])
-        reference = call(mcp, "bi_components_reference", {}).content[0].text
-        self.assertIn('compare="like_for_like" (Like for like): Same weekdays, stores open both years', reference)
-        self.assertIn("Never compare two results of query_data yourself.", reference)
+        data = call(mcp, "describe_data", {}).content[0].text
+        self.assertIn('compare="like_for_like" (Like for like): Same weekdays, stores open both years', data)
+        self.assertIn("Never compare two results of query_data yourself.", call(mcp, "bi_components_reference", {}).content[0].text)
         # With sql: refused
         self.assertIn("not both", self.refused(mcp, sql="select 1", compare="year"))
 

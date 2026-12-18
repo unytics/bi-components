@@ -32,7 +32,7 @@ try:
 
     from bi_components.agent import Agent
     from bi_components.chat import create_chat_app
-    from bi_components.mcp import DEFAULT_TOOLS, INSTRUCTIONS, SKILL_TOOLS, TOOLS, create_mcp_server
+    from bi_components.mcp import DEFAULT_TOOLS, SKILL_TOOLS, TOOLS, create_mcp_server
     from bi_components.testing import recorded_model
 except ImportError:  # pragma: no cover - the MCP tests are skipped
     duckdb = None
@@ -281,9 +281,14 @@ class McpTest(unittest.TestCase):
         return create_mcp_server(self.engine, caller=lambda request: Caller(rights=None, user=self.who["user"], skills=self.who["skills"]),
                                  tools=list(tools), **options)
 
+    def instructions(self, **options):
+        """The instructions of a server without the tools of the skills."""
+        return self.server(tools=DEFAULT_TOOLS, **options).instructions
+
     def test_no_skill_tool_no_word_of_them(self):
         plain = self.server(tools=DEFAULT_TOOLS)
-        self.assertEqual(plain.instructions, INSTRUCTIONS)
+        self.assertNotIn("Skills", plain.instructions)
+        self.assertNotIn("skill", plain.instructions)
         self.assertFalse(set(SKILL_TOOLS) & set(names(plain)))
         self.assertTrue(set(SKILL_TOOLS) <= set(TOOLS))
 
@@ -291,7 +296,7 @@ class McpTest(unittest.TestCase):
         mcp = self.server(tools=(*DEFAULT_TOOLS, "get_skill"))
         self.assertEqual(names(mcp)[-1], "get_skill")
         # The instructions of the server are the same for every caller: they list no skill
-        self.assertTrue(mcp.instructions.startswith(INSTRUCTIONS + "\n\nSkills: "), mcp.instructions)
+        self.assertTrue(mcp.instructions.startswith(self.instructions() + "\n\nSkills: "), mcp.instructions)
         self.assertIn("get_skill without an id lists", mcp.instructions)
         self.assertNotIn("churn-analysis", mcp.instructions)
         self.assertNotIn("save_skill", mcp.instructions)
@@ -306,9 +311,8 @@ class McpTest(unittest.TestCase):
         self.assertIn("An id is", wrong.content[0].text)
         self.who["skills"] = None   # a caller without skills
         self.assertIn("No skill is kept here", call(mcp, "get_skill", {}).content[0].text)
-        # Instructions of the host's own, or none: the skills are told all the same
-        self.assertTrue(self.server(instructions="Be brief.").instructions.startswith("Be brief.\n\nSkills: "))
-        self.assertTrue(self.server(instructions=None).instructions.startswith("Skills: "))
+        # Instructions of the host's own, after those of the tools: the skills are told after them
+        self.assertTrue(self.server(instructions="Be brief.").instructions.startswith(self.instructions() + "\n\nBe brief.\n\nSkills: "))
 
     def test_save_skill_in_the_store_of_the_caller(self):
         mine = MemorySkillStore()
@@ -374,7 +378,7 @@ class McpTest(unittest.TestCase):
         self.who["skills"] = LayeredSkillStore(self.reviewed, stores["ana"])
         mcp = self.server()
         ana = self.system_of(mcp)
-        self.assertTrue(ana.startswith(INSTRUCTIONS + "\n\nSkills: "), ana)
+        self.assertTrue(ana.startswith(self.instructions() + "\n\nSkills: "), ana)
         self.assertIn(f"\n- ana-margins (id: {margins.id}): Ana's margins, per shop.\n"
                       "- churn-analysis (id: churn-analysis, Certified): Explain churn - who leaves, when, and why.\n", ana)
         self.assertIn("save_skill", ana)
@@ -390,16 +394,17 @@ class McpTest(unittest.TestCase):
         self.assertNotIn("save_skill", self.system_of(mcp))
         # No skills for this caller: the instructions without them
         self.who["skills"] = None
-        self.assertEqual(self.system_of(mcp), INSTRUCTIONS)
-        # A system of the host's own is told as it is
-        self.assertEqual(self.system_of(mcp, system="Be brief."), "Be brief.")
+        self.assertEqual(self.system_of(mcp), self.instructions())
+        # One prompt: the agent reads the instructions of the server, never a system of its own
+        with self.assertRaisesRegex(TypeError, "instructions="):
+            self.system_of(mcp, system="Be brief.")
 
     def test_without_skill_tools_the_prompt_is_the_same(self):
         for options in ({}, {"instructions": "Be brief."}):
             with self.subTest(options=options):
                 mcp = self.server(tools=DEFAULT_TOOLS, **options)
                 self.assertEqual(self.system_of(mcp), mcp.instructions)
-                self.assertEqual(self.system_of(mcp), options.get("instructions", INSTRUCTIONS))
+                self.assertEqual(self.system_of(mcp), self.instructions() + "".join(f"\n\n{text}" for text in options.values()))
 
     def test_the_chat_app_lists_the_skills_of_whoever_sent_the_request(self):
         stores = {"ana": MemorySkillStore(), "bob": MemorySkillStore()}

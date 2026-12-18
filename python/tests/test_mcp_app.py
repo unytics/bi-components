@@ -12,7 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components._mcp_app import MCP_APP_MIME_TYPE, RESOURCE_URI, _artifact_problems as artifact_problems, _artifact_script as artifact_script, _engine_text, _library_version as library_version, _mcp_app_page as mcp_app_page, _reference_text as reference_text, _resource_domains as resource_domains, _result_problems  # noqa: E402
+from bi_components._mcp_app import MCP_APP_MIME_TYPE, RESOURCE_URI, _artifact_problems as artifact_problems, _artifact_script as artifact_script, _data_text, _engine_text, _library_version as library_version, _mcp_app_page as mcp_app_page, _reference_text as reference_text, _resource_domains as resource_domains, _result_problems  # noqa: E402
 from bi_components._state import _cited_results, _is_state_result, _state_block, _with_state, _without_state  # noqa: E402
 
 HOST_SCRIPT = "https://example.com/mcp/static/bi-components-host.js"
@@ -62,13 +62,29 @@ class PageTest(unittest.TestCase):
 
 
 class ReferenceTest(unittest.TestCase):
-    def test_the_reference_has_the_tags_the_rules_and_the_names(self):
-        text = reference_text(CAPABILITIES, context="## The data\n\nToday is 2026-12-09.")
+    def test_the_reference_has_the_tags_and_the_rules_and_describe_data_the_names(self):
+        text = reference_text(CAPABILITIES)
         self.assertIn("# BI Components: tags and attributes", text)
         self.assertIn('table="q_...", with by and measure naming its columns', text)
-        self.assertIn("- revenue: Revenue, eur.", text)
-        self.assertIn("- sales: date, region, revenue", text)
-        self.assertTrue(text.rstrip().endswith("Today is 2026-12-09."))
+        # The names of the engine are those of describe_data, never in the reference
+        self.assertNotIn("- revenue: Revenue, eur.", text)
+        self.assertNotIn("- sales: date, region, revenue", text)
+        data = _data_text(CAPABILITIES)
+        self.assertIn("- revenue: Revenue, eur.", data)
+        self.assertIn("## What query_data(sql=...) and a <source-view> may read (duckdb SQL, one SELECT)", data)
+        self.assertIn("- sales: date, region, revenue", data)
+        self.assertIn("## What a <source-view> may read", _data_text(CAPABILITIES, query=False))
+        self.assertIn("Comparisons, in a live dashboard: ", _data_text(CAPABILITIES, query=False))
+        self.assertEqual(_data_text({}), "This engine declares no measure and no dimension.")
+
+    def test_the_rules_name_only_the_tools_of_the_server(self):
+        alone = reference_text(CAPABILITIES, tools=["query_data"])
+        self.assertIn("call query_data first", alone)
+        self.assertNotIn("show_dashboard", alone)
+        nothing = reference_text(CAPABILITIES, tools=[], artifact=True)
+        self.assertNotIn("query_data", nothing.replace("result of query_data", ""))
+        self.assertIn("## A live dashboard\n", nothing)
+        self.assertNotIn("run_queries", nothing)
 
     def test_the_conversation_shows_frozen_figures_only(self):
         text = reference_text(CAPABILITIES)
@@ -76,8 +92,9 @@ class ReferenceTest(unittest.TestCase):
         self.assertIn("never shown by show_dashboard", text)
 
     def test_a_live_dashboard_in_a_claude_artifact_only_when_asked(self):
-        self.assertNotIn("Claude artifact", reference_text(CAPABILITIES))
-        text = reference_text(CAPABILITIES, artifact=True)
+        tools = ["query_data", "show_dashboard", "run_queries"]
+        self.assertNotIn("Claude artifact", reference_text(CAPABILITIES, tools=tools))
+        text = reference_text(CAPABILITIES, tools=tools, artifact=True)
         self.assertIn("## A live dashboard in a Claude artifact", text)
         # The library at the exact version of this package: a saved artifact never changes under its author
         version = library_version()
@@ -95,10 +112,10 @@ class ReferenceTest(unittest.TestCase):
         self.assertNotIn("source-claude", text)
         self.assertIn("with no source tag", text)
         self.assertNotIn("save_artifact", text)
-        self.assertIn("only when the person asks: save_artifact, with the same HTML", reference_text(CAPABILITIES, artifact=True, save_tool="save_artifact"))
-        self.assertIn('<script src="https://example.com/b.js" defer></script>', reference_text(CAPABILITIES, artifact="https://example.com/b.js"))
+        self.assertIn("only when the person asks: save_artifact, with the same HTML", reference_text(CAPABILITIES, tools=tools, artifact=True, save_tool="save_artifact"))
+        self.assertIn('<script src="https://example.com/b.js" defer></script>', reference_text(CAPABILITIES, tools=tools, artifact="https://example.com/b.js"))
         # Short: it goes in a prompt
-        self.assertLess(len(text) - len(reference_text(CAPABILITIES)), 900)
+        self.assertLess(len(text) - len(reference_text(CAPABILITIES, tools=tools)), 900)
 
     def test_what_a_live_dashboard_may_not_hold(self):
         html = """<period-filter default="this_month"></period-filter>
