@@ -85,7 +85,7 @@ Write a class with the same methods, instantiate it in the block "Configuration"
 |---|---|---|
 | Engine | `engines/` | `query(spec, rights) -> {"columns", "rows", "meta"}` (a `ValueError` refuses), `capabilities`; `select(sql, rights)` to take SQL too |
 | Stores | `stores.py` | subclasses of `ResultStore` (`save`, `get`, `spec`), `ArtifactStore`, `ConversationStore` |
-| Identity | `identity.py` | `rights(profile)`, `session_rights()`, `user()`, and `caller(request)`, the `Caller` of the package (rights, user, stores), from your session or token |
+| Identity | `identity.py` | `rights(profile)`, `session_rights()`, `user()`, `caller(request)`, from your session or token |
 | Model | `BIC_MODEL=module:function` | `ask(*, system, messages, tools) -> {"text", "tool_calls"}` |
 
 The stores are in the instance, so the online service runs **one instance at most**. With lasting stores (object storage, a database), it can run more.
