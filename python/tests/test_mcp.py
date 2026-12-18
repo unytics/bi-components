@@ -37,7 +37,7 @@ DATA = ROOT / "docs" / "examples" / "data"
 # The tools of a server without tools=
 DATA_TOOLS = ["describe_data", "bi_components_reference", "query_data", "show_dashboard"]
 CDN_HOST = f"https://cdn.jsdelivr.net/npm/bi-components@{library_version()}/dist/bi-components-host.js"
-ARTIFACT = ('<script src="https://cdn.jsdelivr.net/npm/bi-components@1.24.0/dist/bi-components.js" defer></script>\n'
+ARTIFACT = ('<script src="https://cdn.jsdelivr.net/npm/bi-components@1.25.0/dist/bi-components.js" defer></script>\n'
             '<value-filter dimension="country"></value-filter>\n<bar-chart measure="revenue" by="country"></bar-chart>')
 
 

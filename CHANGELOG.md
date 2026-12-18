@@ -2,7 +2,7 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
-## Unreleased
+## 1.25.0 (2026-12-18)
 
 How a live dashboard is shown depends on the entry point, never on `tools`. Through `create_mcp_server`, a client such as claude.ai shows it as a Claude artifact, which loads its figures through `run_queries`: the server always has it, and `save_artifact` when it is given `artifact_url`. The chat app (`create_chat_app`) has no Claude artifact: its server never has `run_queries` (the panel asks `api/queries`) and always has `save_artifact`, with which the model saves a dashboard to filter, explore or keep, and the page opens it in its panel; its instructions and the description of `save_artifact` say so. In 1.24.0, the chat app had `run_queries` by default, and its instructions told the model to write a Claude artifact, which the page cannot show.
 

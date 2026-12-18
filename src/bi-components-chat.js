@@ -216,7 +216,7 @@ const TEXTS = {
   cancel: 'Cancel',
   confirmDelete: 'Delete this conversation?',
   untitled: 'Untitled',
-  close: 'Close',
+  closeSkill: 'Close the skill',
   loadFailed: 'Could not load the list.',
   notSaved: 'The conversation could not be saved.',
 };
@@ -436,7 +436,7 @@ export function createChat(root, settings = {}) {
   </div>
 </nav>
 <dialog class="bic-chat-skill" aria-labelledby="bic-chat-skill-title">
-  <header><h2 id="bic-chat-skill-title"></h2><button type="button" class="bic-chat-icon" data-action="close-skill" title="${escapeHtml(texts.close)}" aria-label="${escapeHtml(texts.close)}">${icon('close', 18)}</button></header>
+  <header><h2 id="bic-chat-skill-title"></h2><button type="button" class="bic-chat-icon" data-action="close-skill" title="${escapeHtml(texts.closeSkill)}" aria-label="${escapeHtml(texts.closeSkill)}">${icon('close', 18)}</button></header>
   <p class="bic-chat-skill-description"></p>
   <div class="bic-chat-skill-body bic-chat-text"></div>
 </dialog>`;

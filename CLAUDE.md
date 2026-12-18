@@ -22,7 +22,9 @@ format that two different versions of the library may exchange, or that is saved
 
 - It is carried by: each query and each answer (rows, error, capabilities), each message between a frame and its Host,
   the measures file, and the answers file of the outputs. Not by exchanges inside one loaded library (the envelope of
-  `render --stdin`, which the Python package runs with its own renderer, carries none).
+  `render --stdin`, which the Python package runs with its own renderer, carries none). Nor by a document written in
+  the tags or in Markdown (the HTML of an artifact, a skill): its version is `library_version`, and the answers frozen
+  in it carry their own `contract`.
 - Before 2.0.0, one contract only: a reader refuses another contract, or none, with a message that names both and what
   to update. Never a silent guess. Every function that rebuilds a query or an answer keeps `contract`.
 - From 2.0.0, a server may answer several contracts, converting at its boundary to the one the query asks. Write
