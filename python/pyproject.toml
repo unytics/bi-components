@@ -49,11 +49,12 @@ metricflow = ["metricflow>=0.214,<0.215", "duckdb>=1.1"]
 dbt = ["dbt-sl-sdk[sync]>=0.13,<0.14"]
 # `bi_components.mcp`: an MCP server of dashboards (`create_mcp_server`). FastMCP follows the MCP SDK for Python, which
 # renames fields between its major versions: the server is tested with this one. It needs Python 3.11 or later, and so
-# do `bi_components.agent` and the extra chat.
-mcp = ["fastmcp>=4.2.8,<5"]
+# do `bi_components.agent` and the extra chat. jsonschema (which the MCP SDK brings too) checks the arguments of the
+# tools of the host (`HostTool`) against their schema.
+mcp = ["fastmcp>=4.2.8,<5", "jsonschema>=4.20"]
 # `python -m bi_components chat` and `bi_components.chat`: the chat kit, served by Starlette (which FastMCP brings),
 # on DuckDB with a file of measures in YAML.
-chat = ["fastmcp>=4.2.8,<5", "duckdb>=1.1", "PyYAML>=6"]
+chat = ["fastmcp>=4.2.8,<5", "jsonschema>=4.20", "duckdb>=1.1", "PyYAML>=6"]
 
 # `bi_components.channels.GoogleChatBot`: the token of a service account, signed with its key. The other channels
 # need nothing.

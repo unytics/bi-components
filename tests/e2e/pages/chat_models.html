@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The chat kit, a choice of models</title>
+  <link rel="stylesheet" href="../../../dist/chat.css">
+  <style>html, body { height: 100%; margin: 0; } #chat { height: 100%; }</style>
+</head>
+<body>
+  <div id="chat"></div>
+  <script type="module">
+    // POST <api>/ask answered here at once, with the model the page sent: the check reads what each question says
+    import { createChat } from '../../../dist/bi-components-chat.js';
+
+    window.asked = [];
+    const realFetch = window.fetch;
+    window.fetch = async (url, options = {}) => {
+      if (!String(url).endsWith('/fake-api/ask')) { return realFetch(url, options); }
+      const body = JSON.parse(options.body);
+      window.asked.push(body);
+      const done = { type: 'done', title: 'Models', history: [...body.history, { role: 'user', content: body.question }, { role: 'assistant', content: `${body.model} answers.` }],
+        parts: [{ type: 'text', text: `${body.model} answers.` }] };
+      return new Response(`data: ${JSON.stringify(done)}\n\n`, { headers: { 'content-type': 'text/event-stream' } });
+    };
+    window.chat = createChat(document.getElementById('chat'), { api: '/fake-api', models: ['Fast', 'Deep <b>'], connected: true });
+  </script>
+</body>
+</html>

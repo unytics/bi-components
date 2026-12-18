@@ -304,6 +304,9 @@ bi-code-view [data-token="comment"] { font-style: italic; color: var(--bic-muted
 .bic-chat-status { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; padding: 0 6px; font-size: 13px; color: var(--bic-chat-muted); white-space: nowrap; }
 .bic-chat-status i { width: 6px; height: 6px; border-radius: 50%; background: var(--bic-chat-faint); }
 .bic-chat-status[data-connected] i { background: var(--bic-chat-online); }
+.bic-chat-model { max-width: 180px; padding: 3px 4px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.bic-chat-model:hover { color: var(--bic-chat-ink); }
+.bic-chat-model:focus-visible { outline: 2px solid var(--bic-chat-accent); outline-offset: 1px; }
 .bic-chat-send { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: var(--bic-chat-accent); color: #fff; transition: background .12s, opacity .12s; }
 .bic-chat-send:hover { background: var(--bic-chat-accent-hover); }
 .bic-chat-send:disabled { opacity: .45; cursor: default; }

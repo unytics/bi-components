@@ -3249,6 +3249,38 @@ await check('chat kit: an answer that streams shows its thinking, its text and i
   await page.close();
 });
 
+// The chat kit with several models (tests/e2e/pages/chat_models.html, create_chat_app(engine, {"Fast": ask, ...})): a
+// selector in place of the status, the first by default; the choice goes with each question and stays with its
+// conversation, and a new conversation starts on the first one.
+await check('chat kit: a choice of models, sent with each question and kept by its conversation', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chat_models.html`);
+  await page.waitForFunction(() => window.chat);
+  const select = page.getByRole('combobox', { name: 'Model' });
+  assert.deepEqual(await select.evaluate((node) => [node.value, [...node.options].map((option) => option.textContent)]), ['Fast', ['Fast', 'Deep <b>']]);
+  assert.equal(await page.locator('.bic-chat-status[data-connected] i').count(), 1);
+  const input = page.locator('.bic-chat-composer textarea');
+  const ask = async (question, count) => {
+    await input.fill(question);
+    await input.press('Enter');
+    await page.waitForFunction((count) => window.asked.length === count && !window.chat.asking, count);
+  };
+  await ask('Revenue?', 1);
+  assert.equal(await page.evaluate(() => window.asked[0].model), 'Fast');
+  await select.selectOption('Deep <b>');
+  await ask('And orders?', 2);
+  assert.deepEqual(await page.evaluate(() => [window.asked[1].model, window.asked[1].history.length, window.chat.conversation.model]), ['Deep <b>', 2, 'Deep <b>']);
+  assert.equal(await page.locator('bi-message[from="assistant"]').last().textContent().then((text) => text.includes('Deep <b> answers.')), true);
+  // Another conversation starts on the first model; back to the first one, its choice again
+  await page.evaluate(() => { window.first = window.chat.conversation; window.chat.open({ id: 'other', title: 'Other', messages: [], history: [] }); });
+  assert.equal(await select.inputValue(), 'Fast');
+  await ask('Hello?', 3);
+  assert.deepEqual(await page.evaluate(() => [window.asked[2].model, window.asked[2].history.length]), ['Fast', 0]);
+  await page.evaluate(() => window.chat.open(window.first));
+  assert.equal(await select.inputValue(), 'Deep <b>');
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('frozen figures (table="q_...") are not interactive: a click on them filters nothing, next to live components that still filter', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/frozen.html`);
   const frame = page.mainFrame();
