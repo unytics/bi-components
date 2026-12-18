@@ -28,9 +28,11 @@ jobs:
   #   python   the Python package and the Python examples (server, Streamlit, Open WebUI, MetricFlow)
   #   code     anything else: the library, its tests, the scripts, the workflows, the other examples
   # The jobs: unit, python and docs always run. A change of docs only skips the others. A change of python and docs
-  # only skips the JavaScript browser tests (browsers, evals) and supabase. The wheels of the six platforms are built
-  # when python/ or the renderer changes (scripts/build_renderer.mjs, scripts/renderer/, bin/render.mjs, src/outputs/,
-  # the lock file, wheels.yml); otherwise the pure wheel only, which carries the same bundle and is tested the same way.
+  # only skips the JavaScript browser tests (browsers, evals) and supabase. On a pull request, the two Linux wheels and
+  # the pure one are built when python/ or the renderer changes (scripts/build_renderer.mjs, scripts/renderer/,
+  # bin/render.mjs, src/outputs/, the lock file, wheels.yml); otherwise the pure wheel only, which carries the same
+  # bundle and is tested the same way. The macOS and Windows wheels wait for a push to main and for a release: their
+  # runners can be scarce, and a pull request should not wait for them.
   # No check is required to merge (main has no branch protection), and a skipped job counts as passed anyway.
   changes:
     runs-on: ubuntu-latest
@@ -137,7 +139,7 @@ jobs:
     if: needs.changes.outputs.code == 'yes' || needs.changes.outputs.python == 'yes'
     uses: ./.github/workflows/wheels.yml
     with:
-      platforms: ${{ needs.changes.outputs.wheels == 'yes' && 'all' || 'pure' }}
+      platforms: ${{ github.event_name != 'pull_request' && 'all' || needs.changes.outputs.wheels == 'yes' && 'linux' || 'pure' }}
 
   # LiveTest of python/tests/test_dbt_semantic_layer.py, against the dbt Semantic Layer of an account, when the
   # environment live-tests (main only: a workflow of another branch cannot read its secrets) has DBT_SL_TOKEN and
