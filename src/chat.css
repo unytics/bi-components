@@ -270,9 +270,10 @@ bi-code-view [data-token="string"] { color: light-dark(#2f6f4f, #8fd1ad); }
 bi-code-view [data-token="comment"] { font-style: italic; color: var(--bic-muted, light-dark(#a3a199, #7f89a3)); }
 
 /* ---------------------------------------------------------------- 2. the chat kit
-   createChat of bi-components-chat.js: a thread and its composer (.bic-chat-main), then <bi-artifact-panel>. The
-   root fills what holds it: give it a height (a page of its own: position: fixed; inset: 0). data-panel="open"
-   shows the panel, data-wide="true" the panel alone. Its colours, all optional: */
+   createChat of bi-components-chat.js: with sidebar: true, a sidebar (.bic-chat-sidebar), then a thread and its
+   composer (.bic-chat-main), then <bi-artifact-panel>. The root fills what holds it: give it a height (a page of its
+   own: position: fixed; inset: 0). data-sidebar="open" shows the sidebar, data-panel="open" the panel,
+   data-wide="true" the panel alone. Its colours, all optional: */
 .bic-chat {
   --bic-chat-ground: var(--bic-ground, light-dark(#faf9f5, #151a22));
   --bic-chat-surface: var(--bic-bg, light-dark(#ffffff, #11162a));
@@ -283,6 +284,9 @@ bi-code-view [data-token="comment"] { font-style: italic; color: var(--bic-muted
   --bic-chat-line: light-dark(rgba(31, 30, 29, .12), rgba(233, 236, 245, .14));
   --bic-chat-line-strong: light-dark(rgba(31, 30, 29, .22), rgba(233, 236, 245, .26));
   --bic-chat-hover: light-dark(rgba(20, 20, 19, .05), rgba(233, 236, 245, .07));
+  --bic-chat-active: light-dark(rgba(20, 20, 19, .08), rgba(233, 236, 245, .11));
+  --bic-chat-sidebar: light-dark(#f3f1ea, #10141c);
+  --bic-chat-danger: light-dark(#b42318, #f97066);
   --bic-chat-accent: var(--bic-conversation-accent, light-dark(#c96442, #e08a6b));
   --bic-chat-accent-hover: light-dark(#b5573a, #ec9d80);
   --bic-chat-online: #3f9b5c;
@@ -336,6 +340,48 @@ bi-code-view [data-token="comment"] { font-style: italic; color: var(--bic-muted
 .bic-chat-toast { position: absolute; left: 50%; bottom: 24px; z-index: 60; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; background: var(--bic-chat-ink); color: var(--bic-chat-ground); font-size: 13px; box-shadow: 0 8px 24px rgba(20, 20, 19, .2); animation: bic-chat-fade .18s ease; }
 @keyframes bic-chat-fade { from { opacity: 0; } }
 
+/* The sidebar: New chat, then the conversations, the artifacts and the skills of the person */
+.bic-chat-sidebar { flex: none; width: 260px; display: flex; flex-direction: column; min-height: 0; padding: 8px; background: var(--bic-chat-sidebar); border-right: 1px solid var(--bic-chat-line); }
+.bic-chat[data-sidebar="closed"] .bic-chat-sidebar, .bic-chat[data-sidebar="open"] .bic-chat-sidebar-open,
+.bic-chat[data-sidebar="open"] .bic-chat-header-new, .bic-chat[data-wide="true"] .bic-chat-sidebar { display: none; }
+.bic-chat-sidebar-top { flex: none; display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+.bic-chat-new { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; font-weight: 500; color: var(--bic-chat-ink); transition: background .12s; }
+.bic-chat-new:hover { background: var(--bic-chat-hover); }
+.bic-chat-new svg { color: var(--bic-chat-accent); }
+.bic-chat-sidebar-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 0 8px 8px; }
+.bic-chat-section + .bic-chat-section { margin-top: 14px; }
+.bic-chat-section-label { position: sticky; top: 0; z-index: 1; margin: 0; padding: 6px 10px; background: var(--bic-chat-sidebar); font-size: 12.5px; font-weight: 500; color: var(--bic-chat-muted); }
+.bic-chat-list { list-style: none; margin: 0; padding: 0; }
+.bic-chat-item { position: relative; display: flex; align-items: center; gap: 2px; min-height: 34px; border-radius: 8px; transition: background .12s; }
+.bic-chat-item:hover, .bic-chat-item:focus-within { background: var(--bic-chat-hover); }
+.bic-chat-item:has([aria-current="page"]) { background: var(--bic-chat-active); }
+.bic-chat-item-open { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13.5px; color: var(--bic-chat-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bic-chat-item-open span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bic-chat-item-open svg { color: var(--bic-chat-muted); }
+.bic-chat-item-open[aria-current="page"] { color: var(--bic-chat-ink); font-weight: 500; }
+.bic-chat-item-actions { flex: none; display: flex; opacity: 0; transition: opacity .12s; }
+.bic-chat-item:hover .bic-chat-item-actions, .bic-chat-item:focus-within .bic-chat-item-actions { opacity: 1; }
+@media (hover: none) { .bic-chat-item-actions { opacity: 1; } }
+.bic-chat-item[data-confirm] { flex-wrap: wrap; gap: 6px; padding: 6px 8px; background: var(--bic-chat-hover); }
+.bic-chat-item-confirm, .bic-chat-item-title { flex: 1 1 100%; font-size: 13px; }
+.bic-chat-item-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bic-chat-danger, .bic-chat-plain { height: 28px; padding: 0 10px; border-radius: 6px; font-size: 13px; }
+.bic-chat-danger { background: var(--bic-chat-danger); color: #fff; }
+.bic-chat-plain { border: 1px solid var(--bic-chat-line-strong); }
+.bic-chat-plain:hover { background: var(--bic-chat-hover); }
+.bic-chat-rename { flex: 1 1 auto; min-width: 0; height: 34px; padding: 0 9px; border: 1px solid var(--bic-chat-accent); border-radius: 8px; background: var(--bic-chat-surface); color: var(--bic-chat-ink); font: inherit; font-size: 13.5px; outline: 0; }
+.bic-chat-section-note { margin: 0; padding: 4px 10px; font-size: 12.5px; color: var(--bic-chat-muted); }
+.bic-chat-section-note:empty { display: none; }
+.bic-chat-more { margin: 2px 0 0; padding: 4px 10px; border-radius: 6px; font-size: 12.5px; color: var(--bic-chat-muted); }
+.bic-chat-more:hover { color: var(--bic-chat-ink); background: var(--bic-chat-hover); }
+.bic-chat-header .bic-chat-icon { flex: none; padding: 0; width: 32px; }
+/* A skill, to read: its instructions in a dialog */
+.bic-chat-skill { width: min(40rem, calc(100vw - 32px)); max-height: min(80vh, 48rem); padding: 0 24px 20px; border: 1px solid var(--bic-chat-line); border-radius: 14px; background: var(--bic-chat-surface); color: var(--bic-chat-ink); box-shadow: 0 16px 48px rgba(20, 20, 19, .18); }
+.bic-chat-skill::backdrop { background: rgba(20, 20, 19, .28); }
+.bic-chat-skill header { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding: 16px 0 8px; background: var(--bic-chat-surface); }
+.bic-chat-skill h2 { flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.bic-chat-skill-description { margin: 0 0 12px; color: var(--bic-chat-muted); }
+
 /* The panel */
 .bic-chat[data-panel="closed"] bi-artifact-panel { display: none; }
 .bic-chat[data-wide="true"] .bic-chat-main { display: none; }
@@ -346,8 +392,9 @@ bi-code-view [data-token="comment"] { font-style: italic; color: var(--bic-muted
   .bic-chat[data-panel="open"] .bic-chat-thread, .bic-chat[data-panel="open"] .bic-chat-composer-wrap { max-width: 42rem; }
 }
 
-/* Narrow screens: one pane at a time */
+/* Narrow screens: one pane at a time; the sidebar over the thread, when it is opened */
 @media (max-width: 920px) {
+  .bic-chat-sidebar { position: absolute; inset: 0 auto 0 0; z-index: 30; width: min(300px, 85%); box-shadow: 0 0 0 100vmax rgba(20, 20, 19, .28); }
   .bic-chat bi-artifact-panel { position: absolute; inset: 0; z-index: 25; margin: 0; border: 0; border-radius: 0; }
   .bic-chat-thread, .bic-chat-composer-wrap { padding-left: 16px; padding-right: 16px; }
   .bic-chat .bic-chat-wide-on, .bic-chat .bic-chat-wide-off { display: none; }  /* the dashboard already takes the whole screen */

@@ -4771,6 +4771,7 @@
     <span class="n">user</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>              <span class="c1"># the author of what they save, the owner of what they create</span>
     <span class="n">artifacts</span><span class="p">:</span> <span class="n">ArtifactStore</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">skills</span><span class="p">:</span> <span class="n">SkillStore</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">conversations</span><span class="p">:</span> <span class="n">ConversationStore</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>   <span class="c1"># the chat app: the sidebar of the page</span>
     <span class="n">context</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>                  <span class="c1"># anything of yours, for your tools: the library never reads it</span>
 <span class="c1"># bi_components.mcp</span>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -4790,7 +4791,7 @@
                   <span class="n">artifacts</span><span class="o">=</span><span class="n">FileSystemArtifactStore</span><span class="p">(</span><span class="sa">f</span><span class="s2">"data/artifacts/</span><span class="si">{</span><span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
                   <span class="n">skills</span><span class="o">=</span><span class="n">LayeredSkillStore</span><span class="p">(</span><span class="n">reviewed</span><span class="p">,</span> <span class="n">FileSystemSkillStore</span><span class="p">(</span><span class="sa">f</span><span class="s2">"data/skills/</span><span class="si">{</span><span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">owner</span><span class="o">=</span><span class="n">user</span><span class="o">.</span><span class="n">email</span><span class="p">)))</span>
 </code></pre></div>
-<p><code>Caller</code> is who sends a request, as the host knows them: the one function <code>caller(request)</code> the host gives <code>create_mcp_server</code> and <code>create_chat_app</code> makes it, once per request, and the library reads the request through it and nothing else. The engine gets <code>caller.rights</code>; <code>save_artifact</code>, <code>get_skill</code> and <code>save_skill</code> use <code>caller.artifacts</code> and <code>caller.skills</code> (<code>None</code>: no artifact, no skill, and the tool says so to the model) and write <code>caller.user</code> as author and owner; the tools of the host get the whole caller. What a person may see and write is in the stores you give: their primitives refuse with <a href="../errors/"><code>Forbidden</code></a>. A <code>Caller</code> checks its types (<code>user</code> a text, the stores an <code>ArtifactStore</code> and a <code>SkillStore</code>); <code>caller(request)</code> that returns anything else raises <code>TypeError</code>.</p>
+<p><code>Caller</code> is who sends a request, as the host knows them: the one function <code>caller(request)</code> the host gives <code>create_mcp_server</code> and <code>create_chat_app</code> makes it, once per request, and the library reads the request through it and nothing else. The engine gets <code>caller.rights</code>; <code>save_artifact</code>, <code>get_skill</code> and <code>save_skill</code> use <code>caller.artifacts</code> and <code>caller.skills</code> (<code>None</code>: no artifact, no skill, and the tool says so to the model) and write <code>caller.user</code> as author and owner; the chat app lists, opens, saves, renames and deletes the conversations of <code>caller.conversations</code> (<code>None</code>: the page keeps them in the browser); the tools of the host get the whole caller. What a person may see and write is in the stores you give: their primitives refuse with <a href="../errors/"><code>Forbidden</code></a>. A <code>Caller</code> checks its types (<code>user</code> a text, the stores an <code>ArtifactStore</code>, a <code>SkillStore</code> and a <code>ConversationStore</code>); <code>caller(request)</code> that returns anything else raises <code>TypeError</code>.</p>
 <p><code>HostTool</code> is a tool of your application, in <code>tools=</code> next to those of the package: <code>name</code> (1 to 64 letters, digits, <code>_</code> and <code>-</code>, not one of <code>TOOLS</code>), <code>description</code> (what the model reads to choose it), <code>input_schema</code> (the JSON Schema of an object, checked when the <code>HostTool</code> is made: <code>ValueError</code> otherwise), <code>run(arguments, *, caller)</code>, synchronous, run in a thread, with the <code>Caller</code> of the request. The arguments of the model are checked against <code>input_schema</code> first (<code>jsonschema</code>, in the <code>mcp</code> extra): wrong, <code>run</code> is not called and the model reads <code>{name} refused: {path}: {message}</code>. <code>replaces="describe_data"</code>: your tool gives the names of the data in place of <code>describe_data</code> (which <code>tools</code> then leaves out: both is a <code>ValueError</code>), and the instructions name it. It returns a text, or a dict (read as JSON by the model, and the <code>structuredContent</code> of the result). <code>title</code>, and <code>read_only=True</code> when it changes nothing. An exception of the package (<code>BIComponentsError</code>: <code>Forbidden</code>, <code>NotFound</code>, <code>QueryError</code>...) or a <code>ValueError</code> is told to the model, its message as it is; any other is logged (logger <code>bi_components</code>) and the model reads that the tool failed. <code>import bi_components</code> needs no FastMCP; <code>import bi_components.mcp</code> without it says what to install.</p>
 <h2 id="agent">A conversation: the loop and its parts<a class="headerlink" href="#agent" title="Permanent link">¶</a></h2>
 <p><code>bi_components.agent</code> is the loop of a conversation whose model calls the tools of <code>create_mcp_server</code>: it asks the model, calls the tools it names through the in-memory client of FastMCP, gives it their results (a refusal too: the model corrects itself), and stops when it answers without a call. Behind the <code>mcp</code> extra; no provider SDK.</p>
@@ -5045,6 +5046,54 @@
 </code></pre></div>
 <p><code>create_chat_app</code> is the ASGI app: <code>GET /</code>, the library under <code>static/</code> (<code>static_dir()</code>), <code>POST api/ask</code>, <code>POST api/queries</code> and <code>GET api/artifacts/{id}</code>. <code>caller(request)</code> (required) gives the <a href="#caller"><code>Caller</code></a> of whoever sent the Starlette <code>request</code>, by its session or token, once per request: <code>api/ask</code> hands it to every tool the model calls for that question, <code>api/queries</code> reads with its <code>rights</code> (with the engines of the package <code>Caller(rights=None)</code> reads every row; the engine runs in a thread, never in the event loop), and <code>api/artifacts/{id}</code> reads its <code>artifacts</code> (404 without a store or such an artifact, 403 when the store raises <code>Forbidden</code>). <code>tools</code> and <code>instructions</code> are those of <code>create_mcp_server</code>, the four tools that read data by default: add <code>SKILL_TOOLS</code> (<code>tools=TOOLS</code>; <a href="../skills/">Skills</a>: the prompt of each question lists the skills of whoever sent it) and your <code>HostTool</code>s. There is no Claude artifact in this page: its server never has <code>run_queries</code> (the panel asks <code>api/queries</code>) and always has <code>save_artifact</code>, after the tools of <code>tools</code> (its <code>artifact_url</code> is <code>api/artifacts/{id}</code> by default), with which a dashboard to filter, explore or keep is saved, then opened in the panel; the instructions the package writes and the description of <code>save_artifact</code> say so. Naming either in <code>tools</code> is a <code>ValueError</code>. <code>model</code> is a model (<code>ask</code>, as <code>Agent</code> takes it), or a dict of them by name, <code>{"Fast": ask_fast, "Deep": ask_deep}</code>: the page shows a choice of models, the first by default; the choice stays with its conversation and goes in each question (<code>"model": "Deep"</code> in the body of <code>api/ask</code>; another name is a 400 that names those of the app). <code>server_options</code> go to <code>create_chat_server</code> (<code>limits</code>...). <code>context=</code>, <code>system=</code> and <code>name=</code> are gone: <code>TypeError</code>, which says what to write.</p>
 <p><code>create_chat_server</code> is that server alone, for a chat page of yours that opens the saved dashboards in its own panel (with <a href="#agent"><code>Agent</code></a>): the options of <code>create_mcp_server</code>, <code>artifact_url(saved)</code> required (the address your panel opens), no <code>run_queries</code>, always <code>save_artifact</code>, and instructions that say there is no Claude artifact in the page.</p>
+<p>The sidebar of the page (<code>createChat</code> with <a href="../../generative-ai/#createchat"><code>sidebar: true</code></a>) reads these routes, each on a store of the caller, read once per request. Who owns what is the store's: give each person theirs in <code>caller(request)</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Body</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET api/conversations?limit=50&amp;cursor=</code></td>
+<td></td>
+<td><code>{conversations: [ConversationSummary], next_cursor}</code>, the most recent first, as the store pages them (<code>limit</code> 1 to 200)</td>
+</tr>
+<tr>
+<td><code>GET api/conversations/{id}</code></td>
+<td></td>
+<td><code>{contract, id, title, messages, history, model, created_at, updated_at}</code></td>
+</tr>
+<tr>
+<td><code>PUT api/conversations/{id}</code></td>
+<td><code>{contract, title, messages, history, model}</code>, as the page holds it, after each answer</td>
+<td><code>{id, title, updated_at}</code>: the same id replaces it, its artifacts linked from their parts</td>
+</tr>
+<tr>
+<td><code>PATCH api/conversations/{id}</code></td>
+<td><code>{title}</code></td>
+<td><code>{id, title, updated_at}</code></td>
+</tr>
+<tr>
+<td><code>DELETE api/conversations/{id}</code></td>
+<td></td>
+<td><code>{deleted: true}</code></td>
+</tr>
+<tr>
+<td><code>GET api/artifacts?limit=&amp;cursor=</code></td>
+<td></td>
+<td><code>{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}</code>: the conversation of the caller that holds it</td>
+</tr>
+<tr>
+<td><code>GET api/skills</code>, <code>GET api/skills/{id}</code></td>
+<td></td>
+<td><code>{skills: [SkillSummary]}</code>; a skill with its <code>markdown</code> and <code>body</code></td>
+</tr>
+</tbody>
+</table>
+<p>A caller without the store: 404, which says so (the page then hides the artifacts or the skills, and keeps the conversations in the browser). An id that is not one (1 to 128 lowercase letters, digits, <code>.</code>, <code>-</code> and <code>_</code>, never <code>/</code>), a body that is not what the table says, or a saved conversation of another <code>contract</code>: 400 with what to send or do. <code>Forbidden</code> of the store: 403; no such object: 404; a conversation over 2 MB: 413.</p>
 <p><a href="../../cli/#python-chat"><code>python -m bi_components chat</code></a> serves the kit on your data, with Starlette: <code>pip install "bi-components[chat]"</code> (FastMCP, DuckDB, PyYAML). A starting point, to copy and adapt (<a href="https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py"><code>chat.py</code></a>).</p>
 <h2 id="html-prompt">A model without tools<a class="headerlink" href="#html-prompt" title="Permanent link">¶</a></h2>
 <p>A model that answers with one block of HTML in its text, and calls no tool, gets its prompt from <code>HtmlPrompt</code> of <code>bi_components.prompt</code>: the instructions, the tags the engine accepts and its names. Its answer is read and corrected with the same object:</p>
