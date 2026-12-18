@@ -236,6 +236,14 @@ class AccountRouteTest(unittest.TestCase):
         opened = self.client.get("/api/me/conversations/c-1", headers=alice).json()
         self.assertEqual((opened["title"], opened["messages"], opened["history"], opened["engine"]), ("Revenue", kept["messages"], kept["history"], "measures"))
         self.assertEqual(self.client.get("/api/me/conversations/c-1", headers=bob).status_code, 404)
+        # One saved by another version of BI Components (no contract): refused with what to do, never read as missing
+        path = self.spaces.by_key(User(uid="a1", email="alice@example.com", email_verified=True).key).conversations.root / "c-1.json"
+        saved = json.loads(path.read_text())
+        path.write_text(json.dumps({key: value for key, value in saved.items() if key != "contract"}))
+        refused = self.client.get("/api/me/conversations/c-1", headers=alice)
+        self.assertEqual(refused.status_code, 409)
+        self.assertIn("saved with contract none: this version of BI Components reads contract 2", refused.json()["detail"])
+        path.write_text(json.dumps(saved))
         self.assertEqual(self.client.put("/api/me/conversations/..x", headers=alice, json=kept).status_code, 422)
         self.assertEqual(self.client.put("/api/me/conversations/c-2", headers=alice, json={**kept, "history": ["x" * 3_000_000]}).status_code, 413)
         self.assertEqual(self.client.delete("/api/me/conversations/c-1", headers=alice).json(), {"deleted": True})

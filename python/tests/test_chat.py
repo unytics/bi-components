@@ -24,7 +24,8 @@ sys.path.insert(0, str(HERE.parent / "src"))
 try:
     import duckdb
 
-    from bi_components import Artifact, Caller, FileSystemArtifactStore, MemoryArtifactStore
+    from bi_components import (Artifact, Caller, Conversation, FileSystemArtifactStore, FileSystemConversationStore, MemoryArtifactStore,
+                               MemoryConversationStore, MemorySkillStore, Skill)
     from bi_components.errors import Forbidden
     from bi_components.mcp import DEFAULT_TOOLS
     from bi_components.testing import recorded_model
@@ -42,8 +43,9 @@ def call(app, method: str, path: str, body=None, headers=()) -> tuple[int, dict,
     """One request to the ASGI app: its status, headers and body (all of it, when it streams). `body`: JSON, or bytes
     sent as they are."""
     payload = body if isinstance(body, bytes) else json.dumps(body).encode() if body is not None else b""
+    path, _, query = path.partition("?")
     scope = {"type": "http", "asgi": {"version": "3.0", "spec_version": "2.4"}, "http_version": "1.1", "method": method, "scheme": "http",
-             "path": path, "raw_path": path.encode(), "query_string": b"", "root_path": "", "server": ("test", 80),
+             "path": path, "raw_path": path.encode(), "query_string": query.encode(), "root_path": "", "server": ("test", 80),
              "client": ("test", 1), "headers": [(b"content-type", b"application/json"), (b"host", b"test"), *headers]}
     sent, answer = [False], {"status": 0, "headers": {}, "body": b""}
 
@@ -123,7 +125,8 @@ class ChatAppTest(unittest.TestCase):
         self.assertIn('href="static/chat.css"', page)
         self.assertIn('from "./static/bi-components-chat.js"', page)
         self.assertIn('"connected": false', page)
-        self.assertIn('"newChatButton": true', page)  # no list of conversations: the + of the composer starts one
+        self.assertIn('"sidebar": true', page)  # New chat, the conversations, the artifacts and the skills of the caller
+        self.assertNotIn("newChatButton", page)  # gone: no + in the composer
         status, headers, _ = call(self.app(None), "GET", "/static/bi-components-chat.js")
         self.assertEqual(status, 200)
         self.assertEqual(headers.get("access-control-allow-origin"), "*")
@@ -276,7 +279,7 @@ class ChatAppTest(unittest.TestCase):
         self.assertEqual(call(self.app(model), "POST", "/api/ask", {"question": "x" * 2001})[0], 422)
         self.assertEqual(call(self.app(model), "POST", "/api/ask", {"question": "Hi", "history": [{"role": "nobody"}]})[0], 422)
         self.assertEqual(call(self.app(model), "GET", "/api/artifacts/missing")[0], 404)
-        self.assertEqual(call(self.app(model), "GET", "/api/artifacts/..%2Fsecret")[0], 404)
+        self.assertEqual(call(self.app(model), "GET", "/api/artifacts/..%2Fsecret")[0], 400)   # not an id
         self.assertEqual(call(self.app(model), "POST", "/api/queries", {"queries": "no"})[0], 422)
         # A body that is not JSON, or not UTF-8: 400, with what to send (never a 500)
         for path in ("/api/ask", "/api/queries"):
@@ -284,6 +287,138 @@ class ChatAppTest(unittest.TestCase):
                 status, _, answer = call(self.app(model), "POST", path, body)
                 self.assertEqual(status, 400, (path, body))
                 self.assertEqual(json.loads(answer), {"detail": "The body is not JSON: send a JSON object, encoded in UTF-8."})
+
+
+@unittest.skipIf(duckdb is None, "starlette, fastmcp and duckdb are not installed")
+class SidebarRoutesTest(unittest.TestCase):
+    """The routes of the sidebar of the page: the conversations, the artifacts and the skills of the caller, each on
+    the store of the caller (`Caller.conversations`, `.artifacts`, `.skills`), read once per request."""
+
+    def setUp(self):
+        self.engine = load_engine(measures=str(MEASURES), data=[str(DATA / "orders.csv")])
+        self.conversations, self.artifacts = MemoryConversationStore(), MemoryArtifactStore()
+        self.skills = MemorySkillStore([Skill.write("churn-analysis", "How to read churn", "Read the churn by month.", id="churn")])
+        self.callers = []
+
+        def caller(request):
+            self.callers.append(request.url.path)
+            return Caller(rights=None, artifacts=self.artifacts, skills=self.skills, conversations=self.conversations)
+
+        self.app = create_chat_app(self.engine, None, caller=caller)
+
+    def json(self, method, path, body=None, status=200):
+        code, _, answer = call(self.app, method, path, body)
+        self.assertEqual(code, status, answer)
+        return json.loads(answer)
+
+    def saved(self, title="Revenue", **more):
+        return {"contract": 2, "title": title, "model": None, "history": [{"role": "user", "content": "Revenue?"}, {"role": "assistant", "content": "Here."}],
+                "messages": [{"role": "user", "text": "Revenue?"}, {"role": "assistant", "parts": [
+                    {"type": "text", "text": "Here."}, {"type": "artifact", "id": "a1", "version": 2, "title": "Revenue", "html": LIVE}]}], **more}
+
+    def test_a_conversation_saved_listed_opened_renamed_and_deleted(self):
+        self.assertEqual(self.json("GET", "/api/conversations"), {"conversations": [], "next_cursor": None})
+        answer = self.json("PUT", "/api/conversations/c1", self.saved())
+        self.assertEqual((answer["id"], answer["title"]), ("c1", "Revenue"))
+        kept = self.conversations.get("c1")
+        self.assertEqual(kept.artifacts, [{"id": "a1", "version": 2}])          # linked from its parts
+        self.assertEqual(kept.metadata["history"][0], {"role": "user", "content": "Revenue?"})
+        self.assertEqual(kept.to_dict()["contract"], 2)
+        opened = self.json("GET", "/api/conversations/c1")
+        self.assertEqual({key: opened[key] for key in ("contract", "id", "title", "model")}, {"contract": 2, "id": "c1", "title": "Revenue", "model": None})
+        self.assertEqual(opened["messages"], self.saved()["messages"])
+        self.assertEqual(opened["history"], self.saved()["history"])
+        # Saved again after the next answer: replaced, never a copy; its date of creation kept
+        self.json("PUT", "/api/conversations/c1", self.saved("Revenue by country", model="Fast"))
+        self.assertEqual(self.json("GET", "/api/conversations/c1")["created_at"], opened["created_at"])
+        listed = self.json("GET", "/api/conversations")["conversations"]
+        self.assertEqual([(item["id"], item["title"], item["message_count"]) for item in listed], [("c1", "Revenue by country", 2)])
+        # Renamed: nothing else changes
+        self.assertEqual(self.json("PATCH", "/api/conversations/c1", {"title": "  Sales\n by   country "})["title"], "Sales by country")
+        self.assertEqual(self.conversations.get("c1").messages, self.saved()["messages"])
+        self.json("PATCH", "/api/conversations/c1", {"title": "  "}, status=400)
+        self.json("PATCH", "/api/conversations/nobody", {"title": "Sales"}, status=404)
+        # Deleted
+        self.assertEqual(self.json("DELETE", "/api/conversations/c1"), {"deleted": True})
+        self.json("DELETE", "/api/conversations/c1", status=404)
+        self.json("GET", "/api/conversations/c1", status=404)
+        self.assertEqual(self.callers.count("/api/conversations/c1"), 9)   # one caller per request
+
+    def test_the_list_is_paged_as_the_store_pages(self):
+        for number in range(5):
+            self.conversations.save(Conversation(id=f"c{number}", title=f"C{number}"))
+        first = self.json("GET", "/api/conversations?limit=2")
+        self.assertEqual([item["id"] for item in first["conversations"]], ["c4", "c3"])
+        second = self.json("GET", f"/api/conversations?limit=2&cursor={first['next_cursor']}")
+        self.assertEqual([item["id"] for item in second["conversations"]], ["c2", "c1"])
+        for query in ("limit=0", "limit=x", "limit=1000", "cursor=abc"):
+            self.assertIn("detail", self.json("GET", f"/api/conversations?{query}", status=400))
+
+    def test_what_a_page_saves_is_checked(self):
+        for body, said in ((self.saved(contract=None), "contract none"), ({**self.saved(), "contract": 1}, "contract 1"),
+                           ({k: v for k, v in self.saved().items() if k != "contract"}, "contract none"),
+                           (self.saved(messages=[{"text": "no role"}]), "role"), (self.saved(history=[{"role": "robot"}]), "history"),
+                           (self.saved(title=3), "title"), (self.saved(engine="x"), "not engine"), ([1], "contract")):
+            self.assertIn(said, self.json("PUT", "/api/conversations/c1", body, status=400)["detail"])
+        self.assertIn("not JSON", self.json("PUT", "/api/conversations/c1", b"{nope", status=400)["detail"])
+        for bad in ("UPPER", "a%2Fb", "-a", "x" * 129):
+            self.json("PUT", f"/api/conversations/{bad}", self.saved(), status=400)
+            self.json("GET", f"/api/conversations/{bad}", status=400)
+        self.json("PUT", "/api/conversations/git.weekly-review", self.saved())   # a dot is fine
+        big = self.saved(messages=[{"role": "user", "text": "x" * (2 * 1024 * 1024)}])
+        self.json("PUT", "/api/conversations/c1", big, status=413)
+
+    def test_a_stored_conversation_of_another_contract_is_refused_with_what_to_do(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = FileSystemConversationStore(folder)
+            (Path(folder) / "old.json").write_text(json.dumps({"id": "old", "title": "Old", "messages": []}))
+            app = create_chat_app(self.engine, None, caller=lambda request: Caller(rights=None, conversations=store))
+            status, _, body = call(app, "GET", "/api/conversations/old")
+            self.assertEqual(status, 400)
+            self.assertIn("saved with contract none: this version of BI Components reads contract 2", json.loads(body)["detail"])
+
+    def test_the_artifacts_and_the_skills_of_the_caller(self):
+        loose = self.artifacts.save(Artifact(html=LIVE, title="Alone"))
+        linked = self.artifacts.save(Artifact(html=LIVE, title="In a conversation"))
+        self.json("PUT", "/api/conversations/c1", self.saved(messages=[{"role": "assistant", "parts": [{"type": "artifact", "id": linked.id, "version": 1, "title": "In", "html": LIVE}]}]))
+        listed = self.json("GET", "/api/artifacts")
+        self.assertEqual([(item["id"], item["title"], item["conversation"]) for item in listed["artifacts"]],
+                         [(linked.id, "In a conversation", {"id": "c1", "title": "Revenue"}), (loose.id, "Alone", None)])
+        self.assertNotIn("html", listed["artifacts"][0])
+        self.assertEqual(len(self.json("GET", "/api/artifacts?limit=1")["artifacts"]), 1)
+        self.assertEqual(self.json("GET", f"/api/artifacts/{loose.id}")["html"], LIVE)
+        self.json("GET", "/api/artifacts/NOT-AN-ID", status=400)
+        self.json("GET", "/api/artifacts/missing", status=404)
+        skills = self.json("GET", "/api/skills")["skills"]
+        self.assertEqual([(item["id"], item["name"], item["description"]) for item in skills], [("churn", "churn-analysis", "How to read churn")])
+        skill = self.json("GET", "/api/skills/churn")
+        self.assertEqual(skill["body"], "Read the churn by month.")
+        self.assertTrue(skill["markdown"].startswith("---\nname: churn-analysis"))
+        self.json("GET", "/api/skills/missing", status=404)
+        self.json("GET", "/api/skills/Bad%20id", status=400)
+
+    def test_a_caller_without_a_store_answers_404_saying_so(self):
+        app = create_chat_app(self.engine, None, caller=lambda request: Caller(rights=None))
+        for method, path in (("GET", "/api/conversations"), ("GET", "/api/conversations/c1"), ("PUT", "/api/conversations/c1"),
+                             ("PATCH", "/api/conversations/c1"), ("DELETE", "/api/conversations/c1"), ("GET", "/api/artifacts"),
+                             ("GET", "/api/skills"), ("GET", "/api/skills/churn")):
+            status, _, body = call(app, method, path, self.saved() if method in ("PUT", "PATCH") else None)
+            self.assertEqual(status, 404, (method, path))
+            self.assertRegex(json.loads(body)["detail"], r"^No (conversation|artifact|skill) store: the host keeps no \w+ for this person")
+
+    def test_the_store_says_who_may_do_what(self):
+        class Theirs(MemoryConversationStore):
+            def write(self, conversation):
+                raise Forbidden("Not yours to write")
+
+        app = create_chat_app(self.engine, None, caller=lambda request: Caller(rights=None, conversations=Theirs()))
+        status, _, body = call(app, "PUT", "/api/conversations/c1", self.saved())
+        self.assertEqual((status, json.loads(body)["detail"]), (403, "Not yours to write"))
+
+    def test_the_caller_takes_a_conversation_store_only(self):
+        with self.assertRaisesRegex(TypeError, "conversations is a ConversationStore"):
+            Caller(rights=None, conversations={})
+        self.assertIs(Caller(rights=None, conversations=self.conversations).conversations, self.conversations)
 
 
 @unittest.skipIf(duckdb is None, "starlette, fastmcp and duckdb are not installed")

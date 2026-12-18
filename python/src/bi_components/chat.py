@@ -10,7 +10,7 @@ Or in Python, an ASGI app (Starlette, which FastMCP brings):
     app = create_chat_app(engine, ask, caller=lambda request: Caller(rights=rights_of(request.user)))   # uvicorn my_app:app
     # Caller(rights=None) reads every row with the engines of this package
 
-One page and three endpoints, all small: the page of the kit (`createChat` of bi-components-chat.js, chat.css), the
+One page and a few endpoints, all small: the page of the kit (`createChat` of bi-components-chat.js, chat.css), the
 library at the version of this package (`static_dir()`, under static/), and
 
 - POST api/ask {question, history, model?} -> {parts, history, title}: `Agent.turn` of `bi_components.agent`, the
@@ -19,7 +19,15 @@ library at the version of this package (`static_dir()`, under static/), and
   `Agent.stream` as Server-Sent Events, the last one `done` with the same JSON;
 - POST api/queries {queries, artifact?} -> {answers}: the queries of a saved dashboard, in the panel (`engine.answer`;
   `artifact`: {id, version} of the dashboard, read by `query_origin()`);
-- GET api/artifacts/{id}: a saved dashboard of the store of whoever asks, as JSON (`Caller.artifacts`).
+- GET api/artifacts/{id}: a saved dashboard of the store of whoever asks, as JSON (`Caller.artifacts`);
+- the sidebar of the page, each on the store of whoever asks (404 when the caller has none: the page then keeps the
+  conversations in the browser, and hides the artifacts or the skills):
+  GET api/conversations?limit=&cursor= -> {conversations: [summaries], next_cursor}, GET api/conversations/{id} ->
+  {contract, id, title, messages, history, model, created_at, updated_at}, PUT api/conversations/{id} {contract,
+  title, messages, history, model} (the page saves the conversation after each answer), PATCH api/conversations/{id}
+  {title}, DELETE api/conversations/{id} (`Caller.conversations`); GET api/artifacts?limit=&cursor= ->
+  {artifacts: [summaries, each with the conversation that holds it], next_cursor} (`Caller.artifacts`); GET
+  api/skills -> {skills: [summaries]}, GET api/skills/{id} -> the skill with its markdown (`Caller.skills`).
 
 What it leaves to you: who is looking (`caller(request)`, required: a `Caller` with their rights, whatever your
 engine reads, opaque here, and the stores of what they see; with a sign-in middleware of yours, from `request.user`
@@ -50,17 +58,23 @@ except ImportError as error:  # pragma: no cover - the extra is not installed
     raise ImportError('bi_components.chat needs Starlette and FastMCP: pip install "bi-components[chat]"') from error
 
 from .caller import Caller
-from .contract import CONTRACT
+from .contract import CONTRACT, _is_contract, _show_contract
 from .agent import STREAM_HEADERS, Agent, Turn, sse
 from .errors import Forbidden, NotFound
 from .mcp import DEFAULT_TOOLS, HostTool, _refuse_gone, create_mcp_server
 from .origin import QueryOrigin, query_origin_set
-from .store import ID, FileSystemArtifactStore
+from .store import ID, Conversation, FileSystemArtifactStore, _check_id
 from .validate import static_dir
 
 __all__ = ["create_chat_app"]
 
 MAX_QUESTION = 2_000
+MAX_CONVERSATION = 2 * 1024 * 1024   # bytes of a conversation the page saves (PUT api/conversations/{id})
+MAX_TITLE = 200
+PAGE_SIZE = 50                       # the summaries of a list, by default (?limit=, at most MAX_PAGE)
+MAX_PAGE = 200
+# What the sidebar lists, by the store of the caller that keeps it
+STORES = {"conversations": "conversation", "artifacts": "artifact", "skills": "skill"}
 # The caller of the request a tool of the MCP server is called for: read once, at the start of api/ask
 _CALLER: contextvars.ContextVar[Caller | None] = contextvars.ContextVar("bi_components.chat.caller", default=None)
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -78,7 +92,7 @@ def _page_html(title: str = "BI Components chat", *, status: str = "", note: str
                models: list[str] | None = None) -> str:
     """The page of the kit: chat.css, and createChat on the endpoints next to it. `models`: the names of the models a
     person chooses from (a selector in place of the status), when there are several."""
-    settings = {"api": "api", "status": status, "note": note, "connected": connected, "newChatButton": True, **({"models": models} if models else {})}
+    settings = {"api": "api", "status": status, "note": note, "connected": connected, "sidebar": True, **({"models": models} if models else {})}
     settings = json.dumps(settings).replace("<", "\\u003c")
     return f"""<!doctype html>
 <html lang="en">
@@ -128,8 +142,9 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
     - `caller(request)`: who sends the request (a Starlette `Request`: its `user`, `state`, headers or cookies, as your
       sign-in sets them), a `Caller`: their `rights`, handed to the engine as they are (opaque:
       `Caller(rights=None)` reads every row with the engines of this package), their `user`, and the stores of what
-      they see (`artifacts`, `skills`). Called once per request: api/ask hands it to every tool the model calls,
-      api/queries reads with its rights, api/artifacts with its store. Required;
+      they see (`artifacts`, `skills`, `conversations`: the sidebar of the page). Called once per request: api/ask
+      hands it to every tool the model calls, api/queries reads with its rights, api/artifacts, api/skills and
+      api/conversations with its stores. Required;
     - `tools`: the tools of the server, as `create_mcp_server` takes them: names of `bi_components.mcp.TOOLS` and your
       `HostTool`s, in their order; `DEFAULT_TOOLS` by default. Add save_artifact (to the store of the caller, shown in
       the panel), get_skill and save_skill (the skills of the caller, listed in the prompt at each question);
@@ -225,21 +240,93 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
             return JSONResponse({"detail": str(error)}, status_code=422)
         return JSONResponse(answers)
 
-    async def artifact(request: Request) -> JSONResponse:
-        def read() -> Any:
-            store = caller_of(request).artifacts
-            return store.get(request.path_params["artifact"]) if store is not None else None
-
+    async def on_store(request: Request, kind: str, work: Callable[[Any, Caller], Any]) -> Response:
+        """`work(store, caller)` on the store `kind` of whoever sends the request (`caller(request)`, read once), in a
+        thread: its answer as JSON, or the error of the store as the library maps it (Forbidden 403, NotFound 404,
+        Invalid and any other ValueError 400); 404 when the caller has no such store (the page hides that section)."""
+        who = await run_in_threadpool(caller_of, request)
+        store = getattr(who, kind)
+        if store is None:
+            return JSONResponse({"detail": f"No {STORES[kind]} store: the host keeps no {kind} for this person (Caller.{kind} is None)"}, status_code=404)
         try:
-            saved = await run_in_threadpool(read)
-        except Forbidden:
-            return JSONResponse({"detail": "This artifact is not yours to read"}, status_code=403)
-        except (NotFound, ValueError):   # not found, or not an id (Invalid)
-            saved = None
-        if saved is None:
-            return JSONResponse({"detail": "No such artifact"}, status_code=404)
-        return JSONResponse({"id": saved.id, "version": saved.version, "title": saved.title, "html": saved.html,
-                             "owner": saved.owner, "author": saved.author})
+            answer = await run_in_threadpool(work, store, who)
+        except Forbidden as error:
+            return JSONResponse({"detail": str(error) or f"This {STORES[kind]} is not yours"}, status_code=403)
+        except NotFound as error:
+            return JSONResponse({"detail": str(error) or f"No such {STORES[kind]}"}, status_code=404)
+        except ValueError as error:   # Invalid: an id that is not one, a conversation of another contract; a cursor
+            return JSONResponse({"detail": str(error)}, status_code=400)
+        return JSONResponse(answer)
+
+    def found(value: Any, what: str) -> Any:
+        if value is None:
+            raise NotFound(f"No such {what}")
+        return value
+
+    async def artifact(request: Request) -> Response:
+        def read(store: Any, _who: Caller) -> dict:
+            saved = found(store.get(_check_id(request.path_params["artifact"])), "artifact")
+            return {"id": saved.id, "version": saved.version, "title": saved.title, "html": saved.html, "owner": saved.owner, "author": saved.author}
+
+        return await on_store(request, "artifacts", read)
+
+    async def artifacts(request: Request) -> Response:
+        """The artifacts of the caller, the most recent first, each with the most recent conversation of theirs that
+        holds it (its {id, title}, or None: the sidebar then opens it alone)."""
+        def read(store: Any, who: Caller) -> dict:
+            page = store.list(**_page_of(request))
+            holders: dict[str, dict] = {}
+            for summary in who.conversations.list(limit=MAX_PAGE) if who.conversations is not None else []:
+                for link in summary.artifacts:
+                    if isinstance(link, dict) and isinstance(link.get("id"), str):
+                        holders.setdefault(link["id"], {"id": summary.id, "title": summary.title})
+            return {"artifacts": [{**item.to_dict(), "conversation": holders.get(item.id)} for item in page], "next_cursor": page.next_cursor}
+
+        return await on_store(request, "artifacts", read)
+
+    async def conversations_list(request: Request) -> Response:
+        def read(store: Any, _who: Caller) -> dict:
+            page = store.list(**_page_of(request))
+            return {"conversations": [item.to_dict() for item in page], "next_cursor": page.next_cursor}
+
+        return await on_store(request, "conversations", read)
+
+    async def conversation(request: Request) -> Response:
+        conversation_id = request.path_params["conversation"]
+        raw = await request.body()
+        if len(raw) > MAX_CONVERSATION:
+            return JSONResponse({"detail": f"This conversation is longer than {MAX_CONVERSATION // 1024 // 1024} MB: start a new one"}, status_code=413)
+
+        def work(store: Any, _who: Caller) -> dict:
+            checked = _check_id(conversation_id)
+            if request.method == "GET":
+                return _conversation_json(found(store.get(checked), "conversation"))
+            if request.method == "DELETE":
+                if not store.delete(checked):
+                    raise NotFound("No such conversation")
+                return {"deleted": True}
+            body = _json_of(raw)
+            previous = store.get(checked)
+            if request.method == "PATCH":   # renamed: nothing else changes
+                kept = found(previous, "conversation")
+                kept.title = _title_of(body.get("title") if isinstance(body, dict) else None, required=True)
+            else:                           # PUT: as the page holds it, after an answer
+                kept = _conversation_of(checked, body, created_at=previous.created_at if previous is not None else None)
+            kept = store.save(kept)
+            return {"id": kept.id, "title": kept.title, "updated_at": kept.updated_at}
+
+        return await on_store(request, "conversations", work)
+
+    async def skills(request: Request) -> Response:
+        return await on_store(request, "skills", lambda store, _who: {"skills": [item.to_dict() for item in store.list()]})
+
+    async def skill(request: Request) -> Response:
+        def read(store: Any, _who: Caller) -> dict:
+            found_skill = found(store.get(_check_id(request.path_params["skill"])), "skill")
+            return {"id": found_skill.id, "name": found_skill.name, "description": found_skill.description, "updated_at": found_skill.updated_at,
+                    "owner": found_skill.owner, "metadata": found_skill.metadata, "markdown": found_skill.markdown, "body": found_skill.body}
+
+        return await on_store(request, "skills", read)
 
     class Library(StaticFiles):
         """The library at the version of this package. The sandboxed frames have no origin: they read layout.css and
@@ -254,11 +341,80 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         Route("/", index),
         Route("/api/ask", ask, methods=["POST"]),
         Route("/api/queries", queries_endpoint, methods=["POST"]),
+        Route("/api/artifacts", artifacts),
         Route("/api/artifacts/{artifact}", artifact),
+        Route("/api/conversations", conversations_list),
+        Route("/api/conversations/{conversation}", conversation, methods=["GET", "PUT", "PATCH", "DELETE"]),
+        Route("/api/skills", skills),
+        Route("/api/skills/{skill}", skill),
         Mount("/static", Library(directory=static_dir()), name="static"),
     ])
     app.state.mcp = server
     return app
+
+
+# --- the conversations of the page (api/conversations) ---
+
+def _page_of(request: Request) -> dict:
+    """`limit` and `cursor` of a list, from the query string (?limit=50&cursor=...): PAGE_SIZE summaries by default, at
+    most MAX_PAGE. Raises ValueError."""
+    limit, cursor = request.query_params.get("limit"), request.query_params.get("cursor")
+    if limit is not None and (not limit.isdigit() or not 1 <= int(limit) <= MAX_PAGE):
+        raise ValueError(f"limit is a number of summaries, from 1 to {MAX_PAGE}")
+    return {"limit": int(limit) if limit is not None else PAGE_SIZE, "cursor": cursor or None}
+
+
+def _json_of(raw: bytes) -> Any:
+    try:
+        return json.loads(raw)
+    except ValueError:  # json.JSONDecodeError and UnicodeDecodeError
+        raise ValueError("The body is not JSON: send a JSON object, encoded in UTF-8.") from None
+
+
+def _title_of(value: Any, *, required: bool = False) -> str:
+    """A title on one line, at most MAX_TITLE characters. Raises ValueError."""
+    if not isinstance(value, str):
+        raise ValueError("title is a text")
+    title = " ".join(value.split())[:MAX_TITLE]
+    if required and not title:
+        raise ValueError("A title cannot be empty")
+    return title
+
+
+def _conversation_of(conversation_id: str, body: Any, *, created_at: str | None = None) -> Conversation:
+    """The conversation a page saves (PUT api/conversations/{id}): `{contract, title, messages, history, model}`, as
+    `createChat` holds it. The messages are the page's (`{role, text}` and `{role, parts}`), kept as they are; the
+    artifacts saved in it are linked (`Conversation.artifacts`) from their parts. Raises ValueError."""
+    if not isinstance(body, dict):
+        raise ValueError('The body is {"contract": %d, "title", "messages", "history", "model"}' % CONTRACT)
+    if not _is_contract(body.get("contract")):
+        raise ValueError(f"This conversation is sent with contract {_show_contract(body.get('contract'))[:50]}: this server reads contract "
+                         f"{CONTRACT}. Load the page of the version of BI Components of the server.")
+    unknown = set(body) - {"contract", "title", "messages", "history", "model"}
+    if unknown:
+        raise ValueError(f"A conversation has contract, title, messages, history and model, not {', '.join(sorted(unknown))[:200]}")
+    messages = body.get("messages", [])
+    if not isinstance(messages, list) or not all(isinstance(message, dict) and isinstance(message.get("role"), str) for message in messages):
+        raise ValueError('messages is a list of JSON objects with a "role", as the page holds them')
+    history = Turn.check_history(body.get("history", []), max_bytes=MAX_CONVERSATION)
+    model = body.get("model")
+    if model is not None and (not isinstance(model, str) or len(model) > 100):
+        raise ValueError("model is the name of a model of the app, or null")
+    links: list[dict] = []
+    for message in messages:
+        for part in message.get("parts") or [] if isinstance(message.get("parts"), list) else []:
+            if isinstance(part, dict) and part.get("type") == "artifact" and isinstance(part.get("id"), str) and ID.fullmatch(part["id"]) \
+                    and type(part.get("version")) is int and {"id": part["id"], "version": part["version"]} not in links:
+                links.append({"id": part["id"], "version": part["version"]})
+    return Conversation(id=conversation_id, title=_title_of(body.get("title", "")), messages=messages, artifacts=links,
+                        metadata={"history": history, "model": model}, **({"created_at": created_at} if created_at else {}))
+
+
+def _conversation_json(conversation: Conversation) -> dict:
+    """A saved conversation, as the page opens it (GET api/conversations/{id}): what it saved, with `contract`."""
+    return {"contract": CONTRACT, "id": conversation.id, "title": conversation.title, "messages": conversation.messages,
+            "history": conversation.metadata.get("history", []), "model": conversation.metadata.get("model"),
+            "created_at": conversation.created_at, "updated_at": conversation.updated_at}
 
 
 # --- the command: python -m bi_components chat ---

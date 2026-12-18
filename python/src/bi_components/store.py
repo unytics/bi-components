@@ -18,7 +18,9 @@ classes, and their implementations on the file system and in memory; and the res
 
 An artifact has immutable versions, numbered from 1: its HTML never changes once saved; its `metadata` (a JSON object
 of the application: a status, a pull request...) may (`update_metadata`). A conversation is a list of messages, JSON
-objects with a `role`, whatever their format (that of your model), and the artifacts saved in it, by id and version.
+objects with a `role`, whatever their format (that of your model), and the artifacts saved in it, by id and version;
+it is saved with `"contract": 2` (`bi_components.contract.CONTRACT`), and a store refuses to read one of another
+contract, or of none (`Invalid`, which says what to do).
 `list()` gives summaries (`ArtifactSummary`, `ConversationSummary`), never the HTML or the messages: `get()` reads them.
 
 Another storage (a database, object storage): a subclass of `ArtifactStore` or `ConversationStore` writes the few
@@ -50,6 +52,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Iterable, Mapping
 
 from ._rights import Rights
+from .contract import CONTRACT, _is_contract, _show_contract
 from .errors import Invalid, NotFound
 from .origin import _serving
 
@@ -641,11 +644,20 @@ class Conversation:
             self.artifacts.append(link)
 
     def to_dict(self) -> dict:
-        return {"id": self.id, "title": self.title, "created_at": self.created_at, "updated_at": self.updated_at,
+        """The conversation as it is saved: with `contract`, read again by `from_dict`."""
+        return {"contract": CONTRACT, "id": self.id, "title": self.title, "created_at": self.created_at, "updated_at": self.updated_at,
                 "metadata": self.metadata, "artifacts": self.artifacts, "messages": self.messages}
 
     @classmethod
     def from_dict(cls, data: dict) -> Conversation:
+        """A saved conversation (`to_dict`). Raises `Invalid` for one of another contract, or of none: saved by another
+        version of BI Components."""
+        if not isinstance(data, dict):
+            raise Invalid("A saved conversation is a JSON object")
+        if not _is_contract(data.get("contract")):
+            raise Invalid(f"The conversation {str(data.get('id'))[:80]!r} is saved with contract {_show_contract(data.get('contract'))[:50]}: this "
+                          f"version of BI Components reads contract {CONTRACT}. Save it again with this version (\"contract\": {CONTRACT} "
+                          "at the top of the file when nothing else changed), or read it with the version that saved it.")
         return cls(id=data["id"], title=str(data.get("title") or ""), messages=list(data.get("messages") or []),
                    artifacts=list(data.get("artifacts") or []), metadata=dict(data.get("metadata") or {}),
                    created_at=str(data.get("created_at") or _now()), updated_at=str(data.get("updated_at") or ""))

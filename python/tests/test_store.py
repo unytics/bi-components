@@ -8,6 +8,7 @@ from __future__ import annotations
 import copy
 import json
 import pickle
+import re
 import sys
 import tempfile
 import threading
@@ -375,6 +376,23 @@ class ConversationStoreTest(Folder):
             store.get("../conversations/x")
         with self.assertRaises(ValueError):
             Conversation(id="../x")
+
+    def test_a_saved_conversation_carries_the_contract(self):
+        # Saved with contract 2, read again only with it: one of another contract, or of none, is refused with what to do
+        store = FileSystemConversationStore(self.root)
+        store.save(Conversation(id="a", title="A"))
+        self.assertEqual(json.loads((self.root / "a.json").read_text())["contract"], 2)
+        self.assertEqual(Conversation(id="a").to_dict()["contract"], 2)
+        for contract, shown in ((None, "none"), (1, "1"), ("2", '"2"'), (3, "3")):
+            data = {k: v for k, v in Conversation(id="old", title="Old").to_dict().items() if k != "contract"}
+            if contract is not None:
+                data["contract"] = contract
+            bi_components.store._write(self.root / "old.json", data)
+            with self.assertRaisesRegex(Invalid, f"The conversation 'old' is saved with contract {re.escape(shown)}: this version of BI Components reads contract 2. "
+                                                 'Save it again with this version'):
+                store.get("old")
+        with self.assertRaisesRegex(Invalid, "reads contract 2"):
+            Conversation.from_dict({"id": "x"})
 
     def test_list_and_delete(self):
         store = FileSystemConversationStore(self.root)

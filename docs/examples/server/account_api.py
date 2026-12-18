@@ -30,7 +30,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
 from bi_components import Conversation
-from bi_components.errors import SkillError
+from bi_components.errors import Invalid, SkillError
+from bi_components.store import _check_id as check_id
 from bi_components.skills import SkillSummary
 from bi_components.channels import CardOutput
 
@@ -95,6 +96,19 @@ def user_dependency(auth: Auth, spaces: Spaces) -> Callable[..., tuple[User, Spa
         return user, spaces.of(user)
 
     return signed_in
+
+
+def stored_conversation(space: Space, conversation: str) -> Conversation | None:
+    """A conversation of the user: None when there is none, or when `conversation` is not an id. One saved by another
+    version of BI Components (another contract) is refused with what the store says: 409, never read as missing."""
+    try:
+        check_id(conversation)
+    except ValueError:
+        return None
+    try:
+        return space.conversations.get(conversation)
+    except Invalid as error:
+        raise HTTPException(status_code=409, detail=str(error)) from None
 
 
 EMAIL_OFF = "Email is off on this server: SENDGRID_API_KEY and SENDGRID_FROM are not set"
@@ -162,10 +176,7 @@ def account_router(*, auth: Auth, spaces: Spaces, usage: Usage, identity: Any, e
     @router.get("/api/me/conversations/{conversation}")
     def conversation(conversation: str, account: tuple = Depends(signed_in)) -> dict:
         _, space = account
-        try:
-            found = space.conversations.get(conversation)
-        except ValueError:
-            found = None
+        found = stored_conversation(space, conversation)
         if found is None:
             raise HTTPException(status_code=404, detail="No such conversation")
         return {"id": found.id, "title": found.title, "messages": found.messages, "history": found.metadata.get("history", []),
@@ -196,10 +207,7 @@ def account_router(*, auth: Auth, spaces: Spaces, usage: Usage, identity: Any, e
         title = " ".join(body.title.split())[:200]
         if not title:
             raise HTTPException(status_code=422, detail="A title cannot be empty")
-        try:
-            found = space.conversations.get(conversation)
-        except ValueError:
-            found = None
+        found = stored_conversation(space, conversation)
         if found is None:
             raise HTTPException(status_code=404, detail="No such conversation")
         found.title = title
