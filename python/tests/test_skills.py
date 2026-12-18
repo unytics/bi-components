@@ -276,7 +276,8 @@ class McpTest(unittest.TestCase):
         self.reviewed = MemorySkillStore([replace(Skill.parse(CHURN), metadata={"label": "Certified"})], read_only=True)
         self.who = {"user": "ana", "skills": self.reviewed}
 
-    def server(self, tools=(*DEFAULT_TOOLS, *SKILL_TOOLS), **options):
+    def server(self, tools=None, **options):
+        tools = (*DEFAULT_TOOLS, *SKILL_TOOLS) if tools is None else tools
         return create_mcp_server(self.engine, caller=lambda request: Caller(rights=None, user=self.who["user"], skills=self.who["skills"]),
                                  tools=list(tools), **options)
 
