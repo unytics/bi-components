@@ -25,7 +25,7 @@ pip install -r docs/examples/server/requirements.txt
 PUBLIC_URL=https://your-tunnel.example/mcp uvicorn server:app --app-dir docs/examples/server --port 8080
 ```
 
-Your own server is one call of the Python package, `create_mcp_server(engine, rights=...)` of `bi_components.mcp` (`pip install "bi-components[mcp]"`), on your engine, with your tools next to it: [An MCP server](../reference/python/conversation.md#mcp).
+Your own server is one call of the Python package, `create_mcp_server(engine, caller=...)` of `bi_components.mcp` (`pip install "bi-components[mcp]"`), on your engine: `caller(request)` gives the `Caller` of each tool call (the rights of the person, their stores), and your tools go next to them (`host_tools`): [An MCP server](../reference/python/conversation.md#mcp).
 
 Then add the address in the client:
 
@@ -49,7 +49,7 @@ Reopened tomorrow, the chart shows the figures the model read. It asks for nothi
 Ask "Make it a dashboard I can explore, as an artifact." Claude writes a page of its own: the tags on named measures, and one script line at the version of the server's package.
 
 ``` html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.21.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.22.0/dist/bi-components.js" defer></script>
 <period-filter default="this_month"></period-filter>
 <value-filter dimension="country"></value-filter>
 <bi-row>

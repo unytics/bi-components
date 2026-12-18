@@ -146,7 +146,7 @@ The frame never calls an engine itself, even one that runs in the browser. Your 
 ### `httpResolver(url, options)`: your endpoint { #httpresolver }
 
 ``` js
-import { embedDashboard, httpResolver } from 'https://cdn.jsdelivr.net/npm/bi-components@1.21.0/dist/bi-components-host.js';
+import { embedDashboard, httpResolver } from 'https://cdn.jsdelivr.net/npm/bi-components@1.22.0/dist/bi-components-host.js';
 
 embedDashboard(element, { html, resolveQuery: httpResolver('/api/queries', { body: () => ({ profile }) }) });
 ```
@@ -308,7 +308,7 @@ const text = describeView(dashboard.state, answers);
 
 ## `showMcpDashboard(element, options)` { #showmcpdashboard }
 
-The interface of an [MCP App](../guides/claude-chatgpt.md): a dashboard in the conversation of an assistant. Exported by `bi-components-host.js`. The server writes the `ui://` resource whose page calls it: in Python, `create_mcp_server(engine, script=...)` of `bi_components.mcp` serves it, with the origins of its policy.
+The interface of an [MCP App](../guides/claude-chatgpt.md): a dashboard in the conversation of an assistant. Exported by `bi-components-host.js`. The server writes the `ui://` resource whose page calls it: in Python, `create_mcp_server(engine, caller=..., script=...)` of `bi_components.mcp` serves it, with the origins of its policy.
 
 The page of that resource calls `showMcpDashboard(element, { resources, css, lang, hostStyles })`. By default the dashboard takes the colours and the font of the client (`hostContext.styles.variables`); `hostStyles: false` keeps the look of the library and of your `resources` (the MCP App of `create_mcp_server` does). The theme of the client, light or dark, applies either way. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in `embedDashboard` the `structuredContent.html` of each result of the tool, never its arguments. It shows frozen figures only: a tag whose `table` names an entry of state in the page (`table="q_..."`, a `<script type="application/json" data-bi-state>` written by the server) reads its rows; a tag that cites no result says that the conversation shows results of `query_data` only. No query leaves, no tool is called. A result whose `structuredContent.version` is another version than `version` (the version of the library the server serves) is shown with that version, from jsDelivr, or with the files of the server when jsDelivr cannot give it. Other options: `version`, `timeoutMs` (30,000), `onError(error)`.
 

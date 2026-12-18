@@ -55,7 +55,7 @@ Both server-side setups use the package:
 |---|---|---|---|---|
 | Integrations | `bi_components.streamlit`, `.chat`, `.testing` | `dashboard` and `visual` in Streamlit, `create_chat_app` (the chat kit, served), `recorded_model` (a model with no key) | [In your app](../../guides/in-your-app.md), [Chat kit](../../guides/chat-kit.md) | [Streamlit](streamlit.md), [chat kit](conversation.md#chat), [`recorded_model`](conversation.md#recorded-model) |
 | Conversation and agent | `bi_components.agent`, `.prompt` | `Agent` (the loop: `turn`, `stream` as events, `turn_sync`), `Turn`, `sse`; `HtmlPrompt`, for a model without tools | [Generative AI](../../guides/generative-ai.md) | [Agent](conversation.md#agent), [HtmlPrompt](conversation.md#html-prompt) |
-| MCP server | `bi_components.mcp` | `create_mcp_server(engine, ...)`: five tools and the `ui://` resource | [Claude and ChatGPT](../../guides/claude-chatgpt.md) | [MCP server](conversation.md#mcp), [Skills](skills.md) |
+| MCP server | `bi_components.mcp` | `create_mcp_server(engine, caller=...)`: the tools of a model, the `ui://` resource; `Caller`, `HostTool` | [Claude and ChatGPT](../../guides/claude-chatgpt.md) | [MCP server](conversation.md#mcp), [Skills](skills.md) |
 | Artifacts and outputs | `bi_components` (`Artifact`), `.outputs`, `.channels` | `Artifact.validate`, `.plan`, `.render`; `Plan`, `RenderResult` and its `send`; the channels, an optional brick | [Outputs](../../guides/outputs.md) | [Artifact](artifacts.md#artifact), [Outputs and channels](outputs.md) |
 | Storage | `bi_components.store` | `ArtifactStore`, `ConversationStore`, `ResultStore` and their implementations, on files or in memory | [Claude and ChatGPT](../../guides/claude-chatgpt.md) | [Artifacts and stores](artifacts.md#store) |
 | Engines | `bi_components`, `.measures`, `.cube`, `.metricflow`, `.dbt_semantic_layer`, `.engine_layer`, `.views`, `.errors` | `Engine` and its classes (`MeasuresEngine`, `CubeEngine`...), `Measures`, `Limits`, `QueryError` and the other exceptions, `Rights`, `EngineLayer`, `ViewRegistry` | [Your server](../../guides/your-server.md), [Semantic layers](../../guides/semantic-layers.md) | [Engines and queries](engines.md), [Errors](errors.md) |
@@ -72,7 +72,7 @@ A method lives on the object it acts on: a dashboard is checked with `artifact.v
 Rights = Any   # whatever the host and its engine agree on
 ```
 
-Every path that reads data takes `rights`, a required keyword: `engine.answer`, `engine.query`, `engine.select`, `plan.answers`, `artifact.render`, `streamlit.dashboard`, and a function for `create_mcp_server` and `create_chat_app`. The library carries them to the engine without reading them, and binds what it keeps to their key, `engine.rights_key(rights)`. The engines of the package read `{dimension: [allowed values]}`, `rights=None` every row: written, never implied by a forgotten argument. An engine of yours may receive a user object or a token, and defines `rights_key`. The whole contract, whose rights a query runs with and the key: [Rights](engines.md#rights).
+Every path that reads data takes `rights`, a required keyword: `engine.answer`, `engine.query`, `engine.select`, `plan.answers`, `artifact.render`, `streamlit.dashboard`, and, for `create_mcp_server` and `create_chat_app`, the `rights` of the [`Caller`](conversation.md#caller) their function `caller(request)` gives for each request. The library carries them to the engine without reading them, and binds what it keeps to their key, `engine.rights_key(rights)`. The engines of the package read `{dimension: [allowed values]}`, `rights=None` every row: written, never implied by a forgotten argument. An engine of yours may receive a user object or a token, and defines `rights_key`. The whole contract, whose rights a query runs with and the key: [Rights](engines.md#rights).
 
 | Object | What it is for | The typical call |
 |---|---|---|
@@ -82,7 +82,8 @@ Every path that reads data takes `rights`, a required keyword: `engine.answer`, 
 | [`Plan`, `RenderResult`](outputs.md#plan) | The steps of a render, when you run the queries yourself. | `plan = artifact.plan(); plan.render(plan.answers(engine, rights=...))` |
 | [`Channel`, `Delivery`](outputs.md#channels) | Optional: sends a `RenderResult` to Slack, Teams, Google Chat or email. Stateless, no scheduling. | `result.send([Delivery("slack", SlackWebhook(url))])` |
 | [`ArtifactStore`, `ConversationStore`, `ResultStore`](artifacts.md#store) | Where the versions, the conversations and the results of `query_data` live. | `store.save(Artifact(html=h, title="Sales"))`, `store.get(id)` |
-| [`create_mcp_server`](conversation.md#mcp) | The engine as MCP tools, for a model. | `create_mcp_server(engine, rights=lambda: None)` |
+| [`create_mcp_server`](conversation.md#mcp) | The engine as MCP tools, for a model. | `create_mcp_server(engine, caller=lambda request: Caller(rights=None))` |
+| [`Caller`, `HostTool`](conversation.md#caller) | Who sends a request (rights, user, stores), made once per request by the host; a tool of the host next to those of the package. | `Caller(rights=rights_of(user), user=user.email, artifacts=store)` |
 | [`Agent`](conversation.md#agent) | The loop of a model that calls these tools. | `await Agent(ask, server).turn(messages)` |
 | [`HtmlPrompt`](conversation.md#html-prompt) | For a model without tools: the prompt, the HTML of its answer, the correction. | `HtmlPrompt.for_engine(engine).system()` |
 | [`streamlit.dashboard`, `streamlit.visual`](streamlit.md) | A sandboxed dashboard, or a frozen visual, in Streamlit. | `dashboard(html, engine=engine, rights=rights)` |
@@ -105,11 +106,12 @@ Every path that reads data takes `rights`, a required keyword: `engine.answer`, 
 |---|---|
 | `Engine`, `Limits`, `MeasuresEngine`, `Measures`, `CubeEngine`, `MetricFlowEngine`, `DbtSemanticLayerEngine` | [Engines and queries](engines.md) |
 | `Artifact`, `ArtifactSummary`, `ConversationSummary`, `Page`, `ArtifactStore`, `FileSystemArtifactStore`, `MemoryArtifactStore`, `Conversation`, `ConversationStore`, `FileSystemConversationStore`, `MemoryConversationStore`, `ResultStore`, `MemoryResultStore` | [Artifacts and stores](artifacts.md) |
-| `Skill`, `SkillSummary`, `SkillStore`, `FileSystemSkillStore`, `MemorySkillStore`, `Skills` | [Skills](skills.md) |
-| `QueryError`, `BIComponentsError` | [Errors](errors.md) |
+| `Skill`, `SkillSummary`, `SkillStore`, `FileSystemSkillStore`, `MemorySkillStore`, `LayeredSkillStore` | [Skills](skills.md) |
+| `Caller` | [Caller and HostTool](conversation.md#caller) |
+| `QueryError`, `BIComponentsError` (and in `bi_components.errors`: `Forbidden`, `NotFound`, `Invalid`...) | [Errors](errors.md) |
 | `Rights` | [Rights](#rights) |
 | `static_dir` | [Below](#static-dir) |
-| `__version__` | The version of the package (`"1.21.0"`), the version of the JavaScript library it carries; `"0.0.0"` when it is not installed. |
+| `__version__` | The version of the package (`"1.22.0"`), the version of the JavaScript library it carries; `"0.0.0"` when it is not installed. |
 
 ## Serve the library from your server { #static-dir }
 

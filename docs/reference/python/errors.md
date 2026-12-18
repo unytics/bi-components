@@ -13,7 +13,11 @@ class ViewError(QueryError)                            # a refused <source-view>
 class MeasuresError(BIComponentsError, ValueError)     # a refused file of measures; .errors, every problem
 class ChannelError(BIComponentsError, ValueError)      # a channel refused before sending; never the address
 class RenderError(BIComponentsError, RuntimeError)     # the renderer of the outputs could not run
-class SkillError(BIComponentsError, ValueError)        # a refused skill: its front matter, its name, a read-only store
+class ArtifactError(BIComponentsError, ValueError)     # a refused artifact: an id, a save or a read the store refuses
+class SkillError(BIComponentsError, ValueError)        # a refused skill: its front matter, its name, a save refused
+class Forbidden(ArtifactError, SkillError)             # status 403: an object the person may not write, an action not given
+class NotFound(ArtifactError, SkillError)              # status 404: no such artifact or skill, for this person
+class Invalid(ArtifactError, SkillError)               # status 422: an id, a document or a dashboard refused
 ```
 
 ``` python
@@ -24,3 +28,5 @@ raise QueryError("Unknown measure: profit")  # shown where the chart would be
 ```
 
 `engine.answer` shows the message of a `QueryError` only: any other exception, a `BIComponentsError` too, is "Query failed", its detail in the log. See [What each function checks](engines.md#what-each-function-checks).
+
+`Forbidden`, `NotFound` and `Invalid` are what a store of [artifacts](artifacts.md#artifactstore) or [skills](skills.md) refuses, each both an `ArtifactError` and a `SkillError`, with its HTTP `status`. The methods of the stores raise `Invalid` for a text that is no id and `Forbidden` in a read-only store; the primitives you write raise them for your policy (`Forbidden` for what this person may not write). Their messages can be shown to the model: `save_artifact`, `get_skill` and `save_skill` tell it, and it can react (save a copy of an object it may not write).

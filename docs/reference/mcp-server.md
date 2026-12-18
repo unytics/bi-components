@@ -8,7 +8,7 @@ This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/exten
 
 ## How it works
 
-The server has five tools, one resource, and two routes of its own. The limits below are the defaults of `ToolLimits`, an option of `create_mcp_server`:
+The server has four tools by default (`DEFAULT_TOOLS`), three more when `tools` names them (`save_artifact`, `get_skill`, `save_skill`), the tools of your application (`host_tools`), one resource, and two routes of its own. The example server has the four and `save_artifact`. The limits below are the defaults of `ToolLimits`, an option of `create_mcp_server`:
 
 | | For | Does |
 |---|---|---|
@@ -16,10 +16,34 @@ The server has five tools, one resource, and two routes of its own. The limits b
 | `query_data({ measures, by, time, period, filters, sort, limit, compare } or { sql })` | the model | Runs a query of named measures, or one `SELECT` checked as a view (`ViewRegistry.check_sql` of `bi_components.views`). The model reads an extract: the columns, at most 20 rows, the totals, the number of rows, and the name of the result, `q_` and 8 hexadecimal digits (a hash of the query). The whole result stays on the server: 2,000 rows and 100,000 characters at most. `compare` asks the engine for a [comparison](#a-comparison) (not with `sql`). |
 | `show_dashboard({ html, title })` | the model | Frozen figures only. Checks the HTML with `Artifact(html=html).validate(engine, frozen_only=True)`: every component cites a result of `query_data` (`table="q_..."`), and no filter. With errors, it answers `isError: true` and the errors as text, so the model writes again; nothing is shown. Otherwise it writes one entry of state per result the dashboard cites and answers a short summary for the model, and in `structuredContent`, for the interface only, the HTML and `version`, the version of the library that checked it. The whole result is at most 120,000 characters (see [Size](#size-and-version-of-a-result)). |
 | `run_queries({ queries })` | Claude artifacts, not the model (read-only) | Answers the queries of a live dashboard: each checked (`sanitize_spec`, and the SQL of a view), then answered by the engine (`engine.answer`), with `meta.computed_at`, in `structuredContent: {answers}`, and a short text. 2,000 rows and 256 KB per answer, 1 MB per call. Visible to the model so that a [Claude artifact](claude-artifacts.md) can call it; its description tells the model to call `query_data` instead. |
-| `save_artifact({ title, html, artifact })` | the model, only when the person asks (`visibility: ["model"]`, not read-only) | Saves the HTML of a Claude artifact in the application: see [Save an artifact](claude-artifacts.md#save-it-in-your-application). |
+| `save_artifact({ title, html, artifact })` | the model, only when the person asks (`visibility: ["model"]`, not read-only); when `tools` names it | Saves the HTML of a Claude artifact in the store of the caller (`Caller.artifacts`): see [Save an artifact](claude-artifacts.md#save-it-in-your-application). |
+| `get_skill({ id })`, `save_skill({ name, description, markdown, id })` | the model; when `tools` names them (`SKILL_TOOLS`) | Read a skill of the caller by id (without an id, the list of their skills), and save one of theirs: see [Skills](python/skills.md#skills). |
+| The tools of your application | the model; `host_tools` | Each a `HostTool`, called with the arguments of the model and the caller: see [Caller and host tools](#caller-and-host-tools). |
 | `ui://bi-components/dashboard.html` | the client | The interface: a small page that loads `bi-components-host.js` from the server itself and calls `showMcpDashboard`. Its policy (`_meta.ui.csp.resourceDomains`, which the specification applies to scripts, stylesheets, images and fonts) names the origin of the server, and jsDelivr for the [version of a result](#size-and-version-of-a-result). |
 | `PUBLIC_URL/artifacts/{id}`, `PUBLIC_URL/api/queries` | a browser | The page of a saved artifact, a Host that shows it in the sandboxed frame of `embedDashboard`, and the queries of the frame, with the protocol of `<source-api>`: the same function as `run_queries`. |
 
+
+### Caller and host tools
+
+```python
+from bi_components import Caller
+from bi_components.mcp import DEFAULT_TOOLS, HostTool, create_mcp_server
+
+def caller(request):                        # the HTTP request of the tool call; None in stdio
+    user = request.user                     # as the OAuth token of the session sets it
+    return Caller(rights=rights_of(user), user=user.email, artifacts=artifact_store_for(user))
+
+def open_ticket(arguments, *, caller):      # a tool of your application
+    return {"ticket": tickets.open(arguments["subject"], by=caller.user)}
+
+mcp = create_mcp_server(engine, caller=caller, tools=[*DEFAULT_TOOLS, "save_artifact"],
+                        artifact_url=lambda saved: f"https://example.com/artifacts/{saved.id}",
+                        host_tools=[HostTool("open_ticket", "Open a ticket for the data team.",
+                                             {"type": "object", "properties": {"subject": {"type": "string"}}, "required": ["subject"]},
+                                             open_ticket)])
+```
+
+The server reads who calls through one function of yours, `caller(request)`, once per tool call: `request` is the HTTP request of the call (FastMCP's `get_http_request()`; `None` in stdio or with the in-memory client of `Agent`), and the answer a [`Caller`](python/conversation.md#caller): `rights`, handed to the engine as they are; `user`, the author of what they save and the owner of what they create; `artifacts` and `skills`, their stores (`None`: the tool tells the model nothing is kept); `context`, anything of yours. Every tool gets that object, the tools of your application too (`HostTool`: `name`, `description`, `input_schema`, and `run(arguments, *, caller)`, which returns a text or a dict). What a store refuses (`Forbidden`, `NotFound`, `Invalid`) and a `ValueError` are told to the model, which can react; any other failure goes to the log, and the model reads that the tool failed.
 
 ## Frozen figures in the conversation
 
@@ -200,5 +224,5 @@ What the library and the example are tested for:
 
 - **Downloads and print** in a client. They will come with `ui/download-file`, once it is stable, as the `downloads` function of `embedDashboard`.
 - **Buttons that ask the model a question** (`ui/message` from the dashboard).
-- **Authentication and rights per user** (OAuth for third-party clients: postponed). The example has no authentication: every session sees every country, and a saved artifact has no author. FastMCP verifies OAuth tokens (`JWTVerifier`, `RemoteAuthProvider`), and a tool reads the claims of the token (`get_access_token()`), to give `restrict_filters` the rights of the person.
+- **Authentication and rights per user** (OAuth for third-party clients: postponed). The example has no authentication: every session sees every country, and a saved artifact has no author. FastMCP verifies OAuth tokens (`JWTVerifier`, `RemoteAuthProvider`), and `caller(request)` reads the claims of the token (`request.user`, or `get_access_token()`), to give the `Caller` the rights of the person and their stores.
 - **Results and artifacts kept across instances**: the example keeps them in memory. The figures of the conversation stay in the entries of state of each result, with no store on the server: see [Frozen figures](#frozen-figures-in-the-conversation).

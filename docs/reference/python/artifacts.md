@@ -11,6 +11,7 @@ class Artifact:
     html: str; title: str = ""; id: str | None = None; version: int | None = None
     author: str | None = None; created_at: str = ""
     metadata: Mapping[str, Any] = {}  # read-only: a copy of the dict given
+    owner: str | None = None          # the author of its first version, by default
     def validate(self, engine=None, **options) -> dict  # {"ok", "errors", "warnings"}
     outputs: list  # the output tags it declares
     def plan(self, *, outputs=None, today=None, timezone=None) -> Plan
@@ -25,7 +26,7 @@ if artifact.validate(engine, setup="sandbox")["ok"]:
     artifact.render(engine, rights=rights, outputs="email").write("out/")
 ```
 
-A dashboard: `id`, `version` (from 1), `title`, `html`, `author`, `created_at`, `metadata`. A version never changes, but for its `metadata`. A [store](#store) gives it with its `id` and `version`; `Artifact(html=...)` is one not saved, to [validate](#check-a-dashboard-before-you-show-it) or [render](outputs.md#outputs).
+A dashboard: `id`, `version` (from 1), `title`, `html`, `author` (who wrote this version), `owner` (whose artifact it is: the `owner` given to its first version, else its author, kept by every version), `created_at`, `metadata`. A version never changes, but for its `metadata`. A [store](#store) gives it with its `id` and `version`; `Artifact(html=...)` is one not saved, to [validate](#check-a-dashboard-before-you-show-it) or [render](outputs.md#outputs).
 
 `metadata` is read-only, like the rest: `artifact.metadata["status"] = "draft"` raises `TypeError`. A store changes it with `update_metadata(id, version, changes)`; a new artifact takes another dict, `dataclasses.replace(artifact, metadata={**artifact.metadata, "status": "draft"})`. `to_dict()` gives it as a dict.
 
@@ -101,8 +102,8 @@ An application that saves the dashboards of a model, and the conversations that 
 from bi_components import Artifact, Conversation, FileSystemArtifactStore, FileSystemConversationStore
 
 artifacts = FileSystemArtifactStore("data/artifacts")
-saved = artifacts.save(Artifact(html=html, title="Sales", author="ana"))                # version 1, a new id
-artifacts.save(Artifact(html=html2, title="Sales", author="ana", id=saved.id))         # version 2, by ana too
+saved = artifacts.save(Artifact(html=html, title="Sales", author="ana"))                # version 1, a new id, owned by ana
+artifacts.save(Artifact(html=html2, title="Sales", author="bob", id=saved.id))         # version 2, by bob, still ana's
 
 conversations = FileSystemConversationStore("data/conversations")
 conversation = Conversation(title="Sales")
@@ -119,21 +120,21 @@ class ArtifactStore:
     def save(self, artifact: Artifact) -> Artifact
     def get(self, artifact_id, version=None) -> Artifact | None
     def versions(self, artifact_id) -> list[Artifact]
-    def list(self, *, limit=None, cursor=None, author=None) -> Page[ArtifactSummary]
-    def update_metadata(self, artifact_id, version, changes) -> Artifact
+    def list(self, *, limit=None, cursor=None, owner=None) -> Page[ArtifactSummary]
+    def update_metadata(self, artifact_id, version, changes) -> Artifact   # NotFound: no such version
     def delete(self, artifact_id) -> bool
     # the extension points: read_version, version_numbers, write_version, summaries, set_summary, remove;
-    # new_id() and now(), for fixed ids and times
+    # actions(summary); new_id() and now(), for fixed ids and times
 ```
 
 <div class="py-sig" markdown>
 
 | | |
 |---|---|
-| `save(artifact)` | Saves an `Artifact` (its `html`, `title`, `author`, `metadata`) as a new version of `artifact.id` (its first if it has none), or as a new artifact under a random id when `id` is `None`; returns it saved, with its `id`, `version` and `created_at`. Its `metadata` records `library_version`, the version of the library of the package, unless you give one. |
+| `save(artifact)` | Saves an `Artifact` (its `html`, `title`, `author`, `metadata`) as a new version of `artifact.id` (its first if it has none), or as a new artifact under a random id when `id` is `None`; returns it saved, with its `id`, `version`, `created_at` and `owner` (that of its first version). Its `metadata` records `library_version`, the version of the library of the package, unless you give one. A primitive may raise `Forbidden`: this person may not write it. |
 | `get(id, version=None)`, `versions(id)`, `delete(id)` | The latest or one version, every version, and deletion. |
-| `list(*, limit=None, cursor=None, author=None)` | A summary of each artifact (with `author`: those whose latest version is by them), the most recently saved first, without its HTML: an `ArtifactSummary` (`id`, `title`, `version`, `author`, `created_at` of its first version, `updated_at` of its latest, `metadata`). `get()` reads the HTML. |
-| `update_metadata(id, version, changes)` | A status, a pull request, a review: merged into the `metadata` of a version. |
+| `list(*, limit=None, cursor=None, owner=None)` | A summary of each artifact (with `owner`: only theirs), the most recently saved first, without its HTML: an `ArtifactSummary` (`id`, `title`, `version` and `author` of its latest version, `owner`, `created_at` of its first version, `updated_at` of its latest, `metadata`, and `actions`: what the person of the store may do with it, `actions(summary)`, `("edit", "delete")` by default). `metadata["label"]`, when you write one ("Certified"), is shown as it is. `get()` reads the HTML. |
+| `update_metadata(id, version, changes)` | A status, a pull request, a review: merged into the `metadata` of a version (a key set to `None` is removed). Raises `NotFound` when there is no such version. |
 
 </div>
 
@@ -161,14 +162,14 @@ A `Conversation` has `id`, `title`, `messages` (JSON objects with a `role`, in t
 `list()` answers a `Page`: a list, and `next_cursor`, which gives the next page (`None` on the last one).
 
 ```python
-page = artifacts.list(limit=20, author="ana")       # the artifacts whose latest version is by ana
+page = artifacts.list(limit=20, owner="ana")        # the artifacts of ana
 while page:
     for summary in page:
         print(summary.id, summary.title, summary.version)
-    page = artifacts.list(limit=20, author="ana", cursor=page.next_cursor) if page.next_cursor else []
+    page = artifacts.list(limit=20, owner="ana", cursor=page.next_cursor) if page.next_cursor else []
 ```
 
-In the folder, an artifact is a folder of JSON files, one per version (`<id>/1.json`), and a conversation one JSON file (`<id>.json`); `.index.json` holds the summaries, so `list()` reads one file, not every one. It is replaced at once after each save, update and deletion, and rebuilt from the files when it is missing; after copying files into the folder yourself, call `rebuild_index()`. A version is written in a temporary file, then linked to its number only if no other writer took it: two processes that save at once get two versions, and no reader sees half a file. An id is 1 to 64 lowercase letters, digits, `-` and `_`, so never a path: anything else raises `ValueError`. `FileSystemArtifactStore(root, limit=500)` keeps the 500 artifacts saved last (no limit by default). The methods are synchronous: call them from a thread in an async server.
+In the folder, an artifact is a folder of JSON files, one per version (`<id>/1.json`), and a conversation one JSON file (`<id>.json`); `.index.json` holds the summaries, so `list()` reads one file, not every one. It is replaced at once after each save, update and deletion, and rebuilt from the files when it is missing; after copying files into the folder yourself, call `rebuild_index()`. A version is written in a temporary file, then linked to its number only if no other writer took it: two processes that save at once get two versions, and no reader sees half a file. An id is opaque: 1 to 128 lowercase letters, digits, `.`, `-` and `_`, starting with a letter or a digit and not ending with `.`, so never a path (no `/`): anything else raises [`Invalid`](errors.md) (a `ValueError`). `FileSystemArtifactStore(root, limit=500)` keeps the 500 artifacts saved last (no limit by default). The methods are synchronous: call them from a thread in an async server.
 
 ### ResultStore { #resultstore }
 
@@ -181,7 +182,7 @@ class ResultStore:
 ```
 
 ``` python
-create_mcp_server(engine, rights=rights_of_caller, results=MyRedisResults())  # shared by the instances of a server
+create_mcp_server(engine, caller=caller, results=MyRedisResults())  # shared by the instances of a server
 ```
 
 The results of `query_data`, kept with the key of the rights they were computed with (`rights_key`, a text: [`engine.rights_key(rights)`](engines.md#rights)): `results` of [`create_mcp_server`](conversation.md#mcp). A store never receives the rights themselves, so it never serializes an identity.
@@ -192,9 +193,11 @@ Another storage, a database or object storage, is a subclass that writes a few p
 
 | Class | The primitives a subclass writes |
 |---|---|
-| `ArtifactStore` | `read_version(id, version)`, `version_numbers(id)`, `write_version(artifact, *, replace=False)` (False when that version is taken), `summaries()` (`(order, summary)` pairs), `set_summary(id, summary, *, keep_order=False)` and `remove(id)` |
+| `ArtifactStore` | `read_version(id, version)`, `version_numbers(id)`, `write_version(artifact, *, replace=False)` (False when that version is taken), `summaries()` (`(order, summary)` pairs), `set_summary(id, summary, *, keep_order=False)` and `remove(id)`; and `actions(summary)`, what this person may do with an artifact |
 | `ConversationStore` | `read(id)`, `write(conversation)`, `summaries()` and `remove(id)` |
 | `ResultStore` | `save(name, spec, result, *, rights_key)` (raises `PermissionError` when `name` is kept for another key), `get(name, *, rights_key)` (None for another key) and `spec(name)`; keep `rights_key` with the result and compare it as a text |
+
+The policy of the host is in these primitives: give each request the store of whoever sends it ([`Caller`](conversation.md#caller)`.artifacts`); `summaries` and `read_version` give only what they see, `write_version` and `remove` raise [`Forbidden`](errors.md) for what they may not write.
 
 Two more extension points give fixed ids and times, for tests and recordings: `new_id()` (the id of a new artifact, 16 random hexadecimal digits) and `now()` (the time of a save, `2026-12-13T09:30:00Z`) on `ArtifactStore`, `now()` on `ConversationStore`; `create_mcp_server(clock=...)` gives the time of a result of `query_data`. [`record.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) of the example server records its conversations with them.
 

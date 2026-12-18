@@ -30,7 +30,7 @@
 <text class="dg-title" x="14" y="26">An MCP client</text>
 <text class="dg-note" x="14" y="47">Claude, ChatGPT, or an Agent</text>
 <path class="dg-arrow" d="M40 60V86" marker-end="url(#py-mcp-a)"/>
-<text class="dg-note" x="50" y="78">calls a tool; rights() at each call</text>
+<text class="dg-note" x="50" y="78">calls a tool; caller(request) at each call</text>
 <rect class="dg-yours" x="1" y="90" width="338" height="296" rx="12"/>
 <text class="dg-title dg-mono" x="14" y="112">create_mcp_server(engine, …)</text>
 <rect class="dg-pill" x="14" y="124" width="211.2" height="24" rx="12"/>

@@ -2,6 +2,52 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## 1.22.0 (2026-12-18)
+
+One object per request, the `Caller`, carries who asks to every tool, query and store of the Python package: the host writes one function, `caller(request)`, called once per request, for the chat app and for the MCP server called directly by Claude or ChatGPT alike. The host adds its own tools next to those of the package, the stores tell why they refuse with typed errors, ids are opaque texts, and skills get an id of their own, read through layers.
+
+### Added
+
+- `bi_components.Caller(rights, user=None, artifacts=None, skills=None, context=None)`: the rights handed as they are to the engine (opaque, as since 1.20.0), the user who saves (author of an artifact version, owner of a new artifact or skill), the artifact store and the skill store of that person (None: nothing kept), and anything of the host for its own tools.
+- `host_tools=[HostTool(name, description, input_schema, run, title=None, read_only=False)]` on `create_mcp_server` (and through `create_chat_app`): a tool of the host registered next to those of the package; `run(arguments, *, caller)` runs in a thread and gets the same `Caller`. It returns a text or a JSON object. An error of the package (`Forbidden`, `NotFound`, `QueryError`...) or a `ValueError` is told to the model as it is; any other exception is logged and the model is told the tool failed. A name that clashes with a tool of the package is refused.
+- Typed errors in `bi_components.errors`: `Forbidden` (403), `NotFound` (404) and `Invalid` (422), each an `ArtifactError` and a `SkillError` (both `ValueError`). The primitives of a store of yours raise them; `save_artifact` and `save_skill` tell the model why, and how to save a copy of its own when the store refuses (leave the id out); `GET api/artifacts/{id}` of the chat app answers 403 or 404.
+- `owner` on `Artifact`, `ArtifactSummary`, `Skill` and `SkillSummary` (by default the author of the first version), and `actions` on the summaries: what the person may do with each one (`ArtifactStore.actions(summary)` and `SkillStore.actions(summary)`, `("edit", "delete")` by default, none on a read-only skill store), so that a page shows only the buttons that work.
+- `LayeredSkillStore(*layers)`: several skill stores read as one, read-only layers first (reviewed skills in Git, demos), then the person's own, where `save` writes.
+
+### Changed: `caller` replaces `rights`, `author`, `artifacts` and `skills`
+
+`create_mcp_server` took a function per need (`rights()`, `author()`) and stores fixed for the whole server, so a host could not give each person their own store, nor its tools the identity of the request. One function now builds the `Caller` once per request: from the Starlette request in the chat app (`api/ask`, `api/queries`, `GET api/artifacts/{id}`), from the HTTP request of the tool call in the MCP server (None in stdio and with the in-memory client of the tests).
+
+| Before | Now |
+|---|---|
+| `create_mcp_server(engine, rights=lambda: user_rights(), author=lambda: email(), artifacts=store, skills=skills)` | `create_mcp_server(engine, caller=lambda request: Caller(rights=user_rights(request), user=email(request), artifacts=store, skills=skills), tools=[*DEFAULT_TOOLS, "save_artifact", *SKILL_TOOLS])` |
+| `create_chat_app(engine, model, rights=lambda request: ..., artifacts=store, skills=skills)` | `create_chat_app(engine, model, caller=lambda request: Caller(rights=..., artifacts=store, skills=skills), tools=[...])` |
+| `create_mcp_server(engine, artifacts=save)`, a function that saved | An `ArtifactStore` in the `Caller` (subclass `ArtifactStore` and write its primitives) |
+| `caller_instructions(server)` listed the skills of the server | It lists those of `caller.skills` |
+
+### Changed: the tools are chosen, `save_artifact` and the skill tools are opt-in
+
+- `tools` defaults to `DEFAULT_TOOLS` (`bi_components_reference`, `query_data`, `show_dashboard`, `run_queries`). Before, `save_artifact` came with `artifacts=`, and `get_skill`, `save_skill` with `skills=`. Name them: `tools=[*DEFAULT_TOOLS, "save_artifact", *SKILL_TOOLS]`. `TOOLS` lists all seven.
+- `save_artifact` needs `artifact_url` (`create_chat_app` gives `api/artifacts/{id}`). For a person whose `Caller` has no artifact store, it tells the model the dashboard stays in the conversation.
+
+### Changed: ids are opaque texts
+
+- An id of an artifact, a skill or a conversation is 1 to 128 characters: lowercase letters, digits, `.`, `-` and `_`, starting with a letter or a digit and not ending with `.`; never `/`. Before: no `.`, 64 at most. A bad id raises `Invalid` (it was a plain `ValueError`).
+- `ArtifactStore.list(author=...)` is `list(owner=...)`; `update_metadata` of an unknown artifact raises `NotFound` instead of `KeyError`.
+
+### Changed: a skill has an id, `Skills` is `LayeredSkillStore`
+
+A skill was found by its name, so two skills of one name (a reviewed one and one of a person, two people's) could not live side by side. A skill now has an opaque `id`, separate from its `name` (still a slug, shown to the model), an `owner` and `metadata` (`metadata["label"]`, such as "Certified", is shown to the model).
+
+| Before | Now |
+|---|---|
+| `Skills(certified=reviewed, personal=mine)` | `LayeredSkillStore(reviewed, mine)`; a skill of an id held by a read-only layer is refused (`Forbidden`), never shadowed |
+| `store.get("weekly-review")`, `store.delete("weekly-review")` | `store.get(skill_id)`, `store.delete(skill_id)`; `save` of a skill without an id gives it a new one |
+| Primitive `names()` of a `SkillStore` of yours | `ids()`; `read(id)`, `write(skill)` and `remove(id)` take the id; `summaries()` give `SkillSummary(id, name, description, updated_at, owner, metadata)` |
+| `FileSystemSkillStore(root)`: the folder is the name | The folder is the id (minus `prefix=`); `read_only=`, `owner=`, `metadata=` and `prefix=` apply to every skill of the folder |
+| `get_skill(name)`, `save_skill(name, description, markdown)` | `get_skill(id)`, `save_skill(name, description, markdown, id=None)`: without `id`, a new skill of `caller.user`; with one, that skill, if the store lets them |
+| The model read `- name: description` | `- name (id: ..., label): description` |
+
 ## 1.21.0 (2026-12-17)
 
 `query_data` takes `compare` and asks the engine for the comparison, instead of the model computing a change from two results: the extract, the totals and a frozen dashboard that cites the result show the previous values and the variations of the engine as they are. `query_data` reads a quoted `sort`, and the chat app answers 400 to a body that is not JSON.

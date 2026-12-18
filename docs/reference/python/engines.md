@@ -108,7 +108,7 @@ Rights = Any                                   # whatever the host and its engin
 Engine.rights_key(self, rights) -> str         # the key of the rights: what results are bound to
 ```
 
-Every path that reads data takes `rights`, a required keyword with no default: `engine.query`, `engine.answer`, `engine.select`, `plan.answers`, `artifact.render`, `streamlit.dashboard`, and a function for `create_mcp_server` and `create_chat_app`. The library carries them without reading them: it hands them to the engine, as they are, on every path. What they are is agreed between the host and its engine: a dict, a user object, a token.
+Every path that reads data takes `rights`, a required keyword with no default: `engine.query`, `engine.answer`, `engine.select`, `plan.answers`, `artifact.render`, `streamlit.dashboard`, and for `create_mcp_server` and `create_chat_app` the `rights` of the [`Caller`](conversation.md#caller) that `caller(request)` gives for each request. The library carries them without reading them: it hands them to the engine, as they are, on every path. What they are is agreed between the host and its engine: a dict, a user object, a token.
 
 **Whose rights.** Not always the viewer's: the rights a query runs with. A page sends those of who looks at it; a scheduled send runs with those of its owner, or renders once per recipient with each one's; a shared artifact may run with those of its author. Hence the name `rights`, not `viewer`.
 

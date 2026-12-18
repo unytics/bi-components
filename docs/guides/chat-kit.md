@@ -46,17 +46,19 @@ Open <http://127.0.0.1:8000/>. Without `--measures`, the measures are guessed fr
 
 ### 3. Copy it, then adapt
 
-The app is [`bi_components/chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py), a page and three endpoints. Copy it to add a sign-in, the rights of each viewer, a store for the dashboards and your own prompt. The page is `createChat` of `bi-components/chat`, with `chat.css`: replace its texts, its colours (`--bic-chat-*`) or its parts. Its composer has a **New chat** button (+) only with `newChatButton: true`, as this app sets it: a page with its own list of conversations starts one there.
+The app is [`bi_components/chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py), a page and three endpoints. Copy it to add a sign-in, the rights of each viewer, a store for the dashboards and your own prompt: all but the prompt go in one function, `caller(request)` ([below](#who-is-asking-the-caller)). The page is `createChat` of `bi-components/chat`, with `chat.css`: replace its texts, its colours (`--bic-chat-*`) or its parts. Its composer has a **New chat** button (+) only with `newChatButton: true`, as this app sets it: a page with its own list of conversations starts one there.
 
 ## Bring your own chat
 
 Open WebUI, the AI SDK or your React app keep their thread. They need three pieces of the library, not the kit.
 
 ``` python
+from bi_components import Caller
 from bi_components.agent import Agent
-from bi_components.mcp import create_mcp_server
+from bi_components.mcp import DEFAULT_TOOLS, create_mcp_server
 
-server = create_mcp_server(engine, rights=rights_of_the_user, artifacts=store, artifact_url=lambda saved: f"/artifacts/{saved.id}")
+server = create_mcp_server(engine, caller=lambda request: Caller(rights=rights_of_the_user(), artifacts=store),
+                           tools=[*DEFAULT_TOOLS, "save_artifact"], artifact_url=lambda saved: f"/artifacts/{saved.id}")
 turn = await Agent(ask, server).turn([*history, {"role": "user", "content": question}])
 # turn.parts: what to show; turn.history: what to send back with the next question
 ```
@@ -72,11 +74,19 @@ const panel = mountArtifactPanel(side, { artifact: part, resolveQuery: httpResol
 
 A visual holds its figures, read by `query_data` with the rights of who asked. An artifact holds none: its queries go to your server with the rights of who looks at it.
 
+## Who is asking: the caller
+
+The app reads each request through one function of yours, `caller(request)`, which returns a `Caller`: the `rights` handed to your engine as they are, the `user` (author of what they save), and their stores, `artifacts` and `skills`. Called once per request, it goes to every tool the model calls.
+
+`create_chat_app(engine, ask, caller=lambda request: Caller(rights=rights_of(request.user), user=request.user.email, artifacts=store_of(request.user)), tools=[*DEFAULT_TOOLS, "save_artifact"])`: the model saves in the store of whoever asked.
+
+`save_artifact`, `get_skill` and `save_skill` come only when `tools` names them; without a store in the caller, the tool tells the model nothing is kept. The tools of your application go next to them with `host_tools=[HostTool(name, description, input_schema, run)]`: `run(arguments, *, caller)` gets the arguments of the model and the caller; what it raises as a `ValueError` (or an error of the package) is told to the model. Details: [Caller and HostTool](../reference/python/conversation.md#caller).
+
 ## Skills: analyses the model learns
 
-A skill is a markdown document that teaches the model one kind of analysis: a `SKILL.md` whose front matter gives its `name` (a slug) and its `description` (when to use it), then its steps, as the Agent Skills convention writes it. The certified skills live in a folder of your repository, `skills/<name>/SKILL.md`, reviewed like code; each user may keep their own, in a store your server gives them.
+A skill is a markdown document that teaches the model one kind of analysis: a `SKILL.md` whose front matter gives its `name` (a slug) and its `description` (when to use it), then its steps, as the Agent Skills convention writes it. Reviewed skills live in a folder of your repository, `skills/<id>/SKILL.md`, read-only and reviewed like code; each user may keep their own, in a store your server gives them. Each skill has an opaque `id`, apart from its name: two skills of one name may coexist.
 
-Give them to the server: `create_mcp_server(engine, rights=..., skills=Skills(certified=FileSystemSkillStore("skills", read_only=True), personal=lambda: store_of(current_user())))`, `personal` optional (`create_chat_app` takes `skills=` too, with `personal=lambda request: ...`). At each question, the prompt lists the name and description of every skill the person can use, certified and their own; the model reads one with `get_skill` when a question calls for it, and keeps a new one with `save_skill` when the person asks. A personal skill cannot take the name of a certified one. Without skills, nothing changes. Examples and a storage of yours: [Skills](../reference/python/skills.md#skills).
+Give them in the caller, in layers, and name the tools: `Caller(..., skills=LayeredSkillStore(FileSystemSkillStore("skills", read_only=True, metadata={"label": "Certified"}), store_of(user)))`, with `tools=[*DEFAULT_TOOLS, *SKILL_TOOLS]`. At each question, the prompt lists the skills of the person, `- name (id: X, Certified): description`; the model reads one with `get_skill(id)` when a question calls for it, and keeps a new one with `save_skill` when the person asks. A reviewed skill is not overwritten: the model saves a copy of its own. Without the skill tools, nothing changes. Examples and a storage of yours: [Skills](../reference/python/skills.md#skills).
 
 ## Who checks what
 

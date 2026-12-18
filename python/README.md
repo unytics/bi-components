@@ -104,7 +104,8 @@ One line per object:
 | `Plan`, `RenderResult` | The steps of a render, when you run the queries yourself. | `plan = artifact.plan(); plan.render(plan.answers(engine, rights=...))` |
 | `Channel`, `Delivery` | Optional: sends a `RenderResult` to Slack, Teams, Google Chat or email. Stateless, no scheduling. | `result.send([Delivery("slack", SlackWebhook(url))])` |
 | `ArtifactStore`, `ConversationStore`, `ResultStore` | Where the versions, the conversations and the results of `query_data` live (on files, in memory, or yours). | `store.save(Artifact(html=h, title="Sales"))` |
-| `create_mcp_server` | The engine as MCP tools, for a model. | `create_mcp_server(engine, rights=lambda: None)` |
+| `create_mcp_server` | The engine as MCP tools, for a model. | `create_mcp_server(engine, caller=lambda request: Caller(rights=None))` |
+| `Caller` | Who sends a request: rights for the engine, user, stores of artifacts and skills. Made once per request by the host, given to every tool. | `Caller(rights=rights_of(user), user=user.email, artifacts=store)` |
 | `Agent` | The loop of a model that calls these tools. | `await Agent(ask, server).turn(messages)` |
 | `HtmlPrompt` | For a model without tools: the prompt, the HTML of its answer, the correction. | `HtmlPrompt.for_engine(engine).system()` |
 | `streamlit.dashboard`, `streamlit.visual` | A sandboxed dashboard, or a frozen visual, in Streamlit. | `dashboard(html, engine=engine, rights=rights)` |
@@ -129,9 +130,11 @@ At the root of `bi_components`:
 | `ArtifactStore`, `FileSystemArtifactStore`, `MemoryArtifactStore` | Where the versions of the artifacts are kept: `save(artifact)`, `get`, `versions`, `list` give `Artifact`s. |
 | `Conversation`, `ConversationStore`, `FileSystemConversationStore`, `MemoryConversationStore` | Where the conversations are kept. |
 | `ResultStore`, `MemoryResultStore` | Where the results of `query_data` (the MCP tools) are kept. |
+| `Skill`, `SkillStore`, `FileSystemSkillStore`, `MemorySkillStore`, `LayeredSkillStore` | Skills, markdown documents that teach the model a kind of analysis, read by id; a `LayeredSkillStore` reads read-only layers, then a writable one. |
+| `Caller` | Who sends a request (`rights`, `user`, `artifacts`, `skills`, `context`), for `create_mcp_server` and `create_chat_app`: the host gives `caller(request)`. |
 | `static_dir()` | The folder (a `Path`) of the JavaScript library the package carries, at its version: `app.mount("/bi", StaticFiles(directory=static_dir()))`, then `<script src="/bi/bi-components.js">`. |
 
-The rest is public in its module: `bi_components.spec` (`sanitize_spec`, `restrict_filters`), `bi_components.sql` (`compile_sql`, `check_expression`, `check_table_spec`), `bi_components.contract` (`build_capabilities`), `bi_components.engine_layer` (`EngineLayer`), `bi_components.views` (`ViewRegistry`), `bi_components.prompt` (`HtmlPrompt`), `bi_components.outputs`, `bi_components.channels`, `bi_components.mcp`, `bi_components.agent` (`Agent`), `bi_components.testing` (`recorded_model`), `bi_components.streamlit`. What is not in the `__all__` of its module, or starts with `_`, is private and may change.
+The rest is public in its module: `bi_components.spec` (`sanitize_spec`, `restrict_filters`), `bi_components.sql` (`compile_sql`, `check_expression`, `check_table_spec`), `bi_components.contract` (`build_capabilities`), `bi_components.engine_layer` (`EngineLayer`), `bi_components.views` (`ViewRegistry`), `bi_components.prompt` (`HtmlPrompt`), `bi_components.outputs`, `bi_components.channels`, `bi_components.mcp` (`create_mcp_server`, `HostTool`), `bi_components.errors` (`Forbidden`, `NotFound`, `Invalid`...), `bi_components.agent` (`Agent`), `bi_components.testing` (`recorded_model`), `bi_components.streamlit`. What is not in the `__all__` of its module, or starts with `_`, is private and may change.
 
 Rendering never touches the network. `bi_components.channels` is an optional brick that sends: stateless, no scheduling.
 
