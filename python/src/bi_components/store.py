@@ -23,8 +23,11 @@ objects with a `role`, whatever their format (that of your model), and the artif
 
 Another storage (a database, object storage): a subclass of `ArtifactStore` or `ConversationStore` writes the few
 primitives on stored records their docstrings list (`read_version`, `write_version`... and `read`, `write`...); the
-methods of the store (`save`, `get`, `list`...) come with the base class and call them. Ids are checked before they
-reach a primitive: lowercase letters, digits, `-` and `_`.
+methods of the store (`save`, `get`, `list`...) come with the base class and call them. Ids are opaque texts, checked
+before they reach a primitive: lowercase letters, digits, `.`, `-` and `_` (`git.weekly-review`, or 16 random
+hexadecimal digits for a new one), never `/`. What a person may see and write is the store's: the host gives each
+request the store of whoever sends it (`bi_components.Caller`), whose primitives raise `Forbidden` for what that
+person may not write.
 Synchronous: call them from a thread (`run_in_threadpool`) in an async server.
 """
 
@@ -47,6 +50,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Iterable, Mapping
 
 from ._rights import Rights
+from .errors import Invalid, NotFound
 
 if TYPE_CHECKING:  # imported for the annotations only: the engine and the outputs import this module
     from .engine import Engine
@@ -58,7 +62,8 @@ __all__ = [
     "ResultStore", "MemoryResultStore",
 ]
 
-ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
+ID = re.compile(r"[a-z0-9](?:[a-z0-9._-]{0,126}[a-z0-9_-])?")
+MAX_ID = 128
 # The index of a store on the file system: never an id (an id starts with a letter or a digit)
 INDEX = ".index.json"
 _LOCKS: dict[str, threading.Lock] = {}
@@ -73,10 +78,11 @@ def _folder_lock(root: Path) -> threading.Lock:
 
 
 def _check_id(value: Any) -> str:
-    """`value` when it is a valid id: 1 to 64 lowercase letters, digits, `-` and `_`, starting with a letter or a digit
-    (never `.`, `/` or `\\`: an id is a file name). Raises ValueError otherwise."""
+    """`value` when it is a valid id: 1 to 128 lowercase letters, digits, `.`, `-` and `_`, starting with a letter or
+    a digit, not ending with `.` (never `/` nor `\\`: an id is also a file name). Raises `Invalid` otherwise."""
     if not isinstance(value, str) or not ID.fullmatch(value):
-        raise ValueError(f"An id is 1 to 64 lowercase letters, digits, '-' and '_', got {str(value)[:80]!r}")
+        raise Invalid(f"An id is 1 to {MAX_ID} lowercase letters, digits, '.', '-' and '_', starting with a letter or a "
+                      f"digit and not ending with '.', got {str(value)[:80]!r}")
     return value
 
 
@@ -142,7 +148,8 @@ def _json_object(value: Any, name: str) -> dict:
 @dataclass(frozen=True)
 class Artifact:
     """A dashboard: its HTML, its title, and once saved by an `ArtifactStore`, its `id` and its `version` (from 1),
-    who wrote it (`author`), when (`created_at`) and the `metadata` of the application.
+    who wrote that version (`author`), whose artifact it is (`owner`: the author of its first version, kept by every
+    version), when (`created_at`) and the `metadata` of the application.
 
         artifact = Artifact(html=html, title="Sales")      # no storage needed
         artifact.validate(engine)                          # {"ok", "errors", "warnings"}
@@ -162,6 +169,7 @@ class Artifact:
     author: str | None = None
     created_at: str = ""
     metadata: Mapping[str, Any] = field(default_factory=dict)
+    owner: str | None = None
 
     def __post_init__(self) -> None:
         metadata = {} if self.metadata is None else self.metadata
@@ -171,7 +179,7 @@ class Artifact:
         object.__setattr__(self, "metadata", MappingProxyType(copy.deepcopy(dict(metadata))))
 
     def __reduce__(self):  # a read-only mapping cannot be pickled: an artifact is pickled (and deep-copied) as its fields
-        return (type(self), (self.html, self.title, self.id, self.version, self.author, self.created_at, dict(self.metadata)))
+        return (type(self), (self.html, self.title, self.id, self.version, self.author, self.created_at, dict(self.metadata), self.owner))
 
     def validate(self, engine: Engine | None = None, **options: Any) -> dict:
         """The problems of the dashboard: `{"ok", "errors", "warnings"}`, lists of `{"code", "line", "tag",
@@ -245,22 +253,24 @@ class Artifact:
         return replace(result, query_errors=failures)
 
     def to_dict(self) -> dict:
-        """The artifact as JSON: `{"id", "version", "title", "html", "author", "created_at", "metadata"}`."""
+        """The artifact as JSON: `{"id", "version", "title", "html", "author", "owner", "created_at", "metadata"}`."""
         return {"id": self.id, "version": self.version, "title": self.title, "html": self.html, "author": self.author,
-                "created_at": self.created_at, "metadata": copy.deepcopy(dict(self.metadata))}
+                "owner": self.owner, "created_at": self.created_at, "metadata": copy.deepcopy(dict(self.metadata))}
 
     @classmethod
     def from_dict(cls, data: dict) -> Artifact:
         """An artifact saved by a store (with its `id` and `version`), from `to_dict`."""
         return cls(id=_check_id(data["id"]), version=int(data["version"]), title=str(data.get("title") or ""),
-                   html=str(data.get("html") or ""), author=data.get("author"), created_at=str(data.get("created_at") or ""),
-                   metadata=dict(data.get("metadata") or {}))
+                   html=str(data.get("html") or ""), author=data.get("author"), owner=data.get("owner"),
+                   created_at=str(data.get("created_at") or ""), metadata=dict(data.get("metadata") or {}))
 
 
 @dataclass(frozen=True)
 class ArtifactSummary:
     """What `ArtifactStore.list()` gives of an artifact, without its HTML: its `id`, the `title`, `version`, `author`
-    and `metadata` of its latest version, `created_at` (its first version) and `updated_at` (its latest).
+    and `metadata` of its latest version, its `owner`, `created_at` (its first version) and `updated_at` (its
+    latest), and `actions`: what the person who reads the list may do with it (`edit`, `delete`), as the store gives
+    them (`ArtifactStore.actions`). `metadata["label"]`, when the host writes one ("Certified"), is shown as it is.
     Extension points: none (a value)."""
 
     id: str
@@ -270,16 +280,20 @@ class ArtifactSummary:
     created_at: str = ""
     updated_at: str = ""
     metadata: dict = field(default_factory=dict)
+    owner: str | None = None
+    actions: tuple = ()
 
     def to_dict(self) -> dict:
-        return {"id": self.id, "title": self.title, "version": self.version, "author": self.author,
-                "created_at": self.created_at, "updated_at": self.updated_at, "metadata": self.metadata}
+        return {"id": self.id, "title": self.title, "version": self.version, "author": self.author, "owner": self.owner,
+                "created_at": self.created_at, "updated_at": self.updated_at, "metadata": self.metadata,
+                "actions": list(self.actions)}
 
     @classmethod
     def from_dict(cls, data: dict) -> ArtifactSummary:
         return cls(id=_check_id(data["id"]), title=str(data.get("title") or ""), version=int(data["version"]),
-                   author=data.get("author"), created_at=str(data.get("created_at") or ""),
-                   updated_at=str(data.get("updated_at") or ""), metadata=dict(data.get("metadata") or {}))
+                   author=data.get("author"), owner=data.get("owner"), created_at=str(data.get("created_at") or ""),
+                   updated_at=str(data.get("updated_at") or ""), metadata=dict(data.get("metadata") or {}),
+                   actions=tuple(data.get("actions") or ()))
 
 
 def _with_library_version(metadata: dict) -> dict:
@@ -303,8 +317,13 @@ class ArtifactStore(ABC):
     id, and never called by an application (they skip the checks of the methods of the store).
 
     Extension points, the primitives a subclass writes: `read_version`, `version_numbers`, `write_version`,
-    `summaries`, `set_summary`, `remove`; `limit` (the most artifacts kept); and `new_id` and `now`, the id of a new
-    artifact and the time of a save, to override for fixed ids and times (tests, recordings)."""
+    `summaries`, `set_summary`, `remove`; `limit` (the most artifacts kept); `actions(summary)`, what the person of
+    the store may do with an artifact; and `new_id` and `now`, the id of a new artifact and the time of a save, to
+    override for fixed ids and times (tests, recordings).
+
+    The policy of the host (what this person sees, what they may write) is in its primitives: `summaries` and
+    `read_version` give only what they see, `write_version` and `remove` raise `Forbidden` for what they may not
+    write. Give each request the store of whoever sends it (`bi_components.Caller`): making one reads nothing."""
 
     limit: int | None = None
 
@@ -315,6 +334,12 @@ class ArtifactStore(ABC):
     def now(self) -> str:
         """The time of a save (`created_at`), in UTC to the second: `2026-12-13T09:30:00Z`."""
         return _now()
+
+    def actions(self, summary: ArtifactSummary) -> tuple[str, ...]:
+        """What the person of this store may do with the artifact of `summary`: `("edit", "delete")` by default.
+        Override it to give fewer (`()` for a read-only one); later `share`, `transfer`. `list()` sets the `actions`
+        of each summary with it. A page shows the buttons of these actions only; the primitives refuse the others."""
+        return ("edit", "delete")
 
     # --- the primitives: what a subclass writes ---
 
@@ -350,8 +375,10 @@ class ArtifactStore(ABC):
     def save(self, artifact: Artifact) -> Artifact:
         """Saves `artifact`: a new artifact under a new id when its `id` is None, else a new version of `artifact.id`
         (its first when the store has none). Its `html`, `title`, `author` and `metadata` are kept; its `version` and
-        `created_at` are the store's. Returns what was saved. Its metadata records the version of the library it was
-        written for, `library_version` (the version this package carries), unless it has one."""
+        `created_at` are the store's; its `owner` is that of the artifact (that of its first version: the `owner`
+        given, else the `author`). Returns what was saved. Its metadata records the version of the library it was
+        written for, `library_version` (the version this package carries), unless it has one. A primitive may raise
+        `Forbidden`: this person may not write it."""
         if not isinstance(artifact, Artifact):
             raise TypeError("save takes an Artifact: Artifact(html=..., title=...), with id=... for a new version")
         if not isinstance(artifact.html, str) or not isinstance(artifact.title, str):
@@ -363,8 +390,10 @@ class ArtifactStore(ABC):
             artifact_id = _check_id(self.new_id())
         numbers = self.version_numbers(artifact_id)
         number = (numbers[-1] if numbers else 0) + 1
+        first = self.read_version(artifact_id, numbers[0]) if numbers else None
+        owner = first.owner if first is not None else artifact.owner if artifact.owner is not None else artifact.author
         while True:
-            saved = replace(artifact, id=artifact_id, version=number, created_at=self.now(), metadata=metadata)
+            saved = replace(artifact, id=artifact_id, version=number, created_at=self.now(), metadata=metadata, owner=owner)
             if self.write_version(saved):
                 break
             number += 1
@@ -389,23 +418,24 @@ class ArtifactStore(ABC):
         _check_id(artifact_id)
         return [saved for saved in (self.read_version(artifact_id, number) for number in self.version_numbers(artifact_id)) if saved]
 
-    def list(self, *, limit: int | None = None, cursor: str | None = None, author: str | None = None) -> Page:
-        """A summary of each artifact (`ArtifactSummary`: no HTML), the most recently saved first: `limit` of them at
-        most, after `cursor` (the `next_cursor` of the page before), only those whose latest version is by `author`
-        when it is given. `get()` reads the HTML."""
+    def list(self, *, limit: int | None = None, cursor: str | None = None, owner: str | None = None) -> Page:
+        """A summary of each artifact (`ArtifactSummary`: no HTML, with its `actions`), the most recently saved first:
+        `limit` of them at most, after `cursor` (the `next_cursor` of the page before), only those of `owner` when it
+        is given. `get()` reads the HTML."""
         _checked_page(limit, cursor)
         entries = sorted(self.summaries(), key=lambda entry: entry[0], reverse=True)
-        if author is not None:
-            entries = [entry for entry in entries if entry[1].author == author]
-        return _paged(entries, limit, cursor)
+        if owner is not None:
+            entries = [entry for entry in entries if entry[1].owner == owner]
+        page = _paged(entries, limit, cursor)
+        return Page((replace(summary, actions=tuple(self.actions(summary))) for summary in page), page.next_cursor)
 
     def update_metadata(self, artifact_id: str, version: int, changes: dict) -> Artifact:
         """Merges `changes` into the metadata of a version (a key set to None is removed). Its HTML does not change.
-        Raises KeyError when there is no such version."""
+        Raises `NotFound` when there is no such version."""
         changes = _json_object(changes, "changes")
         current = self.get(artifact_id, version)
         if current is None:
-            raise KeyError(f"{artifact_id} has no version {version}")
+            raise NotFound(f"{artifact_id} has no version {version}")
         metadata = {key: value for key, value in {**current.metadata, **changes}.items() if value is not None}
         updated = replace(current, metadata=metadata)
         self.write_version(updated, replace=True)
@@ -426,7 +456,7 @@ class ArtifactStore(ABC):
             return None
         first = self.read_version(artifact_id, numbers[0]) if numbers[0] != latest.version else latest
         return ArtifactSummary(latest.id, latest.title, latest.version, latest.author,
-                               (first or latest).created_at, latest.created_at, dict(latest.metadata))
+                               (first or latest).created_at, latest.created_at, dict(latest.metadata), owner=(first or latest).owner)
 
 
 class MemoryArtifactStore(ArtifactStore):
@@ -476,7 +506,7 @@ class MemoryArtifactStore(ArtifactStore):
 class FileSystemArtifactStore(ArtifactStore):
     """Artifacts in a folder: one folder per artifact, one JSON file per version.
 
-        <root>/<artifact id>/1.json    {"id", "version", "title", "html", "author", "created_at", "metadata"}
+        <root>/<artifact id>/1.json    {"id", "version", "title", "html", "author", "owner", "created_at", "metadata"}
         <root>/<artifact id>/2.json
         <root>/.index.json             the summary of each artifact, for list(): rebuilt from the files when missing
 

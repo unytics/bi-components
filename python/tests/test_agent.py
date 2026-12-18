@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import FileSystemArtifactStore, MeasuresEngine  # noqa: E402
+from bi_components import Caller, FileSystemArtifactStore, MeasuresEngine  # noqa: E402
 
 try:
     import duckdb
@@ -27,7 +27,7 @@ try:
     from bi_components.agent import MAX_STEPS, STREAM_HEADERS, Agent, Turn, _reply_of as reply_of, _system_prompt as system_prompt, sse
     from bi_components.testing import recorded_model
     checked_history = Turn.check_history
-    from bi_components.mcp import MODEL_TOOLS, create_mcp_server
+    from bi_components.mcp import DEFAULT_TOOLS, MODEL_TOOLS, create_mcp_server
 except ImportError:  # pragma: no cover - the tests are skipped
     duckdb = None
 
@@ -47,7 +47,8 @@ class TurnTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.server = create_mcp_server(engine(), rights=lambda: None, artifacts=FileSystemArtifactStore(folder.name),
+        self.server = create_mcp_server(engine(), caller=lambda request, store=FileSystemArtifactStore(folder.name): Caller(rights=None, artifacts=store),
+                                        tools=[*DEFAULT_TOOLS, "save_artifact"],
                                         artifact_url=lambda saved: f"/artifacts/{saved.id}", instructions="Be brief.")
 
     def turn(self, model, question="Revenue by country?", history=(), **options) -> Turn:
@@ -153,7 +154,8 @@ class StreamTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.server = create_mcp_server(engine(), rights=lambda: None, artifacts=FileSystemArtifactStore(folder.name), artifact_url=lambda saved: f"/artifacts/{saved.id}", instructions="Be brief.")
+        self.server = create_mcp_server(engine(), caller=lambda request, store=FileSystemArtifactStore(folder.name): Caller(rights=None, artifacts=store),
+                                        tools=[*DEFAULT_TOOLS, "save_artifact"], artifact_url=lambda saved: f"/artifacts/{saved.id}", instructions="Be brief.")
         self.question = [{"role": "user", "content": "Revenue by country?"}]
 
     def streaming(self, steps, *, asynchronous=False):

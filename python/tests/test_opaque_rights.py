@@ -22,7 +22,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import Artifact, Engine, MeasuresEngine, MemoryResultStore, QueryError  # noqa: E402
+from bi_components import Artifact, Caller, Engine, MeasuresEngine, MemoryResultStore, QueryError  # noqa: E402
 from bi_components.errors import RenderError  # noqa: E402
 from bi_components.measures import CombinedEngine  # noqa: E402
 from bi_components.outputs._api import _renderer_command  # noqa: E402
@@ -233,7 +233,7 @@ class McpTest(unittest.TestCase):
         self.results = MemoryResultStore()
 
     def server(self, engine=None):
-        return create_mcp_server(engine or self.engine, rights=lambda: self.caller["rights"], results=self.results, result_secret=SECRET)
+        return create_mcp_server(engine or self.engine, caller=lambda request: Caller(rights=self.caller["rights"]), results=self.results, result_secret=SECRET)
 
     def query(self, mcp):
         result = call(mcp, "query_data", {"measures": ["revenue"], "by": ["country"]})

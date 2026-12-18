@@ -3,7 +3,8 @@
     from bi_components.agent import Agent
     from bi_components.mcp import create_mcp_server
 
-    server = create_mcp_server(engine, rights=lambda: None, artifacts=store, artifact_url=lambda saved: f"/artifacts/{saved.id}")
+    server = create_mcp_server(engine, caller=lambda request: Caller(rights=None, artifacts=store),
+                               tools=[*DEFAULT_TOOLS, "save_artifact"], artifact_url=lambda saved: f"/artifacts/{saved.id}")
     agent = Agent(ask, server)
     turn = await agent.turn([{"role": "user", "content": "Revenue by country?"}])   # or agent.turn_sync(...)
     turn.parts      # what a page shows: texts, tool calls, frozen visuals, live artifacts
@@ -185,8 +186,8 @@ def _shortened(value: Any, size: int = SHOWN) -> str:
 
 def _system_prompt(server: Any) -> str:
     """What the model is told when the `Agent` has no `system`: the instructions of the MCP server
-    (`create_mcp_server(..., instructions=...)`); with skills, those of whoever calls, read at each turn (the personal
-    store is resolved as `rights()` is, for the caller of this turn)."""
+    (`create_mcp_server(..., instructions=...)`); with get_skill, the skills of whoever calls, read at each turn (the
+    store of skills of the caller of this turn)."""
     if server is None:
         return ""
     if isinstance(server, FastMCP):
@@ -197,9 +198,10 @@ def _system_prompt(server: Any) -> str:
 
 
 def _has_skills(server: Any) -> bool:
-    from .mcp import _SKILLS
+    from .mcp import _SERVERS
 
-    return server in _SKILLS
+    found = _SERVERS.get(server)
+    return bool(found and found[2])
 
 
 async def _called(client: Client, call: dict, offered: list[str], parts: list[Part]) -> dict:
@@ -231,7 +233,7 @@ class Agent:
     - `server`: the MCP server (`create_mcp_server`, a `FastMCP`), called through the in-memory client of FastMCP,
       or a `fastmcp.Client` already open;
     - `system`: what the model is told; the instructions of the server by default, when `server` is the server, with
-      the skills of whoever calls (certified and personal, read at each turn) when it has skills;
+      the skills of whoever calls (their `Caller.skills`, read at each turn) when it has get_skill;
     - `hidden`: the tools the model never gets (`run_queries`: for the dashboards themselves);
     - `max_steps`: the calls of the model, at most, for one question.
 
@@ -271,8 +273,8 @@ class Agent:
             async for event in _events(self.model, list(messages), self.server, self.system, self.max_steps, self.hidden):
                 yield event
             return
-        # In a thread: a personal store of skills may read files or a database. The thread keeps the context (the
-        # request of create_chat_app), so the store is that of whoever asks
+        # In a thread: the store of skills of the caller may read files or a database. The thread keeps the context
+        # (the caller of the request of create_chat_app), so the store is that of whoever asks
         if self.system is not None:
             system = self.system
         elif _has_skills(self.server):

@@ -25,7 +25,8 @@ from bi_components.errors import (  # noqa: E402
 
 class ErrorsTest(unittest.TestCase):
     def test_one_module_one_base(self):
-        self.assertEqual(errors.__all__, ["BIComponentsError", "QueryError", "ViewError", "MeasuresError", "ChannelError", "RenderError", "SkillError"])
+        self.assertEqual(errors.__all__, ["BIComponentsError", "QueryError", "ViewError", "MeasuresError", "ChannelError", "RenderError",
+                                          "ArtifactError", "SkillError", "Forbidden", "NotFound", "Invalid"])
         for name in errors.__all__:
             with self.subTest(name):
                 error = getattr(errors, name)
@@ -38,6 +39,10 @@ class ErrorsTest(unittest.TestCase):
         self.assertTrue(issubclass(RenderError, RuntimeError))
         self.assertEqual(ViewError("view-sql", "Refused").code, "view-sql")
         self.assertEqual(MeasuresError(["a", "b"]).errors, ["a", "b"])
+        # What a store refuses: one family for artifacts and skills, each with its HTTP status
+        for error, status in ((errors.Forbidden, 403), (errors.NotFound, 404), (errors.Invalid, 422)):
+            self.assertTrue(issubclass(error, errors.ArtifactError) and issubclass(error, errors.SkillError) and issubclass(error, ValueError))
+            self.assertEqual(error.status, status)
 
     def test_the_root_gives_query_error_and_the_base(self):
         self.assertIs(bi_components.QueryError, QueryError)

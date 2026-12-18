@@ -1,6 +1,6 @@
-"""bi_components.skills: a skill read and written (its front matter), its stores in a folder and in memory, the
-certified and personal pair (`Skills`); and with FastMCP, the tools get_skill and save_skill of create_mcp_server,
-the instructions that list the skills, and a server without skills unchanged.
+"""bi_components.skills: a skill read and written (its front matter), its stores in a folder and in memory, by id,
+and in layers (`LayeredSkillStore`); and with FastMCP, the tools get_skill and save_skill of create_mcp_server on the
+store of the caller, the prompt that lists the skills of whoever asks, and a server without them unchanged.
 
     python3 -m unittest discover python/tests      # the MCP tests are skipped without fastmcp and duckdb
 """
@@ -19,8 +19,12 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
 import bi_components  # noqa: E402
-from bi_components import FileSystemSkillStore, MeasuresEngine, MemorySkillStore, Skill, Skills, SkillStore, SkillSummary  # noqa: E402
-from bi_components.errors import BIComponentsError, SkillError  # noqa: E402
+from dataclasses import replace  # noqa: E402
+
+from bi_components import (Caller, FileSystemSkillStore, LayeredSkillStore, MeasuresEngine, MemorySkillStore, Skill,  # noqa: E402
+                           SkillStore, SkillSummary)
+from bi_components.errors import BIComponentsError, Forbidden, Invalid, SkillError  # noqa: E402
+from bi_components.skills import skill_lines, skills_instructions  # noqa: E402
 
 try:
     import duckdb
@@ -28,7 +32,7 @@ try:
 
     from bi_components.agent import Agent
     from bi_components.chat import create_chat_app
-    from bi_components.mcp import INSTRUCTIONS, SKILL_TOOLS, TOOLS, create_mcp_server
+    from bi_components.mcp import DEFAULT_TOOLS, INSTRUCTIONS, SKILL_TOOLS, TOOLS, create_mcp_server
     from bi_components.testing import recorded_model
 except ImportError:  # pragma: no cover - the MCP tests are skipped
     duckdb = None
@@ -54,7 +58,7 @@ def certified_folder(root: Path, *documents: str) -> FileSystemSkillStore:
         skill = Skill.parse(document)
         (root / skill.name).mkdir(parents=True)
         (root / skill.name / "SKILL.md").write_text(document, encoding="utf-8")
-    return FileSystemSkillStore(root, read_only=True)
+    return FileSystemSkillStore(root, read_only=True, metadata={"label": "Certified"})
 
 
 class SkillTest(unittest.TestCase):
@@ -110,125 +114,138 @@ class StoreTest(unittest.TestCase):
     def check_store(self, store: SkillStore):
         self.assertEqual(store.list(), [])
         self.assertIsNone(store.get("margins"))
-        saved = store.save(Skill.write("margins", "Margins per product.", "1. Read the margins."))
+        saved = store.save(replace(Skill.write("margins", "Margins per product.", "1. Read the margins."), owner="ana"))
+        self.assertRegex(saved.id, r"^[0-9a-f]{16}$")   # an id the store gives
         self.assertRegex(saved.updated_at, r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
-        store.save(Skill.write("churn", "Churn.", "1. Churn."))
-        self.assertEqual(store.get("margins"), saved)
-        self.assertEqual(store.list(), [SkillSummary("churn", "Churn.", store.get("churn").updated_at),
-                                        SkillSummary("margins", "Margins per product.", saved.updated_at)])
+        churn = store.save(Skill.write("churn", "Churn.", "1. Churn."))
+        self.assertEqual(store.get(saved.id), saved)
+        self.assertEqual(store.list(), [SkillSummary(churn.id, "churn", "Churn.", churn.updated_at, churn.owner, actions=("edit", "delete")),
+                                        SkillSummary(saved.id, "margins", "Margins per product.", saved.updated_at, saved.owner,
+                                                     actions=("edit", "delete"))])
         self.assertNotIn("body", store.list()[0].to_dict())
-        # The latest only: a save replaces the skill of that name
-        store.save(Skill.write("margins", "Margins, again.", "2. Again."))
-        self.assertEqual(store.get("margins").body, "2. Again.")
-        self.assertEqual(len(store.list()), 2)
-        self.assertTrue(store.delete("margins"))
-        self.assertFalse(store.delete("margins"))
-        self.assertEqual([summary.name for summary in store.list()], ["churn"])
-        for name in ("../etc", "Churn", "a/b", ""):
-            with self.subTest(name=name), self.assertRaises(SkillError):
-                store.get(name)
+        # Two skills of one name coexist; a save with an id replaces that skill, its owner kept
+        twin = store.save(Skill.write("margins", "Other margins.", "3. Other."))
+        self.assertNotEqual(twin.id, saved.id)
+        again = store.save(replace(Skill.write("margins", "Margins, again.", "2. Again.", id=saved.id), owner="bob"))
+        self.assertEqual((again.id, store.get(saved.id).body), (saved.id, "2. Again."))
+        self.assertEqual(len(store.list()), 3)
+        self.assertTrue(store.delete(saved.id))
+        self.assertFalse(store.delete(saved.id))
+        self.assertEqual(sorted(summary.description for summary in store.list()), ["Churn.", "Other margins."])
+        # An id given by the host (a path kept in Git): saved under it
+        self.assertEqual(store.save(Skill.write("weekly", "Weekly.", "Body", id="git.weekly")).id, "git.weekly")
+        for wrong in ("../etc", "Churn", "a/b", "", "a."):
+            with self.subTest(wrong=wrong), self.assertRaises(Invalid):
+                store.get(wrong)
+        return saved
 
     def test_in_memory(self):
-        self.check_store(MemorySkillStore())
+        saved = self.check_store(MemorySkillStore())
+        self.assertEqual(saved.owner, "ana")
+        self.assertEqual(MemorySkillStore([Skill.parse(CHURN)]).get("churn-analysis").name, "churn-analysis")   # given: id = name
 
     def test_in_a_folder_as_agent_skills_lay_them_out(self):
-        store = FileSystemSkillStore(self.root / "skills")
+        store = FileSystemSkillStore(self.root / "skills", owner="ana")
         self.check_store(store)
-        self.assertEqual(sorted(path.relative_to(store.root).as_posix() for path in store.root.rglob("*")), ["churn", "churn/SKILL.md"])
+        folders = sorted(path.name for path in store.root.iterdir())
+        self.assertEqual(len(folders), 3)
+        self.assertIn("git.weekly", folders)
+        self.assertTrue(all((store.root / folder / "SKILL.md").is_file() for folder in folders))
+        self.assertEqual({summary.owner for summary in store.list()}, {"ana"})   # the owner of the folder
 
-    def test_a_certified_folder_is_read_only_and_checked(self):
+    def test_a_folder_kept_in_git_is_read_only_and_checked(self):
         store = certified_folder(self.root, CHURN)
         (self.root / "churn-analysis" / "scripts.py").write_text("print()")   # other files of a skill: unread
         (self.root / "notes").mkdir()                                         # a folder without SKILL.md: no skill
-        self.assertEqual([summary.name for summary in store.list()], ["churn-analysis"])
+        self.assertEqual([(summary.id, summary.name, summary.label, summary.actions) for summary in store.list()],
+                         [("churn-analysis", "churn-analysis", "Certified", ())])
         self.assertEqual(store.get("churn-analysis").markdown, CHURN)
-        with self.assertRaisesRegex(SkillError, "read-only"):
+        with self.assertRaisesRegex(Forbidden, "read-only"):
             store.save(Skill.write("margins", "Margins.", "Body"))
-        with self.assertRaisesRegex(SkillError, "read-only"):
+        with self.assertRaisesRegex(Forbidden, "read-only"):
             store.delete("churn-analysis")
         self.assertTrue((self.root / "churn-analysis" / "SKILL.md").exists())
-        # A SKILL.md named otherwise than its folder, or broken: refused with its path, not skipped
-        (self.root / "margins").mkdir()
-        (self.root / "margins" / "SKILL.md").write_text(CHURN)
-        with self.assertRaisesRegex(SkillError, "margins.*its folder"):
-            store.list()
-        (self.root / "margins" / "SKILL.md").write_text("no front matter")
-        with self.assertRaisesRegex(SkillError, r"margins[/\\]SKILL.md: A skill starts"):
-            store.get("margins")
+        # A folder is an id: a SKILL.md may name its skill otherwise (a label, not a key)
+        (self.root / "margins-v2").mkdir()
+        (self.root / "margins-v2" / "SKILL.md").write_text(CHURN)
+        self.assertEqual(store.get("margins-v2").name, "churn-analysis")
+        # A broken one: refused with its path, not skipped
+        (self.root / "margins-v2" / "SKILL.md").write_text("no front matter")
+        with self.assertRaisesRegex(Invalid, r"margins-v2[/\\]SKILL.md: A skill starts"):
+            store.get("margins-v2")
+        # A prefix tells its ids from those of another store
+        prefixed = FileSystemSkillStore(self.root, read_only=True, prefix="git.")
+        self.assertEqual(prefixed.get("git.churn-analysis").id, "git.churn-analysis")
+        self.assertIsNone(prefixed.get("churn-analysis"))
         # A folder that does not exist is a store without skills
         self.assertEqual(FileSystemSkillStore(self.root / "missing", read_only=True).list(), [])
         self.assertFalse((self.root / "missing").exists())
 
-    def test_fixed_times(self):
+    def test_fixed_times_and_ids(self):
         class Fixed(MemorySkillStore):
             def now(self):
                 return "2026-12-13T09:30:00Z"
 
-        self.assertEqual(Fixed().save(Skill.write("churn", "Churn.", "Body")).updated_at, "2026-12-13T09:30:00Z")
+            def new_id(self):
+                return "s1"
+
+        saved = Fixed().save(Skill.write("churn", "Churn.", "Body"))
+        self.assertEqual((saved.id, saved.updated_at), ("s1", "2026-12-13T09:30:00Z"))
 
         class FixedFolder(FileSystemSkillStore):
             def now(self):
                 return "2026-12-13T09:30:00Z"
 
         store = FixedFolder(self.root)
-        store.save(Skill.write("churn", "Churn.", "Body"))
-        self.assertEqual(store.get("churn").updated_at, "2026-12-13T09:30:00Z")   # the time of the file
+        saved = store.save(Skill.write("churn", "Churn.", "Body"))
+        self.assertEqual(store.get(saved.id).updated_at, "2026-12-13T09:30:00Z")   # the time of the file
 
 
-class SkillsTest(unittest.TestCase):
+class LayeredTest(unittest.TestCase):
     def setUp(self):
-        self.certified = MemorySkillStore([Skill.parse(CHURN)], read_only=True)
+        self.reviewed = MemorySkillStore([replace(Skill.parse(CHURN), id="git.churn-analysis", metadata={"label": "Certified"})], read_only=True)
 
-    def test_a_certified_skill_wins_its_name(self):
-        personal = MemorySkillStore()
-        skills = Skills(certified=self.certified, personal=personal)
-        with self.assertRaisesRegex(SkillError, "churn-analysis is the name of a certified skill"):
-            skills.save(Skill.write("churn-analysis", "Mine.", "Body"))
-        self.assertEqual(personal.list(), [])
-        skills.save(Skill.write("margins", "Margins.", "Body"))
-        # A personal skill of that name written before the certified one (or into the store directly) is shadowed
-        personal.save(Skill.write("churn-analysis", "Mine.", "Body"))
-        self.assertEqual(skills.get("churn-analysis").markdown, CHURN)
-        self.assertEqual([(summary.name, summary.certified) for summary in skills.list()], [("churn-analysis", True), ("margins", False)])
-        self.assertEqual(skills.get("margins").description, "Margins.")
+    def test_read_only_layers_then_a_writable_one(self):
+        mine = MemorySkillStore()
+        skills = LayeredSkillStore(self.reviewed, mine)
+        self.assertFalse(skills.read_only)
+        # A skill of the same name as a reviewed one: both kept, each by its id
+        saved = skills.save(replace(Skill.write("churn-analysis", "Mine.", "Body"), owner="ana"))
+        self.assertEqual(mine.get(saved.id).description, "Mine.")
+        self.assertEqual(sorted((summary.id, summary.label, summary.actions) for summary in skills.list()),
+                         sorted([("git.churn-analysis", "Certified", ()), (saved.id, "", ("edit", "delete"))]))
+        self.assertEqual(skills.get("git.churn-analysis").markdown, CHURN)
+        # A reviewed skill is not written here: save a copy of it, under a new id
+        with self.assertRaisesRegex(Forbidden, "read-only: save it as a new skill"):
+            skills.save(Skill.write("churn-analysis", "Changed.", "Body", id="git.churn-analysis"))
+        with self.assertRaisesRegex(Forbidden, "read-only"):
+            skills.delete("git.churn-analysis")
+        self.assertTrue(skills.delete(saved.id))
         self.assertIsNone(skills.get("unknown"))
 
-    def test_the_personal_store_of_whoever_calls(self):
-        stores = {"ana": MemorySkillStore(), "bob": MemorySkillStore()}
-        caller = {"name": "ana"}
-        skills = Skills(certified=self.certified, personal=lambda: stores.get(caller["name"]))
-        skills.save(Skill.write("margins", "Ana's margins.", "Body"))
-        caller["name"] = "bob"
-        self.assertIsNone(skills.get("margins"))
-        self.assertEqual([summary.name for summary in skills.list()], ["churn-analysis"])
-        caller["name"] = "eve"   # no store: reads the certified ones, saves nothing
-        with self.assertRaisesRegex(SkillError, "keeps no skill of yours"):
+    def test_every_layer_read_only(self):
+        skills = LayeredSkillStore(self.reviewed)
+        self.assertTrue(skills.read_only)
+        with self.assertRaises(Forbidden):
             skills.save(Skill.write("margins", "Margins.", "Body"))
-        self.assertEqual(stores["ana"].get("margins").description, "Ana's margins.")
+        with self.assertRaisesRegex(TypeError, "SkillStores"):
+            LayeredSkillStore("skills")
+        with self.assertRaises(TypeError):
+            LayeredSkillStore()
 
-    def test_what_is_refused(self):
-        with self.assertRaisesRegex(TypeError, "writable"):
-            Skills(personal=self.certified)
-        with self.assertRaisesRegex(TypeError, "certified is a SkillStore"):
-            Skills(certified="skills")
-        with self.assertRaisesRegex(SkillError, "keeps no skill"):
-            Skills(certified=self.certified).save(Skill.write("margins", "Margins.", "Body"))
-        with self.assertRaisesRegex(TypeError, "writable SkillStore"):
-            Skills(personal=lambda: self.certified).list()
-
-    def test_the_instructions(self):
-        self.assertEqual(Skills().instructions(), "")
-        self.assertEqual(Skills(certified=MemorySkillStore(read_only=True)).instructions(), "")
-        text = Skills(certified=self.certified).instructions()
-        self.assertIn("- churn-analysis: Explain churn - who leaves, when, and why.", text)
+    def test_the_lines_the_model_reads(self):
+        summaries = LayeredSkillStore(self.reviewed).list()
+        self.assertEqual(skill_lines(summaries), ["- churn-analysis (id: git.churn-analysis, Certified): Explain churn - who leaves, when, and why."])
+        text = skills_instructions(summaries, writable=False)
+        self.assertIn("get_skill(id)", text)
         self.assertNotIn("save_skill", text)
-        personal = Skills(personal=MemorySkillStore()).instructions()
-        self.assertIn("get_skill without a name lists every skill", personal)
-        self.assertIn("save_skill", personal)
+        self.assertIn("get_skill without an id lists", skills_instructions(None, writable=True))
+        self.assertIn("save_skill", skills_instructions(None, writable=True))
 
     def test_at_the_root(self):
-        for name in ("Skill", "SkillSummary", "SkillStore", "FileSystemSkillStore", "MemorySkillStore", "Skills"):
+        for name in ("Skill", "SkillSummary", "SkillStore", "FileSystemSkillStore", "MemorySkillStore", "LayeredSkillStore", "Caller"):
             self.assertIn(name, bi_components.__all__)
+        self.assertFalse(hasattr(bi_components, "Skills"))
 
 
 def engine():
@@ -256,90 +273,86 @@ def names(mcp):
 class McpTest(unittest.TestCase):
     def setUp(self):
         self.engine = engine()
-        self.certified = MemorySkillStore([Skill.parse(CHURN)], read_only=True)
+        self.reviewed = MemorySkillStore([replace(Skill.parse(CHURN), metadata={"label": "Certified"})], read_only=True)
+        self.who = {"user": "ana", "skills": self.reviewed}
 
-    def server(self, **options):
-        return create_mcp_server(self.engine, rights=lambda: None, **options)
+    def server(self, tools=(*DEFAULT_TOOLS, *SKILL_TOOLS), **options):
+        return create_mcp_server(self.engine, caller=lambda request: Caller(rights=None, user=self.who["user"], skills=self.who["skills"]),
+                                 tools=list(tools), **options)
 
-    def test_no_skills_no_tool_and_no_word_of_them(self):
-        plain = self.server()
-        for skills in (None, Skills(), Skills(certified=MemorySkillStore(read_only=True)), MemorySkillStore(read_only=True)):
-            with self.subTest(skills=skills):
-                mcp = self.server(skills=skills)
-                self.assertEqual(mcp.instructions, INSTRUCTIONS)
-                self.assertEqual(mcp.instructions, plain.instructions)
-                self.assertEqual(names(mcp), names(plain))
-        self.assertFalse(set(SKILL_TOOLS) & set(TOOLS))
-        with self.assertRaisesRegex(ValueError, "Unknown tools: get_skill"):
-            self.server(tools=["get_skill"])   # registered by skills=, not by tools=
-        with self.assertRaisesRegex(TypeError, "skills is a Skills"):
-            self.server(skills="skills")
+    def test_no_skill_tool_no_word_of_them(self):
+        plain = self.server(tools=DEFAULT_TOOLS)
+        self.assertEqual(plain.instructions, INSTRUCTIONS)
+        self.assertFalse(set(SKILL_TOOLS) & set(names(plain)))
+        self.assertTrue(set(SKILL_TOOLS) <= set(TOOLS))
 
-    def test_certified_skills_get_skill_and_the_instructions(self):
-        mcp = self.server(skills=self.certified)   # a store alone: the certified skills
+    def test_get_skill_by_id_and_the_instructions(self):
+        mcp = self.server(tools=(*DEFAULT_TOOLS, "get_skill"))
         self.assertEqual(names(mcp)[-1], "get_skill")
-        self.assertNotIn("save_skill", names(mcp))
+        # The instructions of the server are the same for every caller: they list no skill
         self.assertTrue(mcp.instructions.startswith(INSTRUCTIONS + "\n\nSkills: "), mcp.instructions)
-        self.assertIn("\n- churn-analysis: Explain churn - who leaves, when, and why.", mcp.instructions)
+        self.assertIn("get_skill without an id lists", mcp.instructions)
+        self.assertNotIn("churn-analysis", mcp.instructions)
         self.assertNotIn("save_skill", mcp.instructions)
-        self.assertEqual(call(mcp, "get_skill", {"name": "churn-analysis"}).content[0].text, CHURN)
-        self.assertEqual(call(mcp, "get_skill", {}).content[0].text, "- churn-analysis (certified): Explain churn - who leaves, when, and why.")
-        unknown = call(mcp, "get_skill", {"name": "margins"})
+        self.assertEqual(call(mcp, "get_skill", {"id": "churn-analysis"}).content[0].text, CHURN)
+        self.assertEqual(call(mcp, "get_skill", {}).content[0].text,
+                         "- churn-analysis (id: churn-analysis, Certified): Explain churn - who leaves, when, and why.")
+        unknown = call(mcp, "get_skill", {"id": "margins"})
         self.assertTrue(unknown.is_error)
-        self.assertIn("There is no skill named 'margins'. The skills:\n- churn-analysis", unknown.content[0].text)
-        wrong = call(mcp, "get_skill", {"name": "../secrets"})
+        self.assertIn("There is no skill of id 'margins'.\nThe skills:\n- churn-analysis", unknown.content[0].text)
+        wrong = call(mcp, "get_skill", {"id": "../secrets"})
         self.assertTrue(wrong.is_error)
-        self.assertIn("lowercase letters", wrong.content[0].text)
+        self.assertIn("An id is", wrong.content[0].text)
+        self.who["skills"] = None   # a caller without skills
+        self.assertIn("No skill is kept here", call(mcp, "get_skill", {}).content[0].text)
         # Instructions of the host's own, or none: the skills are told all the same
-        self.assertTrue(self.server(skills=self.certified, instructions="Be brief.").instructions.startswith("Be brief.\n\nSkills: "))
-        self.assertTrue(self.server(skills=self.certified, instructions=None).instructions.startswith("Skills: "))
+        self.assertTrue(self.server(instructions="Be brief.").instructions.startswith("Be brief.\n\nSkills: "))
+        self.assertTrue(self.server(instructions=None).instructions.startswith("Skills: "))
 
-    def test_save_skill_with_a_personal_store_and_the_clash(self):
-        personal = MemorySkillStore()
-        mcp = self.server(skills=Skills(certified=self.certified, personal=personal))
+    def test_save_skill_in_the_store_of_the_caller(self):
+        mine = MemorySkillStore()
+        self.who["skills"] = LayeredSkillStore(self.reviewed, mine)
+        mcp = self.server()
         self.assertEqual(names(mcp)[-2:], ["get_skill", "save_skill"])
         self.assertIn("save_skill", mcp.instructions)
         tools = {tool.name: tool for tool in run(mcp, lambda client: client.list_tools())}
         self.assertFalse(tools["save_skill"].annotations.read_only_hint)
         self.assertTrue(tools["get_skill"].annotations.read_only_hint)
-        clash = call(mcp, "save_skill", {"name": "churn-analysis", "description": "Mine.", "markdown": "Body"})
-        self.assertTrue(clash.is_error)
-        self.assertIn("churn-analysis is the name of a certified skill: choose another name", clash.content[0].text)
-        self.assertEqual(personal.list(), [])
-        saved = call(mcp, "save_skill", {"name": "margins", "description": "Margins per product.", "markdown": "1. Read them."})
+        # A skill of the same name as a reviewed one: a new skill of theirs
+        saved = call(mcp, "save_skill", {"name": "churn-analysis", "description": "Mine.", "markdown": "Body"})
         self.assertFalse(saved.is_error, saved.content[0].text)
-        self.assertEqual(saved.structured_content["name"], "margins")
-        self.assertEqual(personal.get("margins").body, "1. Read them.")
-        self.assertIn("name: margins", call(mcp, "get_skill", {"name": "margins"}).content[0].text)
-        self.assertEqual(call(mcp, "get_skill", {}).content[0].text,
-                         "- churn-analysis (certified): Explain churn - who leaves, when, and why.\n- margins: Margins per product.")
-        refused = call(mcp, "save_skill", {"name": "Margins!", "description": "x", "markdown": "y"})
+        new_id = saved.structured_content["id"]
+        self.assertEqual(mine.get(new_id).owner, "ana")
+        self.assertEqual(saved.structured_content, {"id": new_id, "name": "churn-analysis", "updated_at": mine.get(new_id).updated_at})
+        # The reviewed one, by its id: refused, with what to do
+        refused = call(mcp, "save_skill", {"name": "churn-analysis", "description": "Changed.", "markdown": "Body", "id": "churn-analysis"})
         self.assertTrue(refused.is_error)
-        self.assertIn("The skill was not saved: The name of a skill", refused.content[0].text)
-
-    def test_a_personal_store_alone_and_one_per_caller(self):
-        stores, caller = {"ana": MemorySkillStore()}, {"name": "ana"}
-        mcp = self.server(skills=Skills(personal=lambda: stores.get(caller["name"])))
-        self.assertEqual(names(mcp)[-2:], ["get_skill", "save_skill"])
-        self.assertIn("get_skill without a name lists every skill", mcp.instructions)
-        self.assertEqual(call(mcp, "get_skill", {}).content[0].text, "No skill yet.")
-        self.assertFalse(call(mcp, "save_skill", {"name": "margins", "description": "Margins.", "markdown": "Body"}).is_error)
-        caller["name"] = "bob"   # the host gives bob no store: he reads none of ana's, and saves nothing
-        self.assertTrue(call(mcp, "get_skill", {"name": "margins"}).is_error)
-        refused = call(mcp, "save_skill", {"name": "margins", "description": "Margins.", "markdown": "Body"})
-        self.assertIn("keeps no skill of yours", refused.content[0].text)
+        self.assertIn("read-only", refused.content[0].text)
+        self.assertIn("Leave id out to save it as a new skill of your own", refused.content[0].text)
+        # Theirs, by its id: replaced
+        replaced = call(mcp, "save_skill", {"name": "churn-analysis", "description": "Mine, again.", "markdown": "Again", "id": new_id})
+        self.assertEqual(replaced.structured_content["id"], new_id)
+        self.assertEqual(mine.get(new_id).body, "Again")
+        unknown = call(mcp, "save_skill", {"name": "margins", "description": "x", "markdown": "y", "id": "f00d"})
+        self.assertIn("leave id out", unknown.content[0].text)
+        wrong = call(mcp, "save_skill", {"name": "Margins!", "description": "x", "markdown": "y"})
+        self.assertIn("The skill was not saved: The name of a skill", wrong.content[0].text)
+        self.assertEqual(len(mine.list()), 1)
+        # A caller whose skills are all read-only: nothing saved
+        self.who["skills"] = self.reviewed
+        self.assertIn("No skill can be saved here", call(mcp, "save_skill", {"name": "m", "description": "x", "markdown": "y"}).content[0].text)
 
     def test_the_agent_tells_the_model_and_calls_get_skill(self):
-        mcp = self.server(skills=self.certified)
+        mcp = self.server(tools=(*DEFAULT_TOOLS, "get_skill"))
         seen = []
-        steps = recorded_model([{"calls": [{"name": "get_skill", "arguments": {"name": "churn-analysis"}}]}, {"text": "Done."}])
+        steps = recorded_model([{"calls": [{"name": "get_skill", "arguments": {"id": "churn-analysis"}}]}, {"text": "Done."}])
 
         def model(**request):
             seen.append(request)
             return steps(**request)
 
         turn = Agent(model, mcp).turn_sync([{"role": "user", "content": "Why do customers leave?"}])
-        self.assertIn("- churn-analysis: Explain churn", seen[0]["system"])
+        self.assertIn("- churn-analysis (id: churn-analysis, Certified): Explain churn", seen[0]["system"])
         self.assertIn("get_skill", [tool["name"] for tool in seen[0]["tools"]])
         self.assertEqual(turn.history[2]["content"], CHURN)
         self.assertEqual([part["type"] for part in turn.parts], ["tool", "text"])
@@ -356,30 +369,34 @@ class McpTest(unittest.TestCase):
 
     def test_the_prompt_of_the_agent_lists_the_skills_of_whoever_calls(self):
         stores = {"ana": MemorySkillStore(), "bob": MemorySkillStore()}
-        stores["ana"].save(Skill.write("ana-margins", "Ana's margins, per shop.", "Body"))
-        caller = {"name": "ana"}
-        mcp = self.server(skills=Skills(certified=self.certified, personal=lambda: stores[caller["name"]]))
-        # The instructions of the server are the same for everyone: the certified skills only
-        self.assertNotIn("ana-margins", mcp.instructions)
+        margins = stores["ana"].save(Skill.write("ana-margins", "Ana's margins, per shop.", "Body"))
+        self.who["skills"] = LayeredSkillStore(self.reviewed, stores["ana"])
+        mcp = self.server()
         ana = self.system_of(mcp)
         self.assertTrue(ana.startswith(INSTRUCTIONS + "\n\nSkills: "), ana)
-        self.assertIn("\n- churn-analysis: Explain churn - who leaves, when, and why.\n- ana-margins: Ana's margins, per shop.\n", ana)
+        self.assertIn(f"\n- ana-margins (id: {margins.id}): Ana's margins, per shop.\n"
+                      "- churn-analysis (id: churn-analysis, Certified): Explain churn - who leaves, when, and why.\n", ana)
         self.assertIn("save_skill", ana)
-        caller["name"] = "bob"
+        self.who["skills"] = LayeredSkillStore(self.reviewed, stores["bob"])
         bob = self.system_of(mcp)
-        self.assertIn("- churn-analysis:", bob)
+        self.assertIn("- churn-analysis", bob)
         self.assertNotIn("ana-margins", bob)
-        # Read at each turn: a skill bob saves, and a certified skill added to the store, are in his next prompt
+        # Read at each turn: a skill bob saves is in his next prompt
         stores["bob"].save(Skill.write("bob-stock", "Bob's stock.", "Body"))
-        self.certified.write(Skill.write("margins", "Margins.", "Body"))
-        self.assertIn("- margins: Margins.\n- bob-stock: Bob's stock.\n", self.system_of(mcp))
+        self.assertIn("- bob-stock (id: ", self.system_of(mcp))
+        # Read-only skills: no word of save_skill
+        self.who["skills"] = self.reviewed
+        self.assertNotIn("save_skill", self.system_of(mcp))
+        # No skills for this caller: the instructions without them
+        self.who["skills"] = None
+        self.assertEqual(self.system_of(mcp), INSTRUCTIONS)
         # A system of the host's own is told as it is
         self.assertEqual(self.system_of(mcp, system="Be brief."), "Be brief.")
 
-    def test_without_skills_the_prompt_is_the_same(self):
-        for options in ({}, {"skills": Skills()}, {"skills": MemorySkillStore(read_only=True)}, {"instructions": "Be brief."}):
+    def test_without_skill_tools_the_prompt_is_the_same(self):
+        for options in ({}, {"instructions": "Be brief."}):
             with self.subTest(options=options):
-                mcp = self.server(**options)
+                mcp = self.server(tools=DEFAULT_TOOLS, **options)
                 self.assertEqual(self.system_of(mcp), mcp.instructions)
                 self.assertEqual(self.system_of(mcp), options.get("instructions", INSTRUCTIONS))
 
@@ -392,8 +409,8 @@ class McpTest(unittest.TestCase):
             seen.append(request["system"])
             return "Done."
 
-        app = create_chat_app(self.engine, model, rights=lambda request: None,
-                              skills=Skills(certified=self.certified, personal=lambda request: stores[request.headers["x-user"]]))
+        app = create_chat_app(self.engine, model, tools=[*DEFAULT_TOOLS, *SKILL_TOOLS],
+                              caller=lambda request: Caller(rights=None, skills=LayeredSkillStore(self.reviewed, stores[request.headers["x-user"]])))
 
         async def ask(user, stream):
             headers = [(b"content-type", b"application/json"), (b"x-user", user.encode())]
@@ -424,9 +441,9 @@ class McpTest(unittest.TestCase):
                 seen.clear()
                 self.assertEqual(asyncio.run(ask("ana", stream)), 200)
                 self.assertEqual(asyncio.run(ask("bob", stream)), 200)
-                self.assertIn("- ana-margins: Ana's margins.", seen[0])
+                self.assertIn("- ana-margins (id: ", seen[0])
                 self.assertNotIn("ana-margins", seen[1])
-                self.assertIn("- churn-analysis:", seen[1])
+                self.assertIn("- churn-analysis", seen[1])
 
 
 if __name__ == "__main__":

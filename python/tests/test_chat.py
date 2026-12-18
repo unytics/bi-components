@@ -23,7 +23,9 @@ sys.path.insert(0, str(HERE.parent / "src"))
 try:
     import duckdb
 
-    from bi_components import Artifact, FileSystemArtifactStore
+    from bi_components import Artifact, Caller, FileSystemArtifactStore, MemoryArtifactStore
+    from bi_components.errors import Forbidden
+    from bi_components.mcp import DEFAULT_TOOLS
     from bi_components.testing import recorded_model
     from bi_components.chat import _guess_measures as guess_measures, _load_engine as load_engine, _main as main, create_chat_app
 except ImportError:  # pragma: no cover - the tests are skipped
@@ -70,10 +72,11 @@ class ChatAppTest(unittest.TestCase):
         self.engine = load_engine(measures=str(MEASURES), data=[str(DATA / "orders.csv")])
 
     def app(self, model, rights=lambda request: None):
-        return create_chat_app(self.engine, model, rights=rights, artifacts=self.store, name="Recorded")
+        return create_chat_app(self.engine, model, caller=lambda request: Caller(rights=rights(request), artifacts=self.store),
+                               tools=[*DEFAULT_TOOLS, "save_artifact"], name="Recorded")
 
     def test_the_rights_of_whoever_sent_the_request(self):
-        # rights(request): the tools of api/ask and api/queries read with the rights of the request that called them
+        # caller(request): the tools of api/ask and api/queries read with the rights of the request that called them
         def rights(request):
             return {"country": [request.headers["x-country"]]}
 
@@ -88,6 +91,29 @@ class ChatAppTest(unittest.TestCase):
             read = json.dumps(json.loads(body)["history"])
             self.assertIn(country, read)
             self.assertNotIn("Spain" if country == "France" else "France", read)
+
+    def test_the_caller_is_read_once_per_request(self):
+        made = []
+
+        def caller(request):
+            made.append(request.url.path)
+            return Caller(rights=None, user="ana", artifacts=self.store)
+
+        model = recorded_model([
+            {"calls": [{"name": "query_data", "arguments": {"measures": ["revenue"], "by": ["country"]}}]},
+            {"calls": [{"name": "query_data", "arguments": {"measures": ["revenue"]}}]},
+            {"calls": [{"name": "save_artifact", "arguments": {"title": "Countries", "html": LIVE}}]},
+            {"text": "Done."},
+        ])
+        app = create_chat_app(self.engine, model, caller=caller, tools=[*DEFAULT_TOOLS, "save_artifact"])
+        status, _, body = call(app, "POST", "/api/ask", {"question": "By country?"})
+        self.assertEqual(status, 200, body)
+        self.assertEqual(made, ["/api/ask"])   # three tools, one caller
+        saved = [part for part in json.loads(body)["parts"] if part["type"] == "artifact"][0]
+        self.assertEqual(self.store.get(saved["id"]).owner, "ana")
+        # Something else than a Caller: refused at once
+        with self.assertRaises(TypeError):
+            call(create_chat_app(self.engine, None, caller=lambda request: {"country": ["France"]}), "POST", "/api/queries", {"queries": {}})
 
     def test_the_page_mounts_the_kit_with_the_library_of_the_package(self):
         status, _, body = call(self.app(None), "GET", "/")
@@ -125,10 +151,10 @@ class ChatAppTest(unittest.TestCase):
         self.assertTrue(json.loads(body)["answers"]["q1"]["rows"])
 
     def test_without_a_store_nothing_is_saved(self):
-        # artifacts=None (the default), as in create_mcp_server: no save_artifact tool, and api/artifacts answers 404
+        # The tools by default, as in create_mcp_server: no save_artifact; a caller without a store: api/artifacts 404
         from fastmcp import Client
 
-        app = create_chat_app(self.engine, None, rights=lambda request: None)
+        app = create_chat_app(self.engine, None, caller=lambda request: Caller(rights=None))
 
         async def names():
             async with Client(app.state.mcp) as client:
@@ -138,11 +164,32 @@ class ChatAppTest(unittest.TestCase):
         self.assertIn("query_data", tools)
         self.assertNotIn("save_artifact", tools)
         self.assertEqual(call(app, "GET", "/api/artifacts/anything")[0], 404)
-        with_store = create_chat_app(self.engine, None, rights=lambda request: None, artifacts=self.store)
+        with_store = create_chat_app(self.engine, None, caller=lambda request: Caller(rights=None, artifacts=self.store))
         saved = self.store.save(Artifact(html=LIVE, title="Countries"))
         self.assertEqual(call(with_store, "GET", f"/api/artifacts/{saved.id}")[0], 200)
         with self.assertRaisesRegex(TypeError, "artifacts is an ArtifactStore"):
-            create_chat_app(self.engine, None, rights=lambda request: None, artifacts=lambda artifact: None)
+            Caller(rights=None, artifacts=lambda artifact: None)
+
+    def test_api_artifacts_reads_the_store_of_whoever_asks(self):
+        class Hidden(MemoryArtifactStore):
+            hidden: set = set()
+
+            def read_version(self, artifact_id, version):
+                if artifact_id in self.hidden:
+                    raise Forbidden("Not yours")
+                return super().read_version(artifact_id, version)
+
+        theirs, mine = MemoryArtifactStore(), Hidden()
+        saved = theirs.save(Artifact(html=LIVE, title="Theirs", author="bob"))
+        mine.save(Artifact(html=LIVE, title="Secret", id="secret"))
+        mine.hidden = {"secret"}
+        stores = {"bob": theirs, "ana": mine}
+        app = create_chat_app(self.engine, None, caller=lambda request: Caller(rights=None, user=request.headers["x-user"],
+                                                                              artifacts=stores[request.headers["x-user"]]))
+        status, _, body = call(app, "GET", f"/api/artifacts/{saved.id}", headers=[(b"x-user", b"bob")])
+        self.assertEqual((status, json.loads(body)["owner"]), (200, "bob"))
+        self.assertEqual(call(app, "GET", f"/api/artifacts/{saved.id}", headers=[(b"x-user", b"ana")])[0], 404)
+        self.assertEqual(call(app, "GET", "/api/artifacts/secret", headers=[(b"x-user", b"ana")])[0], 403)
 
     def test_ask_streams_server_sent_events_when_the_page_asks_them(self):
         model = recorded_model([

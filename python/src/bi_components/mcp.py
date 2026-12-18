@@ -2,8 +2,11 @@
 
     from bi_components.mcp import create_mcp_server
 
-    mcp = create_mcp_server(engine, rights=lambda: rights_of(current_user()),   # what your engine reads
-                            artifacts=FileSystemArtifactStore("artifacts"),
+    def caller(request):                        # the HTTP request of the tool call (None in stdio)
+        user = request.user                     # as the OAuth token of the session sets it
+        return Caller(user=user.email, rights=rights_of(user), artifacts=artifact_store_for(user))
+
+    mcp = create_mcp_server(engine, caller=caller, tools=[*DEFAULT_TOOLS, "save_artifact"],
                             artifact_url=lambda saved: f"https://example.com/artifacts/{saved.id}")
     app = mcp.http_app(path="/mcp", stateless_http=True, json_response=True)   # an ASGI app
 
@@ -21,23 +24,27 @@ The tools, which `bi_components_reference` teaches to the model by these names:
   query, now and when the conversation is reopened;
 - `run_queries` (the dashboards of Claude artifacts, not the model): the queries of a live dashboard, answered by
   `engine.answer` with the `limits`;
-- `save_artifact` (the model, only when the person asks), with `artifacts`: keeps the HTML of a Claude artifact, a
-  new version of an artifact, and gives its address (`artifact_url`);
-- `get_skill` (the model), with `skills`: the markdown of a skill (`bi_components.skills`), a document that teaches a
-  kind of analysis; without a name, the list of the skills of the caller. The instructions of the server list the
-  name and the description of each certified skill;
-- `save_skill` (the model, when the person asks), with a personal store in `skills`: keeps a skill of the caller;
+- `save_artifact` (the model, only when the person asks), when named in `tools`: keeps the HTML of a Claude artifact,
+  or a new version of an artifact, in the store of the caller (`Caller.artifacts`), and gives its address
+  (`artifact_url`);
+- `get_skill` (the model), when named in `tools`: the markdown of a skill of the caller (`Caller.skills`,
+  `bi_components.skills`), a document that teaches a kind of analysis, by id; without an id, the list of their skills;
+- `save_skill` (the model, when the person asks), when named in `tools`: keeps a skill in the store of the caller;
+- the tools of the host (`host_tools`, `HostTool`): each called with the arguments the model gives and the caller;
 
-and the `ui://` resource of the interface (`_mcp_app_page`). Every tool reads with `rights()`, the rights of whoever
-calls it, handed to the engine as they are, and a result of query_data is shown only to a caller whose rights have the
+and the `ui://` resource of the interface (`_mcp_app_page`). Every tool reads `caller(request)` once (a `Caller`, see
+`bi_components.caller`: who calls, their rights, their stores), and reads data with `caller.rights`, handed to the
+engine as they are; a result of query_data is shown only to a caller whose rights have the
 same key (`engine.rights_key(rights)`): another caller who cites its name gets "not a result of query_data". The
 engine is an `Engine` (one of this package, or yours with `query(spec, *, rights, options=None)` and `capabilities()`,
 and `rights_key(rights)` when its rights are not a dict; see `docs/examples/server/engines/`); when it implements
 `Engine.check_select(sql)` and `Engine.select(sql, *, rights)`, `query_data` also takes a SELECT. A dashboard is
 checked by `Artifact(html=html).validate(engine)`. The tools are synchronous: FastMCP runs them in a thread.
 
-The server is a `FastMCP`: add the tools of your application to it (`@mcp.tool`), leave some of these out
-(`tools=`), and give your own way of saving an artifact (`artifacts=` a callable, or an `ArtifactStore` of yours).
+The server is a `FastMCP`: choose its tools (`tools=`), add those of your application (`host_tools=`: they get the
+caller, as these do), and keep the artifacts and skills where you choose (the stores of `Caller`). What a store
+refuses (`Forbidden`, `NotFound`, `Invalid`) is told to the model, which can react: save a copy of an artifact it may
+not write. Any other failure goes to the log, never to the model.
 """
 
 from __future__ import annotations
@@ -50,13 +57,13 @@ import json
 import secrets
 import weakref
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from typing import Annotated, Any, Callable, Iterable
 
 try:
     from fastmcp import FastMCP
     from fastmcp.apps import AppConfig, ResourceCSP
-    from fastmcp.tools.base import ToolResult
+    from fastmcp.tools.base import Tool, ToolResult
     from mcp.types import TextContent, ToolAnnotations
     from pydantic import Field
 except ImportError as error:  # pragma: no cover - the extra is not installed
@@ -66,23 +73,27 @@ from .answer import DATE, check_answer
 from ._attributes import COMPARISONS
 from .contract import CONTRACT
 from .errors import QueryError
-from ._rights import Rights, rights_key
+from ._rights import rights_key
 from .batch import Limits
 from .engine import Engine
 from ._mcp_app import RESOURCE_URI, _artifact_problems, _library_version, _mcp_app_page, _reference_text, _resource_domains, _result_problems
 from ._state import _cited_results, _with_state, _without_state
-from .errors import SkillError
-from .skills import Skill, Skills, SkillStore
-from .store import Artifact, ArtifactStore, MemoryResultStore, ResultStore, _now
+from .caller import Caller
+from .errors import ArtifactError, BIComponentsError, Forbidden, NotFound, SkillError
+from .skills import Skill, skill_lines, skills_instructions
+from .store import Artifact, MemoryResultStore, ResultStore, _now
 
-__all__ = ["create_mcp_server", "caller_instructions", "ToolLimits", "TOOLS", "SKILL_TOOLS", "INSTRUCTIONS", "TOOL_WARNINGS"]
+__all__ = ["create_mcp_server", "caller_instructions", "HostTool", "ToolLimits", "TOOLS", "DEFAULT_TOOLS", "SKILL_TOOLS",
+           "INSTRUCTIONS", "TOOL_WARNINGS"]
 
 log = logging.getLogger("bi_components")
 
-TOOLS = ("bi_components_reference", "query_data", "show_dashboard", "run_queries", "save_artifact")
+TOOLS = ("bi_components_reference", "query_data", "show_dashboard", "run_queries", "save_artifact", "get_skill", "save_skill")
+# The tools of a server by default: those that read data, which need no store
+DEFAULT_TOOLS = ("bi_components_reference", "query_data", "show_dashboard", "run_queries")
 # The tools a model calls: run_queries is for the dashboards themselves (a Claude artifact)
 MODEL_TOOLS = ("bi_components_reference", "query_data", "show_dashboard", "save_artifact")
-# The tools of the skills: registered by `skills=` alone, never by `tools=` (a server without skills is unchanged)
+# The tools of the skills (the store of the caller: `Caller.skills`)
 SKILL_TOOLS = ("get_skill", "save_skill")
 INSTRUCTIONS = (
     "To answer with figures: call bi_components_reference once, then query_data, write your answer from its extract, "
@@ -111,19 +122,53 @@ class ToolLimits(Limits):
     extract_rows: int = 20
 
 
-def _token_author() -> str | None:
-    """Who calls the tool, from the OAuth token of the MCP session when the server checks one: its email, its
-    subject or its client; None without one."""
-    from fastmcp.server.dependencies import get_access_token
+@dataclass(frozen=True)
+class HostTool:
+    """A tool of the host, which the server registers next to its own (`host_tools=`):
 
-    try:
-        token = get_access_token()
-    except Exception:  # noqa: BLE001 - no request, no authentication
-        return None
-    if token is None:
-        return None
-    claims = getattr(token, "claims", None) or {}
-    return claims.get("email") or claims.get("sub") or getattr(token, "client_id", None)
+    - `name`, `description` (what the model reads to choose it) and `input_schema`, the JSON Schema of its arguments
+      (an object);
+    - `run(arguments, *, caller)`: synchronous, run in a thread, with the arguments the model gives (a dict, as they
+      come: check them) and the `Caller` of the request, the same object the tools of the package get. It returns a
+      text, or a JSON object (a dict: the model reads it as JSON, and it is the structuredContent of the result);
+    - `title`, and `read_only` (True: the tool changes nothing).
+    An exception of the package (`BIComponentsError`: `Forbidden`, `NotFound`, `QueryError`...) or a `ValueError` is
+    told to the model, its message as it is; any other goes to the log, and the model is told the tool failed.
+    Extension points: none (a value); `run` is yours."""
+
+    name: str
+    description: str
+    input_schema: dict
+    run: Callable[..., Any]
+    title: str | None = None
+    read_only: bool = False
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.name, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", self.name):
+            raise ValueError("The name of a tool is 1 to 64 letters, digits, '_' and '-'")
+        if not isinstance(self.description, str) or not self.description.strip():
+            raise ValueError(f"The tool {self.name} needs a description: the model reads it to choose the tool")
+        if not isinstance(self.input_schema, dict) or self.input_schema.get("type") != "object":
+            raise ValueError(f"The input_schema of {self.name} is a JSON Schema of an object: {{\"type\": \"object\", \"properties\": ...}}")
+        if not callable(self.run):
+            raise TypeError(f"run of {self.name} is a function run(arguments, *, caller)")
+
+
+def _caller_of(caller: Callable[[Any], Caller]) -> Callable[[], Caller]:
+    """The caller of the tool being called: `caller(request)`, the HTTP request of the call (None outside HTTP: stdio,
+    the in-memory client of `Agent`). Called once per tool call."""
+    from fastmcp.server.dependencies import get_http_request
+
+    def current() -> Caller:
+        try:
+            request = get_http_request()
+        except RuntimeError:  # no HTTP request: stdio, or the in-memory client of Agent
+            request = None
+        found = caller(request)
+        if not isinstance(found, Caller):
+            raise TypeError(f"caller(request) returns a Caller(rights=..., user=..., artifacts=..., skills=...), not {type(found).__name__}")
+        return found
+    return current
 
 
 # --- the results of query_data ---
@@ -294,13 +339,11 @@ def _problem_lines(problems: list[dict]) -> list[str]:
 def create_mcp_server(
     engine: Engine,
     *,
-    rights: Callable[[], Rights],
-    author: Callable[[], str | None] | None = _token_author,
+    caller: Callable[[Any], Caller],
     results: ResultStore | None = None,
     result_secret: bytes | str | None = None,
-    artifacts: ArtifactStore | Callable[..., Any] | None = None,
     artifact_url: Callable[[Any], str] | None = None,
-    skills: Skills | SkillStore | None = None,
+    host_tools: Iterable[HostTool] = (),
     script: str | None = None,
     context: str = "",
     limits: Limits | None = None,
@@ -313,54 +356,56 @@ def create_mcp_server(
 ) -> FastMCP:
     """A FastMCP server with the tools of dashboards on `engine`, and the ui:// resource of their interface.
 
-    - `rights()`: the rights of whoever calls a tool, read at each call: from the token of the session
-      (`fastmcp.server.dependencies.get_access_token()`). Required. Whatever your engine reads, handed to it as it is:
-      `{dimension: [allowed values]}` for the engines of this package (`rights=lambda: None` reads every row), a
-      user object or a token for an engine of yours, which then defines `rights_key(rights)`. Each tool that reads
-      data calls `engine.rights_key` first: the results of query_data and their names are bound to that key.
-    - `author()`: who saves an artifact; the email or subject of the OAuth token by default.
+    - `caller(request)`: who calls a tool, a `Caller` (`bi_components.caller`), read once per tool call from the HTTP
+      request of the call (a Starlette `Request`: `request.user`, as the OAuth token of the session sets it; None
+      outside HTTP, in stdio or with the in-memory client of `Agent`). Required. Its `rights` are handed to the
+      engine as they are (opaque: `None` reads every row with the engines of this package; a user object, a token
+      for an engine of yours, which then defines `rights_key(rights)`): each tool that reads data calls
+      `engine.rights_key` first, and the results of query_data and their names are bound to that key. Its
+      `artifacts` and `skills` are the stores save_artifact, get_skill and save_skill use; its `user` is the author
+      of what they save.
     - `results`: where the results of query_data are kept (a `ResultStore`), each bound to the rights of its
       caller (the key `engine.rights_key(rights)`, never the rights); a `MemoryResultStore` by default.
     - `result_secret`: the key that signs the names of the results (bytes or text, 32 characters or more); random
       for each process by default. Give the same one to the instances that share a `ResultStore`.
-    - `artifacts`: where save_artifact keeps an artifact: an `ArtifactStore`, or a function `save(artifact)` (as
-      `ArtifactStore.save`: an `Artifact`, whose `id` is None for a new one) that returns what was saved (its `id`
-      and `version`) and raises `ValueError` to refuse it (a pull request, a review...). With `artifact_url(saved)`, the address the tool gives.
-      None: no save_artifact.
-    - `skills`: the skills the model may read (`bi_components.skills`): a `Skills(certified=..., personal=...)`, or a
-      `SkillStore` alone, the certified skills. With a certified skill or a personal store, the tool get_skill, and
-      the instructions end with the name and the description of each certified skill (read once, here); with a
-      personal store (a store, or a function that gives the store of whoever calls), save_skill. A certified skill
-      wins its name: save_skill refuses it. None, or no skill and no personal store: no tool, no word of them.
+    - `artifact_url(saved)`: the address save_artifact gives of a saved artifact; required with save_artifact.
+    - `host_tools`: the tools of the host (`HostTool`), each called with its arguments and the caller.
     - `script`: the address of `bi-components-host.js` the interface loads: jsDelivr at the version of this package
       by default; your server's (`static_dir()`) to load it from your origin.
     - `context`: what the model is told of the data, at the end of the reference.
     - `limits`: `ToolLimits` (or the `Limits` of `Engine.answer`), the defaults otherwise.
-    - `tools`: the tools to register, among `TOOLS` (all by default; save_artifact only with `artifacts`). The
-      resource comes with show_dashboard.
+    - `tools`: the tools to register, among `TOOLS`: `DEFAULT_TOOLS` by default (those that read data); name
+      save_artifact, get_skill and save_skill to have them (they use the stores of the caller, and refuse, with a
+      message, for a caller without one). The resource comes with show_dashboard.
     - `clock()`: the time a result of query_data is computed at (its `computed_at`, ISO 8601 in UTC to the second,
       `2026-12-13T09:30:00Z`); now by default. Give your own for fixed times (tests, recordings).
     - `name`, `version`, `instructions` and `server_options` (`website_url`, `icons`, `auth`...) go to `FastMCP`.
     """
     limits = limits if isinstance(limits, ToolLimits) else ToolLimits(**asdict(limits)) if limits else ToolLimits()
     clock = clock or _now
-    chosen = set(TOOLS if tools is None else tools)
+    chosen = set(DEFAULT_TOOLS if tools is None else tools)
     unknown = chosen - set(TOOLS)
     if unknown:
         raise ValueError(f"Unknown tools: {', '.join(sorted(unknown))}. The tools are {', '.join(TOOLS)}.")
-    if artifacts is None:
-        if tools is not None and "save_artifact" in chosen:
-            raise ValueError("save_artifact needs artifacts: an ArtifactStore, or a function that saves one")
-        chosen.discard("save_artifact")
-    elif "save_artifact" in chosen and artifact_url is None:
+    if "save_artifact" in chosen and artifact_url is None:
         raise ValueError("save_artifact needs artifact_url(saved): the address of a saved artifact")
-    if not callable(rights):
-        raise TypeError("rights is a function: rights() gives the rights of whoever calls a tool (lambda: None: every row)")
+    if not callable(caller):
+        raise TypeError("caller is a function: caller(request) gives the Caller of a request (Caller(rights=None) reads every row)")
+    host_tools = list(host_tools)
+    for tool in host_tools:
+        if not isinstance(tool, HostTool):
+            raise TypeError("host_tools are HostTool(name=..., description=..., input_schema=..., run=...)")
+        if tool.name in TOOLS:
+            raise ValueError(f"{tool.name} is a tool of the package: give yours another name")
+    if len({tool.name for tool in host_tools}) != len(host_tools):
+        raise ValueError("Two host tools have the same name")
+    current_caller = _caller_of(caller)
+
     def session_rights() -> tuple[Any, str]:
         """The rights of the caller, and their key: computed first, so an engine without `rights_key` for the rights
         it receives fails at the first call of a tool, before any query."""
-        caller = rights()
-        return caller, rights_key(engine, caller)
+        rights = current_caller().rights
+        return rights, rights_key(engine, rights)
 
     if result_secret is None:
         result_key = secrets.token_bytes(32)
@@ -393,14 +438,9 @@ def create_mcp_server(
         results.save(result, spec, entry, rights_key=bound)
         return entry
 
-    if isinstance(skills, SkillStore):
-        skills = Skills(certified=skills)
-    elif skills is not None and not isinstance(skills, Skills):
-        raise TypeError("skills is a Skills(certified=..., personal=...), or a SkillStore of certified skills")
-    told = skills.instructions() if skills is not None else ""
     base = instructions
-    if told:
-        instructions = _with_skills(base, told)
+    if "get_skill" in chosen:   # the skills of each caller: listed in the prompt of Agent (caller_instructions)
+        instructions = _with_skills(base, skills_instructions(None, writable="save_skill" in chosen))
 
     mcp = FastMCP(name, version=version, instructions=instructions, **server_options)
     read_only = ToolAnnotations(readOnlyHint=True)
@@ -567,8 +607,6 @@ def create_mcp_server(
             )
 
     if "save_artifact" in chosen:
-        store = artifacts if isinstance(artifacts, ArtifactStore) or hasattr(artifacts, "save") else None
-        save = store.save if store is not None else artifacts
 
         @mcp.tool(
             title="Save an artifact in the application",
@@ -583,6 +621,10 @@ def create_mcp_server(
             """Call only when the person asks to save the artifact in the application, with the same HTML as the Claude
             artifact: a live dashboard (named measures, source-view, filters), no table="q_...". Saves a new artifact, or a
             new version of `artifact`, and gives its address in the application: structuredContent { id, version, url }."""
+            who = current_caller()
+            store = who.artifacts
+            if store is None:
+                return _refused("No artifact is kept here for this person: the dashboard stays in the conversation.")
             title = str(title or "").strip()[:200]
             if not title:
                 return _refused("save_artifact needs a title.")
@@ -593,17 +635,18 @@ def create_mcp_server(
             problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in TOOL_WARNINGS), *_artifact_problems(written)]
             if problems:
                 return _refused("The artifact was not saved. Fix these errors and call save_artifact again:\n" + "\n".join(_problem_lines(problems)))
-            if store is not None:
-                try:
-                    known = artifact is None or store.get(artifact) is not None
-                except ValueError:  # not an id
-                    known = False
-                if not known:
-                    return _refused(f"No artifact {str(artifact)[:40]} was saved on this server: leave artifact out to save a new one.")
             try:
-                saved = save(Artifact(html=written, title=title, author=author() if author else None, id=artifact))
-            except ValueError as error:
+                if artifact is not None and store.get(artifact) is None:
+                    raise NotFound(f"No artifact {str(artifact)[:40]} is saved here for this person: leave artifact out to save a new one.")
+                saved = store.save(Artifact(html=written, title=title, author=who.user, id=artifact))
+            except Forbidden as error:
+                copy = " Leave artifact out to save a copy of it of your own." if artifact is not None else ""
+                return _refused(f"The artifact was not saved: {str(error)[:1000]}{copy}")
+            except (ArtifactError, ValueError) as error:
                 return _refused(f"The artifact was not saved: {str(error)[:1000]}")
+            except Exception:  # noqa: BLE001 - the detail goes to the log, never to the model
+                log.exception("save_artifact failed")
+                return _refused("save_artifact failed: the artifact could not be saved.")
             url = artifact_url(saved)
             # What each output of the dashboard simplifies (a chart drawn as text bars in Google Chat...): saved all
             # the same, told to the model so that it can say so or choose another component
@@ -614,15 +657,17 @@ def create_mcp_server(
                 structured_content={"id": saved.id, "version": saved.version, "url": url},
             )
 
-    if told:
-        _skill_tools(mcp, skills)
-        _SKILLS[mcp] = (base, skills)
+    if "get_skill" in chosen or "save_skill" in chosen:
+        _skill_tools(mcp, current_caller, chosen)
+    for tool in host_tools:
+        mcp.add_tool(_HostToolAdapter.of(tool, current_caller))
+    _SERVERS[mcp] = (base, current_caller, "get_skill" in chosen, "save_skill" in chosen)
     return mcp
 
 
-# The skills of each server made here, and its instructions without them: `Agent` tells the model the skills of
-# whoever calls at each turn (`caller_instructions`)
-_SKILLS: weakref.WeakKeyDictionary[FastMCP, tuple[str | None, Skills]] = weakref.WeakKeyDictionary()
+# The servers made here: their instructions without the skills, the caller of a tool call, and whether they have
+# get_skill and save_skill. `Agent` tells the model the skills of whoever calls at each turn (`caller_instructions`)
+_SERVERS: weakref.WeakKeyDictionary[FastMCP, tuple[str | None, Callable[[], Caller], bool, bool]] = weakref.WeakKeyDictionary()
 
 
 def _with_skills(instructions: str | None, told: str) -> str:
@@ -630,61 +675,111 @@ def _with_skills(instructions: str | None, told: str) -> str:
 
 
 def caller_instructions(server: Any) -> str | None:
-    """The instructions of `server` for whoever calls now: with skills, the certified ones and the personal ones of
-    the caller, read now (`Skills.instructions(caller=True)`); otherwise `server.instructions`, unchanged."""
-    found = _SKILLS.get(server) if isinstance(server, FastMCP) else None
-    if found is None:
+    """The instructions of `server` for whoever calls now: with get_skill, their skills (`Caller.skills`), read now
+    (name, id, label, description); otherwise `server.instructions`, unchanged."""
+    found = _SERVERS.get(server) if isinstance(server, FastMCP) else None
+    if found is None or not found[2]:
         return getattr(server, "instructions", None)
-    base, skills = found
-    told = skills.instructions(caller=True)
-    return _with_skills(base, told) if told else base
+    base, current_caller, _, writable = found
+    store = current_caller().skills
+    if store is None:
+        return base
+    return _with_skills(base, skills_instructions(store.list(), writable=writable and not store.read_only))
 
 
-def _skill_tools(mcp: FastMCP, skills: Skills) -> None:
-    """get_skill, and save_skill with a personal store: each reads the personal store of whoever calls."""
+def _listing(store: Any) -> str:
+    """What get_skill gives without an id: the skills of the caller, one per line."""
+    return "\n".join(skill_lines(store.list())) or "No skill yet."
 
-    listed = skills.listing
 
-    @mcp.tool(title="Read a skill", annotations=ToolAnnotations(readOnlyHint=True), app=AppConfig(visibility=["model"]))
-    def get_skill(
-        name: Annotated[str | None, Field(description="The name of the skill, as the instructions or the list give it")] = None,
-    ) -> ToolResult:
-        """Reads a skill: a document, in markdown, that teaches a specific kind of analysis. Call it before such an
-        analysis, with the name of the skill that fits, and follow it. Without a name: the list of the skills."""
+def _skill_tools(mcp: FastMCP, current_caller: Callable[[], Caller], chosen: set[str]) -> None:
+    """get_skill and save_skill: each reads the store of whoever calls (`Caller.skills`)."""
+
+    if "get_skill" in chosen:
+        @mcp.tool(title="Read a skill", annotations=ToolAnnotations(readOnlyHint=True), app=AppConfig(visibility=["model"]))
+        def get_skill(
+            id: Annotated[str | None, Field(description="The id of the skill, as the instructions or the list give it")] = None,
+        ) -> ToolResult:
+            """Reads a skill: a document, in markdown, that teaches a specific kind of analysis. Call it before such an
+            analysis, with the id of the skill that fits, and follow it. Without an id: the list of the skills."""
+            store = current_caller().skills
+            if store is None:
+                return _refused("No skill is kept here for this person.")
+            try:
+                if id is None or not str(id).strip():
+                    return ToolResult(content=_text(_listing(store)))
+                skill = store.get(str(id).strip())
+                if skill is None:
+                    raise NotFound(f"There is no skill of id {str(id)[:80]!r}.")
+            except SkillError as error:
+                return _refused(f"get_skill refused: {str(error)[:500]}\nThe skills:\n{_listing(store)}")
+            except Exception:  # noqa: BLE001 - the detail goes to the log, never to the model
+                log.exception("get_skill failed")
+                return _refused("get_skill failed: the skills could not be read.")
+            return ToolResult(content=_text(skill.markdown))
+
+    if "save_skill" in chosen:
+        @mcp.tool(
+            title="Save a skill",
+            annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False),
+            app=AppConfig(visibility=["model"]),
+        )
+        def save_skill(
+            name: Annotated[str, Field(description="A slug: lowercase letters, digits and hyphens (churn-analysis)")],
+            description: Annotated[str, Field(description="When to use the skill, in one or two sentences")],
+            markdown: Annotated[str, Field(description="The instructions of the skill, in markdown, without front matter")],
+            id: Annotated[str | None, Field(description="The id of a skill of the person, to replace it; leave it out to save a new one")] = None,
+        ) -> ToolResult:
+            """Call only when the person asks to keep a way of analysing for later: saves it as a new skill of theirs,
+            or replaces the skill `id`. A skill they may not write is refused: save it as a new one. Gives { id, name,
+            updated_at }."""
+            who = current_caller()
+            store = who.skills
+            if store is None or store.read_only:
+                return _refused("No skill can be saved here for this person.")
+            try:
+                skill_id = str(id).strip() if id is not None and str(id).strip() else None
+                if skill_id is not None and store.get(skill_id) is None:
+                    raise NotFound(f"There is no skill of id {skill_id[:80]!r}: leave id out to save a new one.")
+                written = Skill.write(str(name or "").strip(), str(description or ""), str(markdown or ""), id=skill_id)
+                saved = store.save(replace(written, owner=who.user))
+            except Forbidden as error:
+                return _refused(f"The skill was not saved: {str(error)[:500]} Leave id out to save it as a new skill of your own.")
+            except SkillError as error:
+                return _refused(f"The skill was not saved: {str(error)[:500]}")
+            except Exception:  # noqa: BLE001 - the detail goes to the log, never to the model
+                log.exception("save_skill failed")
+                return _refused("save_skill failed: the skill could not be saved.")
+            return ToolResult(content=_text(f"Skill {saved.name} saved, id {saved.id}: get_skill(id={json.dumps(saved.id)}) reads it."),
+                              structured_content={"id": saved.id, "name": saved.name, "updated_at": saved.updated_at})
+
+
+class _HostToolAdapter(Tool):
+    """A `HostTool` as FastMCP registers it: its JSON Schema as it is, and `run` in a thread with the caller."""
+
+    host_run: Any = None
+    current_caller: Any = None
+
+    @classmethod
+    def of(cls, tool: HostTool, current_caller: Callable[[], Caller]) -> _HostToolAdapter:
+        return cls(name=tool.name, title=tool.title, description=tool.description, parameters=tool.input_schema,
+                   annotations=ToolAnnotations(readOnlyHint=tool.read_only), host_run=tool.run, current_caller=current_caller)
+
+    async def run(self, arguments: dict[str, Any]) -> ToolResult:
+        import anyio
+
+        def call() -> Any:
+            return self.host_run(dict(arguments or {}), caller=self.current_caller())
+
         try:
-            if name is None or not str(name).strip():
-                return ToolResult(content=_text(listed()))
-            skill = skills.get(str(name).strip())
-        except SkillError as error:
-            return _refused(f"get_skill refused: {str(error)[:500]}\nThe skills:\n{listed()}")
+            answer = await anyio.to_thread.run_sync(call)
+            if isinstance(answer, str):
+                return ToolResult(content=_text(answer))
+            if isinstance(answer, dict):
+                return ToolResult(content=_text(json.dumps(answer, ensure_ascii=False, default=str)), structured_content=answer)
+            raise TypeError(f"{self.name} returned a {type(answer).__name__}: a tool of the host returns a text or a dict")
+        except (BIComponentsError, ValueError) as error:
+            return _refused(f"{self.name} refused: {str(error)[:1000]}")
         except Exception:  # noqa: BLE001 - the detail goes to the log, never to the model
-            log.exception("get_skill failed")
-            return _refused("get_skill failed: the skills could not be read.")
-        if skill is None:
-            return _refused(f"There is no skill named {str(name)[:80]!r}. The skills:\n{listed()}")
-        return ToolResult(content=_text(skill.markdown))
-
-    if not skills.writable:
-        return
-
-    @mcp.tool(
-        title="Save a skill",
-        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
-        app=AppConfig(visibility=["model"]),
-    )
-    def save_skill(
-        name: Annotated[str, Field(description="A slug: lowercase letters, digits and hyphens (churn-analysis)")],
-        description: Annotated[str, Field(description="When to use the skill, in one or two sentences")],
-        markdown: Annotated[str, Field(description="The instructions of the skill, in markdown, without front matter")],
-    ) -> ToolResult:
-        """Call only when the person asks to keep a way of analysing for later: saves it as one of their own skills
-        (it replaces their skill of that name). The name of a certified skill is refused. Gives { name, updated_at }."""
-        try:
-            saved = skills.save(Skill.write(str(name or "").strip(), str(description or ""), str(markdown or "")))
-        except SkillError as error:
-            return _refused(f"The skill was not saved: {str(error)[:500]}")
-        except Exception:  # noqa: BLE001 - the detail goes to the log, never to the model
-            log.exception("save_skill failed")
-            return _refused("save_skill failed: the skill could not be saved.")
-        return ToolResult(content=_text(f"Skill {saved.name} saved: get_skill(name={json.dumps(saved.name)}) reads it."),
-                          structured_content={"name": saved.name, "updated_at": saved.updated_at})
+            log.exception("The host tool %s failed", self.name)
+            return _refused(f"{self.name} failed.")

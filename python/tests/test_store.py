@@ -34,6 +34,7 @@ from bi_components import (  # noqa: E402
 )
 from bi_components._mcp_app import _library_version as library_version  # noqa: E402
 from bi_components.store import ArtifactSummary, ConversationSummary, _check_id as check_id  # noqa: E402
+from bi_components.errors import Forbidden, Invalid, NotFound  # noqa: E402
 
 
 class Folder(unittest.TestCase):
@@ -91,11 +92,12 @@ class ArtifactStoreTest(Folder):
         # A summary, without the HTML: get() reads it
         self.assertIsInstance(summary, ArtifactSummary)
         self.assertFalse(hasattr(summary, "html"))
-        self.assertEqual(summary, ArtifactSummary("a", "A2", 2, "ana", a.created_at, a2.created_at, a2.metadata))
-        self.assertEqual(summary.to_dict(), {"id": "a", "title": "A2", "version": 2, "author": "ana", "created_at": a.created_at,
-                                             "updated_at": a2.created_at, "metadata": a2.metadata})
-        self.assertEqual([summary.id for summary in store.list(author="bob")], ["b"])
-        self.assertEqual(store.list(author="nobody"), [])
+        self.assertEqual(summary, ArtifactSummary("a", "A2", 2, "ana", a.created_at, a2.created_at, dict(a2.metadata), owner="ana",
+                                                  actions=("edit", "delete")))
+        self.assertEqual(summary.to_dict(), {"id": "a", "title": "A2", "version": 2, "author": "ana", "owner": "ana", "created_at": a.created_at,
+                                             "updated_at": a2.created_at, "metadata": a2.metadata, "actions": ["edit", "delete"]})
+        self.assertEqual([summary.id for summary in store.list(owner="bob")], ["b"])
+        self.assertEqual(store.list(owner="nobody"), [])
         self.assertTrue(store.delete(b.id))
         self.assertFalse(store.delete(b.id))
         self.assertEqual([summary.id for summary in store.list()], ["a"])
@@ -143,7 +145,7 @@ class ArtifactStoreTest(Folder):
         self.assertEqual([summary.id for summary in last], ["a0"])
         self.assertIsNone(last.next_cursor)
         self.assertIsNone(store.list().next_cursor)
-        self.assertEqual([summary.id for summary in store.list(limit=2, author="even")], ["a4", "a2"])
+        self.assertEqual([summary.id for summary in store.list(limit=2, owner="even")], ["a4", "a2"])
         for bad in ({"limit": 0}, {"limit": "2"}, {"limit": True}, {"cursor": 3}, {"cursor": "../x"}):
             with self.subTest(arguments=bad), self.assertRaises(ValueError):
                 store.list(**bad)
@@ -160,20 +162,49 @@ class ArtifactStoreTest(Folder):
         self.assertEqual(updated.metadata, {"status": "proposed", "library_version": library_version(), "pr": "https://example.com/1"})
         self.assertEqual(updated.html, saved.html)
         self.assertEqual(store.get(saved.id, 1), updated)
-        with self.assertRaises(KeyError):
+        with self.assertRaises(NotFound):
             store.update_metadata(saved.id, 2, {})
         with self.assertRaises(TypeError):
             store.update_metadata(saved.id, 1, {"date": object()})
 
     def test_ids_are_never_paths(self):
         store = FileSystemArtifactStore(self.root / "artifacts")
-        for bad in ("../x", "..", ".", "a/b", "a\\b", "", "A", "x" * 65, "-a", 3, "a.json", "a\x00"):
+        for bad in ("../x", "..", ".", "a/b", "a\\b", "", "A", "x" * 129, "-a", ".a", "a.", 3, "git:a", "a\x00"):
             with self.subTest(bad=bad):
-                with self.assertRaises(ValueError):
+                with self.assertRaises(Invalid):
                     store.save(Artifact(html="x", title="x", id=bad))
                 with self.assertRaises(ValueError):
                     store.get(bad)
         self.assertEqual(list((self.root).iterdir()), [self.root / "artifacts"])
+
+    def test_ids_are_opaque_texts_and_the_owner_is_kept(self):
+        store = FileSystemArtifactStore(self.root)
+        for opaque in ("git.weekly-review", "a_b-c.d", "x" * 128, "0123456789abcdef"):
+            with self.subTest(opaque=opaque):
+                self.assertEqual(store.save(Artifact(html="x", title="x", id=opaque)).id, opaque)
+        first = store.save(Artifact(html="1", title="1", author="ana"))
+        second = store.save(Artifact(html="2", title="2", id=first.id, author="bob"))
+        self.assertEqual((first.owner, second.owner, second.author), ("ana", "ana", "bob"))
+        self.assertEqual(FileSystemArtifactStore(self.root).get(first.id).owner, "ana")   # kept in the file
+        given = store.save(Artifact(html="3", title="3", author="bob", owner="team"))
+        self.assertEqual(given.owner, "team")
+
+    def test_a_primitive_of_the_host_refuses_with_forbidden(self):
+        class ReadOnlyForBob(MemoryArtifactStore):
+            def write_version(self, artifact, *, replace=False):
+                if artifact.author == "bob":
+                    raise Forbidden("This artifact is read-only for you")
+                return super().write_version(artifact, replace=replace)
+
+            def actions(self, summary):
+                return ()
+
+        store = ReadOnlyForBob()
+        saved = store.save(Artifact(html="1", title="1", author="ana"))
+        with self.assertRaises(Forbidden):
+            store.save(Artifact(html="2", title="2", id=saved.id, author="bob"))
+        self.assertEqual(store.get(saved.id).version, 1)
+        self.assertEqual(store.list()[0].actions, ())
 
     def test_two_writers_get_two_versions(self):
         store = FileSystemArtifactStore(self.root)
@@ -202,8 +233,9 @@ class MemoryStoresTest(unittest.TestCase):
         self.assertEqual(first.metadata, {"library_version": library_version()})
         self.assertEqual(store.get(first.id), second)
         self.assertEqual(store.versions(first.id), [first, second])
-        self.assertEqual([summary.author for summary in store.list()], ["bob"])
-        self.assertEqual(store.list(author="ana"), [])   # the author of the latest version
+        self.assertEqual([(summary.author, summary.owner) for summary in store.list()], [("bob", "ana")])
+        self.assertEqual(second.owner, "ana")   # the owner is the author of the first version, kept by every version
+        self.assertEqual(store.list(owner="bob"), [])
         other = store.save(Artifact(html="x", title="X"))
         self.assertEqual([summary.id for summary in store.list(limit=1)], [other.id])
         self.assertEqual(store.update_metadata(first.id, 1, {"status": "draft"}).metadata["status"], "draft")

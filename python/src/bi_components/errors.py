@@ -14,8 +14,13 @@
 - `MeasuresError` (also a `ValueError`): a file of measures that is refused; `errors` lists every problem found.
 - `ChannelError` (also a `ValueError`): a channel of `bi_components.channels` refused before anything was sent.
 - `RenderError` (also a `RuntimeError`): the renderer of the outputs could not run, or refused the request.
-- `SkillError` (also a `ValueError`): a skill (`bi_components.skills`) that is refused: a document without its front
-  matter, a name that is no slug, a save the store refuses. Its message can be shown to the model.
+- `ArtifactError` (also a `ValueError`): an artifact (`bi_components.store`) that is refused.
+- `SkillError` (also a `ValueError`): a skill (`bi_components.skills`) that is refused.
+- `Forbidden`, `NotFound`, `Invalid`: what a store of artifacts or skills refuses, each both an `ArtifactError` and
+  a `SkillError`. `Forbidden` (HTTP 403): raised by a primitive of the host, for an object the person may not write
+  (read-only) or an action they are not given; `NotFound` (404): no such object; `Invalid` (422): an id, a document
+  or a dashboard the store or `Artifact.validate` refuses. Their messages can be shown to the model, which can react
+  (save a copy of an object it may not write).
 
 `QueryError` and `BIComponentsError` are also at the root (`from bi_components import QueryError`).
 Extension points: none (raise them, catch them).
@@ -23,7 +28,8 @@ Extension points: none (raise them, catch them).
 
 from __future__ import annotations
 
-__all__ = ["BIComponentsError", "QueryError", "ViewError", "MeasuresError", "ChannelError", "RenderError", "SkillError"]
+__all__ = ["BIComponentsError", "QueryError", "ViewError", "MeasuresError", "ChannelError", "RenderError", "ArtifactError", "SkillError",
+           "Forbidden", "NotFound", "Invalid"]
 
 
 class BIComponentsError(Exception):
@@ -59,6 +65,31 @@ class RenderError(BIComponentsError, RuntimeError):
     """The renderer could not run, or refused the request (a document without the outputs asked, a wrong day)."""
 
 
+class ArtifactError(BIComponentsError, ValueError):
+    """An artifact that is refused: an id that is not one, a save or a read the store refuses. Its message can be
+    shown to the model."""
+
+
 class SkillError(BIComponentsError, ValueError):
     """A skill that is refused: a document without its front matter, a name that is no slug, a description missing,
-    a save the store refuses (read-only, a name of a certified skill). Its message can be shown to the model."""
+    a save the store refuses. Its message can be shown to the model."""
+
+
+class Forbidden(ArtifactError, SkillError):
+    """The person may not do this: write an object that is read-only for them, or an action the store does not
+    give them (its `actions`). Raised by the primitives of the host. HTTP 403."""
+
+    status = 403
+
+
+class NotFound(ArtifactError, SkillError):
+    """No such artifact or skill (for this person). HTTP 404."""
+
+    status = 404
+
+
+class Invalid(ArtifactError, SkillError):
+    """An id, a document or a dashboard that is refused: by the store (an id that is not one, a SKILL.md without its
+    front matter) or by `Artifact.validate`. HTTP 422."""
+
+    status = 422

@@ -20,14 +20,15 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import FileSystemArtifactStore, Limits, MemoryResultStore, MeasuresEngine  # noqa: E402
+from bi_components import Artifact, Caller, FileSystemArtifactStore, Limits, MemoryArtifactStore, MemoryResultStore, MeasuresEngine  # noqa: E402
+from bi_components.errors import Forbidden  # noqa: E402
 from bi_components._mcp_app import _library_version as library_version  # noqa: E402
 
 try:
     import duckdb
     from fastmcp import Client
 
-    from bi_components.mcp import MODEL_TOOLS, TOOLS, ToolLimits, create_mcp_server, _result_id as result_id
+    from bi_components.mcp import DEFAULT_TOOLS, MODEL_TOOLS, TOOLS, HostTool, ToolLimits, create_mcp_server, _result_id as result_id
 except ImportError:  # pragma: no cover - the tests are skipped
     duckdb = None
 
@@ -55,6 +56,11 @@ class Recording(MeasuresEngine):
 SECRET = "a key of thirty-two characters, at least"
 
 
+def calling(rights, **fields):
+    """caller(request) of a server: a Caller whose rights `rights()` gives, read at each call."""
+    return lambda request: Caller(rights=rights(), **fields)
+
+
 def run(mcp, steps):
     async def main():
         async with Client(mcp) as client:
@@ -75,9 +81,9 @@ class ServerTest(unittest.TestCase):
         self.artifacts = FileSystemArtifactStore(self.folder.name)
 
     def server(self, **options):
-        options.setdefault("artifacts", self.artifacts)
         options.setdefault("artifact_url", lambda saved: f"https://example.com/artifacts/{saved.id}")
-        options.setdefault("rights", lambda: None)
+        options.setdefault("caller", lambda request: Caller(rights=None, artifacts=self.artifacts))
+        options.setdefault("tools", [*DEFAULT_TOOLS, "save_artifact"])
         return create_mcp_server(self.engine, **options)
 
     def query(self, mcp, **arguments):
@@ -88,8 +94,8 @@ class ServerTest(unittest.TestCase):
     def test_the_tools_their_audience_and_the_resource(self):
         mcp = self.server()
         tools = {tool.name: tool.model_dump(by_alias=True, exclude_none=True) for tool in run(mcp, lambda client: client.list_tools())}
-        self.assertEqual(list(tools), list(TOOLS))
-        self.assertEqual(set(MODEL_TOOLS), set(TOOLS) - {"run_queries"})
+        self.assertEqual(list(tools), [*DEFAULT_TOOLS, "save_artifact"])
+        self.assertEqual(set(MODEL_TOOLS), set(TOOLS) - {"run_queries", "get_skill", "save_skill"})
         self.assertEqual(tools["show_dashboard"]["_meta"]["ui"], {"resourceUri": "ui://bi-components/dashboard.html", "visibility": ["model", "app"]})
         self.assertFalse(tools["save_artifact"]["annotations"]["readOnlyHint"])
         self.assertEqual(mcp.name, "bi-components-dashboards")
@@ -99,7 +105,7 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(resource.meta["ui"]["csp"], {"resourceDomains": ["https://cdn.jsdelivr.net"]})
 
     def test_tools_left_out_and_tools_of_the_application(self):
-        mcp = create_mcp_server(self.engine, rights=lambda: None, tools=["bi_components_reference", "run_queries"], name="sales", instructions="Sales.")
+        mcp = create_mcp_server(self.engine, caller=calling(lambda: None), tools=["bi_components_reference", "run_queries"], name="sales", instructions="Sales.")
 
         @mcp.tool
         def search_sources(text: str = "") -> str:
@@ -112,27 +118,63 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(call(mcp, "search_sources", {"text": "co2"}).content[0].text, "found co2")
         # Without save_artifact, the reference does not tell the model of it
         self.assertNotIn("save_artifact", call(mcp, "bi_components_reference", {}).content[0].text)
-        # No artifacts: no save_artifact; asked for without them, or without their address, or unknown: refused
-        self.assertNotIn("save_artifact", [tool.name for tool in run(create_mcp_server(self.engine, rights=lambda: None), lambda client: client.list_tools())])
-        with self.assertRaisesRegex(ValueError, "needs artifacts"):
-            create_mcp_server(self.engine, rights=lambda: None, tools=["save_artifact"])
+        # By default, the tools that read data: save_artifact and the skills are named in tools=
+        self.assertEqual([tool.name for tool in run(create_mcp_server(self.engine, caller=calling(lambda: None)), lambda client: client.list_tools())],
+                         list(DEFAULT_TOOLS))
         with self.assertRaisesRegex(ValueError, "artifact_url"):
-            create_mcp_server(self.engine, rights=lambda: None, artifacts=self.artifacts)
+            create_mcp_server(self.engine, caller=calling(lambda: None), tools=["save_artifact"])
         with self.assertRaisesRegex(ValueError, "Unknown tools: query"):
-            create_mcp_server(self.engine, rights=lambda: None, tools=["query"])
-        with self.assertRaisesRegex(TypeError, "rights"):
-            create_mcp_server(self.engine)  # rights are required: rights=lambda: None reads every row
-        with self.assertRaisesRegex(TypeError, "rights"):
-            create_mcp_server(self.engine, rights=None)
+            create_mcp_server(self.engine, caller=calling(lambda: None), tools=["query"])
+        with self.assertRaises(TypeError):
+            create_mcp_server(self.engine)  # the caller is required: Caller(rights=None) reads every row
+        with self.assertRaisesRegex(TypeError, "caller"):
+            create_mcp_server(self.engine, caller=None)
+        # A caller function that gives something else than a Caller: refused at the call, never read as rights
+        wrong = create_mcp_server(self.engine, caller=lambda request: None)
+        self.assertTrue(call(wrong, "query_data", {"measures": ["revenue"]}).is_error)
+
+    def test_tools_of_the_host_get_the_caller(self):
+        seen = []
+
+        def lookup(arguments, *, caller):
+            seen.append((arguments, caller.user, caller.rights))
+            if arguments.get("code") == "secret":
+                raise Forbidden("This code is not yours to read")
+            if arguments.get("code") == "crash":
+                raise RuntimeError("connection to postgres://admin:secret@db failed")
+            return {"code": arguments.get("code"), "label": "Shops"} if arguments.get("code") else "Give a code."
+
+        tool = HostTool(name="lookup_code", description="Reads the label of a code of the catalog.", read_only=True,
+                        input_schema={"type": "object", "properties": {"code": {"type": "string"}}}, run=lookup)
+        mcp = self.server(caller=lambda request: Caller(rights={"country": ["France"]}, user="ana"), host_tools=[tool])
+        listed = {item.name: item for item in run(mcp, lambda client: client.list_tools())}
+        self.assertEqual(listed["lookup_code"].input_schema, tool.input_schema)
+        self.assertTrue(listed["lookup_code"].annotations.read_only_hint)
+        answer = call(mcp, "lookup_code", {"code": "s1"})
+        self.assertFalse(answer.is_error)
+        self.assertEqual(answer.structured_content, {"code": "s1", "label": "Shops"})
+        self.assertEqual(call(mcp, "lookup_code", {}).content[0].text, "Give a code.")
+        self.assertEqual(seen[0], ({"code": "s1"}, "ana", {"country": ["France"]}))
+        # What the package raises is told to the model; anything else goes to the log only
+        refused = call(mcp, "lookup_code", {"code": "secret"})
+        self.assertTrue(refused.is_error)
+        self.assertIn("This code is not yours to read", refused.content[0].text)
+        with self.assertLogs("bi_components", "ERROR"):
+            crashed = call(mcp, "lookup_code", {"code": "crash"})
+        self.assertEqual(crashed.content[0].text, "lookup_code failed.")
+        for wrong in ({"name": "query_data"}, {"name": "a b"}, {"input_schema": {"type": "string"}}, {"description": ""}):
+            with self.subTest(wrong=wrong), self.assertRaises((ValueError, TypeError)):
+                options = {"name": "lookup_code", "description": "d", "input_schema": {"type": "object"}, "run": lookup, **wrong}
+                self.server(host_tools=[HostTool(**options)])
 
     def test_run_queries_names_no_tool_the_server_does_not_have(self):
         def described(mcp):
             return {tool.name: tool.description for tool in run(mcp, lambda client: client.list_tools())}
 
-        # With query_data on the same server, run_queries sends the model there
+        # With query_data on the same server), run_queries sends the model there
         self.assertIn("to read figures, call query_data", described(self.server())["run_queries"])
         # Without it (a host with its own tool to read figures), no tool is named: only what run_queries is not for
-        alone = create_mcp_server(self.engine, rights=lambda: None, tools=["bi_components_reference", "run_queries"])
+        alone = create_mcp_server(self.engine, caller=calling(lambda: None), tools=["bi_components_reference", "run_queries"])
         description = described(alone)["run_queries"]
         self.assertNotIn("query_data", description)
         self.assertIn("not by the model: do not call it to read figures.", description)
@@ -146,17 +188,17 @@ class ServerTest(unittest.TestCase):
         full = described(self.server())["bi_components_reference"]
         self.assertTrue(full.startswith("Read this before query_data and show_dashboard: "), full)
         self.assertIn("what query_data may read", full)
-        alone = described(create_mcp_server(self.engine, rights=lambda: None, tools=["bi_components_reference", "run_queries"]))["bi_components_reference"]
+        alone = described(create_mcp_server(self.engine, caller=calling(lambda: None), tools=["bi_components_reference", "run_queries"]))["bi_components_reference"]
         self.assertTrue(alone.startswith("Read this before writing a dashboard: "), alone)
         for name in set(TOOLS) - {"bi_components_reference"}:
             self.assertNotIn(name, alone)
-        shown = described(create_mcp_server(self.engine, rights=lambda: None, tools=["bi_components_reference", "show_dashboard"]))["bi_components_reference"]
+        shown = described(create_mcp_server(self.engine, caller=calling(lambda: None), tools=["bi_components_reference", "show_dashboard"]))["bi_components_reference"]
         self.assertTrue(shown.startswith("Read this before show_dashboard: "), shown)
         self.assertNotIn("query_data", shown)
 
     def test_every_tool_reads_with_the_rights_of_the_caller_at_each_call(self):
         caller = {"rights": {"country": ["France"]}}
-        mcp = self.server(rights=lambda: caller["rights"])
+        mcp = self.server(caller=calling(lambda: caller["rights"]))
         extract = self.query(mcp, measures=["revenue"], by=["country"])
         self.assertEqual([row["country"] for row in extract["rows"]], ["France"])
         caller["rights"] = {"country": ["Spain"]}
@@ -199,7 +241,7 @@ class ServerTest(unittest.TestCase):
         # result by the hash of its query alone and gave it to whoever cited it.
         caller = {"rights": None}
         results = MemoryResultStore()
-        mcp = self.server(rights=lambda: caller["rights"], results=results, result_secret=SECRET)
+        mcp = self.server(caller=calling(lambda: caller["rights"]), results=results, result_secret=SECRET)
         admin = self.query(mcp, measures=["revenue"], by=["country"])
         self.assertGreater(len({row["country"] for row in results.get(admin["id"], rights_key=self.engine.rights_key(None))["rows"]}), 1)
         caller["rights"] = {"country": ["France"]}
@@ -221,14 +263,14 @@ class ServerTest(unittest.TestCase):
 
     def test_rights_that_name_nothing_refuse_the_query(self):
         # Fail closed: a rights key that is no dimension (a typo, a renamed column) refuses, it never reads every row
-        mcp = self.server(rights=lambda: {"contry": ["France"]})
+        mcp = self.server(caller=calling(lambda: {"contry": ["France"]}))
         refused = call(mcp, "query_data", {"measures": ["revenue"], "by": ["country"]})
         self.assertTrue(refused.is_error)
         self.assertIn("Access denied", refused.content[0].text)
         answers = call(mcp, "run_queries", {"queries": {"a": {"contract": 2, "mode": "semantic", "measures": ["revenue"]}}}).structured_content["answers"]
         self.assertIn("Access denied", answers["a"]["error"])
         # {} restricts nothing, as None
-        everything = self.server(rights=lambda: {})
+        everything = self.server(caller=calling(lambda: {}))
         self.assertGreater(len(self.query(everything, measures=["revenue"], by=["country"])["rows"]), 1)
 
     def test_an_error_of_the_engine_is_not_told_to_the_model(self):
@@ -267,41 +309,54 @@ class ServerTest(unittest.TestCase):
         self.assertIn("more than 0 KB", answer["error"])
 
     def test_save_artifact_in_an_artifact_store_with_its_author(self):
-        mcp = self.server(author=lambda: "ada@example.com")
+        mcp = self.server(caller=lambda request: Caller(rights=None, user="ada@example.com", artifacts=self.artifacts))
         saved = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT})
         self.assertFalse(saved.is_error, saved.content[0].text)
         content = saved.structured_content
         self.assertEqual(content, {"id": content["id"], "version": 1, "url": f"https://example.com/artifacts/{content['id']}"})
         self.assertEqual(saved.content[0].text, f'Artifact "Countries" saved, version 1: {content["url"]}')
-        self.assertEqual(self.artifacts.get(content["id"]).author, "ada@example.com")
+        saved_one = self.artifacts.get(content["id"])
+        self.assertEqual((saved_one.author, saved_one.owner), ("ada@example.com", "ada@example.com"))
         again = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT, "artifact": content["id"]}).structured_content
         self.assertEqual(again["version"], 2)
-        unknown = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT, "artifact": "../outside"})
+        unknown = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT, "artifact": "f00d"})
+        self.assertTrue(unknown.is_error)
         self.assertIn("leave artifact out", unknown.content[0].text)
+        not_an_id = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT, "artifact": "../outside"})
+        self.assertIn("An id is", not_an_id.content[0].text)
+        # A caller without a store: refused, with a message
+        nowhere = self.server(caller=lambda request: Caller(rights=None))
+        self.assertIn("No artifact is kept here", call(nowhere, "save_artifact", {"title": "Countries", "html": ARTIFACT}).content[0].text)
 
-    def test_save_artifact_with_a_save_of_the_application(self):
-        class Proposed:
-            id, version = "countries", 3
+    def test_save_artifact_in_a_store_of_the_host_that_refuses(self):
+        class Reviewed(MemoryArtifactStore):
+            """The store of the host: what a person may write is its primitives' decision."""
 
-        proposals = []
+            locked: set = set()
 
-        def propose(artifact):
-            if "Draft" in artifact.title:
-                raise ValueError("A draft is not proposed: give the final title.")
-            proposals.append((artifact.title, artifact.id, artifact.author))
-            return Proposed()
+            def write_version(self, artifact, *, replace=False):
+                if artifact.id in self.locked:
+                    raise Forbidden("This artifact is certified: it is read-only.")
+                if "Draft" in artifact.title:
+                    raise ValueError("A draft is not proposed: give the final title.")
+                return super().write_version(artifact, replace=replace)
 
-        mcp = self.server(artifacts=propose, artifact_url=lambda saved: f"https://github.com/example/pulls/{saved.version}", author=None)
-        saved = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT, "artifact": "countries"})
-        self.assertEqual(saved.structured_content, {"id": "countries", "version": 3, "url": "https://github.com/example/pulls/3"})
-        self.assertEqual(proposals, [("Countries", "countries", None)])
-        refused = call(mcp, "save_artifact", {"title": "Draft", "html": ARTIFACT})
+        store = Reviewed()
+        store.save(Artifact(html=ARTIFACT, title="Certified", id="certified"))
+        store.locked = {"certified"}   # read-only for this caller
+        mcp = self.server(caller=lambda request: Caller(rights=None, user="bob", artifacts=store))
+        refused = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT, "artifact": "certified"})
         self.assertTrue(refused.is_error)
-        self.assertEqual(refused.content[0].text, "The artifact was not saved: A draft is not proposed: give the final title.")
+        self.assertEqual(refused.content[0].text, "The artifact was not saved: This artifact is certified: it is read-only. "
+                                                  "Leave artifact out to save a copy of it of your own.")
+        draft = call(mcp, "save_artifact", {"title": "Draft", "html": ARTIFACT})
+        self.assertEqual(draft.content[0].text, "The artifact was not saved: A draft is not proposed: give the final title.")
+        copy = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT})
+        self.assertFalse(copy.is_error)
+        self.assertEqual(store.get(copy.structured_content["id"]).owner, "bob")
         # The checks of the dashboard come first
         wrong = call(mcp, "save_artifact", {"title": "Countries", "html": '<bar-chart measure="profit" by="country"></bar-chart>'})
         self.assertIn("was not saved. Fix these errors", wrong.content[0].text)
-        self.assertEqual(len(proposals), 1)
 
 
 class LikeForLike(Recording):
@@ -338,7 +393,7 @@ class CompareTest(unittest.TestCase):
 
     def server(self, engine, **options):
         self.engine = engine
-        options.setdefault("rights", lambda: None)
+        options.setdefault("caller", lambda request: Caller(rights=None))
         return create_mcp_server(engine, **options)
 
     def query(self, mcp, **arguments):

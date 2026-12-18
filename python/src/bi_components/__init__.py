@@ -23,9 +23,12 @@
   `MemoryConversationStore`); `list()` gives a `Page` of `ArtifactSummary` or `ConversationSummary`. `ResultStore`
   and `MemoryResultStore` keep the results of `query_data`, each bound to the key of the rights of its caller.
 - `Skill` is a markdown document that teaches the model a kind of analysis (a SKILL.md: `name`, `description`, then
-  its instructions); `SkillStore` keeps them, in a folder (`FileSystemSkillStore`: read-only for the certified ones,
-  kept in Git) or in memory (`MemorySkillStore`); `Skills` pairs a certified store and a personal one, for
-  `create_mcp_server(..., skills=...)`.
+  its instructions), by id; `SkillStore` keeps them, in a folder (`FileSystemSkillStore`: read-only for one kept in
+  Git) or in memory (`MemorySkillStore`); `LayeredSkillStore` reads several as one (read-only layers, then a
+  writable one).
+- `Caller` is who sends a request: their `rights` (opaque, for the engine), `user`, and the stores of what they see
+  (`artifacts`, `skills`). The host makes one per request (`caller(request)`) for `create_chat_app` and
+  `create_mcp_server`, which hand it to every tool.
 - An answer of rows (`{"contract", "columns", "rows", "meta"}`) describes its columns in `columns`: `columns_for(spec)`
   writes them for a server of its own, next to `compile_sql(spec)`; `label_of(answer, column)` and
   `format_of(answer, column)` read a label or a format; `check_answer(spec, answer)` refuses an answer that does not
@@ -69,7 +72,8 @@ from .store import (
     Page,
     ResultStore,
 )
-from .skills import FileSystemSkillStore, MemorySkillStore, Skill, Skills, SkillStore, SkillSummary
+from .caller import Caller
+from .skills import FileSystemSkillStore, LayeredSkillStore, MemorySkillStore, Skill, SkillStore, SkillSummary
 from .validate import static_dir
 
 try:
@@ -97,7 +101,7 @@ __all__ = [
     "ArtifactStore", "FileSystemArtifactStore", "MemoryArtifactStore",
     "ConversationStore", "FileSystemConversationStore", "MemoryConversationStore",
     "ResultStore", "MemoryResultStore",
-    "Skill", "SkillSummary", "SkillStore", "FileSystemSkillStore", "MemorySkillStore", "Skills",
+    "Skill", "SkillSummary", "SkillStore", "FileSystemSkillStore", "MemorySkillStore", "LayeredSkillStore", "Caller",
     "static_dir",
     "columns_for", "label_of", "format_of", "check_answer",
 ]
