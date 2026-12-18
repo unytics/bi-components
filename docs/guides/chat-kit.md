@@ -46,7 +46,7 @@ Open <http://127.0.0.1:8000/>. Without `--measures`, the measures are guessed fr
 
 ### 3. Copy it, then adapt
 
-The app is [`bi_components/chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py), a page and three endpoints. Copy it to add a sign-in, the rights of each viewer, a store for the dashboards and your instructions (`instructions=`): all but the instructions go in one function, `caller(request)` ([below](#who-is-asking-the-caller)). `model={"Fast": ask_fast, "Deep": ask_deep}` lets the person choose the model. The page is `createChat` of `bi-components/chat`, with `chat.css`: replace its texts, its colours (`--bic-chat-*`) or its parts. Its composer has a **New chat** button (+) only with `newChatButton: true`, as this app sets it: a page with its own list of conversations starts one there.
+The app is [`bi_components/chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py), a page and a few endpoints. Copy it to add a sign-in, the rights of each viewer, a store for the dashboards and your instructions (`instructions=`): all but the instructions go in one function, `caller(request)` ([below](#who-is-asking-the-caller)). `model={"Fast": ask_fast, "Deep": ask_deep}` lets the person choose the model. The page is `createChat` of `bi-components/chat`, with `chat.css`: replace its texts, its colours (`--bic-chat-*`) or its parts. Its sidebar has **New chat**, the person's conversations, artifacts and skills. `Caller(..., conversations=FileSystemConversationStore(f"data/{user.id}"))` saves each conversation after each answer; without it, the browser keeps them ([routes](../reference/python/conversation.md#chat)).
 
 ## Bring your own chat
 
@@ -76,7 +76,7 @@ A visual holds its figures, read by `query_data` with the rights of who asked. A
 
 ## Who is asking: the caller
 
-The app reads each request through one function of yours, `caller(request)`, which returns a `Caller`: the `rights` handed to your engine as they are, the `user` (author of what they save), and their stores, `artifacts` and `skills`. Called once per request, it goes to every tool the model calls.
+The app reads each request through one function of yours, `caller(request)`, which returns a `Caller`: the `rights` handed to your engine as they are, the `user` (author of what they save), and their stores, `artifacts`, `skills` and `conversations`. Called once per request, it goes to every tool the model calls.
 
 `create_chat_app(engine, ask, caller=lambda request: Caller(rights=rights_of(request.user), user=request.user.email, artifacts=store_of(request.user)), tools=[*DEFAULT_TOOLS, "save_artifact"])`: the model saves in the store of whoever asked.
 

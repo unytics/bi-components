@@ -2,6 +2,45 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## Unreleased
+
+The page of the chat app has a sidebar: **New chat**, the person's conversations, their artifacts and their skills. The conversations are kept on the server, in a store the host gives each person (`Caller.conversations`), or in the browser without one. The **New chat** button leaves the composer.
+
+### Added
+
+- `createChat(root, { sidebar: true })`: a sidebar before the thread (`<nav>`), as in the playground. **New chat** at its top; the conversations of the person, the current one highlighted, opened, renamed in place and deleted once confirmed, each saved after each answer; their artifacts, opened in the panel, in their conversation when the server says which one holds them; their skills, read in a dialog. On a narrow screen it is collapsed: the header has **Open the sidebar** and **New chat**, Escape closes it. `{ api, storageKey }` for another address, or another `localStorage` key. `chat.newChat()`, `chat.setSidebar(open)` and `chat.sidebar`. Without `sidebar`, no sidebar, as before: a page with its own list of conversations keeps it.
+- The routes of the sidebar in `create_chat_app`, each on a store of `caller(request)`, read once per request: `GET api/conversations` (summaries, paged as the store pages, `?limit=&cursor=`), `GET`, `PUT` (`{contract, title, messages, history, model}`), `PATCH` (`{title}`) and `DELETE api/conversations/{id}`; `GET api/artifacts` (summaries, each with the conversation of the caller that holds it); `GET api/skills` and `GET api/skills/{id}`. A caller without the store: 404, which says so; the page then hides the artifacts or the skills, and keeps the conversations in the browser (`localStorage`, `{contract, conversations}`). An id that is not one, or a body that is not what the route takes: 400; `Forbidden`: 403; no such object: 404.
+- `Caller.conversations`: the `ConversationStore` of the person (`None`: the page keeps them in the browser), after `skills`. Who owns a conversation is the store's.
+- The request of the page goes through one function of `createChat` (credentials of the page's origin), `api/ask`, `api/queries` and the sidebar alike: what every request must carry will be added there.
+
+### Changed: `newChatButton` and the + of the composer are gone
+
+A + in a composer reads as attaching a file: it stays free for that. **New chat** is in the sidebar.
+
+| Before | Now |
+|---|---|
+| `createChat(root, { api, newChatButton: true })`: a + in the composer | `createChat(root, { api, sidebar: true })`: **New chat** at the top of the sidebar, and in the header when it is collapsed |
+| A page with its own list of conversations: `onNewChat` and a button of its own | The same; `chat.newChat()` starts one |
+
+`createChat` with `newChatButton` throws `TypeError`, which says where New chat is now. The page of `create_chat_app` sets `sidebar: true`.
+
+### Changed: a saved conversation carries `contract`
+
+A conversation is saved and read again, possibly by another version: it carries `contract`, as every format two versions may exchange.
+
+| Before | Now |
+|---|---|
+| `Conversation.to_dict()`: `{"id", "title", ...}`, the files of `FileSystemConversationStore` and the rows of a store of yours alike | `{"contract": 2, "id", "title", ...}` |
+| `Conversation.from_dict(data)` read any object with an `id` | It raises `Invalid` for one of another contract, or of none, with what to do: `get()` of a store too, and `GET api/conversations/{id}` answers 400 with that message |
+
+A conversation saved before this version has no `contract`: add `"contract": 2` at the top of each file (or row) that is otherwise unchanged, as the recorded conversations of the playground (`docs/examples/server/data/conversations`) now have. The conversations the sidebar sends and opens (`PUT` and `GET api/conversations/{id}`), and those it keeps in the browser, carry it too, and are refused with another one.
+
+### Changed: `GET api/artifacts/{id}` answers 400 for a text that is not an id
+
+| Before | Now |
+|---|---|
+| `GET api/artifacts/..%2Fsecret`: 404, as a missing artifact | 400, with the rules of an id; a missing artifact stays 404 |
+
 ## 1.24.0 (2026-12-18)
 
 The host chooses every tool of its server in one list, `tools`, its own (`HostTool`) next to those of the package, and writes what the model must know in one text, `instructions`, read by the chat app and by a client of the MCP server alike. The instructions and the descriptions of the tools are written from the tools the server has: they never name one it lacks. The names of the data come from a tool of their own, `describe_data`. An engine that chooses its comparison rule itself says which in a `note` on its columns, shown as a tooltip on the comparison instead of weighing on its labels. The chat kit shows the Markdown tables of the model as tables, and lets the person choose a model.

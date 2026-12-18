@@ -165,7 +165,7 @@ With the `query` events of the dashboard that shows the answer, an `answer` is w
 ``` js
 import { createChat } from 'bi-components/chat';
 
-const chat = createChat(document.getElementById('chat'), { api: '/api', newChatButton: true });
+const chat = createChat(document.getElementById('chat'), { api: '/api', sidebar: true });
 ```
 
 | Setting | |
@@ -176,11 +176,11 @@ const chat = createChat(document.getElementById('chat'), { api: '/api', newChatB
 | `conversation` | The one shown first, `{ id, title, messages, history }`; a new one by default. |
 | `visual`, `dashboard`, `state(artifact, current)` | The options of `mountVisual`; those of the `embedDashboard` of the panel; the state a dashboard opens with. |
 | `texts`, `status`, `note`, `connected` | The words of the interface; the line of the composer and the line under it (HTML); the dot of the status in green. |
-| `newChatButton` | `true` for a **New chat** button (+) in the composer, for a page with no list of conversations of its own. |
+| `sidebar` | `true` for a sidebar before the thread: **New chat**, the person's conversations (open, rename, delete; saved after each answer with `PUT <api>/conversations/{id}`), their artifacts (opened in the panel, in their conversation when the server says which) and their skills (read in a dialog), from `<api>/conversations`, `<api>/artifacts` and `<api>/skills`, which [`create_chat_app`](python/conversation.md#chat) serves. `{ api, storageKey }`: another address; the `localStorage` key of the conversations kept in the browser, when the server keeps none (404), with `contract`. On a narrow screen it is collapsed: the header has **Open the sidebar** and **New chat**. Without it, no sidebar: a page with its own list starts a conversation with `chat.newChat()`. `newChatButton` is gone: `createChat` refuses it. |
 | `models` | The names of the models a person chooses from, the first by default: with two or more, a selector in place of the status. The choice stays with its conversation (`conversation.model`) and goes with each question, `{ question, history, model }`. `create_chat_app` sets it from the names of `model={...}`. |
 | `onSubmit(question)`, `onNewChat()`, `onRetry(message)`, `onAnswer(conversation)`, `onWide(wide)`, `onOpen(conversation)` | Your hooks; `onSubmit` returns `false` to keep the question. |
 
-It returns the chat: `root`, `main`, `header`, `title`, `thread`, `composer`, `panel`, `conversation`, and `open(conversation)`, `send(question)`, `showArtifact(id, version)`, `setTheme(mode)`, `toast(text)`, `render()`, `destroy()`. Its other exports (`icon`, `escapeHtml`, `textHtml`...) may change.
+It returns the chat: `root`, `main`, `header`, `title`, `thread`, `composer`, `panel`, `sidebar` (the `<nav>`, or null), `conversation`, and `open(conversation)`, `newChat()`, `setSidebar(open)`, `send(question)`, `showArtifact(id, version)`, `setTheme(mode)`, `toast(text)`, `render()`, `destroy()`. Its other exports (`icon`, `escapeHtml`, `textHtml`...) may change.
 
 ## Former sections of this page { #moved }
 

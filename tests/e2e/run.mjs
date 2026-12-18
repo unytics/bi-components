@@ -3387,6 +3387,177 @@ await check('chat kit: a Markdown table in an answer is a table, written as it s
   await page.close();
 });
 
+// The sidebar of the chat kit (tests/e2e/pages/chat_sidebar.html: the routes of bi_components.chat answered by the
+// page): New chat at its top, never a + in the composer; the conversations of the server, opened, saved after each
+// answer (with contract), renamed and deleted; an artifact opened in the panel, in its conversation when the server
+// says which; the skills, read in a dialog; on a narrow screen, collapsed, with a button of the header for each.
+await check('chat kit: the sidebar: New chat, the conversations of the server opened, saved, renamed and deleted, an artifact in the panel, the skills, collapsed on a phone', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chat_sidebar.html`);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForFunction(() => window.chat && document.querySelectorAll('[data-list="skills"] li').length === 1);
+  const nav = page.getByRole('navigation', { name: 'Chats' });
+  const rows = () => nav.locator('[data-list="conversations"] [data-action="open-conversation"]').allTextContents();
+  const requests = () => page.evaluate(() => window.requests.map(([method, path]) => `${method} ${path}`));
+  assert.equal(await nav.getByRole('button', { name: 'New chat' }).isVisible(), true);
+  assert.equal(await page.locator('.bic-chat-composer [data-action="new-chat"], .bic-chat-composer .bic-chat-icon').count(), 0);   // no + in the composer
+  assert.equal(await page.locator('.bic-chat-header-new').isVisible(), false);   // the sidebar is open: its New chat
+  assert.deepEqual(await rows(), ['Revenue <b>by country</b>', 'Orders']);   // escaped
+  assert.deepEqual(await nav.locator('[data-list="artifacts"] li').allTextContents(), ['Countries', 'Weekly <i>sales</i>']);
+  assert.deepEqual(await nav.locator('[data-list="skills"] li').allTextContents(), ['churn-analysis']);
+  // newChatButton is gone: said, with where New chat is now
+  const refused = await page.evaluate(async () => {
+    const { createChat } = await import(new URL('../../../dist/bi-components-chat.js', location.href).href);
+    try { createChat(document.createElement('div'), { newChatButton: true }); return null; }
+    catch (error) { return error.message; }
+  });
+  assert.match(refused, /newChatButton is gone.*New chat is at the top of the sidebar: sidebar: true/);
+
+  // A conversation of the server, opened and highlighted; the answer that follows saves it, with contract
+  await nav.getByRole('button', { name: 'Revenue <b>by country</b>', exact: true }).click();
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Here it is.' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('[data-slot="title"]').textContent(), 'Revenue <b>by country</b>');
+  assert.equal(await nav.locator('[aria-current="page"]').textContent(), 'Revenue <b>by country</b>');
+  const input = page.locator('.bic-chat-composer textarea');
+  await input.fill('And margins?');
+  await input.press('Enter');
+  await page.waitForFunction(() => window.requests.some(([method, path]) => method === 'PUT' && path === '/conversations/c-old'));
+  const put = await page.evaluate(() => window.requests.find(([method]) => method === 'PUT')[2]);
+  assert.deepEqual([put.contract, put.title, put.messages.length, put.history.length, Object.keys(put).sort()],
+    [2, 'Revenue <b>by country</b>', 4, 4, ['contract', 'history', 'messages', 'model', 'title']]);
+  assert.equal(put.messages[1].parts[1].id, 'a-linked');
+
+  // Renamed in place: Enter keeps it, the server is told
+  await nav.getByRole('button', { name: 'Rename: Orders' }).click();
+  const field = nav.getByRole('textbox', { name: 'Rename' });
+  assert.equal(await field.evaluate((node) => node === document.activeElement), true);
+  await field.fill('Orders by month');
+  await field.press('Enter');
+  await page.waitForFunction(() => window.requests.some(([method, path, body]) => method === 'PATCH' && path === '/conversations/c-other' && body.title === 'Orders by month'));
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-action="open-conversation"]')].some((node) => node.textContent === 'Orders by month'));
+  // Escape leaves the title as it was
+  await nav.getByRole('button', { name: 'Rename: Orders by month' }).click();
+  await field.fill('Not this');
+  await field.press('Escape');
+  assert.deepEqual(await rows(), ['Revenue <b>by country</b>', 'Orders by month']);
+  assert.equal(await page.locator('.bic-chat-sidebar').isVisible(), true);   // Escape in the field does not close the sidebar
+  // Deleted, once confirmed
+  await nav.getByRole('button', { name: 'Delete: Orders by month' }).click();
+  assert.equal(await nav.locator('.bic-chat-item-confirm').textContent(), 'Delete this conversation?');
+  await nav.getByRole('button', { name: 'Cancel' }).click();
+  assert.deepEqual(await rows(), ['Revenue <b>by country</b>', 'Orders by month']);
+  await nav.getByRole('button', { name: 'Delete: Orders by month' }).click();
+  await nav.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-action="open-conversation"]').length === 1);
+  assert.ok((await requests()).includes('DELETE /conversations/c-other'));
+
+  // New chat, at the top of the sidebar: an empty conversation; its first answer saves it under a new id, first in the list
+  await nav.getByRole('button', { name: 'New chat' }).click();
+  assert.equal(await page.locator('[data-slot="title"]').textContent(), 'New chat');
+  assert.equal(await nav.locator('[aria-current="page"]').count(), 0);
+  assert.equal(await page.locator('bi-message').count(), 0);
+  await input.fill('Margins?');
+  await input.press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('[data-action="open-conversation"]').length === 2);
+  assert.deepEqual(await rows(), ['Margins', 'Revenue <b>by country</b>']);
+  assert.equal(await nav.locator('[aria-current="page"]').textContent(), 'Margins');
+  assert.match((await requests()).filter((one) => one.startsWith('PUT')).at(-1), /^PUT \/conversations\/[0-9a-f]{16}$/);
+
+  // An artifact in no conversation: alone in the panel; one of a conversation: that conversation, and the artifact in its panel
+  await nav.getByRole('button', { name: 'Weekly <i>sales</i>', exact: true }).click();
+  await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'Weekly <i>sales</i>' }).waitFor({ timeout: 5000 });
+  // The chart of the panel, drawn with the figures of <api>/queries (before the next one replaces its frame)
+  const drawn = async () => {
+    const frame = await dashboardFrame(page);
+    await frame.waitForFunction(() => document.querySelector('bar-chart')?.dataset.state === 'ready', null, { timeout: 30000 });
+  };
+  await drawn();
+  assert.equal(await page.locator('.bic-chat').getAttribute('data-panel'), 'open');
+  assert.equal(await page.locator('[data-slot="title"]').textContent(), 'Margins');
+  await nav.getByRole('button', { name: 'Countries', exact: true }).click();
+  await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'Countries' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('[data-slot="title"]').textContent(), 'Revenue <b>by country</b>');
+  assert.equal(await page.locator('[data-action="show-artifact"][aria-current="true"]').getAttribute('data-id'), 'a-linked');
+  await drawn();
+
+  // A skill, to read: its instructions in a dialog, Escape closes it
+  await nav.getByRole('button', { name: 'churn-analysis', exact: true }).click();
+  const skill = page.getByRole('dialog', { name: 'churn-analysis' });
+  await skill.waitFor({ timeout: 5000 });
+  assert.deepEqual([await skill.locator('.bic-chat-skill-description').textContent(), await skill.locator('strong').textContent()], ['How to read churn', 'churn']);
+  await page.keyboard.press('Escape');
+  await skill.waitFor({ state: 'hidden', timeout: 5000 });
+
+  // A phone: the sidebar collapsed; the header opens it and starts a new chat; Escape closes it, a conversation chosen too
+  await page.setViewportSize({ width: 420, height: 800 });
+  await page.waitForFunction(() => document.querySelector('.bic-chat').dataset.sidebar === 'closed');
+  assert.equal(await page.locator('.bic-chat-sidebar').isVisible(), false);
+  const opener = page.getByRole('button', { name: 'Open the sidebar' });
+  await page.locator('bi-artifact-panel .bic-chat-back').click();   // the dashboard takes the whole screen: back to the conversation
+  assert.deepEqual([await opener.isVisible(), await page.locator('.bic-chat-header-new').isVisible(), await opener.getAttribute('aria-expanded')], [true, true, 'false']);
+  await page.locator('.bic-chat-header-new').click();
+  assert.equal(await page.locator('[data-slot="title"]').textContent(), 'New chat');
+  await opener.click();
+  assert.equal(await page.locator('.bic-chat-sidebar').isVisible(), true);
+  assert.equal(await page.evaluate(() => document.activeElement.classList.contains('bic-chat-new')), true);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.bic-chat-sidebar').isVisible(), false);
+  assert.equal(await page.evaluate(() => document.activeElement.classList.contains('bic-chat-sidebar-open')), true);
+  await opener.click();
+  await nav.getByRole('button', { name: 'Margins', exact: true }).click();
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Margins are up.' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('.bic-chat-sidebar').isVisible(), false);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// Without a store of conversations on the server (404), the sidebar keeps them in the browser, with contract: listed
+// again after a reload, renamed and deleted there; kept by another version (another contract), they are refused, left
+// as they are, and can be deleted
+await check('chat kit: the sidebar keeps the conversations in the browser when the server keeps none', async () => {
+  const address = `${url}/tests/e2e/pages/chat_sidebar.html?store=none`;
+  const page = await open(context, address);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.evaluate(() => localStorage.removeItem('bic-chat-conversations'));
+  await page.reload();
+  await page.waitForFunction(() => window.chat && document.querySelectorAll('[data-list="skills"] li').length === 1);
+  const nav = page.getByRole('navigation', { name: 'Chats' });
+  const rows = () => nav.locator('[data-list="conversations"] [data-action="open-conversation"]').allTextContents();
+  assert.equal(await nav.locator('[data-note="conversations"]').textContent(), 'No conversation yet.');
+  const input = page.locator('.bic-chat-composer textarea');
+  await input.fill('Margins?');
+  await input.press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('[data-action="open-conversation"]').length === 1);
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('bic-chat-conversations')));
+  assert.deepEqual([kept.contract, kept.conversations.length, kept.conversations[0].title, kept.conversations[0].messages.length], [2, 1, 'Margins', 2]);
+  assert.equal(await page.evaluate(() => window.requests.filter(([method]) => method === 'PUT').length), 0);
+  // Again after a reload: opened from the browser
+  await page.reload();
+  await page.waitForFunction(() => document.querySelectorAll('[data-action="open-conversation"]').length === 1);
+  await nav.getByRole('button', { name: 'Margins', exact: true }).click();
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Margins are up.' }).waitFor({ timeout: 5000 });
+  await nav.getByRole('button', { name: 'Rename: Margins' }).click();
+  await nav.getByRole('textbox', { name: 'Rename' }).fill('Margins by month');
+  await nav.getByRole('textbox', { name: 'Rename' }).press('Enter');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('bic-chat-conversations')).conversations[0].title === 'Margins by month');
+  assert.equal(await page.locator('[data-slot="title"]').textContent(), 'Margins by month');
+  await nav.getByRole('button', { name: 'Delete: Margins by month' }).click();
+  await nav.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('bic-chat-conversations')).conversations.length === 0);
+  assert.deepEqual(await rows(), []);
+  assert.equal(await page.locator('[data-slot="title"]').textContent(), 'New chat');
+  // Kept by another version: refused, said, left as it is; Delete clears them
+  await page.evaluate(() => localStorage.setItem('bic-chat-conversations', JSON.stringify({ contract: 1, conversations: [{ id: 'x' }] })));
+  await page.reload();
+  await nav.locator('[data-note="conversations"]', { hasText: 'contract 1' }).waitFor({ timeout: 5000 });
+  assert.match(await nav.locator('[data-note="conversations"]').textContent(), /are of contract 1: this page reads contract 2\. They are left as they are/);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('bic-chat-conversations')).contract), 1);
+  await nav.locator('[data-action="clear-browser"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-note="conversations"]').textContent === 'No conversation yet.');
+  assert.equal(await page.evaluate(() => localStorage.getItem('bic-chat-conversations')), null);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('frozen figures (table="q_...") are not interactive: a click on them filters nothing, next to live components that still filter', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/frozen.html`);
   const frame = page.mainFrame();

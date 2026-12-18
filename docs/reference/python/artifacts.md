@@ -155,7 +155,7 @@ class ConversationStore:  # FileSystemConversationStore(root), MemoryConversatio
     # the extension points: read, write, summaries, remove; now(), for fixed times
 ```
 
-A `Conversation` has `id`, `title`, `messages` (JSON objects with a `role`, in the format of your model), `artifacts` (`{"id", "version"}`), `metadata`, `created_at`, `updated_at`. `ConversationStore.list()` gives a `ConversationSummary` of each, the most recently saved first, without its messages: `id`, `title`, `created_at`, `updated_at`, `message_count`, `artifacts`.
+A `Conversation` has `id`, `title`, `messages` (JSON objects with a `role`, in the format of your model), `artifacts` (`{"id", "version"}`), `metadata`, `created_at`, `updated_at`. It is saved with `"contract": 2` (`to_dict()`), and read again only with it: `from_dict()`, and so `get()`, raise `Invalid` for a conversation of another contract, or of none, saved by another version of BI Components, with what to do. `ConversationStore.list()` gives a `ConversationSummary` of each, the most recently saved first, without its messages: `id`, `title`, `created_at`, `updated_at`, `message_count`, `artifacts`.
 
 ### Pages of a list { #page }
 

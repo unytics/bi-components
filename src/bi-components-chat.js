@@ -13,10 +13,20 @@
 // one request per query; `python -m bi_components chat` serves both. Or give `ask(request, { onEvent, signal })` and
 // `resolveQuery(spec)` of your own (`readAnswer(response, onEvent)` reads either answer). Not in bi-components.js nor in the host module: a page that brings its own chat
 // (Open WebUI, the AI SDK, an MCP App) never loads it.
+//
+// With `sidebar: true`, a sidebar before the thread: New chat, the conversations of the person (open, rename, delete),
+// their artifacts (opened in the panel) and their skills (read), from <api>/conversations, <api>/artifacts and
+// <api>/skills (bi_components.chat serves them, on the stores of `Caller`). A server without a store of
+// conversations (404): they are kept in the browser (localStorage), with `contract`.
 import { mountVisual, mountArtifactPanel, httpResolver } from './bi-components-host.js';
+import { CONTRACT, showContract } from './capabilities.js';
 
 const ICONS = {
-  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  newChat: '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.4 2.6a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4Z"/>',
+  sidebar: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+  pencil: '<path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8l-1.3 4.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5z"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
   copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
   retry: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
@@ -193,7 +203,126 @@ const TEXTS = {
   card: 'Dashboard',
   open: 'Open',
   version: 'Version',
+  sidebar: 'Chats',
+  openSidebar: 'Open the sidebar',
+  closeSidebar: 'Close the sidebar',
+  conversations: 'Conversations',
+  noConversation: 'No conversation yet.',
+  artifacts: 'Artifacts',
+  skills: 'Skills',
+  more: 'Show more',
+  rename: 'Rename',
+  delete: 'Delete',
+  cancel: 'Cancel',
+  confirmDelete: 'Delete this conversation?',
+  untitled: 'Untitled',
+  close: 'Close',
+  loadFailed: 'Could not load the list.',
+  notSaved: 'The conversation could not be saved.',
 };
+
+// --- the conversations of the sidebar ---
+
+// A new id: 16 hexadecimal digits, as the stores of bi_components give (an id of their rules: 1 to 128 lowercase
+// letters, digits, ".", "-" and "_", never "/")
+export function newId() {
+  const bytes = new Uint8Array(8);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+// A conversation as it is saved (PUT <api>/conversations/{id}, or the browser): what the page holds of it, with
+// `contract`. The answer being written is not saved: the page saves after each answer.
+export function savedConversation(conversation) {
+  return {
+    contract: CONTRACT,
+    title: String(conversation.title ?? ''),
+    messages: (conversation.messages || []).filter((message) => !message.pending).map(({ live, ...message }) => message),
+    history: conversation.history || [],
+    model: conversation.model ?? null,
+  };
+}
+
+// A conversation as the server or the browser gives it back, refused when it is of another contract (or of none):
+// saved by another version of BI Components
+export function openedConversation(data, where = 'The server') {
+  if (data?.contract !== CONTRACT) {
+    throw new Error(`${where} gave a conversation of contract ${showContract(data?.contract)}: this page reads contract ${CONTRACT}. Load the page of the version of BI Components that saved it, or save it again with this one.`);
+  }
+  return { id: data.id, title: data.title, messages: data.messages || [], history: data.history || [], ...(data.model ? { model: data.model } : {}) };
+}
+
+// The conversations kept in the browser, when the server keeps none: one item of `storage` (localStorage),
+// { contract, conversations: [{ id, title, created_at, updated_at, messages, history, model }] }, the most recent
+// first. An item of another contract is left as it is, and refused: `refused` says so, and nothing is written over it
+// until `clear()`.
+export function browserConversations(storage, key = 'bic-chat-conversations', { max = 50 } = {}) {
+  const read = () => {
+    const text = storage.getItem(key);
+    if (text === null) { return { contract: CONTRACT, conversations: [] }; }
+    let data;
+    try { data = JSON.parse(text); }
+    catch { data = null; }
+    if (data?.contract !== CONTRACT || !Array.isArray(data.conversations)) {
+      throw new Error(`The conversations kept in this browser are of contract ${showContract(data?.contract)}: this page reads contract ${CONTRACT}. They are left as they are: open them with the version of BI Components that saved them, or delete them.`);
+    }
+    return data;
+  };
+  const write = (data) => storage.setItem(key, JSON.stringify(data));
+  const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  return {
+    where: 'browser',
+    async list() {
+      return { conversations: read().conversations.map(({ id, title, created_at, updated_at, messages }) => ({ id, title, created_at, updated_at, message_count: messages.length })), next_cursor: null };
+    },
+    async get(id) {
+      const found = read().conversations.find((item) => item.id === id);
+      if (!found) { throw new Error('No such conversation'); }
+      return openedConversation({ contract: CONTRACT, ...found }, 'This browser');
+    },
+    async save(id, body) {
+      const data = read();
+      const previous = data.conversations.find((item) => item.id === id);
+      const { contract, ...kept } = body;
+      const item = { id, ...kept, created_at: previous?.created_at || now(), updated_at: now() };
+      write({ contract: CONTRACT, conversations: [item, ...data.conversations.filter((one) => one.id !== id)].slice(0, max) });
+      return item;
+    },
+    async rename(id, title) {
+      const data = read();
+      const found = data.conversations.find((item) => item.id === id);
+      if (!found) { throw new Error('No such conversation'); }
+      found.title = title;
+      write(data);
+    },
+    async remove(id) {
+      const data = read();
+      write({ ...data, conversations: data.conversations.filter((item) => item.id !== id) });
+    },
+    clear() { storage.removeItem(key); },
+  };
+}
+
+// The conversations of the server: <api>/conversations, through `request(path, init)` (the one place that sends
+// what every request of the page carries). 404 on the list: the server keeps none.
+export function serverConversations(request) {
+  const json = async (response) => {
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : `The server answered ${response.status}`), { status: response.status });
+    }
+    return data;
+  };
+  const path = (id) => `/conversations/${encodeURIComponent(id)}`;
+  return {
+    where: 'server',
+    list: (cursor) => request(`/conversations${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`).then(json),
+    get: (id) => request(path(id)).then(json).then((data) => openedConversation(data)),
+    save: (id, body) => request(path(id), { method: 'PUT', json: body }).then(json),
+    rename: (id, title) => request(path(id), { method: 'PATCH', json: { title } }).then(json),
+    remove: (id) => request(path(id), { method: 'DELETE' }).then(json),
+  };
+}
 
 // The dashboards of a conversation: each artifact (id), with its versions in the order they were saved
 export function artifactsOf(conversation) {
@@ -232,21 +361,35 @@ const thinkingHtml = (text, label) =>
 //     connected: the dot of the status in green;
 //   - models: the names of the models a person chooses from, the first by default: a selector in place of the status,
 //     whose choice stays with the conversation (`conversation.model`) and goes with each question (`model`);
-//   - newChatButton: true for a New chat button (+) in the composer, for a page with no list of conversations of
-//     its own (off by default: a + in a composer reads as attaching a file);
+//   - sidebar: true for a sidebar before the thread: New chat, the conversations of the person (open, rename,
+//     delete; saved after each answer), their artifacts and their skills, from <api> (or { api } for another
+//     address); the conversations in the browser when the server keeps none. Collapsed on a narrow screen: a button
+//     of the header opens it, another starts a new chat. Without it, no sidebar: a page with its own list of
+//     conversations starts one with chat.newChat() and opens one with chat.open(conversation);
 //   - onSubmit(question): false to keep the question (a dialog of your own); onNewChat(), onRetry(message),
 //     onAnswer(conversation), onWide(wide), onOpen(conversation): your hooks.
-// Returns the chat: { root, main, header, title, thread, composer, panel, conversation, open, send, showArtifact,
-// setTheme, toast, render, destroy }.
+// Returns the chat: { root, main, header, title, thread, composer, panel, sidebar, conversation, open, newChat, send,
+// showArtifact, setTheme, toast, render, destroy }.
 export function createChat(root, settings = {}) {
+  if ('newChatButton' in settings) {
+    throw new TypeError('createChat: newChatButton is gone, and so is the + of the composer (it read as attaching a file). New chat is at the top of the sidebar: sidebar: true. A page with its own list of conversations starts one with chat.newChat().');
+  }
   const texts = { ...TEXTS, ...settings.texts };
-  const narrow = () => root.ownerDocument.defaultView.matchMedia(settings.narrow || '(max-width: 920px)').matches;
+  const view = root.ownerDocument.defaultView;
+  const narrowQuery = view.matchMedia(settings.narrow || '(max-width: 920px)');
+  const narrow = () => narrowQuery.matches;
   const body = () => (typeof settings.body === 'function' ? settings.body() : settings.body || {});
   const api = settings.api === undefined ? null : String(settings.api).replace(/\/$/, '');
-  const ask = settings.ask || (api !== null && (async (request, { onEvent, signal } = {}) => {
-    const response = await fetch(`${api}/ask`, {
-      method: 'POST', signal, headers: { 'content-type': 'application/json', accept: 'text/event-stream' }, body: JSON.stringify({ ...body(), ...request }),
-    });
+  // Every request of the page to its server goes through here: what each must carry (headers, fields of the
+  // body) is added in this one place. `json`: a body, sent as JSON.
+  const request = (url, { json, headers, ...init } = {}) => fetch(url, {
+    credentials: 'same-origin',
+    ...init,
+    headers: { ...(json !== undefined ? { 'content-type': 'application/json' } : {}), ...headers },
+    ...(json !== undefined ? { body: JSON.stringify(json) } : {}),
+  });
+  const ask = settings.ask || (api !== null && (async (question, { onEvent, signal } = {}) => {
+    const response = await request(`${api}/ask`, { method: 'POST', signal, headers: { accept: 'text/event-stream' }, json: { ...body(), ...question } });
     if (!response.ok) {
       throw new Error(response.status === 404 ? texts.noModel : texts.failed);
     }
@@ -256,9 +399,12 @@ export function createChat(root, settings = {}) {
   // measures of the server (query_origin() in Python), never for access
   const resolveQuery = settings.resolveQuery || (api !== null ? (spec, { artifact } = {}) => httpResolver(`${api}/queries`, {
     body: () => ({ ...body(), ...(artifact?.id ? { artifact: { id: artifact.id, version: artifact.version ?? null } } : {}) }),
+    fetch: (url, init) => request(url, init),
   })(spec) : null);
-  let seq = 0;
-  const fresh = () => ({ id: `chat-${++seq}`, title: texts.title, messages: [], history: [], live: true });
+  const fresh = () => ({ id: newId(), title: texts.title, messages: [], history: [], live: true });
+  // The sidebar: its address (that of the chat by default), or none (the conversations in the browser only)
+  const sidebarOn = Boolean(settings.sidebar);
+  const sidebarApi = !sidebarOn ? null : settings.sidebar.api !== undefined ? String(settings.sidebar.api).replace(/\/$/, '') : api;
   // The models to choose from: a selector, when there are several
   const models = Array.isArray(settings.models) && settings.models.length > 1 ? settings.models.map(String) : null;
   const modelOf = (conversation) => (models?.includes(conversation.model) ? conversation.model : models?.[0]);
@@ -269,8 +415,36 @@ export function createChat(root, settings = {}) {
   root.classList.add('bic-chat');
   root.dataset.panel = 'closed';
   root.dataset.wide = 'false';
-  root.innerHTML = `<main class="bic-chat-main">
+  if (sidebarOn) {
+    root.dataset.sidebar = narrow() ? 'closed' : 'open';
+  }
+  const sectionHtml = (name, label) => `<section class="bic-chat-section" data-section="${name}" aria-labelledby="bic-chat-${name}-label"${name === 'conversations' ? '' : ' hidden'}>
+      <h2 class="bic-chat-section-label" id="bic-chat-${name}-label">${escapeHtml(label)}</h2>
+      <ul class="bic-chat-list" data-list="${name}"></ul>
+      <p class="bic-chat-section-note" data-note="${name}" role="status"></p>
+      <button type="button" class="bic-chat-more" data-action="more" data-more="${name}" hidden>${escapeHtml(texts.more)}</button>
+    </section>`;
+  const sidebarHtml = !sidebarOn ? '' : `<nav class="bic-chat-sidebar" aria-label="${escapeHtml(texts.sidebar)}">
+  <div class="bic-chat-sidebar-top">
+    <button type="button" class="bic-chat-new" data-action="new-chat">${icon('newChat', 18)}<span>${escapeHtml(texts.newChat)}</span></button>
+    <button type="button" class="bic-chat-icon bic-chat-sidebar-close" data-action="toggle-sidebar" aria-expanded="true" title="${escapeHtml(texts.closeSidebar)}" aria-label="${escapeHtml(texts.closeSidebar)}">${icon('sidebar', 18)}</button>
+  </div>
+  <div class="bic-chat-sidebar-scroll">
+    ${sectionHtml('conversations', texts.conversations)}
+    ${sectionHtml('artifacts', texts.artifacts)}
+    ${sectionHtml('skills', texts.skills)}
+  </div>
+</nav>
+<dialog class="bic-chat-skill" aria-labelledby="bic-chat-skill-title">
+  <header><h2 id="bic-chat-skill-title"></h2><button type="button" class="bic-chat-icon" data-action="close-skill" title="${escapeHtml(texts.close)}" aria-label="${escapeHtml(texts.close)}">${icon('close', 18)}</button></header>
+  <p class="bic-chat-skill-description"></p>
+  <div class="bic-chat-skill-body bic-chat-text"></div>
+</dialog>`;
+  const headerButtons = !sidebarOn ? '' : `<button type="button" class="bic-chat-icon bic-chat-sidebar-open" data-action="toggle-sidebar" aria-expanded="false" title="${escapeHtml(texts.openSidebar)}" aria-label="${escapeHtml(texts.openSidebar)}">${icon('sidebar', 18)}</button>
+    <button type="button" class="bic-chat-icon bic-chat-header-new" data-action="new-chat" title="${escapeHtml(texts.newChat)}" aria-label="${escapeHtml(texts.newChat)}">${icon('newChat', 18)}</button>`;
+  root.innerHTML = `${sidebarHtml}<main class="bic-chat-main">
   <bi-panel-header class="bic-chat-header">
+    ${headerButtons}
     <bi-panel-title class="bic-chat-title"><span data-slot="title"></span></bi-panel-title>
     <bi-panel-actions><button type="button" data-action="open-panel" hidden>${icon('dashboard')}${escapeHtml(texts.dashboard)}</button></bi-panel-actions>
   </bi-panel-header>
@@ -279,7 +453,6 @@ export function createChat(root, settings = {}) {
     <form class="bic-chat-composer">
       <textarea rows="1" placeholder="${escapeHtml(texts.placeholder)}" aria-label="${escapeHtml(texts.placeholder.replace(/\.+$/, ''))}"></textarea>
       <div class="bic-chat-composer-bar">
-        ${settings.newChatButton ? `<button type="button" class="bic-chat-icon" data-action="new-chat" title="${escapeHtml(texts.newChat)}" aria-label="${escapeHtml(texts.newChat)}">${icon('plus', 18)}</button>` : ''}
         <span class="bic-chat-status"${settings.connected ? ' data-connected' : ''}>${statusHtml}</span>
         <button type="submit" class="bic-chat-send" title="${escapeHtml(texts.send)}" aria-label="${escapeHtml(texts.send)}" disabled>${icon('send', 18, 2.25)}</button>
         <button type="button" class="bic-chat-send bic-chat-stop" data-action="stop" title="${escapeHtml(texts.stop)}" aria-label="${escapeHtml(texts.stop)}" hidden>${icon('stop', 18)}</button>
@@ -299,9 +472,11 @@ export function createChat(root, settings = {}) {
 
   const chat = {
     root, main: $('.bic-chat-main'), header: $('.bic-chat-header'), title: $('.bic-chat-title'), thread, composer: form,
-    conversation: settings.conversation || fresh(), asking: false, visuals: [], theme: settings.visual?.theme || 'light',
+    sidebar: $('.bic-chat-sidebar'), conversation: settings.conversation || fresh(), asking: false, visuals: [], theme: settings.visual?.theme || 'light',
   };
-  const selected = new Map();  // conversation id -> { id, index } of the dashboard in the panel (its last one by default)
+  // conversation id -> { id, index } of the dashboard in the panel (its last one by default), or { alone }: an
+  // artifact opened from the sidebar that is in no conversation
+  const selected = new Map();
 
   // The panel: the live dashboard of the conversation, its views, its versions; back, expand and close around it
   const panel = mountArtifactPanel($('bi-artifact-panel'), {
@@ -640,6 +815,12 @@ export function createChat(root, settings = {}) {
   function renderPanel() {
     const all = artifactsOf(chat.conversation);
     const chosen = selected.get(chat.conversation.id);
+    if (chosen?.alone) {
+      panel.show(chosen.alone, [chosen.alone]);
+      $('[data-action="open-panel"]').hidden = root.dataset.panel === 'open';
+      markCards();
+      return;
+    }
     const versions = all.get(chosen?.id) || Array.from(all.values()).at(-1) || [];
     const index = chosen && all.has(chosen.id) ? Math.min(Math.max(chosen.index, 0), versions.length - 1) : versions.length - 1;
     const artifact = versions[index] || null;
@@ -670,7 +851,31 @@ export function createChat(root, settings = {}) {
     renderThread();
     renderPanel();
     scroll.scrollTop = 0;
+    sidebar?.mark();
     settings.onOpen?.(conversation);
+  }
+
+  function newChat() {
+    if (settings.onNewChat) {
+      settings.onNewChat();
+      return;
+    }
+    open(fresh());
+    if (sidebarOn && narrow()) {
+      setSidebar(false, { focus: false });
+    }
+    input.focus();
+  }
+
+  function setSidebar(shown, { focus = true } = {}) {
+    if (!sidebarOn) { return; }
+    root.dataset.sidebar = shown ? 'open' : 'closed';
+    for (const button of root.querySelectorAll('[data-action="toggle-sidebar"]')) {
+      button.setAttribute('aria-expanded', String(shown));
+    }
+    if (focus) {
+      (shown ? $('.bic-chat-sidebar .bic-chat-new') : $('.bic-chat-sidebar-open'))?.focus();
+    }
   }
 
   function setAsking(asking) {
@@ -697,8 +902,8 @@ export function createChat(root, settings = {}) {
       if (!ask) {
         throw new Error(texts.noModel);
       }
-      const request = { question, history: conversation.history || [], ...(models ? { model: (conversation.model = modelOf(conversation)) } : {}) };
-      const answer = await ask(request, { onEvent: pending.live.event, signal: controller.signal });
+      const asked = { question, history: conversation.history || [], ...(models ? { model: (conversation.model = modelOf(conversation)) } : {}) };
+      const answer = await ask(asked, { onEvent: pending.live.event, signal: controller.signal });
       conversation.history = answer.history;
       if (conversation.title === texts.title && answer.title) {
         conversation.title = answer.title;
@@ -744,11 +949,247 @@ export function createChat(root, settings = {}) {
       }
     }
     settings.onAnswer?.(conversation, message);
+    sidebar?.save(conversation);
     return message;
   }
 
+  // --- the sidebar: New chat, the conversations, the artifacts, the skills ---
+
+  function mountSidebar() {
+    const nav = $('.bic-chat-sidebar');
+    const dialog = $('.bic-chat-skill');
+    const call = (path, init) => request(`${sidebarApi}${path}`, init);
+    const json = async (response) => {
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : `The server answered ${response.status}`), { status: response.status });
+      }
+      return data;
+    };
+    const browser = () => browserConversations(view.localStorage, settings.sidebar.storageKey || 'bic-chat-conversations');
+    let store = sidebarApi !== null ? serverConversations(call) : browser();
+    const lists = { conversations: { items: [], cursor: null }, artifacts: { items: [], cursor: null }, skills: { items: [], cursor: null } };
+    let editing = null;      // the id of the conversation being renamed
+    let confirming = null;   // the id of the conversation whose deletion is asked
+    const part = (selector) => nav.querySelector(selector);
+    const note = (name, text, html = '') => {
+      const element = part(`[data-note="${name}"]`);
+      element.textContent = text || '';
+      if (html) { element.insertAdjacentHTML('beforeend', html); }
+    };
+    const titleOf = (item) => item.title || texts.untitled;
+
+    function rowHtml(item) {
+      const id = escapeHtml(item.id);
+      const title = escapeHtml(titleOf(item));
+      if (confirming === item.id) {
+        return `<li class="bic-chat-item" data-id="${id}" data-confirm><b class="bic-chat-item-title">${title}</b><span class="bic-chat-item-confirm">${escapeHtml(texts.confirmDelete)}</span>
+          <button type="button" class="bic-chat-danger" data-action="confirm-delete" data-id="${id}">${escapeHtml(texts.delete)}</button>
+          <button type="button" class="bic-chat-plain" data-action="cancel-delete" data-id="${id}">${escapeHtml(texts.cancel)}</button></li>`;
+      }
+      if (editing === item.id) {
+        return `<li class="bic-chat-item" data-id="${id}"><input class="bic-chat-rename" data-id="${id}" value="${title}" aria-label="${escapeHtml(texts.rename)}" maxlength="200"></li>`;
+      }
+      return `<li class="bic-chat-item" data-id="${id}"><button type="button" class="bic-chat-item-open" data-action="open-conversation" data-id="${id}" aria-current="${item.id === chat.conversation.id ? 'page' : 'false'}">${title}</button>
+        <span class="bic-chat-item-actions">
+          <button type="button" class="bic-chat-icon small" data-action="rename-conversation" data-id="${id}" title="${escapeHtml(texts.rename)}" aria-label="${escapeHtml(`${texts.rename}: ${titleOf(item)}`)}">${icon('pencil', 15)}</button>
+          <button type="button" class="bic-chat-icon small" data-action="delete-conversation" data-id="${id}" title="${escapeHtml(texts.delete)}" aria-label="${escapeHtml(`${texts.delete}: ${titleOf(item)}`)}">${icon('trash', 15)}</button>
+        </span></li>`;
+    }
+
+    function render(name) {
+      const list = lists[name];
+      const html = name === 'conversations' ? list.items.map(rowHtml)
+        : name === 'artifacts' ? list.items.map((item) => `<li class="bic-chat-item"><button type="button" class="bic-chat-item-open" data-action="open-saved-artifact" data-id="${escapeHtml(item.id)}" data-version="${escapeHtml(item.version)}"${item.conversation?.id ? ` data-conversation="${escapeHtml(item.conversation.id)}"` : ''}>${icon('dashboard', 15)}<span>${escapeHtml(item.title || texts.untitled)}</span></button></li>`)
+          : list.items.map((item) => `<li class="bic-chat-item"><button type="button" class="bic-chat-item-open" data-action="open-skill" data-id="${escapeHtml(item.id)}" title="${escapeHtml(item.description || '')}">${icon('book', 15)}<span>${escapeHtml(item.name)}</span></button></li>`);
+      part(`[data-list="${name}"]`).innerHTML = html.join('');
+      part(`[data-more="${name}"]`).hidden = !list.cursor;
+      if (name === 'conversations' && !list.items.length && !part('[data-note="conversations"]').textContent) {
+        note('conversations', texts.noConversation);
+      }
+    }
+
+    // A list, its first page or the next one. 404: the server keeps none (the conversations go to the browser; the
+    // artifacts or the skills are not shown)
+    async function load(name, more = false) {
+      const list = lists[name];
+      try {
+        const page = name === 'conversations' ? await store.list(more ? list.cursor : null)
+          : await call(`/${name}${more && list.cursor ? `?cursor=${encodeURIComponent(list.cursor)}` : ''}`).then(json);
+        list.items = more ? [...list.items, ...page[name]] : page[name];
+        list.cursor = page.next_cursor || null;
+        part(`[data-section="${name}"]`).hidden = false;
+        note(name, '');
+      }
+      catch (error) {
+        if (error.status === 404 && name === 'conversations' && store.where === 'server') {
+          store = browser();
+          return load(name);
+        }
+        if (error.status === 404 || name !== 'conversations' && sidebarApi === null) {
+          part(`[data-section="${name}"]`).hidden = true;
+          return null;
+        }
+        list.items = [];
+        list.cursor = null;
+        note(name, error.message || texts.loadFailed, store.where === 'browser' && name === 'conversations'
+          ? ` <button type="button" class="bic-chat-plain" data-action="clear-browser">${escapeHtml(texts.delete)}</button>` : '');
+      }
+      render(name);
+      return null;
+    }
+
+    async function attempt(work) {
+      try {
+        return await work();
+      }
+      catch (error) {
+        toast(error.message || texts.failed);
+        return null;
+      }
+    }
+    const closeOnNarrow = () => { if (narrow()) { setSidebar(false, { focus: false }); } };
+
+    async function openConversation(id) {
+      if (chat.conversation.id !== id) {
+        const conversation = await store.get(id);
+        open(conversation);
+      }
+      closeOnNarrow();
+    }
+
+    function startEditing(id) {
+      editing = id;
+      confirming = null;
+      render('conversations');
+      const field = part('.bic-chat-rename');
+      field.focus();
+      field.select();
+      let done = false;
+      const finish = async (keep) => {
+        if (done) { return; }
+        done = true;
+        editing = null;
+        const title = field.value.replace(/\s+/g, ' ').trim().slice(0, 200);
+        const item = lists.conversations.items.find((one) => one.id === id);
+        if (keep && title && item && title !== item.title) {
+          const renamed = await attempt(() => store.rename(id, title));
+          if (renamed !== null) {
+            item.title = title;
+            if (chat.conversation.id === id) {
+              chat.conversation.title = title;
+              $('[data-slot="title"]').textContent = title;
+            }
+          }
+        }
+        render('conversations');
+        part(`[data-action="rename-conversation"][data-id="${CSS.escape(id)}"]`)?.focus();
+      };
+      field.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') { event.preventDefault(); finish(true); }
+        else if (event.key === 'Escape') { event.preventDefault(); finish(false); }
+      });
+      field.addEventListener('blur', () => finish(true));
+    }
+
+    const actions = {
+      'open-conversation': (target) => attempt(() => openConversation(target.dataset.id)),
+      'rename-conversation': (target) => startEditing(target.dataset.id),
+      'delete-conversation': (target) => {
+        confirming = target.dataset.id;
+        render('conversations');
+        part('[data-action="confirm-delete"]')?.focus();
+      },
+      'cancel-delete': (target) => {
+        confirming = null;
+        render('conversations');
+        part(`[data-action="delete-conversation"][data-id="${CSS.escape(target.dataset.id)}"]`)?.focus();
+      },
+      'confirm-delete': async (target) => {
+        const id = target.dataset.id;
+        confirming = null;
+        const removed = await attempt(() => store.remove(id).then(() => true));
+        if (removed) {
+          lists.conversations.items = lists.conversations.items.filter((item) => item.id !== id);
+          if (chat.conversation.id === id) {
+            open(fresh());
+          }
+        }
+        render('conversations');
+        (part('[data-action="open-conversation"]') || part('.bic-chat-new'))?.focus();
+      },
+      'clear-browser': () => {
+        store.clear?.();
+        note('conversations', '');
+        load('conversations');
+      },
+      more: (target) => load(target.dataset.more, true),
+      // An artifact: in its conversation when the server says which one holds it, else alone in the panel
+      'open-saved-artifact': (target) => attempt(async () => {
+        const { id, conversation } = target.dataset;
+        if (conversation) {
+          await openConversation(conversation);
+          const versions = artifactsOf(chat.conversation).get(id);
+          if (versions?.length) {
+            chat.showArtifact(id, (versions.find((one) => String(one.version) === target.dataset.version) || versions.at(-1)).version);
+            closeOnNarrow();
+            return;
+          }
+        }
+        const saved = await call(`/artifacts/${encodeURIComponent(id)}`).then(json);
+        selected.set(chat.conversation.id, { alone: { type: 'artifact', id: saved.id, version: saved.version, title: saved.title, html: saved.html } });
+        root.dataset.panel = 'open';
+        if (panel.view !== 'preview') { panel.setView('preview'); }
+        renderPanel();
+        closeOnNarrow();
+      }),
+      // A skill: its name, its description and its instructions, to read
+      'open-skill': (target) => attempt(async () => {
+        const skill = await call(`/skills/${encodeURIComponent(target.dataset.id)}`).then(json);
+        dialog.querySelector('h2').textContent = skill.name;
+        dialog.querySelector('.bic-chat-skill-description').textContent = skill.description || '';
+        dialog.querySelector('.bic-chat-skill-body').innerHTML = textHtml(skill.body || '');
+        if (dialog.showModal) { dialog.showModal(); }
+        else { dialog.setAttribute('open', ''); }
+      }),
+      'close-skill': () => (dialog.close ? dialog.close() : dialog.removeAttribute('open')),
+    };
+
+    return {
+      actions,
+      load() {
+        load('conversations');
+        if (sidebarApi !== null) {
+          load('artifacts');
+          load('skills');
+        }
+      },
+      // The conversation on screen, highlighted
+      mark() {
+        for (const button of nav.querySelectorAll('[data-action="open-conversation"]')) {
+          button.setAttribute('aria-current', button.dataset.id === chat.conversation.id ? 'page' : 'false');
+        }
+      },
+      // After each answer: saved, first in the list; the artifacts again, when it saved one
+      async save(conversation) {
+        if (!conversation.messages.length) { return; }
+        const kept = await attempt(() => store.save(conversation.id, savedConversation(conversation)).then(() => true));
+        if (!kept) { return; }
+        const items = lists.conversations.items.filter((item) => item.id !== conversation.id);
+        lists.conversations.items = [{ id: conversation.id, title: conversation.title }, ...items];
+        note('conversations', '');
+        render('conversations');
+        if (sidebarApi !== null && !part('[data-section="artifacts"]').hidden && artifactsOf(conversation).size) {
+          load('artifacts');
+        }
+      },
+    };
+  }
+  const sidebar = sidebarOn ? mountSidebar() : null;
+
   const actions = {
-    'new-chat': () => (settings.onNewChat ? settings.onNewChat() : (open(fresh()), input.focus())),
+    'new-chat': newChat,
+    'toggle-sidebar': () => setSidebar(root.dataset.sidebar !== 'open'),
     'open-panel': () => setPanel(true),
     'close-panel': () => {
       if (root.dataset.wide === 'true') {
@@ -763,6 +1204,7 @@ export function createChat(root, settings = {}) {
       copy((message.parts || []).filter((part) => part.type === 'text').map((part) => part.text).join('\n\n'));
     },
     retry: (target) => settings.onRetry?.(chat.conversation.messages[Number(target.dataset.number)]),
+    ...sidebar?.actions,
     'show-artifact': (target) => {
       const versions = artifactsOf(chat.conversation).get(target.dataset.id) || [];
       selected.set(chat.conversation.id, { id: target.dataset.id, index: versions.findIndex((part) => part.version === Number(target.dataset.version)) });
@@ -780,6 +1222,17 @@ export function createChat(root, settings = {}) {
     }
   };
   root.addEventListener('click', onClick);
+  // A narrow screen: the sidebar over the thread, Escape closes it; wide again, it is back
+  const onKey = (event) => {
+    if (event.key === 'Escape' && sidebarOn && narrow() && root.dataset.sidebar === 'open' && !event.defaultPrevented && !root.querySelector('dialog[open]')) {
+      setSidebar(false);
+    }
+  };
+  const onNarrow = () => setSidebar(!narrow(), { focus: false });
+  if (sidebarOn) {
+    root.addEventListener('keydown', onKey);
+    narrowQuery.addEventListener?.('change', onNarrow);
+  }
 
   // The composer: Enter sends, Shift+Enter is a new line; it grows with the text
   input.addEventListener('input', () => {
@@ -806,6 +1259,8 @@ export function createChat(root, settings = {}) {
 
   Object.assign(chat, {
     open,
+    newChat,
+    setSidebar,
     send,
     toast,
     copy,
@@ -825,11 +1280,14 @@ export function createChat(root, settings = {}) {
     },
     destroy() {
       root.removeEventListener('click', onClick);
+      root.removeEventListener('keydown', onKey);
+      narrowQuery.removeEventListener?.('change', onNarrow);
       chat.visuals.forEach((visual) => visual.destroy());
       panel.destroy();
       root.replaceChildren();
     },
   });
   open(chat.conversation);
+  sidebar?.load();
   return chat;
 }

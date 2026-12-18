@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The chat kit, its sidebar</title>
+  <link rel="stylesheet" href="../../../dist/chat.css">
+  <style>html, body { height: 100%; margin: 0; } #chat { position: fixed; inset: 0; }</style>
+</head>
+<body>
+  <div id="chat"></div>
+  <script type="module">
+    // The routes of bi_components.chat, answered here in memory: <api>/conversations (unless ?store=none: the server
+    // keeps none, 404, and the page keeps them in the browser), <api>/artifacts, <api>/skills, <api>/ask and
+    // <api>/queries. window.requests: what the page sent ([method, path, body]).
+    import { createChat } from '../../../dist/bi-components-chat.js';
+
+    const LIVE = '<bar-chart measure="revenue" by="country"></bar-chart>';
+    const withStore = new URLSearchParams(location.search).get('store') !== 'none';
+    const conversations = new Map([
+      ['c-old', { contract: 2, id: 'c-old', title: 'Revenue <b>by country</b>', created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', model: null,
+        history: [{ role: 'user', content: 'Revenue?' }, { role: 'assistant', content: 'Saved.' }],
+        messages: [{ role: 'user', text: 'Revenue by country?' }, { role: 'assistant', parts: [{ type: 'text', text: 'Here it is.' },
+          { type: 'artifact', id: 'a-linked', version: 2, title: 'Countries', html: LIVE, url: '' }] }] }],
+      ['c-other', { contract: 2, id: 'c-other', title: 'Orders', created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-01T00:00:00Z', model: null, history: [],
+        messages: [{ role: 'user', text: 'Orders?' }, { role: 'assistant', parts: [{ type: 'text', text: 'Up.' }] }] }],
+    ]);
+    const artifacts = [
+      { id: 'a-linked', title: 'Countries', version: 2, conversation: { id: 'c-old', title: 'Revenue by country' } },
+      { id: 'a-alone', title: 'Weekly <i>sales</i>', version: 1, conversation: null },
+    ];
+    const skills = [{ id: 'churn', name: 'churn-analysis', description: 'How to read churn', markdown: '---\nname: churn-analysis\n---\n\nRead **churn** by month.', body: 'Read **churn** by month.' }];
+    window.requests = [];
+    const reply = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+    const realFetch = window.fetch;
+    window.fetch = async (url, options = {}) => {
+      const address = new URL(String(url), location.href);
+      if (!address.pathname.startsWith('/fake-api/')) { return realFetch(url, options); }
+      const path = address.pathname.slice('/fake-api'.length);
+      const method = options.method || 'GET';
+      const body = options.body ? JSON.parse(options.body) : undefined;
+      window.requests.push([method, `${path}${address.search}`, body]);
+      if (path === '/ask') {
+        const done = { type: 'done', title: 'Margins', history: [...body.history, { role: 'user', content: body.question }, { role: 'assistant', content: 'Margins are up.' }],
+          parts: [{ type: 'text', text: 'Margins are up.' }] };
+        return new Response(`data: ${JSON.stringify(done)}\n\n`, { headers: { 'content-type': 'text/event-stream' } });
+      }
+      if (path === '/queries') {
+        const answers = Object.fromEntries(Object.keys(body.queries).map((id) => [id, { contract: 2, columns: [{ name: 'country' }, { name: 'revenue' }], rows: [{ country: 'France', revenue: 10 }], meta: {} }]));
+        return reply({ answers });
+      }
+      if (path === '/artifacts') { return reply({ artifacts, next_cursor: null }); }
+      if (path === '/artifacts/a-alone') { return reply({ id: 'a-alone', version: 1, title: 'Weekly <i>sales</i>', html: LIVE, owner: null, author: null }); }
+      if (path === '/skills') { return reply({ skills: skills.map(({ markdown, body: text, ...summary }) => summary) }); }
+      if (path === '/skills/churn') { return reply(skills[0]); }
+      if (!withStore && path.startsWith('/conversations')) { return reply({ detail: 'No conversation store: the host keeps no conversations for this person (Caller.conversations is None)' }, 404); }
+      if (path === '/conversations') {
+        return reply({ conversations: [...conversations.values()].map(({ id, title, created_at, updated_at, messages }) => ({ id, title, created_at, updated_at, message_count: messages.length, artifacts: [] })), next_cursor: null });
+      }
+      const id = decodeURIComponent(path.split('/')[2]);
+      const found = conversations.get(id);
+      if (method === 'PUT') {
+        conversations.delete(id);
+        const kept = { ...body, id, created_at: found?.created_at || '2026-12-18T00:00:00Z', updated_at: '2026-12-18T00:00:01Z' };
+        window.saved = new Map([[id, kept], ...conversations]);
+        conversations.clear();
+        window.saved.forEach((value, key) => conversations.set(key, value));
+        return reply({ id, title: body.title, updated_at: kept.updated_at });
+      }
+      if (!found) { return reply({ detail: 'No such conversation' }, 404); }
+      if (method === 'PATCH') { found.title = body.title; return reply({ id, title: body.title, updated_at: found.updated_at }); }
+      if (method === 'DELETE') { conversations.delete(id); return reply({ deleted: true }); }
+      return reply(found);
+    };
+    window.store = conversations;
+    window.chat = createChat(document.getElementById('chat'), { api: '/fake-api', sidebar: true, connected: true, status: '<i></i>Recorded' });
+  </script>
+</body>
+</html>

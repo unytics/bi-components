@@ -95,6 +95,7 @@ class Caller:
     user: str | None = None              # the author of what they save, the owner of what they create
     artifacts: ArtifactStore | None = None
     skills: SkillStore | None = None
+    conversations: ConversationStore | None = None   # the chat app: the sidebar of the page
     context: Any = None                  # anything of yours, for your tools: the library never reads it
 # bi_components.mcp
 @dataclass(frozen=True)
@@ -117,7 +118,7 @@ def caller(request) -> Caller:                       # once per request
                   skills=LayeredSkillStore(reviewed, FileSystemSkillStore(f"data/skills/{user.id}", owner=user.email)))
 ```
 
-`Caller` is who sends a request, as the host knows them: the one function `caller(request)` the host gives `create_mcp_server` and `create_chat_app` makes it, once per request, and the library reads the request through it and nothing else. The engine gets `caller.rights`; `save_artifact`, `get_skill` and `save_skill` use `caller.artifacts` and `caller.skills` (`None`: no artifact, no skill, and the tool says so to the model) and write `caller.user` as author and owner; the tools of the host get the whole caller. What a person may see and write is in the stores you give: their primitives refuse with [`Forbidden`](errors.md). A `Caller` checks its types (`user` a text, the stores an `ArtifactStore` and a `SkillStore`); `caller(request)` that returns anything else raises `TypeError`.
+`Caller` is who sends a request, as the host knows them: the one function `caller(request)` the host gives `create_mcp_server` and `create_chat_app` makes it, once per request, and the library reads the request through it and nothing else. The engine gets `caller.rights`; `save_artifact`, `get_skill` and `save_skill` use `caller.artifacts` and `caller.skills` (`None`: no artifact, no skill, and the tool says so to the model) and write `caller.user` as author and owner; the chat app lists, opens, saves, renames and deletes the conversations of `caller.conversations` (`None`: the page keeps them in the browser); the tools of the host get the whole caller. What a person may see and write is in the stores you give: their primitives refuse with [`Forbidden`](errors.md). A `Caller` checks its types (`user` a text, the stores an `ArtifactStore`, a `SkillStore` and a `ConversationStore`); `caller(request)` that returns anything else raises `TypeError`.
 
 `HostTool` is a tool of your application, in `tools=` next to those of the package: `name` (1 to 64 letters, digits, `_` and `-`, not one of `TOOLS`), `description` (what the model reads to choose it), `input_schema` (the JSON Schema of an object, checked when the `HostTool` is made: `ValueError` otherwise), `run(arguments, *, caller)`, synchronous, run in a thread, with the `Caller` of the request. The arguments of the model are checked against `input_schema` first (`jsonschema`, in the `mcp` extra): wrong, `run` is not called and the model reads `{name} refused: {path}: {message}`. `replaces="describe_data"`: your tool gives the names of the data in place of `describe_data` (which `tools` then leaves out: both is a `ValueError`), and the instructions name it. It returns a text, or a dict (read as JSON by the model, and the `structuredContent` of the result). `title`, and `read_only=True` when it changes nothing. An exception of the package (`BIComponentsError`: `Forbidden`, `NotFound`, `QueryError`...) or a `ValueError` is told to the model, its message as it is; any other is logged (logger `bi_components`) and the model reads that the tool failed. `import bi_components` needs no FastMCP; `import bi_components.mcp` without it says what to install.
 
@@ -252,6 +253,20 @@ app = create_chat_app(MeasuresEngine("measures.yaml", connection), {"Fast": ask_
 ```
 
 `create_chat_app` is the ASGI app: `GET /`, the library under `static/` (`static_dir()`), `POST api/ask`, `POST api/queries` and `GET api/artifacts/{id}`. `caller(request)` (required) gives the [`Caller`](#caller) of whoever sent the Starlette `request`, by its session or token, once per request: `api/ask` hands it to every tool the model calls for that question, `api/queries` reads with its `rights` (with the engines of the package `Caller(rights=None)` reads every row; the engine runs in a thread, never in the event loop), and `api/artifacts/{id}` reads its `artifacts` (404 without a store or such an artifact, 403 when the store raises `Forbidden`). `tools` and `instructions` are those of `create_mcp_server`, `DEFAULT_TOOLS` by default: add `save_artifact` (its `artifact_url` is `api/artifacts/{id}` by default), `SKILL_TOOLS` ([Skills](skills.md): the prompt of each question lists the skills of whoever sent it) and your `HostTool`s; the model reads the same instructions as through MCP. `model` is a model (`ask`, as `Agent` takes it), or a dict of them by name, `{"Fast": ask_fast, "Deep": ask_deep}`: the page shows a choice of models, the first by default; the choice stays with its conversation and goes in each question (`"model": "Deep"` in the body of `api/ask`; another name is a 400 that names those of the app). `server_options` go to `create_mcp_server` (`limits`...). `context=`, `system=` and `name=` are gone: `TypeError`, which says what to write.
+
+The sidebar of the page (`createChat` with [`sidebar: true`](../generative-ai.md#createchat)) reads these routes, each on a store of the caller, read once per request. Who owns what is the store's: give each person theirs in `caller(request)`.
+
+| Route | Body | Answer |
+|---|---|---|
+| `GET api/conversations?limit=50&cursor=` | | `{conversations: [ConversationSummary], next_cursor}`, the most recent first, as the store pages them (`limit` 1 to 200) |
+| `GET api/conversations/{id}` | | `{contract, id, title, messages, history, model, created_at, updated_at}` |
+| `PUT api/conversations/{id}` | `{contract, title, messages, history, model}`, as the page holds it, after each answer | `{id, title, updated_at}`: the same id replaces it, its artifacts linked from their parts |
+| `PATCH api/conversations/{id}` | `{title}` | `{id, title, updated_at}` |
+| `DELETE api/conversations/{id}` | | `{deleted: true}` |
+| `GET api/artifacts?limit=&cursor=` | | `{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}`: the conversation of the caller that holds it |
+| `GET api/skills`, `GET api/skills/{id}` | | `{skills: [SkillSummary]}`; a skill with its `markdown` and `body` |
+
+A caller without the store: 404, which says so (the page then hides the artifacts or the skills, and keeps the conversations in the browser). An id that is not one (1 to 128 lowercase letters, digits, `.`, `-` and `_`, never `/`), a body that is not what the table says, or a saved conversation of another `contract`: 400 with what to send or do. `Forbidden` of the store: 403; no such object: 404; a conversation over 2 MB: 413.
 
 [`python -m bi_components chat`](../cli.md#python-chat) serves the kit on your data, with Starlette: `pip install "bi-components[chat]"` (FastMCP, DuckDB, PyYAML). A starting point, to copy and adapt ([`chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py)).
 
