@@ -4,15 +4,16 @@
 # is installed: in a container on Linux, with node taken off the PATH on macOS and Windows. The pure wheel carries
 # the bundle and renders with the system's node. A wheel over 95 MB fails: PyPI takes 100 MB per file.
 #
-# Called by tests.yml (every pull request: the six platforms when python/ or the renderer changes, the pure wheel
-# otherwise; every push to main: the six) and release.yml (always the six, which it publishes).
+# Called by tests.yml (every pull request: the two Linux wheels and the pure one when python/ or the renderer changes,
+# the pure wheel otherwise, so that no pull request waits for a macOS or Windows runner; every push to main: the six)
+# and release.yml (always the six, which it publishes).
 name: Wheels
 
 on:
   workflow_call:
     inputs:
       platforms:
-        description: 'all: the wheel of each platform and the pure wheel; pure: the pure wheel only'
+        description: 'all: the wheel of each platform and the pure wheel; linux: the two Linux wheels and the pure wheel; pure: the pure wheel only'
         type: string
         default: all
 
@@ -24,7 +25,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.platforms == 'pure' && '[{"os":"ubuntu-latest","tag":"pure"}]' || '[
+        include: ${{ fromJSON(inputs.platforms == 'pure' && '[{"os":"ubuntu-latest","tag":"pure"}]' || inputs.platforms == 'linux' && '[
+            {"os":"ubuntu-latest","tag":"manylinux_2_28_x86_64"},
+            {"os":"ubuntu-24.04-arm","tag":"manylinux_2_28_aarch64"},
+            {"os":"ubuntu-latest","tag":"pure"}]' || '[
             {"os":"ubuntu-latest","tag":"manylinux_2_28_x86_64"},
             {"os":"ubuntu-24.04-arm","tag":"manylinux_2_28_aarch64"},
             {"os":"macos-latest","tag":"macosx_11_0_arm64"},
