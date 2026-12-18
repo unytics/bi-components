@@ -4634,14 +4634,11 @@
 
 <p>The model gets a <strong>system prompt</strong> that describes the tags and your data dictionary, and answers with HTML. The <a href="#the-conversation-loop">conversation loop</a> checks it and sends the problems back to the model. What passes is shown by the sealed frame of <a href="../../guides/model-in-your-app/">A model in your app</a>, unchanged: it does not depend on who wrote the HTML.</p>
 <h2 id="the-system-prompt">The system prompt<a class="headerlink" href="#the-system-prompt" title="Permanent link">¶</a></h2>
-<p>The playground gives its model the instructions of its MCP server (<code>{{instructions}}</code>), then the lines of its page, below. The rest is a tool: <code>bi_components_reference</code> answers with the tags, the rules and the measures of the engine, generated from the code and, for the measures, from a <a href="../measures-file/#the-text-for-a-model">file of measures</a> (<code>Measures.prompt_text()</code>), with what each measure means and its synonyms. See <a href="../mcp-server/#in-your-own-chat">In your own chat</a>.</p>
-<div class="highlight"><pre><span></span><code>You answer the questions of a retail company about its sales, in a chat page. The person you talk to cannot code.
+<p>The playground gives its model the instructions of its MCP server: those the package writes from its tools, then the lines of its page, below, then what it says of its data. The rest are tools: <code>describe_data</code> answers with the measures of the engine, from a <a href="../measures-file/#the-text-for-a-model">file of measures</a> (<code>Measures.prompt_text()</code>), with what each measure means and its synonyms; <code>bi_components_reference</code> with the tags and the rules, generated from the code. See <a href="../mcp-server/#in-your-own-chat">In your own chat</a>.</p>
+<div class="highlight"><pre><span></span><code>## In this page
 
-{{instructions}}
+You answer the questions of a retail company about its sales, in a chat page. The person you talk to cannot code.
 
-## In this page
-
-- Call bi_components_reference once, before your first query_data: it gives the tags, the measures and the rules.
 - Answer in one to three plain sentences, with the figures of the extract of query_data. Then draw them with
   show_dashboard: each visual appears in the conversation, under your text, with its figures frozen.
 - There is no Claude artifact here. When the person asks for a dashboard to filter, explore or keep, call
@@ -4912,7 +4909,7 @@
 <tbody>
 <tr>
 <td><code>api</code></td>
-<td>The address of the endpoints: <code>POST &lt;api&gt;/ask</code> (<code>{ question, history }</code>, answered with the events of <code>Agent.stream</code> or JSON) and <code>POST &lt;api&gt;/queries</code>, one per query of the panel. <code>python -m bi_components chat</code> serves both.</td>
+<td>The address of the endpoints: <code>POST &lt;api&gt;/ask</code> (<code>{ question, history }</code>, and <code>model</code> with <code>models</code>, answered with the events of <code>Agent.stream</code> or JSON) and <code>POST &lt;api&gt;/queries</code>, one per query of the panel. <code>python -m bi_components chat</code> serves both.</td>
 </tr>
 <tr>
 <td><code>ask(request, { onEvent, signal })</code>, <code>resolveQuery(spec)</code></td>
@@ -4937,6 +4934,10 @@
 <tr>
 <td><code>newChatButton</code></td>
 <td><code>true</code> for a <strong>New chat</strong> button (+) in the composer, for a page with no list of conversations of its own.</td>
+</tr>
+<tr>
+<td><code>models</code></td>
+<td>The names of the models a person chooses from, the first by default: with two or more, a selector in place of the status. The choice stays with its conversation (<code>conversation.model</code>) and goes with each question, <code>{ question, history, model }</code>. <code>create_chat_app</code> sets it from the names of <code>model={...}</code>.</td>
 </tr>
 <tr>
 <td><code>onSubmit(question)</code>, <code>onNewChat()</code>, <code>onRetry(message)</code>, <code>onAnswer(conversation)</code>, <code>onWide(wide)</code>, <code>onOpen(conversation)</code></td>

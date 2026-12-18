@@ -4677,7 +4677,7 @@
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/server/requirements.txt
 <span class="nv">PUBLIC_URL</span><span class="o">=</span>https://your-tunnel.example/mcp<span class="w"> </span>uvicorn<span class="w"> </span>server:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/server<span class="w"> </span>--port<span class="w"> </span><span class="m">8080</span>
 </code></pre></div>
-<p>Your own server is one call of the Python package, <code>create_mcp_server(engine, caller=...)</code> of <code>bi_components.mcp</code> (<code>pip install "bi-components[mcp]"</code>), on your engine: <code>caller(request)</code> gives the <code>Caller</code> of each tool call (the rights of the person, their stores), and your tools go next to them (<code>host_tools</code>): <a href="../../reference/python/conversation/#mcp">An MCP server</a>.</p>
+<p>Your own server is one call of the Python package, <code>create_mcp_server(engine, caller=...)</code> of <code>bi_components.mcp</code> (<code>pip install "bi-components[mcp]"</code>), on your engine: <code>caller(request)</code> gives the <code>Caller</code> of each tool call (the rights of the person, their stores), <code>tools</code> lists the tools of the package and yours (<code>HostTool</code>), and <code>instructions</code> what the model must know of your data: <a href="../../reference/python/conversation/#mcp">An MCP server</a>.</p>
 <p>Then add the address in the client:</p>
 <ul>
 <li><strong>Claude</strong>: Settings, Connectors, Add custom connector. Turn it on in the conversation.</li>

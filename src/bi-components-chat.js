@@ -6,7 +6,7 @@
 //   const chat = createChat(document.getElementById('chat'), { api: '/api' });
 //
 // It renders the parts of bi_components.agent (`Agent`): { type: 'text' | 'thinking' | 'tool' | 'visual' | 'artifact', ... },
-// as they come: with `api`, it asks POST <api>/ask { question, history } with `Accept: text/event-stream`, and shows
+// as they come: with `api`, it asks POST <api>/ask { question, history, model? } with `Accept: text/event-stream`, and shows
 // the events of `Agent.stream` as the server sends them (the thinking in a block that folds once the answer starts,
 // the text as it is written, each call as it starts and ends, each visual and dashboard when it is ready); the last
 // one is { parts, history, title }. A server that answers JSON is read as before. The panel asks POST <api>/queries,
@@ -189,6 +189,7 @@ const TEXTS = {
   noAnswer: 'The model gave no answer.',
   failed: 'The model could not answer. Try again in a moment.',
   noModel: 'No model is connected.',
+  model: 'Model',
   card: 'Dashboard',
   open: 'Open',
   version: 'Version',
@@ -229,6 +230,8 @@ const thinkingHtml = (text, label) =>
 //   - state(artifact, current): the state a live dashboard opens with;
 //   - texts: the words of the interface (TEXTS); status, note: the line of the composer, the line under it (HTML);
 //     connected: the dot of the status in green;
+//   - models: the names of the models a person chooses from, the first by default: a selector in place of the status,
+//     whose choice stays with the conversation (`conversation.model`) and goes with each question (`model`);
 //   - newChatButton: true for a New chat button (+) in the composer, for a page with no list of conversations of
 //     its own (off by default: a + in a composer reads as attaching a file);
 //   - onSubmit(question): false to keep the question (a dialog of your own); onNewChat(), onRetry(message),
@@ -256,6 +259,12 @@ export function createChat(root, settings = {}) {
   })(spec) : null);
   let seq = 0;
   const fresh = () => ({ id: `chat-${++seq}`, title: texts.title, messages: [], history: [], live: true });
+  // The models to choose from: a selector, when there are several
+  const models = Array.isArray(settings.models) && settings.models.length > 1 ? settings.models.map(String) : null;
+  const modelOf = (conversation) => (models?.includes(conversation.model) ? conversation.model : models?.[0]);
+  const statusHtml = models
+    ? `<i></i><select class="bic-chat-model" aria-label="${escapeHtml(texts.model)}">${models.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('')}</select>`
+    : settings.status ?? escapeHtml(texts.status);
 
   root.classList.add('bic-chat');
   root.dataset.panel = 'closed';
@@ -271,7 +280,7 @@ export function createChat(root, settings = {}) {
       <textarea rows="1" placeholder="${escapeHtml(texts.placeholder)}" aria-label="${escapeHtml(texts.placeholder.replace(/\.+$/, ''))}"></textarea>
       <div class="bic-chat-composer-bar">
         ${settings.newChatButton ? `<button type="button" class="bic-chat-icon" data-action="new-chat" title="${escapeHtml(texts.newChat)}" aria-label="${escapeHtml(texts.newChat)}">${icon('plus', 18)}</button>` : ''}
-        <span class="bic-chat-status"${settings.connected ? ' data-connected' : ''}>${settings.status ?? escapeHtml(texts.status)}</span>
+        <span class="bic-chat-status"${settings.connected ? ' data-connected' : ''}>${statusHtml}</span>
         <button type="submit" class="bic-chat-send" title="${escapeHtml(texts.send)}" aria-label="${escapeHtml(texts.send)}" disabled>${icon('send', 18, 2.25)}</button>
         <button type="button" class="bic-chat-send bic-chat-stop" data-action="stop" title="${escapeHtml(texts.stop)}" aria-label="${escapeHtml(texts.stop)}" hidden>${icon('stop', 18)}</button>
       </div>
@@ -285,6 +294,8 @@ export function createChat(root, settings = {}) {
   const thread = $('.bic-chat-thread');
   const form = $('.bic-chat-composer');
   const input = form.querySelector('textarea');
+  const modelSelect = form.querySelector('.bic-chat-model');
+  modelSelect?.addEventListener('change', () => { chat.conversation.model = modelSelect.value; });
 
   const chat = {
     root, main: $('.bic-chat-main'), header: $('.bic-chat-header'), title: $('.bic-chat-title'), thread, composer: form,
@@ -649,6 +660,9 @@ export function createChat(root, settings = {}) {
 
   function open(conversation) {
     chat.conversation = conversation;
+    if (modelSelect) {
+      modelSelect.value = modelOf(conversation);
+    }
     root.dataset.panel = !narrow() && artifactsOf(conversation).size > 0 ? 'open' : 'closed';
     if (panel.view !== 'preview') {
       panel.setView('preview');
@@ -683,7 +697,8 @@ export function createChat(root, settings = {}) {
       if (!ask) {
         throw new Error(texts.noModel);
       }
-      const answer = await ask({ question, history: conversation.history || [] }, { onEvent: pending.live.event, signal: controller.signal });
+      const request = { question, history: conversation.history || [], ...(models ? { model: (conversation.model = modelOf(conversation)) } : {}) };
+      const answer = await ask(request, { onEvent: pending.live.event, signal: controller.signal });
       conversation.history = answer.history;
       if (conversation.title === texts.title && answer.title) {
         conversation.title = answer.title;
