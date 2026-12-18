@@ -692,7 +692,7 @@ if (API_URL && !SITE) {
     await signed.close();
   });
   // Skills, under Artifacts: the certified skills and the shared demos (api/config), the user's own signed in
-  // (api/me/skills), the same search box; a skill opens on its page (?view=skills&skill=<name>), its markdown rendered
+  // (api/me/skills), the same search box; a skill opens on its page (?view=skills&skill=<id>), its markdown rendered
   // as text, « Use in a new conversation », « Request certification » when it is not certified. « New skill » asks to
   // sign in, then opens a conversation that frames the writing of a skill
   await check('playground: Skills lists the certified and personal skills, opens one, starts a conversation with it, and New skill', async () => {
@@ -710,6 +710,8 @@ if (API_URL && !SITE) {
     assert.equal(new URL(page.url()).search, '?view=skills');
     const certified = config.skills.filter((skill) => skill.certified).map((skill) => skill.name);
     const demos = config.skills.filter((skill) => !skill.certified).map((skill) => skill.name);
+    const demoIds = config.skills.filter((skill) => !skill.certified).map((skill) => skill.id);
+    assert.ok(demoIds.every((id) => id.startsWith('demo.')));
     assert.deepEqual(certified, ['pareto-analysis']);
     assert.ok(demos.length >= 1);
     assert.deepEqual(await view.locator('[aria-labelledby="pg-skills-certified"] .pg-skill-card > b').allTextContents(), certified);
@@ -739,7 +741,7 @@ if (API_URL && !SITE) {
     assert.doesNotMatch(await rendered.textContent(), /\*\*|^---|name: pareto/);
     assert.equal(await skillPage.locator('[data-action="request-certification"]').count(), 0);
     // A demo skill, by its address: Request certification, a note only
-    await page.goto(`${API_URL}/?view=skills&skill=${demos[0]}`);
+    await page.goto(`${API_URL}/?view=skills&skill=${demoIds[0]}`);
     await skillPage.locator('.pg-skill-body').waitFor({ timeout: 10000 });
     assert.equal(await skillPage.locator('.pg-skill-head .pg-badge').textContent(), 'Shared demo');
     await skillPage.locator('[data-action="request-certification"]').click();
@@ -750,7 +752,7 @@ if (API_URL && !SITE) {
     assert.equal(new URL(page.url()).search, '?view=skills');
     await view.locator('.pg-skill-card').first().waitFor({ timeout: 5000 });
     await page.goto(`${API_URL}/?view=skills&skill=nothing-here`);
-    await skillPage.locator('.pg-art-empty', { hasText: 'No skill is named “nothing-here”' }).waitFor({ timeout: 10000 });
+    await skillPage.locator('.pg-art-empty', { hasText: 'No skill has the id “nothing-here”' }).waitFor({ timeout: 10000 });
     assert.deepEqual(page.problems, []);
     await page.close();
 
@@ -776,9 +778,9 @@ if (API_URL && !SITE) {
       export const signOut = async () => { user = null; listeners.forEach((callback) => callback(null)); };`)));
     await signed.route('**/api/me', (route) => route.fulfill({ json: { email: 'ana@example.com', admin: false, destinations: [] } }));
     await signed.route('**/api/me/conversations', (route) => route.fulfill({ json: { conversations: [] } }));
-    const mine = { name: 'weekly-review', description: 'Review the week <b>bold</b>.', updated_at: '2026-12-12T09:30:00Z', kind: 'mine', certified: false };
+    const mine = { id: '0123456789abcdef', name: 'weekly-review', description: 'Review the week <b>bold</b>.', updated_at: '2026-12-12T09:30:00Z', kind: 'mine', certified: false, actions: ['edit', 'delete'] };
     await signed.route('**/api/me/skills', (route) => route.fulfill({ json: { skills: [mine] } }));
-    await signed.route('**/api/skills/weekly-review', (route) => route.fulfill({ json: { ...mine, markdown: '', body: '## Steps\n\n1. Read <img src=x onerror="window.injected=1"> revenue.\n2. **Compare** `orders`.' } }));
+    await signed.route('**/api/skills/0123456789abcdef', (route) => route.fulfill({ json: { ...mine, markdown: '', body: '## Steps\n\n1. Read <img src=x onerror="window.injected=1"> revenue.\n2. **Compare** `orders`.' } }));
     await signed.goto(`${API_URL}/?view=skills`);
     const newSkill = signed.locator('[data-slot="skills"] [data-action="new-skill"]');
     // Signed out: New skill asks to sign in first, then opens its conversation
@@ -807,10 +809,10 @@ if (API_URL && !SITE) {
     // Use in a new conversation: a new chat, its question begun with the skill
     await opened.locator('[data-action="use-skill"]').click();
     const input = signed.locator('.bic-chat-composer textarea');
-    await signed.waitForFunction(() => document.querySelector('.bic-chat-composer textarea')?.value === 'Follow the skill weekly-review: ');
+    await signed.waitForFunction(() => document.querySelector('.bic-chat-composer textarea')?.value === 'Follow the skill weekly-review (id 0123456789abcdef): ');
     assert.equal(await signed.locator('[data-slot="skills"]').isHidden(), true);
     assert.equal(await signed.evaluate(() => document.activeElement === document.querySelector('.bic-chat-composer textarea')), true);
-    assert.equal(await input.inputValue(), 'Follow the skill weekly-review: ');
+    assert.equal(await input.inputValue(), 'Follow the skill weekly-review (id 0123456789abcdef): ');
     assert.deepEqual(signed.problems, []);
     await signed.close();
   });
