@@ -55,10 +55,10 @@ Open WebUI, the AI SDK or your React app keep their thread. They need three piec
 ``` python
 from bi_components import Caller
 from bi_components.agent import Agent
-from bi_components.mcp import create_mcp_server
+from bi_components.chat import create_chat_server
 
-server = create_mcp_server(engine, caller=lambda request: Caller(rights=rights_of_the_user(), artifacts=store),
-                           artifact_url=lambda saved: f"/artifacts/{saved.id}")
+server = create_chat_server(engine, caller=lambda request: Caller(rights=rights_of_the_user(), artifacts=store),
+                            artifact_url=lambda saved: f"/artifacts/{saved.id}")   # what your panel opens
 turn = await Agent(ask, server).turn([*history, {"role": "user", "content": question}])
 # turn.parts: what to show; turn.history: what to send back with the next question
 ```

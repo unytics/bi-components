@@ -15,9 +15,9 @@ The tools, one list (`tools=`): the names of tools of the library (`TOOLS`) and 
 registered in that order; without it, describe_data, bi_components_reference, query_data and show_dashboard. How a
 live dashboard is shown depends on the entry point, never on that list: `create_mcp_server` always has run_queries
 (a client such as claude.ai shows a live dashboard as a Claude artifact, which loads its figures through it), and
-save_artifact when `artifact_url` is given; the chat app (`bi_components.chat.create_chat_app`) never has run_queries
-(its panel asks api/queries) and always has save_artifact (a saved dashboard opens in its panel). They come after the
-tools of the list. The instructions of the server and the descriptions of the tools are written from the tools it
+save_artifact when `artifact_url` is given; the server of a chat page (`bi_components.chat.create_chat_server`, which
+`create_chat_app` uses) never has run_queries (its panel asks api/queries) and always has save_artifact (a saved
+dashboard opens in its panel). They come after the tools of the list. The instructions of the server and the descriptions of the tools are written from the tools it
 has: they never send the model to a tool the server does not have.
 
 - `describe_data` (the model): the measures and dimensions of the engine (`engine.capabilities()`), the tables a SELECT
@@ -112,20 +112,6 @@ SKILL_TOOLS = ("get_skill", "save_skill")
 TOOLS = (*_DATA_TOOLS, *SKILL_TOOLS)
 # The tools of a live dashboard, which the entry point registers, after those of tools=
 _LIVE_TOOLS = ("run_queries", "save_artifact")
-# The names of the module that are gone, and what to write instead
-_GONE_NAMES = {
-    "DEFAULT_TOOLS": ("DEFAULT_TOOLS is gone: leave tools= out for describe_data, bi_components_reference, query_data and "
-                      "show_dashboard, or list the tools you want (TOOLS: with the skills). run_queries and save_artifact are "
-                      "decided by the entry point: create_mcp_server always has run_queries, and save_artifact with artifact_url"),
-    "MODEL_TOOLS": ("MODEL_TOOLS is gone: the server of the chat app (create_chat_app) has no run_queries and always has "
-                    "save_artifact; leave tools= out, or list the tools you want among TOOLS"),
-}
-
-
-def __getattr__(name: str) -> Any:
-    if name in _GONE_NAMES:
-        raise ImportError(_GONE_NAMES[name])
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 # The roles a tool of the host may play instead of a tool of the library (`HostTool(replaces=...)`): one tool per role.
 # describe_data: what the model reads of the data before any query_data, named by the instructions
 ROLES = ("describe_data",)
@@ -542,17 +528,6 @@ def create_mcp_server(
                    artifact_url=artifact_url, script=script, limits=limits, clock=clock, name=name, version=version, **server_options)
 
 
-def _chat_server(engine: Engine, *, caller: Callable[[Any], Caller], artifact_url: Callable[[Any], str],
-                 tools: Iterable[str | HostTool] | None = None, **options: Any) -> FastMCP:
-    """The MCP server of a chat page that opens the saved dashboards in its panel (`create_chat_app`, and the
-    playground of docs/examples/server): the options of `create_mcp_server`, but no run_queries (the panel asks the
-    figures of a dashboard itself) and always save_artifact, at `artifact_url(saved)` (required): there is no Claude
-    artifact in such a page, and the instructions say so."""
-    if not callable(artifact_url):
-        raise TypeError("artifact_url is a function: artifact_url(saved) gives the address of a saved artifact, which the page opens in its panel")
-    return _server(engine, "chat", caller=caller, tools=tools, artifact_url=artifact_url, **options)
-
-
 def _server(
     engine: Engine,
     entry: str,
@@ -570,8 +545,8 @@ def _server(
     version: str = "1.0.0",
     **server_options: Any,
 ) -> FastMCP:
-    """The server of `create_mcp_server` (`entry` "mcp") or of the chat app ("chat"), which decides run_queries and
-    save_artifact (see `_chosen_tools`)."""
+    """The server of `create_mcp_server` (`entry` "mcp") or of a chat page ("chat": `bi_components.chat.create_chat_server`),
+    which decides run_queries and save_artifact (see `_chosen_tools`)."""
     _refuse_gone(server_options)
     if "instructions" in server_options or not isinstance(instructions, str):
         raise TypeError("instructions is a text: what the model must know of your data and your page")

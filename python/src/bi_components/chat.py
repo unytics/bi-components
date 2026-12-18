@@ -14,8 +14,8 @@ One page and three endpoints, all small: the page of the kit (`createChat` of bi
 library at the version of this package (`static_dir()`, under static/), and
 
 - POST api/ask {question, history, model?} -> {parts, history, title}: `Agent.turn` of `bi_components.agent`, the
-  model calling the tools of an MCP server of `bi_components.mcp` on `engine`: those of `create_mcp_server`, but no
-  run_queries and always save_artifact, since there is no Claude artifact here (a saved dashboard opens in the panel); `model`: the name of one of the
+  model calling the tools of `create_chat_server(engine)`: those of `create_mcp_server`, but no run_queries and always
+  save_artifact, since there is no Claude artifact here (a saved dashboard opens in the panel); `model`: the name of one of the
   models of the app (the first by default). Asked with `Accept: text/event-stream` (the page does), the events of
   `Agent.stream` as Server-Sent Events, the last one `done` with the same JSON;
 - POST api/queries {queries, artifact?} -> {answers}: the queries of a saved dashboard, in the panel (`engine.answer`;
@@ -41,6 +41,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 
 try:
+    from fastmcp import FastMCP
     from starlette.applications import Starlette
     from starlette.concurrency import run_in_threadpool
     from starlette.requests import Request
@@ -54,12 +55,12 @@ from .caller import Caller
 from .contract import CONTRACT
 from .agent import STREAM_HEADERS, Agent, Turn, sse
 from .errors import Forbidden, NotFound
-from .mcp import HostTool, _chat_server, _refuse_gone
+from .mcp import HostTool, _refuse_gone, _server
 from .origin import QueryOrigin, query_origin_set
 from .store import ID, FileSystemArtifactStore
 from .validate import static_dir
 
-__all__ = ["create_chat_app"]
+__all__ = ["create_chat_app", "create_chat_server"]
 
 MAX_QUESTION = 2_000
 # The caller of the request a tool of the MCP server is called for: read once, at the start of api/ask
@@ -118,6 +119,24 @@ def _models(model: Any) -> dict[str, Callable[..., Any]]:
     return dict(model)
 
 
+def create_chat_server(engine: Any, *, caller: Callable[[Any], Caller], artifact_url: Callable[[Any], str],
+                       tools: Iterable[str | HostTool] | None = None, instructions: str = "", results: Any = None,
+                       result_secret: bytes | str | None = None, script: str | None = None, limits: Any = None,
+                       clock: Callable[[], str] | None = None, name: str = "bi-components-dashboards", version: str = "1.0.0",
+                       **server_options: Any) -> FastMCP:
+    """The MCP server of a chat page that opens the saved dashboards in a panel of its own (`create_chat_app`, or your
+    page with `Agent` of `bi_components.agent`): a FastMCP server, with the options of `create_mcp_server`
+    (`bi_components.mcp`) but those the entry point decides. There is no Claude artifact in such a page: the server
+    never has run_queries (the panel asks the figures of a dashboard itself, as api/queries does) and always has
+    save_artifact, after the tools of `tools`, which keeps a live dashboard in the store of the caller and gives
+    `artifact_url(saved)` (required), the address the page opens in its panel. The instructions and the description
+    of save_artifact say so. `tools` names neither (ValueError, which says so)."""
+    if not callable(artifact_url):
+        raise TypeError("artifact_url is a function: artifact_url(saved) gives the address of a saved artifact, which the page opens in its panel")
+    return _server(engine, "chat", caller=caller, tools=tools, instructions=instructions, results=results, result_secret=result_secret,
+                   artifact_url=artifact_url, script=script, limits=limits, clock=clock, name=name, version=version, **server_options)
+
+
 def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[..., Any]] | None, *, caller: Callable[[Request], Caller],
                     tools: Iterable[str | HostTool] | None = None, instructions: str = "", title: str = "BI Components chat",
                     max_steps: int = 12, **server_options: Any) -> Starlette:
@@ -141,7 +160,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
       the instructions of the MCP server, which the model reads as its system prompt, with the skills of whoever
       asks when the server has get_skill (`caller_instructions`);
     - `title`: the title of the page;
-    - `server_options` go to `create_mcp_server` (limits, results...)."""
+    - `server_options` go to `create_chat_server` (limits, results...)."""
     _refuse_gone(server_options)
     if "name" in server_options:
         raise TypeError('name= is gone: give model={"Name": ask}, whose name the page shows (several for a choice)')
@@ -163,7 +182,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
 
     # save_artifact opens a saved dashboard in the panel, at api/artifacts/{id}
     server_options.setdefault("artifact_url", lambda saved: f"api/artifacts/{saved.id}")
-    server = _chat_server(engine, caller=tool_caller, tools=tools, instructions=instructions, **server_options)
+    server = create_chat_server(engine, caller=tool_caller, tools=tools, instructions=instructions, **server_options)
     agents = {name: Agent(ask, server, max_steps=max_steps) for name, ask in models.items()}
     names = list(models)
     status = f"<i></i>{html.escape(names[0])}" if len(names) == 1 else "<i></i>No model connected" if not names else ""

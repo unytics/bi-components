@@ -15,7 +15,8 @@ from __future__ import annotations
 
 from typing import Any, Callable, Iterable
 
-from bi_components.mcp import _chat_server, create_mcp_server
+from bi_components.chat import create_chat_server
+from bi_components.mcp import create_mcp_server
 from fastmcp import FastMCP
 
 
@@ -31,9 +32,9 @@ def mcp_server(*, engine: Any, results: Any, caller: Callable[[Any], Any], publi
     `tools`: those of the package (by default the four that read data; `TOOLS` of bi_components.mcp with get_skill and
     save_skill for the skills of the caller), and HostTools of yours. `instructions`: what the model must know of the
     data and of the page, after the instructions of the tools. `chat`: the server of the playground, a chat page whose
-    panel opens the saved dashboards (the server of `create_chat_app`), rather than the MCP endpoint."""
+    panel opens the saved dashboards (`create_chat_server`, as in `create_chat_app`), rather than the MCP endpoint."""
     options = {"caller": caller, "results": results, "tools": None if tools is None else list(tools),
                "artifact_url": artifact_url or (lambda saved: f"{public_url}/artifacts/{saved.id}"),
                "script": f"{public_url}/static/bi-components-host.js", "instructions": instructions,
                "result_secret": result_secret, "clock": clock}
-    return _chat_server(engine, **options) if chat else create_mcp_server(engine, **options)
+    return create_chat_server(engine, **options) if chat else create_mcp_server(engine, **options)

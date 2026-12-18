@@ -28,7 +28,8 @@ try:
     import duckdb
     from fastmcp import Client
 
-    from bi_components.mcp import SKILL_TOOLS, TOOLS, HostTool, ToolLimits, create_mcp_server, _chat_server, _result_id as result_id
+    from bi_components.mcp import SKILL_TOOLS, TOOLS, HostTool, ToolLimits, create_mcp_server, _result_id as result_id
+    from bi_components.chat import create_chat_server
 except ImportError:  # pragma: no cover - the tests are skipped
     duckdb = None
 
@@ -233,8 +234,8 @@ class ServerTest(unittest.TestCase):
                 self.server(tools=["describe_data", name])
         # The server of the chat app: never run_queries (its panel asks api/queries), always save_artifact
         chat = {"caller": calling(lambda: None), "artifact_url": lambda saved: f"api/artifacts/{saved.id}"}
-        self.assertEqual(names(_chat_server(self.engine, **chat)), [*DATA_TOOLS, "save_artifact"])
-        self.assertEqual(names(_chat_server(self.engine, tools=["describe_data"], **chat)), ["describe_data", "save_artifact"])
+        self.assertEqual(names(create_chat_server(self.engine, **chat)), [*DATA_TOOLS, "save_artifact"])
+        self.assertEqual(names(create_chat_server(self.engine, tools=["describe_data"], **chat)), ["describe_data", "save_artifact"])
         decided = {
             "run_queries": "run_queries is not named in tools: the chat app never has it (its panel asks api/queries for the "
                            "figures of a saved dashboard). Leave it out of tools",
@@ -243,11 +244,10 @@ class ServerTest(unittest.TestCase):
         }
         for name, message in decided.items():
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, f"^{re.escape(message)}$"):
-                _chat_server(self.engine, tools=[name], **chat)
-        # The names of 1.24.0 that are gone say what to write
-        for gone in ("DEFAULT_TOOLS", "MODEL_TOOLS"):
-            with self.subTest(gone=gone), self.assertRaisesRegex(ImportError, f"^{gone} is gone: "):
-                exec(f"from bi_components.mcp import {gone}", {})
+                create_chat_server(self.engine, tools=[name], **chat)
+        # create_chat_server: artifact_url is required, a function
+        with self.assertRaisesRegex(TypeError, "artifact_url is a function"):
+            create_chat_server(self.engine, caller=calling(lambda: None), artifact_url=None)
 
     def test_the_options_that_are_gone_say_what_to_write(self):
         for option, hint in (("host_tools", "put each HostTool in tools="), ("context", "instructions="), ("system", "instructions=")):
@@ -275,7 +275,7 @@ class ServerTest(unittest.TestCase):
         servers = {
             "mcp": lambda tools: create_mcp_server(self.engine, caller=calling(lambda: None), tools=tools),
             "mcp, artifact_url": lambda tools: create_mcp_server(self.engine, caller=calling(lambda: None), tools=tools, artifact_url=url),
-            "chat": lambda tools: _chat_server(self.engine, caller=calling(lambda: None), tools=tools, artifact_url=url),
+            "chat": lambda tools: create_chat_server(self.engine, caller=calling(lambda: None), tools=tools, artifact_url=url),
         }
         every = {*TOOLS, "run_queries", "save_artifact"}
         for entry, make in servers.items():
@@ -313,11 +313,11 @@ class ServerTest(unittest.TestCase):
         live = create_mcp_server(self.engine, caller=calling(lambda: None), tools=[], instructions="Draw when it helps.")
         self.assertEqual(live.instructions, "A live dashboard: a Claude artifact.\n\nDraw when it helps.")
         # In the chat app, saved with save_artifact and opened in the panel
-        chat = _chat_server(self.engine, caller=calling(lambda: None), artifact_url=url, instructions="The orders of the shop.")
+        chat = create_chat_server(self.engine, caller=calling(lambda: None), artifact_url=url, instructions="The orders of the shop.")
         self.assertIn("There is no Claude artifact in this page. A live dashboard (named measures, filters), only when asked for a "
                       "dashboard to filter, explore or keep: write it and save it with save_artifact, which the page opens in its "
                       "panel; to change it, save_artifact again with its id (artifact): a new version.", chat.instructions)
-        alone = _chat_server(self.engine, caller=calling(lambda: None), artifact_url=url, tools=[])
+        alone = create_chat_server(self.engine, caller=calling(lambda: None), artifact_url=url, tools=[])
         self.assertEqual(alone.instructions, "There is no Claude artifact in this page. A live dashboard: write it and save it with "
                          "save_artifact, which the page opens in its panel; to change it, save_artifact again with its id (artifact): a new version.")
 
@@ -363,7 +363,7 @@ class ServerTest(unittest.TestCase):
         for name in set(TOOLS) - {"bi_components_reference"}:
             self.assertNotIn(name, alone)
         # In the chat app too, a live dashboard is an artifact: saved, then opened in the panel
-        chat = _chat_server(self.engine, caller=calling(lambda: None), artifact_url=lambda saved: "", tools=["bi_components_reference", "query_data", "show_dashboard"])
+        chat = create_chat_server(self.engine, caller=calling(lambda: None), artifact_url=lambda saved: "", tools=["bi_components_reference", "query_data", "show_dashboard"])
         shown = described(chat)["bi_components_reference"]
         self.assertTrue(shown.startswith("Read this only before writing a visual (show_dashboard) or a live dashboard (an artifact), once: "), shown)
         reference = call(chat, "bi_components_reference", {}).content[0].text

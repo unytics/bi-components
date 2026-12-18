@@ -6,6 +6,10 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 How a live dashboard is shown depends on the entry point, never on `tools`. Through `create_mcp_server`, a client such as claude.ai shows it as a Claude artifact, which loads its figures through `run_queries`: the server always has it, and `save_artifact` when it is given `artifact_url`. The chat app (`create_chat_app`) has no Claude artifact: its server never has `run_queries` (the panel asks `api/queries`) and always has `save_artifact`, with which the model saves a dashboard to filter, explore or keep, and the page opens it in its panel; its instructions and the description of `save_artifact` say so. In 1.24.0, the chat app had `run_queries` by default, and its instructions told the model to write a Claude artifact, which the page cannot show.
 
+### Added
+
+- `create_chat_server(engine, *, caller, artifact_url, tools=None, instructions="", ...)` of `bi_components.chat`: the MCP server of a chat page that opens the saved dashboards in its own panel, the one `create_chat_app` uses. The options of `create_mcp_server`; no `run_queries`, always `save_artifact` (at `artifact_url(saved)`, required), and instructions that say there is no Claude artifact in the page. For your own page with `Agent`, in place of `create_mcp_server`, whose instructions describe a Claude artifact.
+
 ### Changed: `run_queries` and `save_artifact` leave `tools`, `DEFAULT_TOOLS` and `MODEL_TOOLS` are gone
 
 | Before | Now |
@@ -16,12 +20,13 @@ How a live dashboard is shown depends on the entry point, never on `tools`. Thro
 | `tools=[*DEFAULT_TOOLS, *SKILL_TOOLS]` | `tools=TOOLS` |
 | `tools=[*DEFAULT_TOOLS, HostTool(...)]` | `tools=["describe_data", "bi_components_reference", "query_data", "show_dashboard", HostTool(...)]` |
 | `create_chat_app(engine, ask, caller=..., tools=[*DEFAULT_TOOLS, "save_artifact"])` | `create_chat_app(engine, ask, caller=...)`: no `run_queries`, `save_artifact` always (at `api/artifacts/{id}`) |
+| `Agent(ask, create_mcp_server(engine, ..., tools=[*DEFAULT_TOOLS, "save_artifact"], artifact_url=...))` for a chat page of your own | `Agent(ask, create_chat_server(engine, ..., artifact_url=...))` |
 | `create_chat_app(engine, ask, caller=...)`: `run_queries`, no `save_artifact`, instructions that name a Claude artifact | The same call: `save_artifact`, no `run_queries`, instructions that say "There is no Claude artifact in this page" |
 | `TOOLS`: eight names, `run_queries` and `save_artifact` among them | `TOOLS`: what `tools` may name, `describe_data`, `bi_components_reference`, `query_data`, `show_dashboard`, `get_skill`, `save_skill` |
 | `DEFAULT_TOOLS`, `MODEL_TOOLS` of `bi_components.mcp` | Gone: leave `tools` out, or list the tools you want among `TOOLS` |
 | A prompt of the host that says "There is no Claude artifact here... call save_artifact" (the example server, `system_prompt.md`) | Nothing to write: the instructions of the chat app say it |
 
-`run_queries` or `save_artifact` in `tools` raises `ValueError`, which says what decides it and what to write: for `create_mcp_server`, "run_queries is not named in tools: create_mcp_server always has it (a Claude artifact loads the figures of a live dashboard through it). Leave it out: tools=[] is a server with run_queries only", and "save_artifact is not named in tools: create_mcp_server has it when artifact_url is given (the address of a saved artifact). Leave it out of tools and give artifact_url(saved)"; for `create_chat_app`, "...: the chat app never has it (its panel asks api/queries...)" and "...: the chat app always has it (a saved dashboard opens in its panel)". A `HostTool` named `run_queries` or `save_artifact` raises `ValueError` too. `from bi_components.mcp import DEFAULT_TOOLS` (or `MODEL_TOOLS`) raises `ImportError`, which says what to write instead. `run_queries` and `save_artifact` come after the tools of `tools`. `Agent` still hides `run_queries` from the model (`hidden`), for a server of `create_mcp_server`.
+`run_queries` or `save_artifact` in `tools` raises `ValueError`, which says what decides it and what to write: for `create_mcp_server`, "run_queries is not named in tools: create_mcp_server always has it (a Claude artifact loads the figures of a live dashboard through it). Leave it out: tools=[] is a server with run_queries only", and "save_artifact is not named in tools: create_mcp_server has it when artifact_url is given (the address of a saved artifact). Leave it out of tools and give artifact_url(saved)"; for `create_chat_app`, "...: the chat app never has it (its panel asks api/queries...)" and "...: the chat app always has it (a saved dashboard opens in its panel)". A `HostTool` named `run_queries` or `save_artifact` raises `ValueError` too. `run_queries` and `save_artifact` come after the tools of `tools`. `Agent` still hides `run_queries` from the model (`hidden`), for a server of `create_mcp_server`.
 
 ## 1.24.0 (2026-12-18)
 
