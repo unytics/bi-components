@@ -55,7 +55,7 @@ def state_entries(html: str) -> dict[str, dict]:
 
 def test_the_tools_and_their_audience():
     tools = {tool.name: tool.model_dump(by_alias=True, exclude_none=True) for tool in run(lambda client: client.list_tools())}
-    assert sorted(tools) == ["bi_components_reference", "query_data", "run_queries", "save_artifact", "show_dashboard"]
+    assert list(tools) == ["describe_data", "bi_components_reference", "query_data", "show_dashboard", "run_queries", "save_artifact"]
     assert all(tool["annotations"]["readOnlyHint"] for name, tool in tools.items() if name != "save_artifact")
     assert tools["show_dashboard"]["_meta"]["ui"] == {"resourceUri": URI, "visibility": ["model", "app"]}
     # run_queries is for a Claude artifact, which only sees what the model sees; the MCP App never calls it
@@ -101,16 +101,21 @@ def test_the_files_the_interface_loads_are_served_with_cors():
     assert '@font-face { font-family: "Inter"' in client.get("/mcp/static/conversation.css").text
 
 
-def test_the_reference():
+def test_the_reference_the_data_and_the_instructions():
     text = call("bi_components_reference", {}).content[0].text
     assert "# BI Components: tags and attributes" in text
     assert 'table="q_...", with by and measure naming its columns' in text
-    assert "- avg_order_value: Average order value, eur." in text
-    assert "- orders: date, country, category, channel, customer_type, quantity, revenue, discount" in text
-    yesterday = demo_data.yesterday()
-    assert f"Today is {yesterday + datetime.timedelta(days=1)}: the data end yesterday, {yesterday}." in text
     assert f"bi-components@{library_version()}/dist/bi-components.js" in text
     assert "save_artifact, with the same HTML" in text
+    # The names of the data: describe_data, never the reference
+    data = call("describe_data", {}).content[0].text
+    for line in ("- avg_order_value: Average order value, eur.", "- orders: date, country, category, channel, customer_type, quantity, revenue, discount"):
+        assert line in data and line not in text
+    # What the server says of its data: in its instructions, after those of its tools
+    yesterday = demo_data.yesterday()
+    instructions = server.app.state.mcp.instructions
+    assert instructions.startswith("Call describe_data first, before any query_data or live dashboard")
+    assert instructions.endswith(f"Today is {yesterday + datetime.timedelta(days=1)}: the data end yesterday, {yesterday}.")
 
 
 NOVEMBER = 83622.51   # the revenue of November 2026

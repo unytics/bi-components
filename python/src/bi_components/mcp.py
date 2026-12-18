@@ -743,9 +743,9 @@ def create_mcp_server(
             name="save_artifact", title="Save an artifact in the application",
             annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False),
             app=AppConfig(visibility=["model"]),
-            description=("Call only when the person asks to save a live dashboard in the application: named measures, "
-                         f'source-view, filters, no table="q_..."{reference}. Saves a new artifact, or a new version of '
-                         "`artifact`, and gives its address in the application: structuredContent { id, version, url }."),
+            description=("Call only when the person asks to save a live dashboard in the application, with the same HTML as the "
+                         f'artifact: named measures, source-view, filters, no table="q_..."{reference}. Saves a new artifact, or a '
+                         "new version of `artifact`, and gives its address in the application: structuredContent { id, version, url }."),
         )
         def save(
             title: Annotated[str, Field(description="The title of the artifact")],

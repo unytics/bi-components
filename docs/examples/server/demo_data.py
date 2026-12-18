@@ -178,8 +178,9 @@ def data_dates(connection: duckdb.DuckDBPyConnection) -> tuple[datetime.date, da
     return connection.execute("select min(date), max(date) from orders").fetchone()
 
 
-def contexts(first_day: datetime.date, last_day: datetime.date, cube_dates: tuple[datetime.date, datetime.date]) -> tuple[str, str]:
-    """What the model is told of the data: by the MCP tools, and by the playground, which also offers Cube."""
+def data_instructions(first_day: datetime.date, last_day: datetime.date, cube_dates: tuple[datetime.date, datetime.date]) -> tuple[str, str]:
+    """What the model is told of the data, in the instructions of the MCP server (`instructions=`, after those of its
+    tools): of the MCP endpoint, and of the playground, which also offers Cube."""
     today = last_day + datetime.timedelta(days=1)
     context = (f"## The data\n\nThe sample orders of an online optician, one row per order, from {first_day.isoformat()} to "
                f"{last_day.isoformat()}, in five countries. Today is {today.isoformat()}: the data end yesterday, {last_day.isoformat()}.")

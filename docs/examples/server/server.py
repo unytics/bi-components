@@ -37,7 +37,7 @@ from bi_components.agent import STREAM_HEADERS, sse
 from agent import Agent, model_from_env
 from artifact_page import HEADERS as ARTIFACT_HEADERS
 from artifact_page import artifact_page
-from demo_data import contexts, data_dates, file_orders_connection, orders_connection
+from demo_data import data_dates, data_instructions, file_orders_connection, orders_connection
 from engines import Engines, warm_up
 from engines.cube import CubeFromThePage
 from engines.dbt_semantic_layer import load_dbt_semantic_layer
@@ -106,14 +106,14 @@ playground_conversations = seeded_conversation_store("playground-conversations")
 identity = DemoIdentity()
 
 # 4. What the model is told of the data: the same for the MCP tools and the playground
-CONTEXT, PLAYGROUND_CONTEXT = contexts(*data_dates(orders), cube.dates)
+INSTRUCTIONS, PLAYGROUND_INSTRUCTIONS = data_instructions(*data_dates(orders), cube.dates)
 
 # 5. The model of the playground (agent.py): BIC_MODEL="module:function", or none. It calls the same tools as the
 #    MCP endpoint, on the engine and with the rights the page chooses, and saves its dashboards in playground_artifacts.
 #    Its skills (stores.py): the certified ones of skills/ (kept in Git, reviewed in a pull request, read-only), the
 #    demo ones of data/skills, and those each signed-in user saves with save_skill (their space, accounts.py).
 agent = Agent(*model_from_env(), engines=engines, identity=identity, artifacts=playground_artifacts, cube=cube,
-              context=PLAYGROUND_CONTEXT, public_url=PUBLIC_URL, certified_skills=certified_skills(), demo_skills=demo_skills())
+              instructions=PLAYGROUND_INSTRUCTIONS, public_url=PUBLIC_URL, certified_skills=certified_skills(), demo_skills=demo_skills())
 
 # 6. The accounts (auth.py, accounts.py, usage.py): the demo is open; asking the model, Send now, the schedules and
 #    Destinations need a sign-in (Firebase: FIREBASE_PROJECT_ID, FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN; off
@@ -178,7 +178,7 @@ class Question(BaseModel):
 
 
 def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, playground: Playground | None = None,
-               public_url: str = PUBLIC_URL, playground_path: str = PLAYGROUND_PATH, context: str = "",
+               public_url: str = PUBLIC_URL, playground_path: str = PLAYGROUND_PATH, instructions: str = "",
                origin_auth: str | None = None, send: Any = send_to, render: Any = None,
                on_start: Callable[[], Any] | None = None) -> FastAPI:
     """The ASGI app: the MCP endpoint at the path of `public_url`, the files of the library and the page of the saved
@@ -187,7 +187,7 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
     `on_start()` is called as the server starts, before it listens: it must return at once (warm_up starts a thread)."""
     mcp_path = urlsplit(public_url).path or "/mcp"
     mcp = mcp_server(engine=engine, results=results, caller=lambda request: identity.caller(request, artifacts=artifacts),
-                     public_url=public_url, context=context)
+                     public_url=public_url, instructions=instructions)
     mcp_app = mcp.http_app(path=mcp_path, stateless_http=True, json_response=True)
 
     @asynccontextmanager
@@ -513,5 +513,5 @@ playground = Playground(engines=engines, identity=identity, agent=agent, cube=cu
                         conversations=playground_conversations, auth=auth, spaces=spaces, usage=usage, email=email_sender(), settings=SETTINGS)
 # The lazy engines (MetricFlow, dbt Semantic Layer) are built in a thread as the server starts: it listens at once, and
 # the first query of MetricFlow on a new instance rarely waits for its import (a query during the build waits for it)
-app = create_app(engine=engine, results=results, artifacts=artifacts, identity=identity, playground=playground, context=CONTEXT,
+app = create_app(engine=engine, results=results, artifacts=artifacts, identity=identity, playground=playground, instructions=INSTRUCTIONS,
                  on_start=lambda: warm_up(engines))

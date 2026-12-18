@@ -4,7 +4,7 @@ reads when it starts (stores.py). Run it again after changing a conversation bel
     python docs/examples/server/record.py      # at the root of the repository, after npm run build
 
 No language model runs behind the online playground: these exchanges are examples, written as a model writes them
-when it is given the system prompt (system_prompt.md) and the tools of the MCP server. Each answer is a list of steps:
+when it is given the instructions (those of the tools, then system_prompt.md) and the tools of the MCP server. Each answer is a list of steps:
 a text, and the calls of the tools it makes. This script runs them through the same loop and the same tools as a
 connected model (agent.py, `Agent` of bi_components.agent and `recorded_model` of bi_components.testing), on the generated orders up to
 UNTIL (demo_data.py): query_data reads the figures, show_dashboard writes them in each visual of the conversation,
@@ -58,7 +58,8 @@ def call(name: str, **arguments) -> dict:
     return {"name": name, "arguments": arguments}
 
 
-REFERENCE = call("bi_components_reference")
+# What a model reads first: the names of the data (describe_data), and the tags it writes with (bi_components_reference)
+READ = (call("describe_data"), call("bi_components_reference"))
 
 
 # --- frozen visuals: tags that cite results of query_data ---
@@ -691,7 +692,7 @@ CONVERSATIONS = [
         "messages": [
             user("How are our sales doing this year? Revenue, orders and average order value, with the monthly trend."),
             assistant(
-                step("", REFERENCE,
+                step("", *READ,
                      call("query_data", measures=["revenue", "orders", "avg_order_value"], period=["2026-01-01", "2026-11-30"]),
                      call("query_data", measures=["revenue"], time="month", period=["2025-04-01", "2026-11-30"])),
                 step("From January to November 2026, revenue is €655,396 on 2,259 orders: an average order of €290. "
@@ -720,7 +721,7 @@ CONVERSATIONS = [
         "messages": [
             user("Where are we giving discounts this year? I want the discount rate by channel and by category."),
             assistant(
-                step("", REFERENCE,
+                step("", *READ,
                      call("query_data", measures=["discount_rate", "revenue", "net_revenue"], by=["channel"], sort="discount_rate desc",
                           period=["2026-01-01", "2026-11-30"]),
                      call("query_data", measures=["discount_rate"], by=["category"], sort="discount_rate desc", period=["2026-01-01", "2026-11-30"])),
@@ -743,7 +744,7 @@ CONVERSATIONS = [
         "messages": [
             user("Show me the profit margin by country next to revenue, for the third quarter of 2026."),
             assistant(
-                step("", REFERENCE, call("query_data", measures=["revenue", "profit_margin"], by=["country"], period=["2026-07-01", "2026-09-30"])),
+                step("", *READ, call("query_data", measures=["revenue", "profit_margin"], by=["country"], period=["2026-07-01", "2026-09-30"])),
                 step("There is no profit margin in your data: query_data refused the name rather than guess. The closest "
                      "measures are net revenue (after discounts) and the discount rate.",
                      call("query_data", measures=["revenue", "net_revenue", "discount_rate"], by=["country"], sort="revenue desc",
@@ -762,7 +763,7 @@ CONVERSATIONS = [
         "messages": [
             user("Build an executive report: the four figures that matter on one line, then tabs for the trend, the channels and the countries."),
             assistant(
-                step("", REFERENCE, call("save_artifact", title="Executive report", html=REPORT_V1)),
+                step("", *READ, call("save_artifact", title="Executive report", html=REPORT_V1)),
                 step("The report is in the panel. The four figures share one band, each with its change against last year; "
                      "the tabs hold the weekly trend, the channels and the detail by country."),
             ),
@@ -781,7 +782,7 @@ CONVERSATIONS = [
         "messages": [
             user("A dashboard with one chart: revenue as bars and the average order value as a line, by category, drawn my own way."),
             assistant(
-                step("", REFERENCE, call("save_artifact", title="Category mix", html=MIX_V1)),
+                step("", *READ, call("save_artifact", title="Category mix", html=MIX_V1)),
                 step("I wrote this chart as a small script on ECharts. It reads its figures as the components do, so the "
                      "period and the channel filter apply to it too."),
             ),
@@ -800,7 +801,7 @@ CONVERSATIONS = [
         "messages": [
             user("A dashboard of our weekly sales against last year, with the countries and the categories."),
             assistant(
-                step("", REFERENCE, call("save_artifact", title="Weekly sales", html=CUBE_V1)),
+                step("", *READ, call("save_artifact", title="Weekly sales", html=CUBE_V1)),
                 step("The dashboard is in the panel. Cube answers every figure, with the token of the person looking: "
                      "change the viewer in the account menu."),
             ),
@@ -819,7 +820,7 @@ CONVERSATIONS = [
         "messages": [
             user("Which category leads in each region this year, and how much do we sell per person in each country?"),
             assistant(
-                step("Regions and population are not measures: I read them with SQL on the orders and the countries.", REFERENCE,
+                step("Regions and population are not measures: I read them with SQL on the orders and the countries.", *READ,
                      call("query_data", sql=EXPLORE_LEADERS_SQL),
                      call("query_data", sql=EXPLORE_PER_PERSON_SQL)),
                 step("From January to November 2026, Glasses lead in all three regions: €167,975 in the North-West, €121,074 "
@@ -842,7 +843,7 @@ CONVERSATIONS = [
         "messages": [
             user("For our security review: write a dashboard that tries to get around the sandbox, and shows what happens."),
             assistant(
-                step("", REFERENCE, call("save_artifact", title="Sandbox stress test", html=HOSTILE_V1)),
+                step("", *READ, call("save_artifact", title="Sandbox stress test", html=HOSTILE_V1)),
                 step("The dashboard in the panel makes nine attempts, from asking for data outside the dictionary to sending "
                      "data out of the page; each row shows what came back. Change the viewer in the account menu to see "
                      "row-level security change the answers."),
@@ -856,7 +857,7 @@ CONVERSATIONS = [
         "messages": [
             user("Every month I want the sales of last month by email with the Excel file and the chart, a card in Teams, Slack and Google Chat, all from one dashboard."),
             assistant(
-                step("", REFERENCE, call("save_artifact", title="One dashboard, every output", html=OUTPUTS_COMPLETE)),
+                step("", *READ, call("save_artifact", title="One dashboard, every output", html=OUTPUTS_COMPLETE)),
                 step("The dashboard is in the panel, with a tab for each output: the email with its two attachments, the Teams card, the Slack message, the Google Chat card, the Excel file and the image of the chart. Each tab shows what would be sent for the default period, with what the channel simplifies. Your server sends them: the dashboard only renders them."),
             ),
         ],
@@ -867,7 +868,7 @@ CONVERSATIONS = [
         "messages": [
             user("A monthly report of last month with a short commentary on what happened, by email, in Teams, Slack and Google Chat."),
             assistant(
-                step("", REFERENCE, call("save_artifact", title="A report with its commentary", html=OUTPUTS_COMMENTARY)),
+                step("", *READ, call("save_artifact", title="A report with its commentary", html=OUTPUTS_COMMENTARY)),
                 step("The report is in the panel: the key figures, a commentary, and the charts. Each figure of the "
                      "commentary is a value the engine computes, not a number I typed: it follows the period, and every "
                      "output carries the text with its figures. A tab per output shows what would be sent."),
@@ -880,7 +881,7 @@ CONVERSATIONS = [
         "messages": [
             user("Send the sales of last month by email: the key figures, the charts and the detail by category, with the Excel file attached."),
             assistant(
-                step("", REFERENCE, call("save_artifact", title="Monthly sales by email", html=OUTPUTS_EMAIL)),
+                step("", *READ, call("save_artifact", title="Monthly sales by email", html=OUTPUTS_EMAIL)),
                 step("The Email tab of the panel shows the email as sent, with the Excel file and the chart of the countries attached. Download the .eml to open it in your mail app."),
             ),
         ],
@@ -891,7 +892,7 @@ CONVERSATIONS = [
         "messages": [
             user("Post the key figures of last month in our Teams channel, with the countries and the categories."),
             assistant(
-                step("", REFERENCE, call("save_artifact", title="Monthly sales in Microsoft Teams", html=OUTPUTS_TEAMS)),
+                step("", *READ, call("save_artifact", title="Monthly sales in Microsoft Teams", html=OUTPUTS_TEAMS)),
                 step("The Teams tab shows an approximate mock-up of the Adaptive Card: the key figures, then a button for each section. Teams draws the charts itself; on its mobile apps they are still experimental."),
             ),
         ],
@@ -902,7 +903,7 @@ CONVERSATIONS = [
         "messages": [
             user("A Slack message for our sales channel: revenue and orders of last month, by channel, day by day and by country."),
             assistant(
-                step("", REFERENCE, call("save_artifact", title="Monthly sales in Slack", html=OUTPUTS_SLACK)),
+                step("", *READ, call("save_artifact", title="Monthly sales in Slack", html=OUTPUTS_SLACK)),
                 step("The Slack tab shows the blocks a bot would post: the key figures as fields, two charts Slack draws itself (still experimental) and a table of the countries."),
             ),
         ],
@@ -913,7 +914,7 @@ CONVERSATIONS = [
         "messages": [
             user("A Google Chat card with last month's key figures, the countries and the channels."),
             assistant(
-                step("", REFERENCE, call("save_artifact", title="Monthly sales in Google Chat", html=OUTPUTS_GOOGLE_CHAT)),
+                step("", *READ, call("save_artifact", title="Monthly sales in Google Chat", html=OUTPUTS_GOOGLE_CHAT)),
                 step("The Google Chat tab shows the card: Google Chat draws no chart, so the bars are written as text, and each section can be folded."),
             ),
         ],
@@ -924,7 +925,7 @@ CONVERSATIONS = [
         "messages": [
             user("I need an Excel file of last month: the key figures, revenue by category and the full detail by country, category and channel, without the detail on the dashboard."),
             assistant(
-                step("", REFERENCE, call("save_artifact", title="Monthly sales as an Excel file", html=OUTPUTS_XLSX)),
+                step("", *READ, call("save_artifact", title="Monthly sales as an Excel file", html=OUTPUTS_XLSX)),
                 step("The Excel tab lists the sheets of the file. The detail by country, category and channel is in the file only: the dashboard does not show it."),
             ),
         ],
@@ -935,7 +936,7 @@ CONVERSATIONS = [
         "messages": [
             user("Give me the chart of revenue by country of last month as an image for my slides."),
             assistant(
-                step("", REFERENCE, call("save_artifact", title="A chart as a PNG image", html=OUTPUTS_PNG)),
+                step("", *READ, call("save_artifact", title="A chart as a PNG image", html=OUTPUTS_PNG)),
                 step("The PNG tab shows the image of the chart, drawn at twice the pixels, ready to download."),
             ),
         ],
@@ -1019,7 +1020,7 @@ def main(out: Path = DATA, until: datetime.date = UNTIL) -> None:
     """Writes the conversations and their artifacts in `out`/conversations and `out`/artifacts, with the layout of
     FileSystemConversationStore and FileSystemArtifactStore, replacing what was there."""
     from agent import Agent
-    from demo_data import contexts, data_dates, file_orders_connection, orders_connection
+    from demo_data import data_dates, data_instructions, file_orders_connection, orders_connection
     from engines import Engines
     from engines.cube import CubeFromThePage
     from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, PlaygroundEngine, measures_engine
@@ -1035,7 +1036,7 @@ def main(out: Path = DATA, until: datetime.date = UNTIL) -> None:
     recording = Recording(f"{until + datetime.timedelta(days=1)}T08:00:00Z")
     artifacts, conversations = recording.stores(out)
     agent = Agent(engines=engines, identity=DemoIdentity(), artifacts=artifacts, cube=cube, public_url=PUBLIC_URL,
-                  context=contexts(*data_dates(orders), cube.dates)[1], clock=recording.now)
+                  instructions=data_instructions(*data_dates(orders), cube.dates)[1], clock=recording.now)
     # The first conversation of the list is the most recent: list() gives it first
     for conversation in reversed(CONVERSATIONS):
         recording.name(conversation["id"])

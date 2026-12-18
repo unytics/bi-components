@@ -56,12 +56,17 @@ PAGE = server.playground          # the playground of the server
 CLIENT = TestClient(server.app)   # the playground is at the root (PLAYGROUND_PATH unset)
 
 
-def reference(engine=None) -> str:
-    """What the tool bi_components_reference answers the model with that engine."""
+def reference(engine=None, tool="bi_components_reference") -> str:
+    """What the tool bi_components_reference (or `tool`: describe_data) answers the model with that engine."""
     async def read() -> str:
         async with Client(server.agent.tools(engine)) as client:
-            return (await client.call_tool("bi_components_reference", {})).content[0].text
+            return (await client.call_tool(tool, {})).content[0].text
     return asyncio.run(read())
+
+
+def described(engine=None) -> str:
+    """What describe_data answers the model with that engine: its measures, dimensions and comparisons."""
+    return reference(engine, "describe_data")
 
 
 def semantic(**fields) -> dict:
@@ -87,7 +92,7 @@ def without_computed_at(answers: dict) -> dict:
 
 def fake_agent(model=None, name=None) -> agent_module.Agent:
     return agent_module.Agent(model, name, engines=server.engines, identity=server.identity, artifacts=artifact_store("test-artifacts"),
-                              cube=server.cube, context=server.PLAYGROUND_CONTEXT)
+                              cube=server.cube, instructions=server.PLAYGROUND_INSTRUCTIONS)
 
 
 class InterfaceTest(unittest.TestCase):
@@ -108,7 +113,7 @@ class InterfaceTest(unittest.TestCase):
         self.assertNotIn("access-control-allow-origin", CLIENT.get("/api/config").headers)
         # "How it works": the six tools of the model (those of the skills too), and the address of the same MCP server for any client
         config = CLIENT.get("/api/config").json()
-        self.assertEqual(config["tools"], ["bi_components_reference", "query_data", "show_dashboard", "save_artifact", "get_skill", "save_skill"])
+        self.assertEqual(config["tools"], ["describe_data", "bi_components_reference", "query_data", "show_dashboard", "save_artifact", "get_skill", "save_skill"])
         self.assertTrue(config["mcp_url"].endswith("/mcp"))
 
     def test_resources_are_the_full_address_of_a_stylesheet_or_a_script(self):
@@ -468,7 +473,7 @@ class ConversationsTest(unittest.TestCase):
     def test_a_live_dashboard_opens_on_the_last_weeks_of_the_data(self):
         orders = orders_connection(until=datetime.date(2027, 3, 16))
         engines = Engines().add("measures", "File of measures", "", measures_engine(orders))
-        later = agent_module.Agent(engines=engines, identity=server.identity, artifacts=artifact_store("test-artifacts"), cube=server.cube, context="")
+        later = agent_module.Agent(engines=engines, identity=server.identity, artifacts=artifact_store("test-artifacts"), cube=server.cube, instructions="")
         page = playground.Playground(engines=engines, identity=server.identity, agent=later, cube=server.cube, last_day=data_dates(orders)[1],
                                      conversations=PAGE.conversations)
         self.assertEqual(page.config()["date_range"], ["2026-09-14", "2027-03-14"])  # 26 weeks, up to the last Sunday
@@ -551,12 +556,15 @@ class ConversationsTest(unittest.TestCase):
                 self.assertEqual(set(re.findall(r'class="([^"]*)"', arguments["html"])), set())
 
     def test_the_system_prompt_is_the_instructions_of_the_mcp_server(self):
-        prompt = (SERVER / "system_prompt.md").read_text(encoding="utf-8")
-        self.assertIn("{{instructions}}", prompt)
-        filled = server.agent.system_prompt()
-        self.assertIn(server.app.state.mcp.instructions, filled)
-        for expected in ("bi_components_reference", "show_dashboard", "save_artifact", "artifact=\"its id\""):
-            self.assertIn(expected, filled)
+        page = (SERVER / "system_prompt.md").read_text(encoding="utf-8").strip()
+        prompt = server.agent.system_prompt()
+        # One text: the instructions of the server of the playground, those of its tools (the same as the MCP
+        # endpoint's), then the page and its data
+        self.assertEqual(prompt, server.agent.shown_tools().instructions)
+        self.assertEqual(prompt.split("\n\n")[0], server.app.state.mcp.instructions.split("\n\n")[0])
+        self.assertIn(f"\n\n{page}\n\n{server.PLAYGROUND_INSTRUCTIONS}", prompt)
+        for expected in ("describe_data", "bi_components_reference", "show_dashboard", "save_artifact", "artifact=\"its id\""):
+            self.assertIn(expected, prompt)
 
 
 class ApiTest(unittest.TestCase):
@@ -1273,11 +1281,11 @@ class CubeTest(unittest.TestCase):
         self.assertEqual(answer_of({"q": semantic()}, "global_hq", "cube")[1]["engine"], "File of measures")
 
     def test_the_reference_says_what_cube_declares(self):
-        text = reference("cube")
+        text = described("cube")
         for expected in ('compare="yoy_364" (Same weekdays, 364 days before)', 'compare="previous" (The period just before)', "- web_share: Web share, pct.", "- order_amount: Order amount."):
             self.assertTrue(expected in text, expected)
         self.assertFalse("exclude_discounts" in text)  # a param of the file of measures, not of this Cube
-        self.assertFalse('compare="yoy_364"' in reference())
+        self.assertFalse('compare="yoy_364"' in described())
         self.assertEqual([item["name"] for item in server.cube.capabilities()["comparisons"]], ["yoy", "mom", "prev_period", "yoy_364"])
 
     @unittest.skipUnless((playground.REPO_ROOT / "tests" / "fixtures" / "cube_answers.json").is_file(), "needs the repository (not in the image)")
@@ -1303,12 +1311,12 @@ class CubeTest(unittest.TestCase):
         self.assertEqual(cube["date_range"], ["2026-06-01", "2026-11-29"])
         self.assertEqual(server.cube.dates, (datetime.date(2025, 6, 1), datetime.date(2026, 11, 30)))
         self.assertIn("With Cube and the dbt Semantic Layer, which keep their own copy of the orders, the dates are those of the file: "
-                      "from 2025-06-01 to 2026-11-30.", reference("cube"))
+                      "from 2025-06-01 to 2026-11-30.", server.agent.tools("cube").instructions)
         # The tools of the model: the generated orders with the file of measures, the orders of the file with Cube
         orders, file = orders_connection(until=datetime.date(2027, 3, 16)), file_orders_connection(ORDERS)
         cube = CubeFromThePage(rows=measures_engine(file), dates=data_dates(file))
         moved = agent_module.Agent(engines=Engines().add("measures", "File of measures", "", measures_engine(orders)), identity=server.identity,
-                                   artifacts=artifact_store("test-artifacts"), cube=cube, context="")
+                                   artifacts=artifact_store("test-artifacts"), cube=cube, instructions="")
 
         async def last_day(engine_id):
             async with Client(moved.tools(engine_id, "global_hq")) as client:

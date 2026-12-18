@@ -1,11 +1,12 @@
 """The model of the playground (POST /api/ask): a question in, an answer out, written with the tools of the MCP server.
 
 The loop is the one of the Python package (`bi_components.agent.Agent`): the model calls the same tools as a model
-in Claude or ChatGPT, with the same descriptions and the same reference: bi_components_reference, query_data,
-show_dashboard and save_artifact (bi_components.mcp, wired in tools.py). There is no second set of tools. This file
-adds what is the playground's own: each engine of the page gets its own server of tools (`tools`, on that engine,
-with the rights of the viewer the page names), its prompt (system_prompt.md), and the list of the tools the model is
-given, shown in « How it works ».
+in Claude or ChatGPT, with the same descriptions and the same reference: describe_data, bi_components_reference,
+query_data, show_dashboard and save_artifact (bi_components.mcp, wired in tools.py). There is no second set of tools.
+This file adds what is the playground's own: each engine of the page gets its own server of tools (`tools`, on that
+engine, with the rights of the viewer the page names), the instructions of the page (system_prompt.md) and of its data,
+which the server adds after those of its tools (the model reads them as its system prompt, as a client of the MCP
+endpoint reads its instructions), and the list of the tools the model is given, shown in « How it works ».
 
 - query_data reads figures, with the rights of the viewer;
 - show_dashboard draws them in the conversation, frozen: a `visual` part, shown in a sandboxed frame of its own;
@@ -93,14 +94,15 @@ class Agent:
     page asks itself (its tools check against what Cube declares, and read the rows of the default engine);
     `identity`: the rights of each viewer; `artifacts`: where save_artifact keeps the dashboards of the panel (an
     ArtifactStore of bi_components);
-    `context`: what the model is told of the data; `artifact_url(saved)`: the address of a saved dashboard;
+    `instructions`: what the model is told of the data, after the page (`template`, system_prompt.md), in the
+    instructions of the MCP server; `artifact_url(saved)`: the address of a saved dashboard;
     `clock()`: the time a result of query_data is computed at, now by default (record.py fixes it).
     The skills (bi_components.skills): `certified_skills`, the certified store, read-only, everyone's; `demo_skills`,
     the demo ones, read-only, read by every signed-in user as personal ones of theirs; and, at each question, the
     personal store of whoever asks (`skills=`), where save_skill writes. None of them: no tool of the skills."""
 
     def __init__(self, model: Callable[..., Any] | None = None, name: str | None = None, *, engines: Any, identity: Any,
-                 artifacts: Any, cube: Any = None, context: str = "", public_url: str = "http://localhost:8080/mcp",
+                 artifacts: Any, cube: Any = None, instructions: str = "", public_url: str = "http://localhost:8080/mcp",
                  artifact_url: Callable[[Any], str] | None = None, template: Path = PROMPT, clock: Callable[[], str] | None = None,
                  certified_skills: Any = None, demo_skills: Any = None):
         self.model = model
@@ -109,10 +111,10 @@ class Agent:
         self.identity = identity
         self.artifacts = artifacts
         self.cube = cube
-        self.context = context
         self.public_url = public_url
         self.artifact_url = artifact_url or (lambda saved: f"?artifact={saved.id}")
-        self.template = template.read_text(encoding="utf-8")
+        # The instructions of the page and of its data: those of each server of tools, after the instructions of its tools
+        self.instructions = "\n\n".join(part for part in (template.read_text(encoding="utf-8").strip(), instructions.strip()) if part)
         self.clock = clock
         self.certified_skills = certified_skills
         self.demo_skills = demo_skills
@@ -154,19 +156,19 @@ class Agent:
         results = self.results.setdefault(engine_id, MemoryResultStore())
         who = self.caller(profile, artifacts, skills)   # one question: one caller, for every tool it calls
         has_skills = self.certified_skills is not None or self.demo_skills is not None or skills is not None
-        return mcp_server(engine=engine, results=results, caller=lambda request: who, public_url=self.public_url, context=self.context,
+        return mcp_server(engine=engine, results=results, caller=lambda request: who, public_url=self.public_url, instructions=self.instructions,
                           artifact_url=self.artifact_url, result_secret=self.result_secret, clock=self.clock,
                           tools=[*TOOLS, *(SKILL_TOOLS if has_skills else ())])
 
     def system_prompt(self, tools: Any = None) -> str:
-        """What a model is told before the conversation: the instructions of the MCP server, and the page. Given the
-        `tools` of a question, with the skills of whoever asks, read now (`caller_instructions`): the certified ones
-        and theirs. Without, as « How it works » shows it: what a signed-in user's model is told, before any skill of
-        their own."""
+        """What a model is told before the conversation: the instructions of the MCP server (those of its tools, then
+        the page and its data), as the loop reads them. Given the `tools` of a question, with the skills of whoever
+        asks, read now (`caller_instructions`): the certified ones and theirs. Without, as « How it works » shows it:
+        what a signed-in user's model is told, before any skill of their own."""
         if tools is not None:
-            return self.template.replace("{{instructions}}", caller_instructions(tools) or "")
+            return caller_instructions(tools) or ""
         if not hasattr(self, "_prompt"):
-            self._prompt = self.template.replace("{{instructions}}", self.shown_tools().instructions or "")
+            self._prompt = self.shown_tools().instructions or ""
         return self._prompt
 
     def shown_tools(self):
@@ -210,8 +212,9 @@ class Agent:
 
         async def run() -> None:
             state["task"] = asyncio.current_task()
-            # The prompt of this question: the skills of whoever asks, read in this thread (a database, files)
-            async for event in Loop(model or self.model, tools, system=self.system_prompt(tools), max_steps=MAX_STEPS).stream(messages):
+            # The prompt of this question: the instructions of its server, with the skills of whoever asks, read by the
+            # loop in this thread (a database, files)
+            async for event in Loop(model or self.model, tools, max_steps=MAX_STEPS).stream(messages):
                 events.put(event)
 
         def thread() -> None:
@@ -275,5 +278,5 @@ class Agent:
         """The answer to the last message of `messages` (Agent.turn of the package), with the tools of the engine and the
         rights of `profile`: `{"parts", "history", "title"}`."""
         tools = self.tools(engine_id, profile, artifacts, skills)
-        turn = await Loop(model, tools, system=self.system_prompt(tools), max_steps=MAX_STEPS).turn(messages)
+        turn = await Loop(model, tools, max_steps=MAX_STEPS).turn(messages)
         return turn.to_dict()
