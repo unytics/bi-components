@@ -8,9 +8,9 @@
      "rows": [{"date": "2026-10-01", "country": "France", "placement_rate": 0.32, ...}],
      "meta": {"sql": "...", "computed_at": "2026-12-16T09:00:00Z"}}
 
-A column: ``{name, label?, format?, variation?, role?, of?, bin_width?}``, in the order to display. A server of its own
-writes the columns of its rows with `columns_for(spec)`, next to `compile_sql(spec)`; a script reads a label or a format
-with `label_of` and `format_of`, never the structure of an answer.
+A column: ``{name, label?, format?, variation?, role?, of?, bin_width?, note?}``, in the order to display. A server of
+its own writes the columns of its rows with `columns_for(spec)`, next to `compile_sql(spec)`; a script reads a label or
+a format with `label_of` and `format_of`, never the structure of an answer.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ __all__ = [
     "check_answer",
     "check_date_name",
     "columns_for",
+    "comparison_note",
     "format_of",
     "label_of",
     "previous_column",
@@ -134,6 +135,18 @@ def variation_column(answer: Any, measure: str) -> str | None:
     """The name of the column of the variation of `measure`, or None. When there is one, it is shown as it is: it may
     be computed on another base than the previous value shown (a like-for-like comparison)."""
     return _role_column(answer, "variation", measure)
+
+
+def comparison_note(answer: Any, measure: str) -> str | None:
+    """What the engine says of the comparison of `measure` ("date to date", "comparable days"): the `note` of its
+    column of role variation, else of role previous; None when it says nothing (`comparisonNote`). The components show
+    it only when the comparison is hovered, never as text; the outputs leave it out."""
+    for role in ("variation", "previous"):
+        column = answer_column(answer, _role_column(answer, role, measure) or "")
+        note = column.get("note") if column else None
+        if isinstance(note, str) and note.strip():
+            return note.strip()
+    return None
 
 
 def variation_format(answer: Any, measure: str, attr: str | None = None) -> str:
@@ -264,6 +277,11 @@ def check_answer(spec: Any, answer: Any) -> Any:
         names.add(name)
         if "variation" in column and column["variation"] not in VARIATIONS:
             raise ValueError(f"The column {_short(name)}: {variation_error(column['variation'])}.")
+        if "note" in column and (not isinstance(column["note"], str) or not column["note"].strip()):
+            raise ValueError(
+                f"The column {_short(name)} has note {_short(_show(column['note']))}: a note is a text that says how "
+                'the comparison was made ("date to date"), or no note at all.'
+            )
         role = column.get("role")
         if "role" in column and role not in ROLES:
             raise ValueError(

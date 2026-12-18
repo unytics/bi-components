@@ -3,8 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  DATE, VARIATIONS, answerColumn, binWidth, checkAnswer, checkDateName, columnsFor, formatOf, isVariation, labelKey, labelOf,
-  previousColumn, variationColumn, variationError, variationFormat,
+  DATE, VARIATIONS, answerColumn, binWidth, checkAnswer, checkDateName, columnsFor, comparisonNote, formatOf, isVariation,
+  labelKey, labelOf, previousColumn, variationColumn, variationError, variationFormat,
 } from '../src/answer.js';
 import { formatVariation, readVariation } from '../src/format.js';
 
@@ -147,6 +147,31 @@ test('checkAnswer: an answer that describes its rows passes, an error answer pas
     columns: [{ name: 'store', role: 'dimension' }, { name: 'sales', role: 'measure' }, { name: 'sales_ly', role: 'previous', of: 'sales' }],
     rows: [{ store: 'A', sales: 1, sales_ly: 2 }],
   }));
+});
+
+test('comparisonNote: the note of the column of variation, else of the previous value; null when none', () => {
+  const noted = (notes) => ({ columns: [
+    { name: 'revenue' },
+    { name: 'revenue_prev', role: 'previous', of: 'revenue', ...(notes.previous !== undefined ? { note: notes.previous } : {}) },
+    { name: 'revenue_variation', role: 'variation', of: 'revenue', ...(notes.variation !== undefined ? { note: notes.variation } : {}) },
+  ] });
+  assert.equal(comparisonNote(noted({ previous: 'Date to date', variation: 'Comparable days' }), 'revenue'), 'Comparable days');
+  assert.equal(comparisonNote(noted({ previous: ' Date to date ' }), 'revenue'), 'Date to date');
+  assert.equal(comparisonNote(noted({}), 'revenue'), null);
+  assert.equal(comparisonNote(ANSWER, 'orders'), null);
+  // a note on the measure itself is not the note of its comparison
+  assert.equal(comparisonNote({ columns: [{ name: 'revenue', note: 'x' }] }, 'revenue'), null);
+});
+
+test('checkAnswer: a note is a text, on any column', () => {
+  const with_ = (columns) => ({ contract: 2, columns: [...ANSWER.columns, ...columns], rows: [] });
+  const noted = { ...ANSWER, columns: ANSWER.columns.map((column) => (column.role ? { ...column, note: 'Comparable days, constant scope' } : column)) };
+  assert.equal(checkAnswer(SPEC, noted), noted);
+  assert.doesNotThrow(() => checkAnswer(SPEC, with_([{ name: 'x', note: 'Any column' }])));
+  assert.throws(() => checkAnswer(SPEC, with_([{ name: 'x', note: '' }])), { message: 'The column x has note "": a note is a text that says how the comparison was made ("date to date"), or no note at all.' });
+  assert.throws(() => checkAnswer(SPEC, with_([{ name: 'x', note: '  ' }])), /The column x has note "  ": a note is a text/);
+  assert.throws(() => checkAnswer(SPEC, with_([{ name: 'x', note: 3 }])), /The column x has note 3: a note is a text/);
+  assert.throws(() => checkAnswer(SPEC, with_([{ name: 'x', note: null }])), /The column x has note null: a note is a text/);
 });
 
 test('checkAnswer: no columns', () => {

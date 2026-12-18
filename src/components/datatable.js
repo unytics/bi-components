@@ -1,6 +1,6 @@
 import { ChartElement, escapeHtml } from './base_chart.js';
 import { columnLabel, parseFormat, readVariation, ruleOf } from '../format.js';
-import { formatOf, previousColumn, variationColumn } from '../answer.js';
+import { answerColumn, comparisonNote, formatOf, previousColumn, variationColumn } from '../answer.js';
 import { namedIn, splitList } from '../query_spec.js';
 import { toCsv } from '../export.js';
 import { sparklinePoints } from './sparkline.js';
@@ -368,6 +368,12 @@ class DataTable extends ChartElement {
     // Rules, width and sparkline of a column, by its name or its alias, whatever the case
     const entry_of = (name) => entries.find((entry) => pickColumns([entry.column], [name]).length);
     const sparklines = result.sparklines;
+    // What the engine says of a comparison (`note`): on hover of the header of its column and of its cells, never
+    // written in the table. A column of role previous or variation of the answer has its own; a "Δ" that of its measure.
+    const own_note = (name) => {
+      const { role, note } = answerColumn(result, name) || {};
+      return (role === 'previous' || role === 'variation') && typeof note === 'string' && note.trim() ? note.trim() : null;
+    };
     const columns = names.flatMap((name) => [{
       name,
       label: columnLabel(result, name),
@@ -378,10 +384,11 @@ class DataTable extends ChartElement {
       delta: deltas.includes(name),
       rules: entry_of(name)?.rules || [],
       width: entry_of(name)?.width || null,
+      note: own_note(name),
     },
     // With `compare`, the answer has a column of the period compared with (role previous) of a measure, or of its
     // variation: the variation is shown next to it. The engine cannot sort on it: its header has no `data-column`.
-    ...((previousColumn(result, name) || variationColumn(result, name)) && spec.measures?.includes(name) ? [{ variation_of: name, label: 'Δ', number: true, delta: true }] : []),
+    ...((previousColumn(result, name) || variationColumn(result, name)) && spec.measures?.includes(name) ? [{ variation_of: name, label: 'Δ', number: true, delta: true, note: comparisonNote(result, name) }] : []),
     // A line over time: no header text, no sort, nothing to search or to export
     ...(spec.measures?.includes(name) && entry_of(name)?.sparkline && spec.dimensions?.length ? [{ sparkline_of: name, label: '', format: formats[name] ?? undefined }] : []),
     ]);
@@ -435,8 +442,10 @@ class DataTable extends ChartElement {
     const arrow = (column) => (spec.sort_by !== column.name ? '' : spec.sort_ascending ? ' ▲' : ' ▼');
     // format="store:14em": the width of the column; its header wraps
     const width = (column) => (column.width ? ` style="width: ${column.width}; min-width: ${column.width}"` : '');
-    const header = columns.map((column) => (column.variation_of || column.sparkline_of ? `<th class="number">${escapeHtml(column.label)}</th>` : this.sort_header(
-      column.name, column.label, arrow(column), ` class="${[column.number ? 'number' : '', column.width ? 'bic-wide' : ''].filter(Boolean).join(' ')}"${width(column)}`,
+    // (the note of a comparison: a tooltip, and the description screen readers give of the header)
+    const noted = (column) => (column.note ? ` title="${escapeHtml(column.note)}" aria-description="${escapeHtml(column.note)}"` : '');
+    const header = columns.map((column) => (column.variation_of || column.sparkline_of ? `<th class="number"${noted(column)}>${escapeHtml(column.label)}</th>` : this.sort_header(
+      column.name, column.label, arrow(column), ` class="${[column.number ? 'number' : '', column.width ? 'bic-wide' : ''].filter(Boolean).join(' ')}"${width(column)}${noted(column)}`,
     ))).join('');
     const body = shown.map((row, index) => `
       <tr data-index="${index}" ${by && !this.frozen ? 'data-value' : ''} class="${by && selection.includes(String(row[by])) ? 'selected' : ''}">
@@ -594,7 +603,8 @@ class DataTable extends ChartElement {
     else if (column.delta && typeof value === 'number' && value !== 0) {
       classes.push(value > 0 ? 'up' : 'down');
     }
-    return ` class="${classes.filter(Boolean).join(' ')}"${styles.length ? ` style="${styles.join('; ')}"` : ''}`;
+    // The note of a comparison, on hover of its cells too
+    return ` class="${classes.filter(Boolean).join(' ')}"${styles.length ? ` style="${styles.join('; ')}"` : ''}${column.note ? ` title="${escapeHtml(column.note)}"` : ''}`;
   }
 
   // The total row: "Total" in the first column, nothing under the other dimensions and attributes

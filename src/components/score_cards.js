@@ -1,7 +1,7 @@
 import { ChartElement, escapeHtml, formatValue, titleify } from './base_chart.js';
 import { sparklinePoints } from './sparkline.js';
 import { isNumberFormat, localizeDigits, readVariation, ruleOf, splitRules, variationBetween } from '../format.js';
-import { answerColumn, formatOf, labelKey, previousColumn, variationFormat } from '../answer.js';
+import { answerColumn, comparisonNote, formatOf, labelKey, previousColumn, variationFormat } from '../answer.js';
 import { localeOf } from '../i18n.js';
 import { layoutAttributes } from '../print.js';
 import { previousRange } from '../periods.js';
@@ -194,7 +194,9 @@ class ScoreCard extends ValueElement {
     return { value: variationBetween(result.rows[0][measure], result.previous.rows?.[0]?.[measure], format), format };
   }
 
-  badge_html(variation, measureFormat) {
+  // `note`: what the engine says of the comparison (comparisonNote), shown only on hover (title) and given to screen
+  // readers as the description of the badge; nothing more is written on the card.
+  badge_html(variation, measureFormat, note = null) {
     const delta = variation.value;
     if (delta === null) {
       return '';
@@ -206,7 +208,8 @@ class ScoreCard extends ValueElement {
     // Read as a whole by a screen reader: "+4.2% compared with the previous period" (the badge alone says "+4.2%")
     const text = this.format_variation(variation, measureFormat);
     const spoken = `${text} ${label || this.msg('scorecard.change')}`;
-    return `<p class="delta-row"><span class="delta ${delta < 0 ? 'down' : 'up'} ${tone}" role="img" aria-label="${escapeHtml(spoken)}">${escapeHtml(text)}</span>${label ? ` <span class="delta-label" aria-hidden="true">${escapeHtml(label)}</span>` : ''}</p>`;
+    const noted = note ? escapeHtml(note) : '';
+    return `<p class="delta-row"${noted ? ` title="${noted}"` : ''}><span class="delta ${delta < 0 ? 'down' : 'up'} ${tone}" role="img" aria-label="${escapeHtml(spoken)}"${noted ? ` aria-description="${noted}"` : ''}>${escapeHtml(text)}</span>${label ? ` <span class="delta-label" aria-hidden="true">${escapeHtml(label)}</span>` : ''}</p>`;
   }
 
   // An inline SVG: a card stays light, without ECharts.
@@ -270,7 +273,7 @@ class ScoreCard extends ValueElement {
     const value = await this.formatted_value(result, spec);
     const pattern = this.measure_format(result, measure);
     // Comparison (compare="year"): colored badge with the variation versus the comparison period
-    const badge = this.badge_html(this.read_variation(result, measure), pattern);
+    const badge = this.badge_html(this.read_variation(result, measure), pattern, comparisonNote(result, measure));
     const sparkline = await this.sparkline_html(result, spec, pattern);
     const level = this.rule_class(result, spec);
     this.contentElement.innerHTML = `
@@ -382,23 +385,30 @@ class BiValue extends ScoreCard {
     const delta = variation.value;
     const label = (this.getAttribute('compare-label') || '').trim();
     const good = this.getAttribute('good');
-    const span = (part, className, text) => {
+    // What the engine says of the comparison: on hover of the change or of the previous value, and to screen readers
+    const note = this.hasAttribute('compare') ? comparisonNote(result, measure) : null;
+    let noted_shown = false;
+    const span = (part, className, text, { noted = false } = {}) => {
       const element = document.createElement('span');
       element.setAttribute('part', part);
       if (className) {
         element.className = className;
       }
       element.textContent = text;
+      if (noted && note) {
+        element.title = note;
+        noted_shown = true;
+      }
       return element;
     };
     const change = () => {
       const tone = good === 'none' || delta === 0 ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
-      return [span('change', `bic-change ${tone}`, this.format_variation(variation, pattern)), ...(label ? [` ${label}`] : [])];
+      return [span('change', `bic-change ${tone}`, this.format_variation(variation, pattern), { noted: true }), ...(label ? [` ${label}`] : [])];
     };
     let nodes;
     if (show === 'previous') {
       const previous = this.previous_value(result, measure);
-      nodes = [span('value', '', previous === null ? '—' : await format(previous, pattern, localeOf(this)))];
+      nodes = [span('value', '', previous === null ? '—' : await format(previous, pattern, localeOf(this)), { noted: previous !== null })];
     }
     else if (show === 'change') {
       nodes = delta === null ? [span('change', 'bic-change neutral', '—')] : change();
@@ -413,7 +423,10 @@ class BiValue extends ScoreCard {
     this.contentElement.removeAttribute('aria-hidden');
     this.contentElement.title = '';
     // The change is read with what it compares to: the label written, else "compared with the previous period"
-    this.spokenElement.textContent = delta !== null && ['change', 'both'].includes(show) && !label ? ` ${this.msg('scorecard.change')}` : '';
+    this.spokenElement.textContent = [
+      delta !== null && ['change', 'both'].includes(show) && !label ? ` ${this.msg('scorecard.change')}` : '',
+      noted_shown ? ` (${note})` : '',
+    ].join('');
   }
 
   // The copy in a page a Host prints: the text it shows, in a <span>

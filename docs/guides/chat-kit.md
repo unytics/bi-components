@@ -40,7 +40,7 @@ pip install "bi-components[chat]"
 python -m bi_components chat --model my_models:ask --measures measures.yaml --data orders.csv
 ```
 
-To stream the answer, give `ask` a `stream` of the same call, which yields `{"thinking": delta}`, `{"text": delta}`, then `{"tool_calls": [...]}`: the page shows the thinking in a block that folds once the answer starts, the text as it is written, each call as it starts and ends, with a Stop button. Without it, the answer comes whole.
+To stream the answer, give `ask` a `stream` of the same call, which yields `{"thinking": delta}`, `{"text": delta}`, then `{"tool_calls": [...]}`: the page shows the thinking in a block that folds once the answer starts, the text as it is written, each call as it starts and ends, with a Stop button. Without it, the answer comes whole. The answers render Markdown tables.
 
 Open <http://127.0.0.1:8000/>. Without `--measures`, the measures are guessed from the columns. `--engine module:attribute` takes an engine of yours.
 
