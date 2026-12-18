@@ -10,15 +10,23 @@ On a pull request, the job `changes` says what it touches, and the jobs skip wha
 
 ## `release.yml`: publish a version
 
-Releases are made on purpose, not on every push to `main`. Set the version in `package.json` (`npm version 1.3.1 --no-git-tag-version`), add its section to `CHANGELOG.md`, merge, then in the Actions tab: **Release > Run workflow**, with the version (for instance `1.3.1`).
+Releases are made on purpose, not on every push to `main`, and need no pull request: in the Actions tab, **Release > Run workflow** on `main`, with the version (for instance `1.3.1`). Between releases, `package.json` keeps the last released version, and each pull request writes its entry of the changelog in a fragment, `changes/<topic>.md` ([`changes/README.md`](../../changes/README.md)).
 
-The workflow runs the unit tests and builds `dist/` (`bi-components.js`, `bi-components-host.js`, and `echarts.js` and `ssf.js`, which `bi-components.js` loads from its folder), then:
+The job `prepare`, on the head of `main`:
+
+1. sets the version everywhere it is written (`node scripts/bump_version.mjs <version>`: `package.json`, the lock files, the addresses of the docs, the code and the tests that pin it), and fails if the old version is left in a place it does not know;
+2. assembles the fragments into the section `## <version> (<date>)` of `CHANGELOG.md` and deletes them (`node scripts/assemble_changelog.mjs <version> <date>`); no fragment, no release;
+3. commits `Release <version>` as `github-actions[bot]`, runs the unit tests, builds `dist/` and runs the tests of the Python package;
+4. pushes the commit to `main` (with the `GITHUB_TOKEN`: `main` has no branch protection), and the tag `v<version>` on it. A push with this token starts no workflow, so `tests.yml` does not run on that commit: step 3 is its test. If `main` moved during the run, nothing is pushed: run it again.
+
+Then the job `wheels` builds the wheels of the six platforms from that commit (`wheels.yml`, with `ref`), and the job `release` builds `dist/` (`bi-components.js`, `bi-components-host.js`, and `echarts.js` and `ssf.js`, which `bi-components.js` loads from its folder) from the same commit, then:
 
 - publishes the package `bi-components` on npm, served by jsDelivr at `https://cdn.jsdelivr.net/npm/bi-components@1.25.0/dist/bi-components.js`. No token: npm trusts this workflow (Trusted Publishing, set on npmjs.com in the settings of the package), and attaches provenance to the version;
 - publishes the Python package `bi-components` on PyPI (`pip install bi-components`), built and published with [uv](https://docs.astral.sh/uv/): `uv build python`, then `uv publish`. No token either: PyPI trusts this workflow (Trusted Publishing, set on pypi.org in the settings of the project). The package takes its version from `package.json` (one number for npm and PyPI) and carries `dist/bi-components.js`, `dist/bi-components-host.js`, `dist/echarts.js` and `dist/ssf.js`, built just before;
-- creates the tag `v1.25.0` and the GitHub release, with the section of the changelog as notes. The tag also serves the modules of `src/`: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.25.0/src/...`.
+- creates the GitHub release on the tag `v1.25.0`, with the section of the changelog as notes. The tag also serves the modules of `src/`: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.25.0/src/...`;
+- starts `publish-docs.yml`, `deploy-example-apps.yml` and `deploy-streamlit-and-cube.yml` on `main` (the push of the release started none), once the version their pages point to is on npm.
 
-Each step skips what is already published (a version on npm, files on PyPI, a release), so a run that failed half way, or a version published before PyPI was set up, can be run again with the same version.
+A run that failed half way can be run again with the same version: when the tag exists, or `main` is already at the version, nothing is bumped again and the run goes on from that commit; each publication skips what is already published (a version on npm, files on PyPI, a release).
 
 To build the Python package by hand, from the root of the repository: `npm ci && npm run build`, then `uv build python`. The files are in `python/dist/`.
 

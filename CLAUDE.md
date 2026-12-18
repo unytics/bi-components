@@ -9,8 +9,9 @@ answer contract (`columns`, the rows), the attributes of the tags or the Python 
   writer in the repository (components, outputs, engines, Python, schemas, docs, examples, fixtures) to the new shape.
 - When an old shape can still arrive (a server written by someone else), refuse it with a message that says what to
   write instead, rather than reading it silently or ignoring it.
-- Say what breaks and what to change in `CHANGELOG.md`, in a `### Changed: ...` section of the next version, with
-  the before and after.
+- Say what breaks and what to change in a changelog fragment, `changes/<topic>.md` (never in `CHANGELOG.md`), in a
+  `### Changed: ...` section, with the before and after. The format is in `changes/README.md`; the release assembles
+  the fragments into the section of the version. Never set the version by hand: the release does it.
 
 From 2.0.0, versions follow semantic versioning: only a major version breaks an existing dashboard or integration.
 
