@@ -2,9 +2,9 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
-## Unreleased
+## 1.24.0 (2026-12-18)
 
-The host chooses every tool of its server in one list, `tools`, its own (`HostTool`) next to those of the package, and writes what the model must know in one text, `instructions`, read by the chat app and by a client of the MCP server alike. The instructions and the descriptions of the tools are written from the tools the server has: they never name one it lacks. The names of the data come from a tool of their own, `describe_data`. An engine that chooses its comparison rule itself says which in a `note` on its columns, shown as a tooltip on the comparison instead of weighing on its labels.
+The host chooses every tool of its server in one list, `tools`, its own (`HostTool`) next to those of the package, and writes what the model must know in one text, `instructions`, read by the chat app and by a client of the MCP server alike. The instructions and the descriptions of the tools are written from the tools the server has: they never name one it lacks. The names of the data come from a tool of their own, `describe_data`. An engine that chooses its comparison rule itself says which in a `note` on its columns, shown as a tooltip on the comparison instead of weighing on its labels. The chat kit shows the Markdown tables of the model as tables, and lets the person choose a model.
 
 ### Added
 
