@@ -61,7 +61,8 @@
           "enum": ["previous", "variation", "measure", "dimension"]
         },
         "of": { "description": "With role previous or variation: the name of a measure of the query.", "type": "string", "minLength": 1 },
-        "bin_width": { "description": "This dimension was cut into bins of this width (bins of the query). Without it, a histogram says the engine does not compute bins.", "type": "number", "exclusiveMinimum": 0 }
+        "bin_width": { "description": "This dimension was cut into bins of this width (bins of the query). Without it, a histogram says the engine does not compute bins.", "type": "number", "exclusiveMinimum": 0 },
+        "note": { "description": "Optional. On a column of role previous or variation: how the engine compared (\"date to date\", \"comparable days, constant scope\"). The components show it only when the comparison is hovered (a tooltip, also read by screen readers), never as text; the outputs leave it out. Allowed on any column, shown only for a comparison. An optional field: contract 2 still.", "type": "string", "minLength": 1, "pattern": "\\S" }
       },
       "anyOf": [
         { "not": { "required": ["role"] } },

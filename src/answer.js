@@ -8,9 +8,9 @@
 //     "rows": [{ "date": "2026-10-01", "country": "France", "placement_rate": 0.32, ... }],
 //     "meta": { "sql": "...", "computed_at": "2026-12-16T09:00:00Z" } }
 //
-// A column: { name, label?, format?, variation?, role?, of?, bin_width? }, in the order to display. No reader guesses a
-// column from its name (`<m>_prev`, `<m>_variation`) or reads `meta.formats`, `labels`, `comparisons`, `bins`,
-// `time_col` (contract 1): it asks these functions. The same functions in Python: bi_components.answer.
+// A column: { name, label?, format?, variation?, role?, of?, bin_width?, note? }, in the order to display. No reader
+// guesses a column from its name (`<m>_prev`, `<m>_variation`) or reads `meta.formats`, `labels`, `comparisons`,
+// `bins`, `time_col` (contract 1): it asks these functions. The same functions in Python: bi_components.answer.
 //
 // Pure, and no DOM: it runs in a page, a Host and in Node.
 
@@ -96,6 +96,19 @@ export function previousColumn(answer, measure) {
 // computed on another base than the previous value shown (a like-for-like comparison), so no reader recomputes it.
 export function variationColumn(answer, measure) {
   return roleColumn(answer, 'variation', measure);
+}
+
+// What the engine says of the comparison of `measure` ("date to date", "comparable days"): the `note` of its column
+// of role variation, else of role previous; null when it says nothing. The components show it only when the
+// comparison is hovered (a tooltip), never as text; the outputs leave it out.
+export function comparisonNote(answer, measure) {
+  for (const role of ['variation', 'previous']) {
+    const note = answerColumn(answer, roleColumn(answer, role, measure))?.note;
+    if (typeof note === 'string' && note.trim()) {
+      return note.trim();
+    }
+  }
+  return null;
 }
 
 // How the variation of `measure` reads: the `variation` attribute of the tag first, then the column's; "ratio" by
@@ -206,7 +219,7 @@ export function columnsFor(spec, { labels = {}, formats = {}, variations = {}, v
 // of the packages). Throws an Error that says what to write; returns the answer. An error or capabilities answer
 // passes as it is.
 // - no `meta` key of contract 1 (formats, labels, comparisons, bins, time_col)
-// - `columns`, a list of { name, ... }, each variation ratio or absolute, each role known
+// - `columns`, a list of { name, ... }, each variation ratio or absolute, each role known, each note a text
 // - a column of role previous or variation names a measure of the query (in mode named, a column of the answer)
 // - in modes semantic and table, every name of the query has a column, and a time series has `date`
 // - a row holds no key that `columns` does not list
@@ -237,6 +250,9 @@ export function checkAnswer(spec, answer) {
     names.add(column.name);
     if (column.variation !== undefined && !isVariation(column.variation)) {
       throw new Error(`The column ${short(column.name)}: ${variationError(column.variation)}.`);
+    }
+    if (column.note !== undefined && (typeof column.note !== 'string' || !column.note.trim())) {
+      throw new Error(`The column ${short(column.name)} has note ${short(JSON.stringify(column.note))}: a note is a text that says how the comparison was made ("date to date"), or no note at all.`);
     }
     if (column.role !== undefined && !ROLES.includes(column.role)) {
       throw new Error(`The column ${short(column.name)} has role ${JSON.stringify(column.role)}: a role is previous or variation (with of), or in mode named measure or dimension.`);

@@ -5078,7 +5078,7 @@
 <p><code>contract</code> is the contract of the query: <code>2</code>. The page refuses an answer of another contract, or without one.</p>
 <p><code>columns</code> describes each column of the rows once, in the order to display. It is required, also when <code>rows</code> is empty. In modes <code>semantic</code> and <code>table</code>, every name of the query (<code>measures</code>, <code>dimensions</code>, <code>breakdown</code>, <code>attributes</code>) has a column, plus <code>date</code> when the query has <code>date_granularity</code>. In mode <code>named</code>, the answer has the columns it wants.</p>
 <p><code>rows</code> is a list of plain objects, <strong>keyed by the names of the columns</strong>: <code>row.country</code>, <code>row.revenue</code>. A row holds no key that <code>columns</code> does not list. Values are numbers, strings, booleans or <code>null</code>; dates are <code>"YYYY-MM-DD"</code> strings.</p>
-<p>A column is <code>{ name, label?, format?, variation?, role?, of?, bin_width? }</code>. Only <code>name</code> is required:</p>
+<p>A column is <code>{ name, label?, format?, variation?, role?, of?, bin_width?, note? }</code>. Only <code>name</code> is required:</p>
 <table>
 <thead>
 <tr>
@@ -5131,6 +5131,12 @@
 <td>The dimension named by <code>bins</code></td>
 <td>The histogram: this dimension was cut into bins of that width. See <a href="#a-histogram">A histogram</a>.</td>
 </tr>
+<tr>
+<td><code>note</code></td>
+<td>A text, not empty</td>
+<td>Any; shown for <code>role</code> <code>previous</code> or <code>variation</code></td>
+<td>How your engine compared ("Comparable days, constant scope"): a tooltip on the comparison, never written. See <a href="#a-comparison">A comparison</a>.</td>
+</tr>
 </tbody>
 </table>
 <p>No reader guesses a column from its name: <code>revenue_prev</code> and <code>revenue_variation</code> are the names the engines of the package write, never a convention to rely on. A column of your own may be named <code>last_year</code>, with <code>role</code> and <code>of</code>.</p>
@@ -5159,6 +5165,10 @@
 <tr>
 <td><code>role</code> without <code>of</code>, or <code>of</code> naming no measure of the query</td>
 <td><code>The column revenue_prev has role "previous" but of names no measure of the query.</code></td>
+</tr>
+<tr>
+<td><code>note</code> that is not a text, or empty</td>
+<td><code>The column revenue_prev has note "": a note is a text that says how the comparison was made ("date to date"), or no note at all.</code></td>
 </tr>
 <tr>
 <td>A time series without <code>date</code></td>
@@ -5235,6 +5245,7 @@
 </code></pre></div>
 <p>A score card shows the variation as a colored badge; a line or bar chart draws the comparison period as a second series; a table adds a column named "Δ" next to each measure that has a <code>previous</code> column.</p>
 <p><strong>A <code>variation</code> column is authoritative.</strong> When the answer has one, every reader shows its value as it is: the score card, the table, the charts and every output (Teams, email, Slack, Google Chat, xlsx, text). None recomputes or corrects it from <code>previous</code>. It may be computed on another base than the previous value shown. A like-for-like comparison shows the revenue and the previous revenue of all the stores (+8.2 %, new stores included), while its variation covers only the stores open both years (+1.5 %): answer <code>revenue_variation: 0.015</code>, and the card shows <code>+1.5 %</code>. Only when the answer has no <code>variation</code> column does the component compute it from <code>previous</code>.</p>
+<p><strong>Say which rule you applied with <code>note</code>.</strong> An engine that chooses its comparison itself (date to date, comparable days, a constant scope) writes it on its <code>previous</code> and <code>variation</code> columns: <code>{ "name": "revenue_variation", "role": "variation", "of": "revenue", "note": "Comparable days, constant scope" }</code>, rather than in their <code>label</code>, which would weigh on legends and headers. The components show it only when the comparison is hovered: the badge of <code>&lt;score-card&gt;</code>, the change of <code>&lt;bi-value&gt;</code>, the header and the cells of the "Δ" column of <code>&lt;data-table&gt;</code>, a line under the period compared with in the tooltip of a chart, the change of <code>&lt;measures-explorer&gt;</code>. Screen readers get it as a description. It is never written on the page, and the outputs (email, chat cards, xlsx, PNG) leave it out. The note of the <code>variation</code> column wins over that of <code>previous</code>. An optional field: the contract stays 2.</p>
 <p>The variation is in the format of <code>variation</code> of its measure:</p>
 <table>
 <thead>
@@ -5583,7 +5594,7 @@
 </tr>
 <tr>
 <td><a href="https://unytics.io/bi-components/schema/answer.schema.json"><code>answer.schema.json</code></a></td>
-<td>An answer: <code>columns</code> (<code>#/$defs/column</code>: label, format, variation, role, bin width), <code>rows</code> and <code>meta</code>, an error, or the capabilities of the engine. <code>#/$defs/batch</code> is the answer to a request of <code>&lt;source-api&gt;</code>.</td>
+<td>An answer: <code>columns</code> (<code>#/$defs/column</code>: label, format, variation, role, bin width, note), <code>rows</code> and <code>meta</code>, an error, or the capabilities of the engine. <code>#/$defs/batch</code> is the answer to a request of <code>&lt;source-api&gt;</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -5775,7 +5786,7 @@
 
 <span class="n">comparison_range</span><span class="p">(</span><span class="s2">"yoy_364"</span><span class="p">,</span> <span class="p">(</span><span class="s2">"2026-03-02"</span><span class="p">,</span> <span class="s2">"2026-03-08"</span><span class="p">))</span>   <span class="c1"># ("2025-03-03", "2025-03-09"): Monday to Sunday again</span>
 </code></pre></div>
-<p>A method of your own (<code>comparable_445</code>) is a name the components send as it is: your engine computes the period and answers a column of role <code>previous</code> for each measure (and one of role <code>variation</code> if you compute it, on the base it chooses), as for the others.</p>
+<p>A method of your own (<code>comparable_445</code>) is a name the components send as it is: your engine computes the period and answers a column of role <code>previous</code> for each measure (and one of role <code>variation</code> if you compute it, on the base it chooses), as for the others, with a <code>note</code> that says the rule if the reader needs it.</p>
 <h2 id="test-your-engine">Test your engine<a class="headerlink" href="#test-your-engine" title="Permanent link">¶</a></h2>
 <p>Start your engine, then:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>test-engine<span class="w"> </span>http://localhost:8000/api/queries

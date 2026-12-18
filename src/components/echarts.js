@@ -7,7 +7,7 @@ import { libraryOn } from '../libraries.js';
 import { ChartElement, followDashboard } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
 import { columnLabel, escapeHtml, isDateColumn, parseFormat } from '../format.js';
-import { formatOf, labelKey, previousColumn } from '../answer.js';
+import { comparisonNote, formatOf, labelKey, previousColumn } from '../answer.js';
 import { answerLabels } from '../export.js';
 import { displayName, namedIn, selectedValues, splitList } from '../query_spec.js';
 import { axisBounds, axisTitle, buildSeries, echartsLocale as localeFor, checkSeriesOptions, namedColor, parseAnnotations, parseAxis, parseColors, parseLabels, parseReferences, placeAnnotations, stackTotals, toPercent, tooltipRows } from './series.js';
@@ -636,6 +636,11 @@ class Chart extends ChartElement {
       return `<div>${escapeHtml(columnLabel(result, name))} <b style="float: right; margin-left: 16px">${escapeHtml(this.format_value(value, format_of(name)))}</b></div>`;
     }).join('');
 
+    // What the engine says of the comparison (`note` of its column): one more line of the tooltip of the period
+    // compared with, never written on the chart
+    const note = built.series.some((item) => item.kind === 'comparison') ? comparisonNote(result, measure) : null;
+    const note_line = `<div style="margin-top: 4px; max-width: 280px; white-space: normal; opacity: .75">${escapeHtml(note ?? '')}</div>`;
+
     if (['pie', 'doughnut'].includes(this.chart_type)) {
       const values = built.series[0].values;
       return {
@@ -831,12 +836,14 @@ class Chart extends ChartElement {
       tooltip: {
         trigger: this.chart_type === 'line' || is_time || several_measures || extra_values ? 'axis' : 'item',
         axisPointer: (several_measures || extra_values) && this.chart_type === 'bar' && !is_time ? { type: 'shadow' } : undefined,
-        // tooltip="orders": the series of the label, then the measures not drawn
-        formatter: extra_values ? (params) => {
+        // tooltip="orders": the series of the label, then the measures not drawn; the note of the comparison under
+        // the period compared with
+        formatter: extra_values || note ? (params) => {
           const list = [].concat(params);
           const label = this.label_of(list[0]);
           const drawn_lines = list.map((point) => `<div>${point.marker}${escapeHtml(point.seriesName)} <b style="float: right; margin-left: 16px">${escapeHtml(series[point.seriesIndex].tooltip.valueFormatter(point.value, point.dataIndex))}</b></div>`).join('');
-          return `<div>${escapeHtml(list[0].axisValueLabel ?? label)}</div>${drawn_lines}${extra_lines(label)}`;
+          const compared = note && list.some((point) => drawn[point.seriesIndex]?.kind === 'comparison');
+          return `<div>${escapeHtml(list[0].axisValueLabel ?? label)}</div>${drawn_lines}${extra_values ? extra_lines(label) : ''}${compared ? note_line : ''}`;
         } : undefined,
       },
       legend: legend_shown ? { type: 'scroll', top: 0, data: breakdown ? legend_data(drawn.map((item) => item.name)) : undefined } : { show: false },
