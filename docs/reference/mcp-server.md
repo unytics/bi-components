@@ -8,7 +8,7 @@ This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/exten
 
 ## How it works
 
-The server has five tools by default (`DEFAULT_TOOLS`), three more when `tools` names them (`save_artifact`, `get_skill`, `save_skill`), the tools of your application (`HostTool`s in the same list), one resource, and two routes of its own. The example server has the five and `save_artifact`. Its instructions are written from the tools it has (they never name one it lacks), followed by yours (`instructions=`). The limits below are the defaults of `ToolLimits`, an option of `create_mcp_server`:
+The server has the four tools that read data by default, the two of the skills when `tools` names them (`get_skill`, `save_skill`), the tools of your application (`HostTool`s in the same list), then `run_queries`, always, and `save_artifact` when `artifact_url` is given; one resource, and two routes of its own. `tools` lists among `TOOLS` (`tools=[]`: none of them, for a host with its own); it never names `run_queries` nor `save_artifact`, which the entry point decides: [the chat kit](../guides/chat-kit.md) has no Claude artifact, so its server has no `run_queries` and always `save_artifact`. The example server has the four, `run_queries` and `save_artifact`. Its instructions are written from the tools it has (they never name one it lacks), followed by yours (`instructions=`). The limits below are the defaults of `ToolLimits`, an option of `create_mcp_server`:
 
 | | For | Does |
 |---|---|---|
@@ -17,8 +17,8 @@ The server has five tools by default (`DEFAULT_TOOLS`), three more when `tools` 
 | `query_data({ measures, by, time, period, filters, sort, limit, compare } or { sql })` | the model | Runs a query of named measures, or one `SELECT` checked as a view (`ViewRegistry.check_sql` of `bi_components.views`). The model reads an extract: the columns, at most 20 rows, the totals, the number of rows, and the name of the result, `q_` and 8 hexadecimal digits (a hash of the query). The whole result stays on the server: 2,000 rows and 100,000 characters at most. `compare` asks the engine for a [comparison](#a-comparison) (not with `sql`). |
 | `show_dashboard({ html, title })` | the model | Frozen figures only. Checks the HTML with `Artifact(html=html).validate(engine, frozen_only=True)`: every component cites a result of `query_data` (`table="q_..."`), and no filter. With errors, it answers `isError: true` and the errors as text, so the model writes again; nothing is shown. Otherwise it writes one entry of state per result the dashboard cites and answers a short summary for the model, and in `structuredContent`, for the interface only, the HTML and `version`, the version of the library that checked it. The whole result is at most 120,000 characters (see [Size](#size-and-version-of-a-result)). |
 | `run_queries({ queries })` | Claude artifacts, not the model (read-only) | Answers the queries of a live dashboard: each checked (`sanitize_spec`, and the SQL of a view), then answered by the engine (`engine.answer`), with `meta.computed_at`, in `structuredContent: {answers}`, and a short text. 2,000 rows and 256 KB per answer, 1 MB per call. Visible to the model so that a [Claude artifact](claude-artifacts.md) can call it; its description tells the model to call `query_data` instead. |
-| `save_artifact({ title, html, artifact })` | the model, only when the person asks (`visibility: ["model"]`, not read-only); when `tools` names it | Saves the HTML of a Claude artifact in the store of the caller (`Caller.artifacts`): see [Save an artifact](claude-artifacts.md#save-it-in-your-application). |
-| `get_skill({ id })`, `save_skill({ name, description, markdown, id })` | the model; when `tools` names them (`SKILL_TOOLS`) | Read a skill of the caller by id (without an id, the list of their skills), and save one of theirs: see [Skills](python/skills.md#skills). |
+| `save_artifact({ title, html, artifact })` | the model, only when the person asks (`visibility: ["model"]`, not read-only); with `artifact_url` | Saves the HTML of a Claude artifact in the store of the caller (`Caller.artifacts`): see [Save an artifact](claude-artifacts.md#save-it-in-your-application). |
+| `get_skill({ id })`, `save_skill({ name, description, markdown, id })` | the model; when `tools` names them (`TOOLS`, `SKILL_TOOLS`) | Read a skill of the caller by id (without an id, the list of their skills), and save one of theirs: see [Skills](python/skills.md#skills). |
 | The tools of your application | the model; `tools` | Each a `HostTool`, called with the arguments of the model, once checked against its schema, and the caller: see [Caller and host tools](#caller-and-host-tools). |
 | `ui://bi-components/dashboard.html` | the client | The interface: a small page that loads `bi-components-host.js` from the server itself and calls `showMcpDashboard`. Its policy (`_meta.ui.csp.resourceDomains`, which the specification applies to scripts, stylesheets, images and fonts) names the origin of the server, and jsDelivr for the [version of a result](#size-and-version-of-a-result). |
 | `PUBLIC_URL/artifacts/{id}`, `PUBLIC_URL/api/queries` | a browser | The page of a saved artifact, a Host that shows it in the sandboxed frame of `embedDashboard`, and the queries of the frame, with the protocol of `<source-api>`: the same function as `run_queries`. |
@@ -28,7 +28,7 @@ The server has five tools by default (`DEFAULT_TOOLS`), three more when `tools` 
 
 ```python
 from bi_components import Caller
-from bi_components.mcp import DEFAULT_TOOLS, HostTool, create_mcp_server
+from bi_components.mcp import HostTool, create_mcp_server
 
 def caller(request):                        # the HTTP request of the tool call; None in stdio
     user = request.user                     # as the OAuth token of the session sets it
@@ -38,7 +38,7 @@ def open_ticket(arguments, *, caller):      # a tool of your application
     return {"ticket": tickets.open(arguments["subject"], by=caller.user)}
 
 mcp = create_mcp_server(engine, caller=caller,
-                        tools=[*DEFAULT_TOOLS, "save_artifact",
+                        tools=["describe_data", "bi_components_reference", "query_data", "show_dashboard",
                                HostTool("open_ticket", "Open a ticket for the data team.",
                                         {"type": "object", "properties": {"subject": {"type": "string"}}, "required": ["subject"]},
                                         open_ticket)],

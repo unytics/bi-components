@@ -28,11 +28,14 @@ try:
     import duckdb
     from fastmcp import Client
 
-    from bi_components.mcp import DEFAULT_TOOLS, MODEL_TOOLS, TOOLS, HostTool, ToolLimits, create_mcp_server, _result_id as result_id
+    from bi_components.mcp import SKILL_TOOLS, TOOLS, HostTool, ToolLimits, create_mcp_server, _result_id as result_id
+    from bi_components.chat import create_chat_server
 except ImportError:  # pragma: no cover - the tests are skipped
     duckdb = None
 
 DATA = ROOT / "docs" / "examples" / "data"
+# The tools of a server without tools=
+DATA_TOOLS = ["describe_data", "bi_components_reference", "query_data", "show_dashboard"]
 CDN_HOST = f"https://cdn.jsdelivr.net/npm/bi-components@{library_version()}/dist/bi-components-host.js"
 ARTIFACT = ('<script src="https://cdn.jsdelivr.net/npm/bi-components@1.24.0/dist/bi-components.js" defer></script>\n'
             '<value-filter dimension="country"></value-filter>\n<bar-chart measure="revenue" by="country"></bar-chart>')
@@ -83,7 +86,6 @@ class ServerTest(unittest.TestCase):
     def server(self, **options):
         options.setdefault("artifact_url", lambda saved: f"https://example.com/artifacts/{saved.id}")
         options.setdefault("caller", lambda request: Caller(rights=None, artifacts=self.artifacts))
-        options.setdefault("tools", [*DEFAULT_TOOLS, "save_artifact"])
         return create_mcp_server(self.engine, **options)
 
     def query(self, mcp, **arguments):
@@ -94,8 +96,9 @@ class ServerTest(unittest.TestCase):
     def test_the_tools_their_audience_and_the_resource(self):
         mcp = self.server()
         tools = {tool.name: tool.model_dump(by_alias=True, exclude_none=True) for tool in run(mcp, lambda client: client.list_tools())}
-        self.assertEqual(list(tools), [*DEFAULT_TOOLS, "save_artifact"])
-        self.assertEqual(set(MODEL_TOOLS), set(TOOLS) - {"run_queries", "get_skill", "save_skill"})
+        self.assertEqual(list(tools), [*DATA_TOOLS, "run_queries", "save_artifact"])
+        # What tools= may name: run_queries and save_artifact are decided by the entry point
+        self.assertEqual(TOOLS, (*DATA_TOOLS, *SKILL_TOOLS))
         self.assertEqual(tools["show_dashboard"]["_meta"]["ui"], {"resourceUri": "ui://bi-components/dashboard.html", "visibility": ["model", "app"]})
         self.assertFalse(tools["save_artifact"]["annotations"]["readOnlyHint"])
         self.assertEqual(mcp.name, "bi-components-dashboards")
@@ -105,7 +108,7 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(resource.meta["ui"]["csp"], {"resourceDomains": ["https://cdn.jsdelivr.net"]})
 
     def test_tools_left_out_and_tools_of_the_application(self):
-        mcp = create_mcp_server(self.engine, caller=calling(lambda: None), tools=["bi_components_reference", "run_queries"], name="sales", instructions="Sales.")
+        mcp = create_mcp_server(self.engine, caller=calling(lambda: None), tools=["bi_components_reference"], name="sales", instructions="Sales.")
 
         @mcp.tool
         def search_sources(text: str = "") -> str:
@@ -118,11 +121,13 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(call(mcp, "search_sources", {"text": "co2"}).content[0].text, "found co2")
         # Without save_artifact, the reference does not tell the model of it
         self.assertNotIn("save_artifact", call(mcp, "bi_components_reference", {}).content[0].text)
-        # By default, the tools that read data: save_artifact and the skills are named in tools=
+        # By default, the tools that read data, then run_queries, always; save_artifact with artifact_url
         self.assertEqual([tool.name for tool in run(create_mcp_server(self.engine, caller=calling(lambda: None)), lambda client: client.list_tools())],
-                         list(DEFAULT_TOOLS))
-        with self.assertRaisesRegex(ValueError, "artifact_url"):
-            create_mcp_server(self.engine, caller=calling(lambda: None), tools=["save_artifact"])
+                         [*DATA_TOOLS, "run_queries"])
+        # tools=[]: none of the library's tools of data (a host with its own), run_queries all the same
+        self.assertEqual([tool.name for tool in run(create_mcp_server(self.engine, caller=calling(lambda: None), tools=[]), lambda client: client.list_tools())],
+                         ["run_queries"])
+        self.assertEqual([tool.name for tool in run(self.server(tools=[]), lambda client: client.list_tools())], ["run_queries", "save_artifact"])
         with self.assertRaisesRegex(ValueError, "Unknown tool: query. The tools of the library are describe_data, "):
             create_mcp_server(self.engine, caller=calling(lambda: None), tools=["query"])
         with self.assertRaises(TypeError):
@@ -146,7 +151,7 @@ class ServerTest(unittest.TestCase):
 
         tool = HostTool(name="lookup_code", description="Reads the label of a code of the catalog.", read_only=True,
                         input_schema={"type": "object", "properties": {"code": {"type": "string"}}}, run=lookup)
-        mcp = self.server(caller=lambda request: Caller(rights={"country": ["France"]}, user="ana"), tools=[*DEFAULT_TOOLS, tool, "save_artifact"])
+        mcp = self.server(caller=lambda request: Caller(rights={"country": ["France"]}, user="ana"), tools=[*DATA_TOOLS, tool])
         listed = {item.name: item for item in run(mcp, lambda client: client.list_tools())}
         self.assertEqual(listed["lookup_code"].input_schema, tool.input_schema)
         self.assertTrue(listed["lookup_code"].annotations.read_only_hint)
@@ -166,7 +171,7 @@ class ServerTest(unittest.TestCase):
                       {"input_schema": {"type": "object", "properties": {"code": {"type": "text"}}}}, {"replaces": "query_data"}):
             with self.subTest(wrong=wrong), self.assertRaises((ValueError, TypeError)):
                 options = {"name": "lookup_code", "description": "d", "input_schema": {"type": "object"}, "run": lookup, **wrong}
-                self.server(tools=[*DEFAULT_TOOLS, HostTool(**options)])
+                self.server(tools=[*DATA_TOOLS, HostTool(**options)])
 
     def test_the_arguments_of_a_tool_of_the_host_are_checked_against_its_schema(self):
         ran = []
@@ -174,7 +179,7 @@ class ServerTest(unittest.TestCase):
                                                    "where": {"type": "object", "properties": {"shop": {"type": "string"}}}},
                   "required": ["code"], "additionalProperties": False}
         tool = HostTool("lookup_code", "Reads a code.", schema, lambda arguments, *, caller: ran.append(arguments) or "ok")
-        mcp = self.server(tools=[*DEFAULT_TOOLS, tool])
+        mcp = self.server(tools=[*DATA_TOOLS, tool])
         for arguments, said in (({}, "lookup_code refused: arguments: 'code' is a required property"),
                                 ({"code": 3}, "lookup_code refused: code: 3 is not of type 'string'"),
                                 ({"code": "a", "limit": 0}, "lookup_code refused: limit: 0 is less than the minimum of 1"),
@@ -198,13 +203,14 @@ class ServerTest(unittest.TestCase):
         mine = HostTool("search_sources", "Find sources.", {"type": "object"}, lambda arguments, *, caller: "found")
         # In the order given, the tools of the host among those of the library
         mcp = create_mcp_server(self.engine, caller=calling(lambda: None), tools=["query_data", mine, "describe_data", "show_dashboard"])
-        self.assertEqual(names(mcp), ["query_data", "search_sources", "describe_data", "show_dashboard"])
+        self.assertEqual(names(mcp), ["query_data", "search_sources", "describe_data", "show_dashboard", "run_queries"])
         self.assertEqual(TOOLS[0], "describe_data")
-        self.assertIn("describe_data", DEFAULT_TOOLS)
         refused = {
             "Two tools have the name query_data": ["query_data", "query_data"],
             "Two tools have the name search_sources": [mine, mine],
             "has the name of a tool of the library": [HostTool("save_skill", "Mine.", {"type": "object"}, lambda arguments, *, caller: "")],
+            "The HostTool run_queries has the name of a tool of the library, which the entry point registers": [
+                HostTool("run_queries", "Mine.", {"type": "object"}, lambda arguments, *, caller: "")],
             "show_dashboard needs query_data": ["show_dashboard"],
             "save_skill needs get_skill": ["save_skill"],
             "describe_data and lookup both play the role describe_data": [
@@ -216,8 +222,32 @@ class ServerTest(unittest.TestCase):
         for tools in ("query_data", [3], mine):
             with self.subTest(tools=tools), self.assertRaises(TypeError):
                 create_mcp_server(self.engine, caller=calling(lambda: None), tools=tools)
-        # save_artifact needs no run_queries: a host may open its artifacts itself
-        self.assertEqual(names(self.server(tools=["describe_data", "save_artifact"])), ["describe_data", "save_artifact"])
+        # run_queries and save_artifact are decided by the entry point: named in tools=, refused with what to write
+        decided = {
+            "run_queries": "run_queries is not named in tools: create_mcp_server always has it (a Claude artifact loads the figures "
+                           "of a live dashboard through it). Leave it out: tools=[] is a server with run_queries only",
+            "save_artifact": "save_artifact is not named in tools: create_mcp_server has it when artifact_url is given (the address "
+                             "of a saved artifact). Leave it out of tools and give artifact_url(saved)",
+        }
+        for name, message in decided.items():
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, f"^{re.escape(message)}$"):
+                self.server(tools=["describe_data", name])
+        # The server of the chat app: never run_queries (its panel asks api/queries), always save_artifact
+        chat = {"caller": calling(lambda: None), "artifact_url": lambda saved: f"api/artifacts/{saved.id}"}
+        self.assertEqual(names(create_chat_server(self.engine, **chat)), [*DATA_TOOLS, "save_artifact"])
+        self.assertEqual(names(create_chat_server(self.engine, tools=["describe_data"], **chat)), ["describe_data", "save_artifact"])
+        decided = {
+            "run_queries": "run_queries is not named in tools: the chat app never has it (its panel asks api/queries for the "
+                           "figures of a saved dashboard). Leave it out of tools",
+            "save_artifact": "save_artifact is not named in tools: the chat app always has it (a saved dashboard opens in its "
+                             "panel). Leave it out of tools",
+        }
+        for name, message in decided.items():
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, f"^{re.escape(message)}$"):
+                create_chat_server(self.engine, tools=[name], **chat)
+        # create_chat_server: artifact_url is required, a function
+        with self.assertRaisesRegex(TypeError, "artifact_url is a function"):
+            create_chat_server(self.engine, caller=calling(lambda: None), artifact_url=None)
 
     def test_the_options_that_are_gone_say_what_to_write(self):
         for option, hint in (("host_tools", "put each HostTool in tools="), ("context", "instructions="), ("system", "instructions=")):
@@ -232,23 +262,45 @@ class ServerTest(unittest.TestCase):
 
         data = HostTool("catalog", "The measures of the catalog.", {"type": "object"}, lambda arguments, *, caller: "revenue", replaces="describe_data")
         cases = [
-            [*DEFAULT_TOOLS, "save_artifact", "get_skill", "save_skill"],
-            ["bi_components_reference", "run_queries"],
+            [*TOOLS],
+            ["bi_components_reference"],
             ["query_data"],
             ["describe_data", "query_data", "show_dashboard"],
-            [data, "bi_components_reference", "query_data", "show_dashboard", "save_artifact"],
-            ["describe_data", "save_artifact"],
+            [data, "bi_components_reference", "query_data", "show_dashboard"],
+            ["describe_data"],
+            [],
         ]
-        for tools in cases:
-            names = {tool if isinstance(tool, str) else tool.name for tool in tools}
-            mcp = create_mcp_server(self.engine, caller=calling(lambda: None), tools=tools, artifact_url=lambda saved: "")
-            texts = {"instructions": mcp.instructions or "", **described(mcp)}
-            for absent in set(TOOLS) - names:
-                for where, text in texts.items():
-                    with self.subTest(tools=sorted(names), absent=absent, where=where):
-                        self.assertNotIn(absent, text.replace("query_data(sql=...)", "") if absent != "query_data" else text)
+        url = lambda saved: ""  # noqa: E731
+        # Both entry points: create_mcp_server (with and without save_artifact) and the server of the chat app
+        servers = {
+            "mcp": lambda tools: create_mcp_server(self.engine, caller=calling(lambda: None), tools=tools),
+            "mcp, artifact_url": lambda tools: create_mcp_server(self.engine, caller=calling(lambda: None), tools=tools, artifact_url=url),
+            "chat": lambda tools: create_chat_server(self.engine, caller=calling(lambda: None), tools=tools, artifact_url=url),
+        }
+        every = {*TOOLS, "run_queries", "save_artifact"}
+        for entry, make in servers.items():
+            for tools in cases:
+                mcp = make(tools)
+                texts = {"instructions": mcp.instructions or "", **described(mcp)}
+                if "bi_components_reference" in texts:
+                    texts["the reference"] = call(mcp, "bi_components_reference", {}).content[0].text
+                names = {name for name in texts if name in every}
+                self.assertEqual("run_queries" in names, entry != "chat")
+                self.assertEqual("save_artifact" in names, entry != "mcp")
+                for absent in every - names:
+                    for where, text in texts.items():
+                        with self.subTest(entry=entry, tools=sorted(names), absent=absent, where=where):
+                            self.assertNotIn(absent, text.replace("query_data(sql=...)", "") if absent != "query_data" else text)
+                # A Claude artifact through run_queries; none in the page of the chat app
+                with self.subTest(entry=entry, tools=sorted(names)):
+                    if entry == "chat":
+                        self.assertIn("There is no Claude artifact in this page.", mcp.instructions)
+                        self.assertIn("which the page opens in its panel", texts["save_artifact"])
+                    else:
+                        self.assertIn("a Claude artifact", mcp.instructions)
+                        self.assertNotIn("no Claude artifact", " ".join(texts.values()))
         # The tool of the data by the name of whatever plays its role, first
-        mcp = create_mcp_server(self.engine, caller=calling(lambda: None), tools=cases[4], artifact_url=lambda saved: "")
+        mcp = create_mcp_server(self.engine, caller=calling(lambda: None), tools=cases[4], artifact_url=url)
         self.assertTrue(mcp.instructions.startswith("Call catalog first, before any query_data or live dashboard"), mcp.instructions)
         self.assertIn("Use the names catalog gives.", described(mcp)["query_data"])
         self.assertIn("The names of the data come from catalog.", described(mcp)["bi_components_reference"])
@@ -258,8 +310,16 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(full.instructions.endswith("\n\nThe orders of the shop."), full.instructions)
         self.assertIn("A live dashboard, of named measures, only when asked: a Claude artifact.", full.instructions)
         # Without show_dashboard, a live dashboard is the only way to draw: never "only when asked"
-        live = create_mcp_server(self.engine, caller=calling(lambda: None), tools=["run_queries"], instructions="Draw when it helps.")
+        live = create_mcp_server(self.engine, caller=calling(lambda: None), tools=[], instructions="Draw when it helps.")
         self.assertEqual(live.instructions, "A live dashboard: a Claude artifact.\n\nDraw when it helps.")
+        # In the chat app, saved with save_artifact and opened in the panel
+        chat = create_chat_server(self.engine, caller=calling(lambda: None), artifact_url=url, instructions="The orders of the shop.")
+        self.assertIn("There is no Claude artifact in this page. A live dashboard (named measures, filters), only when asked for a "
+                      "dashboard to filter, explore or keep: write it and save it with save_artifact, which the page opens in its "
+                      "panel; to change it, save_artifact again with its id (artifact): a new version.", chat.instructions)
+        alone = create_chat_server(self.engine, caller=calling(lambda: None), artifact_url=url, tools=[])
+        self.assertEqual(alone.instructions, "There is no Claude artifact in this page. A live dashboard: write it and save it with "
+                         "save_artifact, which the page opens in its panel; to change it, save_artifact again with its id (artifact): a new version.")
 
     def test_describe_data_gives_the_dictionary_and_the_reference_the_tags(self):
         mcp = self.server()
@@ -284,7 +344,7 @@ class ServerTest(unittest.TestCase):
         # With query_data on the same server), run_queries sends the model there
         self.assertIn("to read figures, call query_data", described(self.server())["run_queries"])
         # Without it (a host with its own tool to read figures), no tool is named: only what run_queries is not for
-        alone = create_mcp_server(self.engine, caller=calling(lambda: None), tools=["bi_components_reference", "run_queries"])
+        alone = create_mcp_server(self.engine, caller=calling(lambda: None), tools=["bi_components_reference"])
         description = described(alone)["run_queries"]
         self.assertNotIn("query_data", description)
         self.assertIn("not by the model: do not call it to read figures.", description)
@@ -298,13 +358,18 @@ class ServerTest(unittest.TestCase):
         full = described(self.server())["bi_components_reference"]
         self.assertTrue(full.startswith("Read this only before writing a visual (show_dashboard) or a live dashboard (an artifact), once: "), full)
         self.assertIn("The names of the data come from describe_data.", full)
-        alone = described(create_mcp_server(self.engine, caller=calling(lambda: None), tools=["bi_components_reference", "run_queries"]))["bi_components_reference"]
+        alone = described(create_mcp_server(self.engine, caller=calling(lambda: None), tools=["bi_components_reference"]))["bi_components_reference"]
         self.assertTrue(alone.startswith("Read this only before writing a live dashboard (an artifact), once: "), alone)
         for name in set(TOOLS) - {"bi_components_reference"}:
             self.assertNotIn(name, alone)
-        shown = described(create_mcp_server(self.engine, caller=calling(lambda: None), tools=["bi_components_reference", "query_data", "show_dashboard"]))["bi_components_reference"]
-        self.assertTrue(shown.startswith("Read this only before writing a visual (show_dashboard), once: "), shown)
-        self.assertNotIn("artifact", shown)
+        # In the chat app too, a live dashboard is an artifact: saved, then opened in the panel
+        chat = create_chat_server(self.engine, caller=calling(lambda: None), artifact_url=lambda saved: "", tools=["bi_components_reference", "query_data", "show_dashboard"])
+        shown = described(chat)["bi_components_reference"]
+        self.assertTrue(shown.startswith("Read this only before writing a visual (show_dashboard) or a live dashboard (an artifact), once: "), shown)
+        reference = call(chat, "bi_components_reference", {}).content[0].text
+        self.assertIn("There is no Claude artifact in this page.", reference)
+        self.assertIn("Write it and save it with save_artifact: the page opens it in its panel, next to the conversation.", reference)
+        self.assertNotIn("Declare the capability", reference)
 
     def test_every_tool_reads_with_the_rights_of_the_caller_at_each_call(self):
         caller = {"rights": {"country": ["France"]}}

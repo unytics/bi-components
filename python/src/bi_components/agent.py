@@ -4,7 +4,7 @@
     from bi_components.mcp import create_mcp_server
 
     server = create_mcp_server(engine, caller=lambda request: Caller(rights=None, artifacts=store),
-                               tools=[*DEFAULT_TOOLS, "save_artifact"], artifact_url=lambda saved: f"/artifacts/{saved.id}")
+                               artifact_url=lambda saved: f"/artifacts/{saved.id}")
     agent = Agent(ask, server)
     turn = await agent.turn([{"role": "user", "content": "Revenue by country?"}])   # or agent.turn_sync(...)
     turn.parts      # what a page shows: texts, tool calls, frozen visuals, live artifacts
@@ -95,7 +95,7 @@ MAX_STEPS = 12              # calls of the model for one question
 MAX_HISTORY = 200           # messages: the questions, the calls of the model and their results
 MAX_HISTORY_BYTES = 2_000_000   # the conversation as JSON: a few dashboards of 200,000 characters
 SHOWN = 600                 # the characters of a call and of its result in a `tool` part
-HIDDEN_TOOLS = ("run_queries",)   # for the dashboards themselves (a Claude artifact), never the model
+HIDDEN_TOOLS = ("run_queries",)   # for the dashboards themselves (a Claude artifact: create_mcp_server), never the model
 
 
 class TextPart(TypedDict):

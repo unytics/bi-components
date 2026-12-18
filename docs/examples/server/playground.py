@@ -32,7 +32,7 @@ from typing import Any
 
 from bi_components import Conversation, ConversationStore
 
-from bi_components.mcp import MODEL_TOOLS, SKILL_TOOLS
+from bi_components.mcp import SKILL_TOOLS, TOOLS
 from accounts import Spaces, Vault
 from auth import Auth
 from bi_components.errors import SkillError
@@ -279,8 +279,9 @@ class Playground:
             "conversations": self.recorded_conversations,
             "artifacts": self.recorded_artifacts,   # the Artifacts view: a card per dashboard of the examples
             "skills": self.shared_skills,           # the Skills view: the certified skills and the demo ones
-            # The tools of the model: those of the skills too when there are skills (a signed-in user may save one)
-            "tools": [*MODEL_TOOLS, *(SKILL_TOOLS if self.certified_skills is not None or self.demo_skills is not None else ())],
+            # The tools of the model (agent.py): those of the skills too when there are skills (a signed-in user may save
+            # one), then save_artifact, which opens a dashboard in the panel
+            "tools": [*(name for name in TOOLS if name not in SKILL_TOOLS or self.certified_skills is not None or self.demo_skills is not None), "save_artifact"],
             "mcp_url": self.agent.public_url,  # the same MCP server, for Claude or any client
             "logo": logo(),
             "links": {"docs": DOCS_URL, "guide": f"{DOCS_URL}guides/model-in-your-app/", "readme": f"{DOCS_URL}examples/code/server/", "source": f"{REPO_URL}/tree/main/docs/examples/server",

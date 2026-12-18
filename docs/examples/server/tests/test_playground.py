@@ -53,6 +53,8 @@ DAISY = "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"
 TAILWIND = "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"
 CHAT = "./bi/bi-components-chat.js"   # the chat kit of the package, served by this server under the page
 PAGE = server.playground          # the playground of the server
+# The tools of data of the package, before those of the skills and save_artifact
+DATA_TOOLS = ["describe_data", "bi_components_reference", "query_data", "show_dashboard"]
 CLIENT = TestClient(server.app)   # the playground is at the root (PLAYGROUND_PATH unset)
 
 
@@ -113,7 +115,7 @@ class InterfaceTest(unittest.TestCase):
         self.assertNotIn("access-control-allow-origin", CLIENT.get("/api/config").headers)
         # "How it works": the six tools of the model (those of the skills too), and the address of the same MCP server for any client
         config = CLIENT.get("/api/config").json()
-        self.assertEqual(config["tools"], ["describe_data", "bi_components_reference", "query_data", "show_dashboard", "save_artifact", "get_skill", "save_skill"])
+        self.assertEqual(config["tools"], [*DATA_TOOLS, "get_skill", "save_skill", "save_artifact"])
         self.assertTrue(config["mcp_url"].endswith("/mcp"))
 
     def test_resources_are_the_full_address_of_a_stylesheet_or_a_script(self):
@@ -558,13 +560,17 @@ class ConversationsTest(unittest.TestCase):
     def test_the_system_prompt_is_the_instructions_of_the_mcp_server(self):
         page = (SERVER / "system_prompt.md").read_text(encoding="utf-8").strip()
         prompt = server.agent.system_prompt()
-        # One text: the instructions of the server of the playground, those of its tools (the same as the MCP
-        # endpoint's), then the page and its data
+        # One text: the instructions of the server of the playground, those of its tools (those of the server of the
+        # chat app: no Claude artifact in this page), then the page and its data
         self.assertEqual(prompt, server.agent.shown_tools().instructions)
-        self.assertEqual(prompt.split("\n\n")[0], server.app.state.mcp.instructions.split("\n\n")[0])
         self.assertIn(f"\n\n{page}\n\n{server.PLAYGROUND_INSTRUCTIONS}", prompt)
-        for expected in ("describe_data", "bi_components_reference", "show_dashboard", "save_artifact", "artifact=\"its id\""):
-            self.assertIn(expected, prompt)
+        for expected in ("describe_data", "bi_components_reference", "show_dashboard", "save_artifact", "its id (artifact)",
+                         "There is no Claude artifact in this page.", "which the page opens in its panel"):
+            self.assertIn(expected, prompt.split("\n\n")[0])
+        self.assertNotIn("run_queries", prompt)
+        # The MCP endpoint: a live dashboard is a Claude artifact
+        self.assertIn("a Claude artifact", server.app.state.mcp.instructions.split("\n\n")[0])
+        self.assertNotIn("no Claude artifact", server.app.state.mcp.instructions)
 
 
 class ApiTest(unittest.TestCase):
@@ -893,7 +899,7 @@ class ModelTest(unittest.TestCase):
         agent = self.connect({"text": "Hello."})
         answer = agent.ask("Hi", profile="global_hq")
         self.assertEqual(answer["parts"], [{"type": "text", "text": "Hello."}])
-        self.assertEqual([tool["name"] for tool in self.calls[0]["tools"]], list(agent_module.MODEL_TOOLS))
+        self.assertEqual([tool["name"] for tool in self.calls[0]["tools"]], [*DATA_TOOLS, "save_artifact"])   # never run_queries
         self.assertTrue(all(tool["description"] and tool["input_schema"] for tool in self.calls[0]["tools"]))
         self.assertEqual(self.calls[0]["system"], agent.system_prompt())
         self.assertNotIn("{{instructions}}", agent.system_prompt())
@@ -1208,7 +1214,8 @@ class ModelTest(unittest.TestCase):
         given = CLIENT.get("/api/model-input").json()
         self.assertEqual(given["system_prompt"], server.agent.system_prompt())
         # With the skills: get_skill, and save_skill as a signed-in user's model has it
-        self.assertEqual([tool["name"] for tool in given["tools"]], [*agent_module.MODEL_TOOLS, "get_skill", "save_skill"])
+        self.assertEqual([tool["name"] for tool in given["tools"]], [*DATA_TOOLS, "get_skill", "save_skill", "save_artifact"])
+        self.assertEqual([tool["name"] for tool in given["tools"]], PAGE.config()["tools"])   # as « How it works » lists them
         self.assertTrue(all(tool["description"] for tool in given["tools"]))
         self.assertEqual(CLIENT.get("/api/reference").status_code, 404)
         conversation = next(item for item in PAGE.recorded_conversations if item["id"] == "sales-overview")
