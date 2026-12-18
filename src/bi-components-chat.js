@@ -32,15 +32,68 @@ export const icon = (name, size = 16, stroke = 1.75) =>
 export const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // The text of the model, as Markdown, the little of it a chat answer uses: paragraphs, lists (- or 1.), headings (#),
-// **bold**, *italic* and `code`. Everything is escaped first: no HTML of the model ever reaches the page.
+// tables (as GitHub writes them), **bold**, *italic* and `code`. Everything is escaped first: no HTML of the model
+// ever reaches the page. Its own reader, not the one of <bi-markdown> (src/markdown.js), which reads no table.
 const inline = (text) => escapeHtml(text)
   .replace(/`([^`\n]+)`/g, '<code>$1</code>')
   .replace(/\*\*(?=\S)([^*]*?\S)\*\*/g, '<strong>$1</strong>')
   .replace(/(^|[^*\w])\*(?=\S)([^*\n]*?\S)\*(?![*\w])/g, '$1<em>$2</em>');
 const ITEM = /^\s{0,3}(?:([-*+])|(\d{1,3})[.)])\s+(.*)$/;
 const HEADING = /^\s{0,3}#{1,6}\s+(.*?)\s*#*$/;
-// One block (the text between two blank lines): its lines grouped into paragraphs, lists and headings
-export function blockHtml(block) {
+
+// The cells of a row of a table: the pipes at its ends are optional, \| is a pipe in a cell, and so is a pipe inside
+// `code` (a run of backticks up to the next run of the same length). Read once, from left to right.
+export function cellsOf(row) {
+  const text = row.trim().replace(/^\|/, '');
+  const cells = [];
+  let cell = '';
+  let ended = false;   // the last character was a pipe between two cells
+  let i = 0;
+  while (i < text.length) {
+    ended = false;
+    if (text[i] === '\\' && text[i + 1] === '|') { cell += '|'; i += 2; }
+    else if (text[i] === '|') { cells.push(cell); cell = ''; ended = true; i += 1; }
+    else if (text[i] === '`') {
+      let run = 1;
+      while (text[i + run] === '`') { run += 1; }
+      let close = i + run;
+      for (;;) {
+        close = text.indexOf('`', close);
+        let length = 0;
+        while (close >= 0 && text[close + length] === '`') { length += 1; }
+        if (close < 0 || length === run) { break; }
+        close += length;
+      }
+      const end = close < 0 ? i + run : close + run;
+      cell += text.slice(i, end).replace(/\\\|/g, '|');
+      i = end;
+    }
+    else { cell += text[i]; i += 1; }
+  }
+  if (!ended) { cells.push(cell); }
+  return cells.map((one) => one.trim());
+}
+// The alignments of a table from its second row (---, :---, :---:, ---:), if it is one for this header
+const DELIMITER = /^:?-+:?$/;
+function alignmentsOf(header, row) {
+  if (!header.includes('|') || !row.includes('|')) { return null; }
+  const cells = cellsOf(row);
+  if (cells.length !== cellsOf(header).length || !cells.every((cell) => DELIMITER.test(cell))) { return null; }
+  return cells.map((cell) => (cell.endsWith(':') ? (cell.startsWith(':') ? 'center' : 'right') : cell.startsWith(':') ? 'left' : ''));
+}
+// A table: a row the size of the header has its cells, a shorter one is padded, the cells past it are dropped.
+// Scrolls sideways in its box when wider than the message.
+function tableHtml(header, alignments, rows) {
+  const cell = (tag, scope) => (text, index) => `<${tag}${scope}${alignments[index] ? ` data-align="${alignments[index]}"` : ''}>${inline(text ?? '')}</${tag}>`;
+  const row = (cells, tag, scope) => `<tr>${alignments.map((_, index) => cell(tag, scope)(cells[index], index)).join('')}</tr>`;
+  return `<div class="bic-chat-table"><table><thead>${row(cellsOf(header), 'th', ' scope="col"')}</thead>${
+    rows.length ? `<tbody>${rows.map((one) => row(cellsOf(one), 'td', '')).join('')}</tbody>` : ''}</table></div>`;
+}
+
+// One block (the text between two blank lines): its lines grouped into paragraphs, lists, headings and tables.
+// `open`: the block is being written; the start of a table (its header, its row of alignments not complete yet) is
+// not shown until it is one, so that it does not show as text first.
+export function blockHtml(block, { open = false } = {}) {
   const html = [];
   let list = null;
   let lines = [];
@@ -48,10 +101,23 @@ export function blockHtml(block) {
     if (lines.length) { html.push(`<p>${lines.map(inline).join('<br>')}</p>`); lines = []; }
     if (list) { html.push(`<${list.tag}>${list.items.map((item) => `<li>${inline(item)}</li>`).join('')}</${list.tag}>`); list = null; }
   };
-  for (const line of block.split('\n')) {
+  const all = block.split('\n');
+  for (let index = 0; index < all.length; index += 1) {
+    const line = all[index];
     const item = line.match(ITEM);
     const heading = !item && line.match(HEADING);
-    if (item) {
+    const alignments = !item && !heading && index + 1 < all.length ? alignmentsOf(line, all[index + 1]) : null;
+    if (alignments) {
+      flush();
+      let end = index + 2;
+      while (end < all.length && !ITEM.test(all[end]) && !HEADING.test(all[end])) { end += 1; }
+      html.push(tableHtml(line, alignments, all.slice(index + 2, end).filter((row) => row.trim())));
+      index = end - 1;
+    }
+    else if (open && !item && !heading && line.trim().startsWith('|') && (index === all.length - 1 || (index === all.length - 2 && /^[\s|:-]*$/.test(all[index + 1])))) {
+      break;
+    }
+    else if (item) {
       const tag = item[1] ? 'ul' : 'ol';
       if (lines.length || list?.tag !== tag) { flush(); list = { tag, items: [] }; }
       list.items.push(item[3]);
@@ -64,7 +130,7 @@ export function blockHtml(block) {
   return html.join('');
 }
 const blocksOf = (text) => text.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n+/).filter((block) => block.trim());
-export const textHtml = (text) => blocksOf(String(text)).map(blockHtml).join('');
+export const textHtml = (text) => blocksOf(String(text)).map((block) => blockHtml(block)).join('');
 
 // The answer of POST <api>/ask: Server-Sent Events (each event given to `onEvent`, the last one, `done`, is the
 // answer) or JSON. An `error` event is thrown, as an Error with its message.
@@ -337,13 +403,21 @@ export function createChat(root, settings = {}) {
     };
     const chipHtml = (part) => `<span class="bic-tool-chip" data-state="${part.pending ? 'running' : part.error ? 'error' : 'done'}">${escapeHtml(part.name)}</span>`;
 
-    // The text of a part: its finished blocks written once, its last block written again as it grows
+    // The text of a part: its finished blocks written once, its last block written again as it grows (`open` until
+    // the part is done: a table it starts shows once it is one)
     function writeText(segment) {
       const box = segment.kind === 'thinking' ? segment.node.querySelector('.bic-thinking-text') : segment.node;
       const blocks = blocksOf(segment.part.text);
       const written = segment.blocks;
       for (let index = 0; index < blocks.length; index += 1) {
-        if (written[index] === blocks[index]) {
+        const open = !segment.done && index === blocks.length - 1;
+        if (written[index] === blocks[index] && written.open !== index) {
+          continue;
+        }
+        const html = blockHtml(blocks[index], { open });
+        const same = written[index] === blocks[index] && written.html === html;
+        written.open = open ? index : -1;
+        if (same) {
           continue;
         }
         let node = box.children[index];
@@ -352,8 +426,9 @@ export function createChat(root, settings = {}) {
           node.className = 'bic-chat-block';
           box.append(node);
         }
-        node.innerHTML = blockHtml(blocks[index]);
+        node.innerHTML = html;
         written[index] = blocks[index];
+        written.html = html;
       }
     }
     function flush() {
@@ -383,6 +458,10 @@ export function createChat(root, settings = {}) {
     function open(kind, part) {
       // What streamed before settles: the thinking folds (unless the person chose), the calls become their line
       const last = segments.at(-1);
+      if (last?.blocks && !last.done) {
+        last.done = true;
+        writeText(last);
+      }
       if (last?.kind === 'thinking' && last.live) {
         last.live = false;
         last.node.removeAttribute('live');

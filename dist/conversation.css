@@ -65,6 +65,25 @@ bi-message[from="assistant"] :is(p, li, h4) > code {
   padding: 1px 4px; border-radius: 4px; background: var(--bic-bubble, light-dark(#f0eee6, #262b36));
   font: 400 .86em/1 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
+/* A table of an answer (| a | b | in its Markdown): scrolls sideways when wider than the message */
+.bic-chat-table { max-width: 100%; overflow-x: auto; margin: 0 0 12px; }
+.bic-chat-table table {
+  border-collapse: collapse; font: 400 14px/1.45 var(--bic-font, "Inter", system-ui, sans-serif);
+  font-variant-numeric: tabular-nums; color: var(--bic-fg, light-dark(#141413, #e9ecf5));
+}
+.bic-chat-table :is(th, td) {
+  padding: 6px 12px; text-align: left; vertical-align: top;
+  border-bottom: 1px solid var(--bic-border, light-dark(#e3e0d5, #2f3846));
+}
+.bic-chat-table th { font-weight: 600; white-space: nowrap; border-bottom-color: var(--bic-muted, light-dark(#73726c, #a2aac0)); }
+.bic-chat-table tbody tr:last-child > td { border-bottom: 0; }
+.bic-chat-table :is(th, td):first-child { padding-left: 0; }
+.bic-chat-table [data-align="center"] { text-align: center; }
+.bic-chat-table [data-align="right"] { text-align: right; }
+.bic-chat-table code {
+  padding: 1px 4px; border-radius: 4px; background: var(--bic-bubble, light-dark(#f0eee6, #262b36));
+  font: 400 .9em/1 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
 /* A chart, a table or a score card in an answer: a card, as on a dashboard */
 bi-message[from="assistant"] > :is(bar-chart, line-chart, area-chart, pie-chart, doughnut-chart, scatter-chart,
   histogram-chart, heatmap-chart, funnel-chart, waterfall-chart, bar-chart-grid, score-card, data-table) {
