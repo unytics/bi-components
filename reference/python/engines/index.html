@@ -3704,6 +3704,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#query-origin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where a query comes from
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#semantic-layers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4653,6 +4664,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#query-origin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where a query comes from
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#semantic-layers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4903,6 +4925,52 @@
 <p>An engine that wraps others hands them the rights, and returns their key: <code>ViewsEngine</code> returns the key of the engine it wraps; <code>CombinedEngine</code> (<code>MeasuresEngine.combine</code>) the key of its engines, or their keys in order as a JSON list when they differ. Write yours the same way.</p>
 <p><code>None</code> means nothing to the library. The engines of the package read it as every row, written on purpose; an engine of yours decides, and may refuse it.</p>
 <p><strong>The dimension-filter convention.</strong> The engines of the package (<code>MeasuresEngine</code>, <code>CubeEngine</code>, <code>MetricFlowEngine</code>, <code>DbtSemanticLayerEngine</code>, and <code>ViewsEngine</code> for the tables its views read) take <code>rights</code> as <code>{dimension: [allowed values]}</code>, applied inside each engine with <code>restrict_filters</code>. A help for engines without security of their own, not a rule: a source with its own (Cube's security context, row access policies of a warehouse, row level security) expects an identity, and your engine passes it. With this convention, <code>rights=None</code> and <code>rights={}</code> read every row. A dimension with no value (<code>{"country": []}</code>) is refused ("Access denied"). A key that names no dimension of the engine (no column of the tables a view reads) is refused too, <a href="../errors/"><code>QueryError</code></a><code>("Access denied: ...")</code>: a typo never reads every row. Anything but a mapping or None: <code>TypeError</code>. For <code>CubeEngine</code>, these filters add to Cube's own security, they do not replace it. <code>ViewsEngine</code> filters the tables a view reads by column: a table-mode query or a <code>SELECT</code> needs this convention, and other rights are refused there with a <code>TypeError</code>, while its other queries go to your engine with the rights as they came.</p>
+<h2 id="query-origin">Where a query comes from<a class="headerlink" href="#query-origin" title="Permanent link">¶</a></h2>
+<div class="highlight"><pre><span></span><code><span class="c1"># bi_components</span>
+<span class="n">query_origin</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">QueryOrigin</span> <span class="o">|</span> <span class="kc">None</span>           <span class="c1"># in the thread where your engine answers</span>
+<span class="n">QueryOrigin</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">tool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">artifact</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>   <span class="c1"># frozen; .to_dict()</span>
+<span class="n">query_origin_set</span><span class="p">(</span><span class="n">origin</span><span class="p">)</span>                       <span class="c1"># a context manager, for a call of your own</span>
+</code></pre></div>
+<p>To measure each query (duration, cache, user, and what sent it), your engine reads <code>query_origin()</code> in <code>query</code> or <code>select</code>: the library sets it around each call it serves, in the thread where the engine runs. The contract of <code>Engine</code> does not change, and <code>options</code> stays the options of the page (a cache key must not depend on where a query comes from).</p>
+<table>
+<thead>
+<tr>
+<th><code>kind</code></th>
+<th>Served by</th>
+<th><code>tool</code></th>
+<th><code>artifact</code>, <code>version</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"tool"</code></td>
+<td>a tool of the MCP server: <code>query_data</code>, <code>run_queries</code> (a Claude artifact), a <a href="../conversation/#caller"><code>HostTool</code></a> of yours</td>
+<td>its name</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>"page"</code></td>
+<td><code>api/queries</code> of the chat app, <a href="../streamlit/"><code>streamlit.dashboard</code></a></td>
+<td>None</td>
+<td>the saved artifact the page shows, when it says so</td>
+</tr>
+<tr>
+<td><code>"render"</code></td>
+<td><code>artifact.render</code>, <code>plan.answers</code> (outputs, scheduled sends)</td>
+<td>the tool that renders, if one does</td>
+<td>the artifact rendered, with <code>artifact.render</code></td>
+</tr>
+</tbody>
+</table>
+<p>None outside of a call of the library: your own endpoint sets it with <code>with query_origin_set(QueryOrigin("page")):</code>. The origin holds neither the rights nor the query: the engine has them. The artifact of a page is what the browser sends next to the queries (<code>{"queries": ..., "artifact": {"id", "version"}}</code>; the chat page sends the one of its panel, a malformed one is answered 400): use it for measures, never for access, which the rights decide.</p>
+<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Measured</span><span class="p">(</span><span class="n">Engine</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">spec</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">rights</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="n">origin</span><span class="p">,</span> <span class="n">started</span> <span class="o">=</span> <span class="n">query_origin</span><span class="p">(),</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">inner</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">rights</span><span class="o">=</span><span class="n">rights</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"query"</span><span class="p">,</span> <span class="n">extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"ms"</span><span class="p">:</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">-</span> <span class="n">started</span><span class="p">)</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">,</span> <span class="o">**</span><span class="p">(</span><span class="n">origin</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="k">if</span> <span class="n">origin</span> <span class="k">else</span> <span class="p">{})})</span>
+</code></pre></div>
 <h2 id="semantic-layers">CubeEngine, MetricFlowEngine, DbtSemanticLayerEngine<a class="headerlink" href="#semantic-layers" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code><span class="c1"># bi_components</span>
 <span class="n">CubeEngine</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">api_secret</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">token</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">security_context</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CubeEngine</span>

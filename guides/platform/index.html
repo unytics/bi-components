@@ -4735,7 +4735,7 @@
 <ol>
 <li>
 <p><strong>Install, at the version you publish.</strong></p>
-<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>--save-exact<span class="w"> </span>bi-components@1.22.0
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>--save-exact<span class="w"> </span>bi-components@1.23.0
 </code></pre></div>
 </li>
 <li>
@@ -4776,7 +4776,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 <h2 id="one-theme-file">One theme file<a class="headerlink" href="#one-theme-file" title="Permanent link">¶</a></h2>
 <p>Copy <a href="https://github.com/unytics/bi-components/blob/main/src/theme.css"><code>theme.css</code></a>, set the values of your design system, and publish it where every app can load it: your CDN, or a small package of your design system. Its server must send <code>Access-Control-Allow-Origin</code> for sandboxed frames. A change reaches every app at its next load, with no release; to try one on a single app first, publish it under a new name. Every variable: <a href="../../reference/theme/">Theme, layout and language</a>.</p>
 <h2 id="versions-and-checks">Versions and checks<a class="headerlink" href="#versions-and-checks" title="Permanent link">¶</a></h2>
-<p>Each app pins its version of BI Components; the engine follows the version of the contract, so apps on different versions talk to the same engine and move when they are ready. Publish the version you support in the README of the engine, "BI Components 1.22.0, contract 2": a new app starts there. For each new version, your team follows <a href="../../reference/install/#upgrading">Upgrading</a>: the changelog, the validator on the dashboards apps saved, the conformance suite against the engine.</p>
+<p>Each app pins its version of BI Components; the engine follows the version of the contract, so apps on different versions talk to the same engine and move when they are ready. Publish the version you support in the README of the engine, "BI Components 1.23.0, contract 2": a new app starts there. For each new version, your team follows <a href="../../reference/install/#upgrading">Upgrading</a>: the changelog, the validator on the dashboards apps saved, the conformance suite against the engine.</p>
 <p>The checks, and who runs them: your team runs <a href="../../reference/cli/#test-engine"><code>test-engine</code></a> in the CI of the engine; each app runs <a href="../../reference/cli/#validate"><code>validate</code></a> in its CI, and a Host before it shows a generated dashboard; every app sends its <a href="../../reference/evals/#observability">events</a> to one place, with its name. The queries the engine refused, by app, are where to start each week.</p>
 <h2 id="what-to-give-an-app-team">What to give an app team<a class="headerlink" href="#what-to-give-an-app-team" title="Permanent link">¶</a></h2>
 <p>A short page in your own docs, with what the steps above need: the endpoint and how to get access, the theme file, the version to pin, the list of measures, the validator command and where to send the events.</p>

@@ -118,11 +118,17 @@
   @container (width < 600px) {
     :where(body, bi-dashboard, tab-group > section) > :where(score-card, period-filter, value-filter, option-filter) { grid-column: auto / span var(--bic-span-narrow, 12); }
   }
+  /* A run of score cards, or of filters, starts a row of its own: never in the columns left free by the row before
+     (three filters of half a row, then the first card next to the last filter) */
+  :where(body, bi-dashboard, tab-group > section) > :where(
+    score-card:is(:first-child, :not(score-card) + *),
+    :is(period-filter, value-filter, option-filter):is(:first-child, :not(:is(period-filter, value-filter, option-filter)) + *)
+  ) { grid-column-start: 1; }
 
   /* The card of a component: the surface of the components, a fine edge, no shadow */
   :where(body, bi-dashboard, tab-group > section, bi-row) > :where(
     bar-chart, line-chart, area-chart, pie-chart, doughnut-chart, scatter-chart, histogram-chart, heatmap-chart,
-    funnel-chart, waterfall-chart, data-table, score-card, bar-chart-grid, metrics-explorer, tables-list, table-columns
+    funnel-chart, waterfall-chart, data-table, score-card, bar-chart-grid, measures-explorer, tables-list, table-columns
   ) {
     background: var(--bic-bg, Canvas);
     border: 1px solid var(--bic-border, color-mix(in srgb, CanvasText 15%, transparent));
@@ -155,6 +161,8 @@
     gap: var(--bic-gap, 1rem);
   }
   :where(bi-row) > :where(*) { min-width: 0; }
+  /* A row of score cards only: narrower columns, so that three or four cards stay in one row of equal cards */
+  :where(bi-row:not(:has(> :not(score-card)))) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
   @container (width < 600px) {
     :where(bi-row) { grid-template-columns: minmax(0, 1fr); }
   }
@@ -173,6 +181,8 @@
   :where(body, bi-dashboard) :where(progress) { accent-color: var(--bic-primary, auto); width: 100%; }
   :where(body, bi-dashboard) :where(table) { width: 100%; border-collapse: collapse; font-size: .9375rem; font-variant-numeric: tabular-nums; }
   :where(body, bi-dashboard) :where(th, td) { text-align: left; vertical-align: top; padding: .5em .75em .5em 0; border-bottom: 1px solid var(--bic-border, currentColor); }
+  /* A long word, an address or code in a cell wraps rather than widen the page (a phone) */
+  :where(body, bi-dashboard) :where(th, td) { overflow-wrap: anywhere; }
   :where(body, bi-dashboard) :where(th) { font-size: .8125rem; font-weight: 600; color: var(--bic-muted, inherit); }
   /* Buttons and fields written by the page: the targets and states of the components' own */
   /* One height, and no native look: Safari on iOS draws a select, a date and a button each with its own height */
