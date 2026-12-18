@@ -161,8 +161,8 @@ def _artifact_script(version: str | None = None) -> str:
 
 def _artifact_text(script: str | None = None, tool: str | None = "run_queries", save_tool: str | None = None) -> str:
     """A live dashboard, for the model: a page whose figures are given to whoever opens it, with their own rights. In
-    a Claude artifact, through the tool `tool` of this connector (None: a server without it, whose artifacts are
-    opened by the application, `save_tool`). The page is the tags and one script line (`script`, _artifact_script() by
+    a Claude artifact, through the tool `tool` of this connector (None: the server of a chat page, which has no
+    Claude artifact and opens the dashboards saved with `save_tool` in its panel). The page is the tags and one script line (`script`, _artifact_script() by
     default): in Claude, bi-components.js asks the first connector of the page that has `tool`
     (src/connectors/claude-mcp.js). `save_tool`: the tool that saves the artifact in the application, when the
     server has one."""
@@ -178,8 +178,8 @@ def _artifact_text(script: str | None = None, tool: str | None = "run_queries", 
         lines = [
             "## A live dashboard",
             "",
-            "Only when asked for a dashboard to explore, keep or share: a page with no figure in it, whose components ask",
-            "the server when it is opened, with the rights of the viewer.",
+            "Only when asked for a dashboard to filter, explore or keep: a page with no figure in it, whose components ask",
+            "the server when it is opened, with the rights of the viewer. There is no Claude artifact in this page.",
         ]
     lines += [
         'Named measures, no table="q_...", and this line first, with no source tag:',
@@ -194,8 +194,10 @@ def _artifact_text(script: str | None = None, tool: str | None = "run_queries", 
         'The period: a <period-filter> with the relative default of the question (default="this_month" for "this month";',
         'this_year, 30d, 90d, 365d); two dates (default="2026-11-01, 2026-11-30") only for a fixed period it names.',
     ]
-    if save_tool:
+    if save_tool and tool:
         lines.append(f"To save it in the application, only when the person asks: {save_tool}, with the same HTML.")
+    elif save_tool:
+        lines.append(f"Write it and save it with {save_tool}: the page opens it in its panel, next to the conversation.")
     return "\n".join(lines)
 
 

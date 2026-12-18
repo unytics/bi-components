@@ -1,8 +1,9 @@
 """The model of the playground (POST /api/ask): a question in, an answer out, written with the tools of the MCP server.
 
-The loop is the one of the Python package (`bi_components.agent.Agent`): the model calls the same tools as a model
-in Claude or ChatGPT, with the same descriptions and the same reference: describe_data, bi_components_reference,
-query_data, show_dashboard and save_artifact (bi_components.mcp, wired in tools.py). There is no second set of tools.
+The loop is the one of the Python package (`bi_components.agent.Agent`): the model calls the tools of the package,
+as the server of its chat app (`create_chat_app`) has them: describe_data, bi_components_reference, query_data,
+show_dashboard and save_artifact (bi_components.mcp, wired in tools.py), with the descriptions and the reference of a
+page that has no Claude artifact: a live dashboard is saved, then opened in the panel. There is no second set of tools.
 This file adds what is the playground's own: each engine of the page gets its own server of tools (`tools`, on that
 engine, with the rights of the viewer the page names), the instructions of the page (system_prompt.md) and of its data,
 which the server adds after those of its tools (the model reads them as its system prompt, as a client of the MCP
@@ -38,14 +39,13 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from bi_components import Caller, MemoryResultStore, MemorySkillStore
-from bi_components.agent import HIDDEN_TOOLS, MAX_STEPS, Turn  # noqa: F401 - HIDDEN_TOOLS: for the tests
+from bi_components.agent import MAX_STEPS, Turn
 from bi_components.agent import Agent as Loop  # the loop of the package; Agent, below, is the playground's
-from bi_components.mcp import MODEL_TOOLS, SKILL_TOOLS  # noqa: F401 - run_queries is for the dashboards themselves (a Claude artifact)
-from bi_components.mcp import caller_instructions
+from bi_components.mcp import TOOLS, caller_instructions
 
 from engines.cube import CubeForTheTools
 from stores import skills_of
-from tools import TOOLS, mcp_server
+from tools import mcp_server
 
 MAX_QUESTION = 2_000
 # The title of a conversation the user keeps: asked of the model once, after its first answer (one short call, counted
@@ -156,9 +156,10 @@ class Agent:
         results = self.results.setdefault(engine_id, MemoryResultStore())
         who = self.caller(profile, artifacts, skills)   # one question: one caller, for every tool it calls
         has_skills = self.certified_skills is not None or self.demo_skills is not None or skills is not None
+        # The server of a chat page: save_artifact opens a dashboard in the panel, no run_queries; the skills with a store
         return mcp_server(engine=engine, results=results, caller=lambda request: who, public_url=self.public_url, instructions=self.instructions,
                           artifact_url=self.artifact_url, result_secret=self.result_secret, clock=self.clock,
-                          tools=[*TOOLS, *(SKILL_TOOLS if has_skills else ())])
+                          tools=TOOLS if has_skills else None, chat=True)
 
     def system_prompt(self, tools: Any = None) -> str:
         """What a model is told before the conversation: the instructions of the MCP server (those of its tools, then
@@ -176,15 +177,15 @@ class Agent:
         return self.tools(skills=MemorySkillStore() if self.certified_skills is not None or self.demo_skills is not None else None)
 
     def model_tools(self) -> list[dict]:
-        """The tools the model is given with each question, as Agent lists them (tools/list of the MCP server,
-        without HIDDEN_TOOLS): their names and descriptions. Shown in « How it works »."""
+        """The tools the model is given with each question, as Agent lists them (tools/list of the MCP server): their
+        names and descriptions. Shown in « How it works »."""
         if not hasattr(self, "_model_tools"):
             # The client of FastMCP: imported when « How it works » first asks, not when the server starts (most of a second)
             from fastmcp import Client
 
             async def read() -> list[dict]:
                 async with Client(self.shown_tools()) as client:
-                    return [{"name": tool.name, "description": tool.description or ""} for tool in await client.list_tools() if tool.name not in HIDDEN_TOOLS]
+                    return [{"name": tool.name, "description": tool.description or ""} for tool in await client.list_tools()]
             self._model_tools = asyncio.run(read())
         return self._model_tools
 

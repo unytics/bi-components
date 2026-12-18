@@ -26,7 +26,6 @@ try:
 
     from bi_components import Artifact, Caller, FileSystemArtifactStore, MemoryArtifactStore
     from bi_components.errors import Forbidden
-    from bi_components.mcp import DEFAULT_TOOLS
     from bi_components.testing import recorded_model
     from bi_components.chat import _guess_measures as guess_measures, _load_engine as load_engine, _main as main, create_chat_app
 except ImportError:  # pragma: no cover - the tests are skipped
@@ -73,8 +72,7 @@ class ChatAppTest(unittest.TestCase):
         self.engine = load_engine(measures=str(MEASURES), data=[str(DATA / "orders.csv")])
 
     def app(self, model, rights=lambda request: None):
-        return create_chat_app(self.engine, {"Recorded": model} if model else None, caller=lambda request: Caller(rights=rights(request), artifacts=self.store),
-                               tools=[*DEFAULT_TOOLS, "save_artifact"])
+        return create_chat_app(self.engine, {"Recorded": model} if model else None, caller=lambda request: Caller(rights=rights(request), artifacts=self.store))
 
     def test_the_rights_of_whoever_sent_the_request(self):
         # caller(request): the tools of api/ask and api/queries read with the rights of the request that called them
@@ -106,7 +104,7 @@ class ChatAppTest(unittest.TestCase):
             {"calls": [{"name": "save_artifact", "arguments": {"title": "Countries", "html": LIVE}}]},
             {"text": "Done."},
         ])
-        app = create_chat_app(self.engine, model, caller=caller, tools=[*DEFAULT_TOOLS, "save_artifact"])
+        app = create_chat_app(self.engine, model, caller=caller)
         status, _, body = call(app, "POST", "/api/ask", {"question": "By country?"})
         self.assertEqual(status, 200, body)
         self.assertEqual(made, ["/api/ask"])   # three tools, one caller
@@ -152,18 +150,22 @@ class ChatAppTest(unittest.TestCase):
         self.assertTrue(json.loads(body)["answers"]["q1"]["rows"])
 
     def test_without_a_store_nothing_is_saved(self):
-        # The tools by default, as in create_mcp_server: no save_artifact; a caller without a store: api/artifacts 404
+        # The tools of data by default, then save_artifact, always, and never run_queries (the panel asks api/queries).
+        # A caller without a store: save_artifact refuses, api/artifacts 404
         from fastmcp import Client
 
-        app = create_chat_app(self.engine, None, caller=lambda request: Caller(rights=None))
+        model = recorded_model([{"calls": [{"name": "save_artifact", "arguments": {"title": "Countries", "html": LIVE}}]}, {"text": "Done."}])
+        app = create_chat_app(self.engine, model, caller=lambda request: Caller(rights=None))
 
         async def names():
             async with Client(app.state.mcp) as client:
                 return [tool.name for tool in await client.list_tools()]
 
-        tools = asyncio.run(names())
-        self.assertIn("query_data", tools)
-        self.assertNotIn("save_artifact", tools)
+        self.assertEqual(asyncio.run(names()), ["describe_data", "bi_components_reference", "query_data", "show_dashboard", "save_artifact"])
+        status, _, body = call(app, "POST", "/api/ask", {"question": "A dashboard by country?"})
+        self.assertEqual(status, 200, body)
+        self.assertIn("No artifact is kept here for this person", json.dumps(json.loads(body)["history"]))
+        self.assertNotIn("artifact", [part["type"] for part in json.loads(body)["parts"]])
         self.assertEqual(call(app, "GET", "/api/artifacts/anything")[0], 404)
         with_store = create_chat_app(self.engine, None, caller=lambda request: Caller(rights=None, artifacts=self.store))
         saved = self.store.save(Artifact(html=LIVE, title="Countries"))
@@ -267,6 +269,13 @@ class ChatAppTest(unittest.TestCase):
         self.assertEqual(call(app, "POST", "/api/ask", {"question": "Hi"})[0], 200)
         self.assertEqual(seen, [app.state.mcp.instructions])
         self.assertTrue(seen[0].startswith("Call describe_data first"), seen[0])
+        # There is no Claude artifact in this page: a live dashboard is saved, and opens in the panel
+        self.assertIn("There is no Claude artifact in this page.", seen[0])
+        self.assertIn("save it with save_artifact, which the page opens in its panel", seen[0])
+        # run_queries and save_artifact are decided by the chat app, not by tools=
+        for name in ("run_queries", "save_artifact"):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, f"^{name} is not named in tools: the chat app "):
+                create_chat_app(self.engine, None, caller=caller, tools=["describe_data", name])
         self.assertTrue(seen[0].endswith("\n\nThe orders of the shop, since 2025."), seen[0])
 
     def test_refusals(self):

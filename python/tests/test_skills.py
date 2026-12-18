@@ -32,7 +32,8 @@ try:
 
     from bi_components.agent import Agent
     from bi_components.chat import create_chat_app
-    from bi_components.mcp import DEFAULT_TOOLS, SKILL_TOOLS, TOOLS, create_mcp_server
+    from bi_components.mcp import SKILL_TOOLS, TOOLS, create_mcp_server
+    DATA_TOOLS = tuple(name for name in TOOLS if name not in SKILL_TOOLS)   # the tools of a server without tools=
     from bi_components.testing import recorded_model
 except ImportError:  # pragma: no cover - the MCP tests are skipped
     duckdb = None
@@ -277,24 +278,24 @@ class McpTest(unittest.TestCase):
         self.who = {"user": "ana", "skills": self.reviewed}
 
     def server(self, tools=None, **options):
-        tools = (*DEFAULT_TOOLS, *SKILL_TOOLS) if tools is None else tools
+        tools = TOOLS if tools is None else tools
         return create_mcp_server(self.engine, caller=lambda request: Caller(rights=None, user=self.who["user"], skills=self.who["skills"]),
                                  tools=list(tools), **options)
 
     def instructions(self, **options):
         """The instructions of a server without the tools of the skills."""
-        return self.server(tools=DEFAULT_TOOLS, **options).instructions
+        return self.server(tools=DATA_TOOLS, **options).instructions
 
     def test_no_skill_tool_no_word_of_them(self):
-        plain = self.server(tools=DEFAULT_TOOLS)
+        plain = self.server(tools=DATA_TOOLS)
         self.assertNotIn("Skills", plain.instructions)
         self.assertNotIn("skill", plain.instructions)
         self.assertFalse(set(SKILL_TOOLS) & set(names(plain)))
         self.assertTrue(set(SKILL_TOOLS) <= set(TOOLS))
 
     def test_get_skill_by_id_and_the_instructions(self):
-        mcp = self.server(tools=(*DEFAULT_TOOLS, "get_skill"))
-        self.assertEqual(names(mcp)[-1], "get_skill")
+        mcp = self.server(tools=(*DATA_TOOLS, "get_skill"))
+        self.assertEqual(names(mcp)[-2:], ["get_skill", "run_queries"])
         # The instructions of the server are the same for every caller: they list no skill
         self.assertTrue(mcp.instructions.startswith(self.instructions() + "\n\nSkills: "), mcp.instructions)
         self.assertIn("get_skill without an id lists", mcp.instructions)
@@ -318,7 +319,7 @@ class McpTest(unittest.TestCase):
         mine = MemorySkillStore()
         self.who["skills"] = LayeredSkillStore(self.reviewed, mine)
         mcp = self.server()
-        self.assertEqual(names(mcp)[-2:], ["get_skill", "save_skill"])
+        self.assertEqual(names(mcp)[-3:], ["get_skill", "save_skill", "run_queries"])
         self.assertIn("save_skill", mcp.instructions)
         tools = {tool.name: tool for tool in run(mcp, lambda client: client.list_tools())}
         self.assertFalse(tools["save_skill"].annotations.read_only_hint)
@@ -348,7 +349,7 @@ class McpTest(unittest.TestCase):
         self.assertIn("No skill can be saved here", call(mcp, "save_skill", {"name": "m", "description": "x", "markdown": "y"}).content[0].text)
 
     def test_the_agent_tells_the_model_and_calls_get_skill(self):
-        mcp = self.server(tools=(*DEFAULT_TOOLS, "get_skill"))
+        mcp = self.server(tools=(*DATA_TOOLS, "get_skill"))
         seen = []
         steps = recorded_model([{"calls": [{"name": "get_skill", "arguments": {"id": "churn-analysis"}}]}, {"text": "Done."}])
 
@@ -402,7 +403,7 @@ class McpTest(unittest.TestCase):
     def test_without_skill_tools_the_prompt_is_the_same(self):
         for options in ({}, {"instructions": "Be brief."}):
             with self.subTest(options=options):
-                mcp = self.server(tools=DEFAULT_TOOLS, **options)
+                mcp = self.server(tools=DATA_TOOLS, **options)
                 self.assertEqual(self.system_of(mcp), mcp.instructions)
                 self.assertEqual(self.system_of(mcp), self.instructions() + "".join(f"\n\n{text}" for text in options.values()))
 
@@ -415,7 +416,7 @@ class McpTest(unittest.TestCase):
             seen.append(request["system"])
             return "Done."
 
-        app = create_chat_app(self.engine, model, tools=[*DEFAULT_TOOLS, *SKILL_TOOLS],
+        app = create_chat_app(self.engine, model, tools=list(TOOLS),
                               caller=lambda request: Caller(rights=None, skills=LayeredSkillStore(self.reviewed, stores[request.headers["x-user"]])))
 
         async def ask(user, stream):

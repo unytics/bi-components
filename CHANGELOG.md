@@ -2,6 +2,27 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## Unreleased
+
+How a live dashboard is shown depends on the entry point, never on `tools`. Through `create_mcp_server`, a client such as claude.ai shows it as a Claude artifact, which loads its figures through `run_queries`: the server always has it, and `save_artifact` when it is given `artifact_url`. The chat app (`create_chat_app`) has no Claude artifact: its server never has `run_queries` (the panel asks `api/queries`) and always has `save_artifact`, with which the model saves a dashboard to filter, explore or keep, and the page opens it in its panel; its instructions and the description of `save_artifact` say so. In 1.24.0, the chat app had `run_queries` by default, and its instructions told the model to write a Claude artifact, which the page cannot show.
+
+### Changed: `run_queries` and `save_artifact` leave `tools`, `DEFAULT_TOOLS` and `MODEL_TOOLS` are gone
+
+| Before | Now |
+|---|---|
+| `create_mcp_server(engine, caller=..., tools=[*DEFAULT_TOOLS, "save_artifact"], artifact_url=...)` | `create_mcp_server(engine, caller=..., artifact_url=...)`: the four tools that read data, `run_queries`, then `save_artifact` |
+| `create_mcp_server(engine, caller=...)`: `DEFAULT_TOOLS`, `run_queries` among them | The same tools: `describe_data`, `bi_components_reference`, `query_data`, `show_dashboard`, then `run_queries` |
+| `tools=["run_queries"]` (a host with its own tools of data, as Open Data Analytics) | `tools=[]`: `run_queries` only (and `save_artifact` with `artifact_url`) |
+| `tools=[*DEFAULT_TOOLS, *SKILL_TOOLS]` | `tools=TOOLS` |
+| `tools=[*DEFAULT_TOOLS, HostTool(...)]` | `tools=["describe_data", "bi_components_reference", "query_data", "show_dashboard", HostTool(...)]` |
+| `create_chat_app(engine, ask, caller=..., tools=[*DEFAULT_TOOLS, "save_artifact"])` | `create_chat_app(engine, ask, caller=...)`: no `run_queries`, `save_artifact` always (at `api/artifacts/{id}`) |
+| `create_chat_app(engine, ask, caller=...)`: `run_queries`, no `save_artifact`, instructions that name a Claude artifact | The same call: `save_artifact`, no `run_queries`, instructions that say "There is no Claude artifact in this page" |
+| `TOOLS`: eight names, `run_queries` and `save_artifact` among them | `TOOLS`: what `tools` may name, `describe_data`, `bi_components_reference`, `query_data`, `show_dashboard`, `get_skill`, `save_skill` |
+| `DEFAULT_TOOLS`, `MODEL_TOOLS` of `bi_components.mcp` | Gone: leave `tools` out, or list the tools you want among `TOOLS` |
+| A prompt of the host that says "There is no Claude artifact here... call save_artifact" (the example server, `system_prompt.md`) | Nothing to write: the instructions of the chat app say it |
+
+`run_queries` or `save_artifact` in `tools` raises `ValueError`, which says what decides it and what to write: for `create_mcp_server`, "run_queries is not named in tools: create_mcp_server always has it (a Claude artifact loads the figures of a live dashboard through it). Leave it out: tools=[] is a server with run_queries only", and "save_artifact is not named in tools: create_mcp_server has it when artifact_url is given (the address of a saved artifact). Leave it out of tools and give artifact_url(saved)"; for `create_chat_app`, "...: the chat app never has it (its panel asks api/queries...)" and "...: the chat app always has it (a saved dashboard opens in its panel)". A `HostTool` named `run_queries` or `save_artifact` raises `ValueError` too. `from bi_components.mcp import DEFAULT_TOOLS` (or `MODEL_TOOLS`) raises `ImportError`, which says what to write instead. `run_queries` and `save_artifact` come after the tools of `tools`. `Agent` still hides `run_queries` from the model (`hidden`), for a server of `create_mcp_server`.
+
 ## 1.24.0 (2026-12-18)
 
 The host chooses every tool of its server in one list, `tools`, its own (`HostTool`) next to those of the package, and writes what the model must know in one text, `instructions`, read by the chat app and by a client of the MCP server alike. The instructions and the descriptions of the tools are written from the tools the server has: they never name one it lacks. The names of the data come from a tool of their own, `describe_data`. An engine that chooses its comparison rule itself says which in a `note` on its columns, shown as a tooltip on the comparison instead of weighing on its labels. The chat kit shows the Markdown tables of the model as tables, and lets the person choose a model.

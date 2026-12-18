@@ -27,7 +27,7 @@ try:
     from bi_components.agent import MAX_STEPS, STREAM_HEADERS, Agent, Turn, _reply_of as reply_of, _system_prompt as system_prompt, sse
     from bi_components.testing import recorded_model
     checked_history = Turn.check_history
-    from bi_components.mcp import DEFAULT_TOOLS, MODEL_TOOLS, create_mcp_server
+    from bi_components.mcp import create_mcp_server
 except ImportError:  # pragma: no cover - the tests are skipped
     duckdb = None
 
@@ -48,7 +48,6 @@ class TurnTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.server = create_mcp_server(engine(), caller=lambda request, store=FileSystemArtifactStore(folder.name): Caller(rights=None, artifacts=store),
-                                        tools=[*DEFAULT_TOOLS, "save_artifact"],
                                         artifact_url=lambda saved: f"/artifacts/{saved.id}", instructions="Be brief.")
 
     def turn(self, model, question="Revenue by country?", history=(), **options) -> Turn:
@@ -71,7 +70,8 @@ class TurnTest(unittest.TestCase):
         self.assertEqual([part["type"] for part in turn.parts], ["text", "tool", "tool", "visual", "tool", "artifact", "text"])
         self.assertEqual(seen[0]["system"], self.server.instructions)   # the instructions of the server
         self.assertTrue(seen[0]["system"].endswith("\n\nBe brief."), seen[0]["system"])
-        self.assertEqual([tool["name"] for tool in seen[0]["tools"]], list(MODEL_TOOLS))   # never run_queries
+        # The tools of create_mcp_server but run_queries, which is for the dashboards themselves (a Claude artifact)
+        self.assertEqual([tool["name"] for tool in seen[0]["tools"]], ["describe_data", "bi_components_reference", "query_data", "show_dashboard", "save_artifact"])
         visual = turn.parts[3]
         self.assertEqual(visual["title"], "By country")
         self.assertIn("data-bi-state", visual["html"])
@@ -185,7 +185,7 @@ class StreamTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.server = create_mcp_server(engine(), caller=lambda request, store=FileSystemArtifactStore(folder.name): Caller(rights=None, artifacts=store),
-                                        tools=[*DEFAULT_TOOLS, "save_artifact"], artifact_url=lambda saved: f"/artifacts/{saved.id}", instructions="Be brief.")
+                                        artifact_url=lambda saved: f"/artifacts/{saved.id}", instructions="Be brief.")
         self.question = [{"role": "user", "content": "Revenue by country?"}]
 
     def streaming(self, steps, *, asynchronous=False):

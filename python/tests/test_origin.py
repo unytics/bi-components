@@ -25,7 +25,7 @@ try:
     from fastmcp import Client
 
     from bi_components.chat import create_chat_app
-    from bi_components.mcp import DEFAULT_TOOLS, HostTool, create_mcp_server
+    from bi_components.mcp import HostTool, create_mcp_server
     from test_chat import call as http
 except ImportError:  # pragma: no cover - the tests are skipped
     duckdb = None
@@ -88,7 +88,7 @@ class ServedTest(unittest.TestCase):
             return "done"
 
         mcp = create_mcp_server(engine, caller=lambda request: Caller(rights=None),
-                                tools=[*DEFAULT_TOOLS, HostTool("figures", "Figures of the host.", {"type": "object"}, figures)])
+                                tools=["describe_data", "bi_components_reference", "query_data", "show_dashboard", HostTool("figures", "Figures of the host.", {"type": "object"}, figures)])
         results = self.run_tools(mcp, [("query_data", {"measures": ["revenue"], "by": ["country"]}),
                                        ("run_queries", {"queries": {"q": QUERY}}), ("figures", {})])
         self.assertFalse(any(result.is_error for result in results), results)

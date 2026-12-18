@@ -54,7 +54,7 @@ Caller(rights=None, user="ana@example.com", skills=skills)    # what this person
 
 `Skill.parse(markdown)` reads a SKILL.md and `Skill.write(name, description, body)` writes one (`body`: markdown without front matter; `id`, to replace the skill of that id when saved); both raise [`Invalid`](errors.md) (a `SkillError` of `bi_components.errors`) with what is wrong: no front matter, a name that is no slug, no description, no instructions. Other keys of the front matter (`license`, `metadata`) stay in the document, unread.
 
-**The MCP server.** [`create_mcp_server`](conversation.md#mcp) and [`create_chat_app`](conversation.md#chat) have the tools of the skills when `tools` names them (`SKILL_TOOLS`: `tools=[*DEFAULT_TOOLS, *SKILL_TOOLS]`). Each reads the store of whoever calls, `caller(request).skills`:
+**The MCP server.** [`create_mcp_server`](conversation.md#mcp) and [`create_chat_app`](conversation.md#chat) have the tools of the skills when `tools` names them (`SKILL_TOOLS`; `tools=TOOLS`: the four that read data and the two of the skills). Each reads the store of whoever calls, `caller(request).skills`:
 
 <div class="py-api" markdown>
 
@@ -70,10 +70,10 @@ Caller(rights=None, user="ana@example.com", skills=skills)    # what this person
 
 ```python
 from bi_components import Caller
-from bi_components.mcp import DEFAULT_TOOLS, SKILL_TOOLS, create_mcp_server
+from bi_components.mcp import TOOLS, create_mcp_server
 
 mcp = create_mcp_server(engine, caller=lambda request: Caller(rights=None, user="ana@example.com", skills=skills),
-                        tools=[*DEFAULT_TOOLS, *SKILL_TOOLS])
+                        tools=TOOLS)
 print(mcp.instructions)          # ends with "Skills: ..."
 ```
 

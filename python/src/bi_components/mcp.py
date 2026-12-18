@@ -6,14 +6,19 @@
         user = request.user                     # as the OAuth token of the session sets it
         return Caller(user=user.email, rights=rights_of(user), artifacts=artifact_store_for(user))
 
-    mcp = create_mcp_server(engine, caller=caller, tools=[*DEFAULT_TOOLS, "save_artifact"],
+    mcp = create_mcp_server(engine, caller=caller,
                             artifact_url=lambda saved: f"https://example.com/artifacts/{saved.id}",
                             instructions="The orders of the shop, one row per order, since 2025.")
     app = mcp.http_app(path="/mcp", stateless_http=True, json_response=True)   # an ASGI app
 
 The tools, one list (`tools=`): the names of tools of the library (`TOOLS`) and the tools of the host (`HostTool`),
-registered in that order. `DEFAULT_TOOLS` without it. The instructions of the server and the descriptions of the tools
-are written from that list: they never send the model to a tool the server does not have.
+registered in that order; without it, describe_data, bi_components_reference, query_data and show_dashboard. How a
+live dashboard is shown depends on the entry point, never on that list: `create_mcp_server` always has run_queries
+(a client such as claude.ai shows a live dashboard as a Claude artifact, which loads its figures through it), and
+save_artifact when `artifact_url` is given; the chat app (`bi_components.chat.create_chat_app`) never has run_queries
+(its panel asks api/queries) and always has save_artifact (a saved dashboard opens in its panel). They come after the
+tools of the list. The instructions of the server and the descriptions of the tools are written from the tools it
+has: they never send the model to a tool the server does not have.
 
 - `describe_data` (the model): the measures and dimensions of the engine (`engine.capabilities()`), the tables a SELECT
   may read, the comparisons; the model calls it before any query_data. A `HostTool(replaces="describe_data")` plays
@@ -28,11 +33,12 @@ are written from that list: they never send the model to a tool the server does 
 - `show_dashboard` (the model, and the interface of the MCP App; needs query_data): checks the HTML
   (`Artifact.validate`, frozen figures only), then writes in it one entry of state per result it cites: the visual
   shows those figures, with no query, now and when the conversation is reopened;
-- `run_queries` (the dashboards of Claude artifacts, not the model): the queries of a live dashboard, answered by
-  `engine.answer` with the `limits`;
-- `save_artifact` (the model, only when the person asks; needs `artifact_url`): keeps the HTML of a Claude artifact,
-  or a new version of an artifact, in the store of the caller (`Caller.artifacts`), and gives its address
-  (`artifact_url`);
+- `run_queries` (the dashboards of Claude artifacts, not the model; `create_mcp_server` only): the queries of a live
+  dashboard, answered by `engine.answer` with the `limits`;
+- `save_artifact` (the model; with `artifact_url`): keeps the HTML of a live dashboard, or a new version of an
+  artifact, in the store of the caller (`Caller.artifacts`), and gives its address (`artifact_url`). In
+  `create_mcp_server`, a Claude artifact, only when the person asks; in the chat app, the way a live dashboard is
+  shown: the page opens it in its panel;
 - `get_skill` (the model): the markdown of a skill of the caller (`Caller.skills`, `bi_components.skills`), a
   document that teaches a kind of analysis, by id; without an id, the list of their skills;
 - `save_skill` (the model, when the person asks; needs get_skill): keeps a skill in the store of the caller;
@@ -93,18 +99,33 @@ from .errors import ArtifactError, BIComponentsError, Forbidden, NotFound, Skill
 from .skills import Skill, skill_lines, skills_instructions
 from .store import Artifact, MemoryResultStore, ResultStore, _now
 
-__all__ = ["create_mcp_server", "caller_instructions", "HostTool", "ToolLimits", "TOOLS", "DEFAULT_TOOLS", "SKILL_TOOLS",
-           "ROLES", "TOOL_WARNINGS"]
+__all__ = ["create_mcp_server", "caller_instructions", "HostTool", "ToolLimits", "TOOLS", "SKILL_TOOLS", "ROLES", "TOOL_WARNINGS"]
 
 log = logging.getLogger("bi_components")
 
-TOOLS = ("describe_data", "bi_components_reference", "query_data", "show_dashboard", "run_queries", "save_artifact", "get_skill", "save_skill")
-# The tools of a server by default: those that read data, which need no store
-DEFAULT_TOOLS = ("describe_data", "bi_components_reference", "query_data", "show_dashboard", "run_queries")
-# The tools a model calls: run_queries is for the dashboards themselves (a Claude artifact)
-MODEL_TOOLS = ("describe_data", "bi_components_reference", "query_data", "show_dashboard", "save_artifact")
+# The tools that read data: those of a server without tools=
+_DATA_TOOLS = ("describe_data", "bi_components_reference", "query_data", "show_dashboard")
 # The tools of the skills (the store of the caller: `Caller.skills`)
 SKILL_TOOLS = ("get_skill", "save_skill")
+# The tools of the library tools= may name. run_queries and save_artifact are not among them: the entry point decides
+# (create_mcp_server, the chat app)
+TOOLS = (*_DATA_TOOLS, *SKILL_TOOLS)
+# The tools of a live dashboard, which the entry point registers, after those of tools=
+_LIVE_TOOLS = ("run_queries", "save_artifact")
+# The names of the module that are gone, and what to write instead
+_GONE_NAMES = {
+    "DEFAULT_TOOLS": ("DEFAULT_TOOLS is gone: leave tools= out for describe_data, bi_components_reference, query_data and "
+                      "show_dashboard, or list the tools you want (TOOLS: with the skills). run_queries and save_artifact are "
+                      "decided by the entry point: create_mcp_server always has run_queries, and save_artifact with artifact_url"),
+    "MODEL_TOOLS": ("MODEL_TOOLS is gone: the server of the chat app (create_chat_app) has no run_queries and always has "
+                    "save_artifact; leave tools= out, or list the tools you want among TOOLS"),
+}
+
+
+def __getattr__(name: str) -> Any:
+    if name in _GONE_NAMES:
+        raise ImportError(_GONE_NAMES[name])
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 # The roles a tool of the host may play instead of a tool of the library (`HostTool(replaces=...)`): one tool per role.
 # describe_data: what the model reads of the data before any query_data, named by the instructions
 ROLES = ("describe_data",)
@@ -361,14 +382,29 @@ def _problem_lines(problems: list[dict]) -> list[str]:
     return [f"line {problem['line']}: {problem['message']}" if problem.get("line") else problem["message"] for problem in problems]
 
 
-def _chosen_tools(tools: Any, artifact_url: Any) -> list[str | HostTool]:
-    """The tools of a server, as `tools=` lists them (`DEFAULT_TOOLS` when None): checked, in their order. Raises
-    TypeError for what is not a list of names and HostTools, ValueError for an unknown name, a name twice, a tool of
-    the host named as a tool of the library or as another, a tool without the tool it needs, two tools of one role."""
+# Why tools= does not name run_queries or save_artifact, by entry point: what to write instead
+_DECIDED = {
+    ("mcp", "run_queries"): ("run_queries is not named in tools: create_mcp_server always has it (a Claude artifact loads "
+                             "the figures of a live dashboard through it). Leave it out: tools=[] is a server with run_queries only"),
+    ("mcp", "save_artifact"): ("save_artifact is not named in tools: create_mcp_server has it when artifact_url is given "
+                               "(the address of a saved artifact). Leave it out of tools and give artifact_url(saved)"),
+    ("chat", "run_queries"): ("run_queries is not named in tools: the chat app never has it (its panel asks api/queries "
+                              "for the figures of a saved dashboard). Leave it out of tools"),
+    ("chat", "save_artifact"): ("save_artifact is not named in tools: the chat app always has it (a saved dashboard opens "
+                                "in its panel). Leave it out of tools"),
+}
+
+
+def _chosen_tools(tools: Any, entry: str) -> list[str | HostTool]:
+    """The tools of a server, as `tools=` lists them (the tools of data when None): checked, in their order. `entry`:
+    "mcp" (create_mcp_server) or "chat" (the chat app), which decides run_queries and save_artifact. Raises TypeError
+    for what is not a list of names and HostTools, ValueError for an unknown name, run_queries or save_artifact, a
+    name twice, a tool of the host named as a tool of the library or as another, a tool without the tool it needs,
+    two tools of one role."""
     if tools is None:
-        tools = DEFAULT_TOOLS
+        tools = _DATA_TOOLS
     if isinstance(tools, (str, HostTool)) or not isinstance(tools, Iterable):
-        raise TypeError('tools is a list: names of tools of the library and HostTools, [*DEFAULT_TOOLS, "save_artifact", HostTool(...)]')
+        raise TypeError('tools is a list: names of tools of the library (TOOLS) and HostTools, ["describe_data", "query_data", HostTool(...)]')
     chosen = list(tools)
     names: list[str] = []
     for item in chosen:
@@ -376,7 +412,12 @@ def _chosen_tools(tools: Any, artifact_url: Any) -> list[str | HostTool]:
             if item.name in TOOLS:
                 raise ValueError(f"The HostTool {item.name} has the name of a tool of the library: give yours another name "
                                  f"(to replace the tool of the library, leave {item.name} out of tools)")
+            if item.name in _LIVE_TOOLS:
+                raise ValueError(f"The HostTool {item.name} has the name of a tool of the library, which the entry point "
+                                 "registers: give yours another name")
         elif isinstance(item, str):
+            if (entry, item) in _DECIDED:
+                raise ValueError(_DECIDED[entry, item])
             if item not in TOOLS:
                 raise ValueError(f"Unknown tool: {item[:80]}. The tools of the library are {', '.join(TOOLS)}; a tool of yours is a HostTool.")
         else:
@@ -388,8 +429,6 @@ def _chosen_tools(tools: Any, artifact_url: Any) -> list[str | HostTool]:
     for tool, needed in _NEEDS.items():
         if tool in names and needed not in names:
             raise ValueError(f"{tool} needs {needed}: add {needed} to tools, or leave {tool} out")
-    if "save_artifact" in names and artifact_url is None:
-        raise ValueError("save_artifact needs artifact_url(saved): the address of a saved artifact")
     for role in ROLES:
         playing = [name for name in names if name == role] + [item.name for item in chosen if isinstance(item, HostTool) and item.replaces == role]
         if len(playing) > 1:
@@ -408,32 +447,35 @@ def _data_tool(chosen: list[str | HostTool]) -> str | None:
 
 def _instructions(names: set[str], data: str | None) -> str:
     """What the model is told of the tools of the library this server has (`names`), the tool of the data named `data`:
-    never a tool the server does not have."""
-    live = "run_queries" in names or "save_artifact" in names
+    never a tool the server does not have. A live dashboard: a Claude artifact with run_queries (create_mcp_server),
+    saved with save_artifact and opened in the panel of the page without it (the chat app)."""
     lines = []
     if data:
-        before = " or ".join(["query_data"] * ("query_data" in names) + ["live dashboard"] * live) or "dashboard"
+        before = " or ".join(["query_data"] * ("query_data" in names) + ["live dashboard"])
         lines.append(f"Call {data} first, before any {before}: it gives the measures and dimensions of the data.")
     if "query_data" in names:
         drawn = ', and draw the result with show_dashboard (table="q_..."): frozen figures only' if "show_dashboard" in names else ""
         lines.append(f"To answer with figures: call query_data and write your answer from its extract{drawn}. For a change "
                      "against a previous period, give query_data compare and cite its m_variation as it is: never compare two results yourself.")
     if "bi_components_reference" in names:
-        written = " or ".join(["a visual (show_dashboard)"] * ("show_dashboard" in names) + ["a live dashboard"] * live) or "a dashboard"
+        written = " or ".join(["a visual (show_dashboard)"] * ("show_dashboard" in names) + ["a live dashboard"])
         lines.append(f"Call bi_components_reference only before writing {written}: the tags and their rules.")
-    if live:
-        where = "a Claude artifact" if "run_queries" in names else "an artifact"
-        saved = ", saved with save_artifact only when the person asks" if "save_artifact" in names else ""
-        # Next to show_dashboard, a live dashboard is the exception; without it, the only way to draw
+    # Next to show_dashboard, a live dashboard is the exception; without it, the only way to draw
+    if "run_queries" in names:
         when = ", of named measures, only when asked" if "show_dashboard" in names else ""
-        lines.append(f"A live dashboard{when}: {where}{saved}.")
+        saved = ", saved with save_artifact only when the person asks" if "save_artifact" in names else ""
+        lines.append(f"A live dashboard{when}: a Claude artifact{saved}.")
+    else:
+        when = " (named measures, filters), only when asked for a dashboard to filter, explore or keep" if "show_dashboard" in names else ""
+        lines.append(f"There is no Claude artifact in this page. A live dashboard{when}: write it and save it with save_artifact, "
+                     "which the page opens in its panel; to change it, save_artifact again with its id (artifact): a new version.")
     return " ".join(lines)
 
 
 # What is no longer an option of create_mcp_server and create_chat_app, and what to write instead. Refused: it would
 # otherwise reach FastMCP (server_options), which would say something else
 _GONE = {
-    "host_tools": "host_tools= is gone: put each HostTool in tools=, after the tools of the library: tools=[*DEFAULT_TOOLS, HostTool(...)]",
+    "host_tools": 'host_tools= is gone: put each HostTool in tools=, after the tools of the library: tools=["describe_data", "query_data", HostTool(...)]',
     "context": "context= is gone: write what the model must know of the data in instructions=, which the server adds after the instructions of its tools",
     "system": "system= is gone: write the prompt in instructions=, the instructions of the MCP server, which the model reads as its system prompt",
 }
@@ -472,11 +514,14 @@ def create_mcp_server(
       `artifacts` and `skills` are the stores save_artifact, get_skill and save_skill use; its `user` is the author
       of what they save.
     - `tools`: the tools of the server, in their order: names of tools of the library (`TOOLS`) and tools of yours
-      (`HostTool`), each called with its arguments and the caller. `DEFAULT_TOOLS` by default (those that read
-      data); to add one, `[*DEFAULT_TOOLS, "save_artifact", my_tool]`; to replace one of the library, leave it out and
-      put yours (`HostTool(replaces="describe_data")` for the tool of the data). Checked here (ValueError): an unknown
-      name, a name twice, a HostTool named as another tool, show_dashboard without query_data, save_skill without
-      get_skill, save_artifact without `artifact_url`, two tools of one role. The resource comes with show_dashboard.
+      (`HostTool`), each called with its arguments and the caller. By default, those that read data: describe_data,
+      bi_components_reference, query_data, show_dashboard; to add one, `[*TOOLS, my_tool]` (with the skills); to
+      replace one of the library, leave it out and put yours (`HostTool(replaces="describe_data")` for the tool of
+      the data); `[]`: none of them. Checked here (ValueError): an unknown name, run_queries or save_artifact (not
+      chosen here, see below), a name twice, a HostTool named as another tool, show_dashboard without query_data,
+      save_skill without get_skill, two tools of one role. The resource comes with show_dashboard. After them, always
+      run_queries (a client such as claude.ai shows a live dashboard as a Claude artifact, which loads its figures
+      through it), then save_artifact when `artifact_url` is given.
     - `instructions`: what the model must know of your data and your page (its period, its words, its rules), after
       the instructions the tools write (always about the tools the server has); then, with get_skill, a word of the
       skills (`caller_instructions` adds those of whoever calls). The `instructions` of the FastMCP server: the
@@ -485,7 +530,7 @@ def create_mcp_server(
       caller (the key `engine.rights_key(rights)`, never the rights); a `MemoryResultStore` by default.
     - `result_secret`: the key that signs the names of the results (bytes or text, 32 characters or more); random
       for each process by default. Give the same one to the instances that share a `ResultStore`.
-    - `artifact_url(saved)`: the address save_artifact gives of a saved artifact; required with save_artifact.
+    - `artifact_url(saved)`: the address save_artifact gives of a saved artifact; given, the server has save_artifact.
     - `script`: the address of `bi-components-host.js` the interface loads: jsDelivr at the version of this package
       by default; your server's (`static_dir()`) to load it from your origin.
     - `limits`: `ToolLimits` (or the `Limits` of `Engine.answer`), the defaults otherwise.
@@ -493,12 +538,48 @@ def create_mcp_server(
       `2026-12-13T09:30:00Z`); now by default. Give your own for fixed times (tests, recordings).
     - `name`, `version` and `server_options` (`website_url`, `icons`, `auth`...) go to `FastMCP`.
     """
+    return _server(engine, "mcp", caller=caller, tools=tools, instructions=instructions, results=results, result_secret=result_secret,
+                   artifact_url=artifact_url, script=script, limits=limits, clock=clock, name=name, version=version, **server_options)
+
+
+def _chat_server(engine: Engine, *, caller: Callable[[Any], Caller], artifact_url: Callable[[Any], str],
+                 tools: Iterable[str | HostTool] | None = None, **options: Any) -> FastMCP:
+    """The MCP server of a chat page that opens the saved dashboards in its panel (`create_chat_app`, and the
+    playground of docs/examples/server): the options of `create_mcp_server`, but no run_queries (the panel asks the
+    figures of a dashboard itself) and always save_artifact, at `artifact_url(saved)` (required): there is no Claude
+    artifact in such a page, and the instructions say so."""
+    if not callable(artifact_url):
+        raise TypeError("artifact_url is a function: artifact_url(saved) gives the address of a saved artifact, which the page opens in its panel")
+    return _server(engine, "chat", caller=caller, tools=tools, artifact_url=artifact_url, **options)
+
+
+def _server(
+    engine: Engine,
+    entry: str,
+    *,
+    caller: Callable[[Any], Caller],
+    tools: Iterable[str | HostTool] | None = None,
+    instructions: str = "",
+    results: ResultStore | None = None,
+    result_secret: bytes | str | None = None,
+    artifact_url: Callable[[Any], str] | None = None,
+    script: str | None = None,
+    limits: Limits | None = None,
+    clock: Callable[[], str] | None = None,
+    name: str = "bi-components-dashboards",
+    version: str = "1.0.0",
+    **server_options: Any,
+) -> FastMCP:
+    """The server of `create_mcp_server` (`entry` "mcp") or of the chat app ("chat"), which decides run_queries and
+    save_artifact (see `_chosen_tools`)."""
     _refuse_gone(server_options)
     if "instructions" in server_options or not isinstance(instructions, str):
         raise TypeError("instructions is a text: what the model must know of your data and your page")
     limits = limits if isinstance(limits, ToolLimits) else ToolLimits(**asdict(limits)) if limits else ToolLimits()
     clock = clock or _now
-    listed = _chosen_tools(tools, artifact_url)
+    listed = _chosen_tools(tools, entry)
+    # The tools of a live dashboard, decided by the entry point, after those of the list
+    listed += ["run_queries"] * (entry == "mcp") + ["save_artifact"] * (artifact_url is not None)
     chosen = {item for item in listed if isinstance(item, str)}
     data_tool = _data_tool(listed)
     if not callable(caller):
@@ -528,7 +609,6 @@ def create_mcp_server(
     save_tool = "save_artifact" if "save_artifact" in chosen else None
     comparisons = _comparisons(capabilities)
     compare_words = _compare_words(comparisons)
-    live = "run_queries" in chosen or "save_artifact" in chosen
 
     def stored(result: str, caller: Any, bound: str) -> dict | None:
         """The entry of a result for this caller (`bound`: the key of their rights): kept for their rights, or
@@ -558,7 +638,7 @@ def create_mcp_server(
     @tool
     def describe_data() -> None:
         read = "the tables query_data(sql=...) may read, " if "query_data" in chosen else ""
-        before = " or ".join(["query_data"] * ("query_data" in chosen) + ["writing a live dashboard"] * live) or "writing a dashboard"
+        before = " or ".join(["query_data"] * ("query_data" in chosen) + ["writing a live dashboard"])
 
         @mcp.tool(name="describe_data", title="Describe the data", annotations=read_only, description=(
             f"The measures and dimensions of the data, with their labels, formats and synonyms, {read}and the comparisons "
@@ -570,15 +650,15 @@ def create_mcp_server(
     @tool
     def bi_components_reference() -> None:
         # Its description names only the tools this server registers
-        written = " or ".join(["a visual (show_dashboard)"] * ("show_dashboard" in chosen) + ["a live dashboard (an artifact)"] * live)
+        written = " or ".join(["a visual (show_dashboard)"] * ("show_dashboard" in chosen) + ["a live dashboard (an artifact)"])
         names = f" The names of the data come from {data_tool}." if data_tool else ""
 
         @mcp.tool(name="bi_components_reference", title="How to write a dashboard", annotations=read_only, description=(
-            f"Read this only before writing {written or 'a dashboard'}, once: the tags and attributes of BI Components and "
-            f"the rules of the frame{' and of an artifact' if live else ''}.{names}"))
+            f"Read this only before writing {written}, once: the tags and attributes of BI Components and "
+            f"the rules of the frame and of an artifact.{names}"))
         def reference() -> str:
             """The reference of the tags for the model (description: above)."""
-            return _reference_text(engine.capabilities(), tools=chosen, artifact=live, save_tool=save_tool)
+            return _reference_text(engine.capabilities(), tools=chosen, artifact=True, save_tool=save_tool)
 
     @tool
     def query_data() -> None:
@@ -653,7 +733,8 @@ def create_mcp_server(
             return _mcp_app_page(script, host_styles=False, version=current)
 
         reference = " (call bi_components_reference first)" if "bi_components_reference" in chosen else ""
-        artifact = " A live dashboard (named measures, filters) is a Claude artifact, not this tool." if "run_queries" in chosen else ""
+        artifact = (" A live dashboard (named measures, filters) is a Claude artifact, not this tool." if "run_queries" in chosen
+                    else " A live dashboard (named measures, filters) is saved with save_artifact, not this tool.")
 
         @mcp.tool(
             name="show_dashboard", title="Show a dashboard", annotations=read_only,
@@ -741,14 +822,23 @@ def create_mcp_server(
     @tool
     def save_artifact() -> None:
         reference = " (as bi_components_reference says)" if "bi_components_reference" in chosen else ""
+        # With run_queries, the live dashboard is a Claude artifact, saved on demand; without it (the chat app), there
+        # is no Claude artifact: saving it is how the page shows it, in its panel
+        if "run_queries" in chosen:
+            when = ("Call only when the person asks to save a live dashboard in the application, with the same HTML as the "
+                    f'artifact: named measures, source-view, filters, no table="q_..."{reference}. Saves a new artifact, or a '
+                    "new version of `artifact`, and gives its address in the application")
+        else:
+            when = ("There is no Claude artifact in this page: call it when the person asks for a dashboard to filter, explore or "
+                    f'keep, with the HTML of a live dashboard: named measures, source-view, filters, no table="q_..."{reference}. '
+                    "Saves a new artifact, or a new version of `artifact` (to change it), which the page opens in its panel, and "
+                    "gives its address")
 
         @mcp.tool(
             name="save_artifact", title="Save an artifact in the application",
             annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False),
             app=AppConfig(visibility=["model"]),
-            description=("Call only when the person asks to save a live dashboard in the application, with the same HTML as the "
-                         f'artifact: named measures, source-view, filters, no table="q_..."{reference}. Saves a new artifact, or a '
-                         "new version of `artifact`, and gives its address in the application: structuredContent { id, version, url }."),
+            description=f"{when}: structuredContent {{ id, version, url }}.",
         )
         def save(
             title: Annotated[str, Field(description="The title of the artifact")],
