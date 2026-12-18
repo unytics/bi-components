@@ -22,8 +22,8 @@ Their weight, in version 1.23.0:
 | `bi-components-host.js` | 236 kB | 84 kB |
 | `bi-components-duckdb.js` | 80 kB | 28 kB |
 | `layout.css` | 19 kB | 4 kB |
-| `chat.css` | 25 kB | 7 kB |
-| `bi-components-chat.js` | 19 kB | 7 kB |
+| `chat.css` | 26 kB | 7 kB |
+| `bi-components-chat.js` | 20 kB | 8 kB |
 
 A page of score cards and tables downloads 132 kB compressed (140 kB with a spreadsheet format), and a page with charts 501 kB. The build fails when `bi-components.js` grows by more than 5% (`scripts/sizes.json` in the repository).
 

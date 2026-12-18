@@ -12,6 +12,7 @@ An engine that chooses its comparison rule itself says which in a `note` on its 
 - `comparisonNote(answer, measure)` in `src/answer.js` and `bi_components.answer.comparison_note`: the note of the comparison of a measure, or null.
 - `query_data` keeps the `note` of the columns in its result, and `show_dashboard` in the frozen state: a frozen visual shows the tooltip too.
 - The checks of an answer (`checkAnswer`, `check_answer`, `schema/answer.schema.json`) accept `note` and refuse one that is not a text or is empty, with what to write. An optional field: the contract stays 2, and an answer without `note` is read as before.
+- The chat kit (`createChat` of `bi-components/chat`, and `textHtml`) shows the Markdown tables of the model as tables: a header row, the row of alignments (`---`, `:---`, `:---:`, `---:`), the rows of the body, pipes at the ends optional, `\|` and a pipe inside `` `code` `` kept in their cell, a short row padded and the cells past the header dropped, bold, italic and code in the cells. Everything stays escaped. In `chat.css`, `.bic-chat-table` scrolls sideways when the table is wider than the message. While an answer streams, the start of a table is held back until its row of alignments is complete, so that it never shows as text first. `<bi-markdown>` is unchanged: it reads no table, and the validator still notes one (`markdown-table`).
 
 ## 1.23.0 (2026-12-18)
 
