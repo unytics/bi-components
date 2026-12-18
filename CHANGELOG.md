@@ -2,6 +2,19 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## 1.23.0 (2026-12-18)
+
+An engine knows where each query it answers comes from: `query_origin()` gives the tool, the page or the render the library is serving, and the saved artifact when there is one, for the measures of the host. The contract of `Engine` does not change.
+
+### Added
+
+- `bi_components.query_origin()`: in `Engine.query` and `Engine.select`, a `QueryOrigin(kind, tool, artifact, version)` (frozen, `to_dict()`), or None outside of a call the library serves. The library sets it around each call, in the thread where the engine runs (a `ContextVar`: it follows `run_in_threadpool`, `asyncio.to_thread` and the thread of a `HostTool`):
+  - `kind="tool"`, `tool` its name: a tool of the MCP server, of the package (`query_data`, `run_queries`) or of the host (`HostTool`);
+  - `kind="page"`: `api/queries` of the chat app, with the `artifact` and `version` the page shows, and `bi_components.streamlit.dashboard`;
+  - `kind="render"`: `Artifact.render` (with its `artifact` and `version`) and `Plan.answers`; `tool` is the tool that renders, when a tool does.
+  It holds neither the rights nor the query. `query_origin_set(origin)` sets it around a call of your own (your endpoint of `<source-api>`, a job).
+- `POST api/queries` of the chat app reads `"artifact": {"id", "version"}` next to the queries, and the chat page (`createChat`) sends the one its panel shows. It is what the browser says: for measures, never for access, which the rights decide. A malformed one is answered 400 with what to send.
+
 ## 1.22.0 (2026-12-18)
 
 One object per request, the `Caller`, carries who asks to every tool, query and store of the Python package: the host writes one function, `caller(request)`, called once per request, for the chat app and for the MCP server called directly by Claude or ChatGPT alike. The host adds its own tools next to those of the package, the stores tell why they refuse with typed errors, ids are opaque texts, and skills get an id of their own, read through layers.

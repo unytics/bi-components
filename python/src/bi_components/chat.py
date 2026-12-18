@@ -16,7 +16,8 @@ library at the version of this package (`static_dir()`, under static/), and
 - POST api/ask {question, history} -> {parts, history, title}: `Agent.turn` of `bi_components.agent`, the model
   calling the tools of `create_mcp_server(engine)` (`bi_components.mcp`). Asked with `Accept: text/event-stream` (the
   page does), the events of `Agent.stream` as Server-Sent Events, the last one `done` with the same JSON;
-- POST api/queries {queries} -> {answers}: the queries of a saved dashboard, in the panel (`engine.answer`);
+- POST api/queries {queries, artifact?} -> {answers}: the queries of a saved dashboard, in the panel (`engine.answer`;
+  `artifact`: {id, version} of the dashboard, read by `query_origin()`);
 - GET api/artifacts/{id}: a saved dashboard of the store of whoever asks, as JSON (`Caller.artifacts`).
 
 What it leaves to you: who is looking (`caller(request)`, required: a `Caller` with their rights, whatever your
@@ -52,7 +53,8 @@ from .contract import CONTRACT
 from .agent import STREAM_HEADERS, Agent, Turn, sse
 from .errors import Forbidden, NotFound
 from .mcp import DEFAULT_TOOLS, create_mcp_server
-from .store import FileSystemArtifactStore
+from .origin import QueryOrigin, query_origin_set
+from .store import ID, FileSystemArtifactStore
 from .validate import static_dir
 
 __all__ = ["create_chat_app"]
@@ -169,10 +171,19 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, caller: Ca
         body = await _json_body(request)
         if isinstance(body, Response):
             return body
+        try:
+            origin = _page_origin(body)
+        except ValueError as error:
+            return JSONResponse({"detail": str(error)}, status_code=400)
         who = await run_in_threadpool(caller_of, request)
+
+        def answer() -> dict:
+            with query_origin_set(origin):
+                return engine.answer(body.get("queries") if isinstance(body, dict) else None, rights=who.rights)
+
         try:
             # The engine and the store are synchronous: in a thread, not in the loop of the server
-            answers = await run_in_threadpool(engine.answer, body.get("queries") if isinstance(body, dict) else None, rights=who.rights)
+            answers = await run_in_threadpool(answer)
         except ValueError as error:
             return JSONResponse({"detail": str(error)}, status_code=422)
         return JSONResponse(answers)
@@ -214,6 +225,20 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, caller: Ca
 
 
 # --- the command: python -m bi_components chat ---
+
+def _page_origin(body: Any) -> QueryOrigin:
+    """The origin of a request of api/queries: a page, with the artifact it says it shows (`{"artifact": {"id",
+    "version"}}` next to the queries; the chat page sends the one of its panel). Said by the browser: for measures, never
+    for access. Raises ValueError when `artifact` is there but not that."""
+    given = body.get("artifact") if isinstance(body, dict) else None
+    if given is None:
+        return QueryOrigin("page")
+    artifact, version = (given.get("id"), given.get("version")) if isinstance(given, dict) else (None, None)
+    if (not isinstance(artifact, str) or not ID.fullmatch(artifact)
+            or not (version is None or (isinstance(version, int) and not isinstance(version, bool) and version >= 1))):
+        raise ValueError('artifact is {"id": the id of a saved artifact, "version": its number}, next to the queries')
+    return QueryOrigin("page", artifact=artifact, version=version)
+
 
 def _named(value: str) -> Any:
     module, _, attribute = value.partition(":")

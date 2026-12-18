@@ -63,6 +63,7 @@ from typing import Annotated, Any, Callable, Iterable
 try:
     from fastmcp import FastMCP
     from fastmcp.apps import AppConfig, ResourceCSP
+    from fastmcp.server.middleware import Middleware
     from fastmcp.tools.base import Tool, ToolResult
     from mcp.types import TextContent, ToolAnnotations
     from pydantic import Field
@@ -79,6 +80,7 @@ from .engine import Engine
 from ._mcp_app import RESOURCE_URI, _artifact_problems, _library_version, _mcp_app_page, _reference_text, _resource_domains, _result_problems
 from ._state import _cited_results, _with_state, _without_state
 from .caller import Caller
+from .origin import _serving
 from .errors import ArtifactError, BIComponentsError, Forbidden, NotFound, SkillError
 from .skills import Skill, skill_lines, skills_instructions
 from .store import Artifact, MemoryResultStore, ResultStore, _now
@@ -443,6 +445,7 @@ def create_mcp_server(
         instructions = _with_skills(base, skills_instructions(None, writable="save_skill" in chosen))
 
     mcp = FastMCP(name, version=version, instructions=instructions, **server_options)
+    mcp.add_middleware(_ToolOrigin())   # query_origin(): the tool that sends each query to the engine
     read_only = ToolAnnotations(readOnlyHint=True)
 
     if "show_dashboard" in chosen:
@@ -752,6 +755,14 @@ def _skill_tools(mcp: FastMCP, current_caller: Callable[[], Caller], chosen: set
                 return _refused("save_skill failed: the skill could not be saved.")
             return ToolResult(content=_text(f"Skill {saved.name} saved, id {saved.id}: get_skill(id={json.dumps(saved.id)}) reads it."),
                               structured_content={"id": saved.id, "name": saved.name, "updated_at": saved.updated_at})
+
+
+class _ToolOrigin(Middleware):
+    """Sets `query_origin()` around each call of a tool, of the package or of the host: `QueryOrigin("tool", tool=name)`."""
+
+    async def on_call_tool(self, context: Any, call_next: Any) -> Any:
+        with _serving("tool", tool=context.message.name):
+            return await call_next(context)
 
 
 class _HostToolAdapter(Tool):

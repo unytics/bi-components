@@ -183,7 +183,11 @@ export function createChat(root, settings = {}) {
     }
     return readAnswer(response, onEvent);
   }));
-  const resolveQuery = settings.resolveQuery || (api !== null ? httpResolver(`${api}/queries`, { body }) : null);
+  // The queries of the panel say which saved artifact they are the figures of (`artifact`: {id, version}), for the
+  // measures of the server (query_origin() in Python), never for access
+  const resolveQuery = settings.resolveQuery || (api !== null ? (spec, { artifact } = {}) => httpResolver(`${api}/queries`, {
+    body: () => ({ ...body(), ...(artifact?.id ? { artifact: { id: artifact.id, version: artifact.version ?? null } } : {}) }),
+  })(spec) : null);
   let seq = 0;
   const fresh = () => ({ id: `chat-${++seq}`, title: texts.title, messages: [], history: [], live: true });
 

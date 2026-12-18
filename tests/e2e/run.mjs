@@ -3237,6 +3237,14 @@ await check('chat kit: an answer that streams shows its thinking, its text and i
   assert.deepEqual(await page.evaluate(() => window.chat.conversation.messages.at(-1).parts.map((part) => part.text)), ['Orders are', 'Stopped.']);
   assert.equal(await page.evaluate(() => window.chat.conversation.history.length), 2);
   assert.equal(await page.locator('.bic-chat-send[type="submit"]').isVisible(), true);
+  // A saved artifact in the panel: its queries say which one they are the figures of (query_origin() of the server)
+  await page.evaluate(() => {
+    window.chat.open({ id: 'saved', title: 'Saved', history: [], messages: [{ role: 'assistant', parts: [{ type: 'artifact', id: 'a1b2', version: 4, title: 'Revenue',
+      html: '<bar-chart measure="revenue" by="country"></bar-chart>', url: '' }] }] });
+    window.chat.showArtifact('a1b2', 4);
+  });
+  await page.waitForFunction(() => window.queried.length > 0, null, { timeout: 30000 });
+  assert.deepEqual(await page.evaluate(() => window.queried[0].artifact), { id: 'a1b2', version: 4 });
   assert.deepEqual(page.problems, []);
   await page.close();
 });

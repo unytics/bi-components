@@ -51,6 +51,7 @@ from typing import TYPE_CHECKING, Any, Iterable, Mapping
 
 from ._rights import Rights
 from .errors import Invalid, NotFound
+from .origin import _serving
 
 if TYPE_CHECKING:  # imported for the annotations only: the engine and the outputs import this module
     from .engine import Engine
@@ -247,7 +248,8 @@ class Artifact:
         from .outputs._api import _answers_with_errors
 
         plan = self.plan(outputs=outputs, today=today, timezone=timezone)
-        answers, failures = _answers_with_errors(plan, engine, rights=rights, frozen_by=frozen_by, computed_at=computed_at)
+        with _serving("render", artifact=self.id, version=self.version):
+            answers, failures = _answers_with_errors(plan, engine, rights=rights, frozen_by=frozen_by, computed_at=computed_at)
         result = plan.render(answers, outputs=outputs, timezone=timezone, link=link, link_hosts=link_hosts,
                              allow_errors=allow_errors, lang=lang, now=now)
         return replace(result, query_errors=failures)

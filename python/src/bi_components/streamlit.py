@@ -37,6 +37,7 @@ from typing import Any, Callable
 
 from ._rights import rights_key
 from .batch import _answer_batch
+from .origin import QueryOrigin, query_origin_set
 
 __all__ = ["dashboard", "visual"]
 
@@ -150,7 +151,9 @@ def dashboard(
         if rights is _REQUIRED:
             raise TypeError("dashboard(engine=...) needs rights=: the rights of the viewer (rights=None reads every row)")
         bound = rights_key(engine, rights)   # first: an engine without a key for its rights fails here, at once
-        resolve_query = lambda spec: engine.query(spec, rights=rights)  # noqa: E731
+        def resolve_query(spec: Any) -> Any:
+            with query_origin_set(QueryOrigin("page")):   # query_origin(): the queries of a page
+                return engine.query(spec, rights=rights)
     elif not callable(resolve_query):
         raise TypeError("resolve_query is a function resolve_query(spec), which returns {'columns': [...], 'rows': [...], 'meta': {...}}")
     if on_event is not None and not callable(on_event):

@@ -134,6 +134,35 @@ An engine that wraps others hands them the rights, and returns their key: `Views
 
 **The dimension-filter convention.** The engines of the package (`MeasuresEngine`, `CubeEngine`, `MetricFlowEngine`, `DbtSemanticLayerEngine`, and `ViewsEngine` for the tables its views read) take `rights` as `{dimension: [allowed values]}`, applied inside each engine with `restrict_filters`. A help for engines without security of their own, not a rule: a source with its own (Cube's security context, row access policies of a warehouse, row level security) expects an identity, and your engine passes it. With this convention, `rights=None` and `rights={}` read every row. A dimension with no value (`{"country": []}`) is refused ("Access denied"). A key that names no dimension of the engine (no column of the tables a view reads) is refused too, [`QueryError`](errors.md)`("Access denied: ...")`: a typo never reads every row. Anything but a mapping or None: `TypeError`. For `CubeEngine`, these filters add to Cube's own security, they do not replace it. `ViewsEngine` filters the tables a view reads by column: a table-mode query or a `SELECT` needs this convention, and other rights are refused there with a `TypeError`, while its other queries go to your engine with the rights as they came.
 
+## Where a query comes from { #query-origin }
+
+``` python
+# bi_components
+query_origin() -> QueryOrigin | None           # in the thread where your engine answers
+QueryOrigin(kind, tool=None, artifact=None, version=None)   # frozen; .to_dict()
+query_origin_set(origin)                       # a context manager, for a call of your own
+```
+
+To measure each query (duration, cache, user, and what sent it), your engine reads `query_origin()` in `query` or `select`: the library sets it around each call it serves, in the thread where the engine runs. The contract of `Engine` does not change, and `options` stays the options of the page (a cache key must not depend on where a query comes from).
+
+| `kind` | Served by | `tool` | `artifact`, `version` |
+|---|---|---|---|
+| `"tool"` | a tool of the MCP server: `query_data`, `run_queries` (a Claude artifact), a [`HostTool`](conversation.md#caller) of yours | its name | None |
+| `"page"` | `api/queries` of the chat app, [`streamlit.dashboard`](streamlit.md) | None | the saved artifact the page shows, when it says so |
+| `"render"` | `artifact.render`, `plan.answers` (outputs, scheduled sends) | the tool that renders, if one does | the artifact rendered, with `artifact.render` |
+
+None outside of a call of the library: your own endpoint sets it with `with query_origin_set(QueryOrigin("page")):`. The origin holds neither the rights nor the query: the engine has them. The artifact of a page is what the browser sends next to the queries (`{"queries": ..., "artifact": {"id", "version"}}`; the chat page sends the one of its panel, a malformed one is answered 400): use it for measures, never for access, which the rights decide.
+
+``` python
+class Measured(Engine):
+    def query(self, spec, *, rights, options=None):
+        origin, started = query_origin(), time.monotonic()
+        try:
+            return self.inner.query(spec, rights=rights, options=options)
+        finally:
+            log.info("query", extra={"ms": (time.monotonic() - started) * 1000, **(origin.to_dict() if origin else {})})
+```
+
 ## CubeEngine, MetricFlowEngine, DbtSemanticLayerEngine { #semantic-layers }
 
 ``` python

@@ -108,10 +108,11 @@ Every path that reads data takes `rights`, a required keyword: `engine.answer`, 
 | `Artifact`, `ArtifactSummary`, `ConversationSummary`, `Page`, `ArtifactStore`, `FileSystemArtifactStore`, `MemoryArtifactStore`, `Conversation`, `ConversationStore`, `FileSystemConversationStore`, `MemoryConversationStore`, `ResultStore`, `MemoryResultStore` | [Artifacts and stores](artifacts.md) |
 | `Skill`, `SkillSummary`, `SkillStore`, `FileSystemSkillStore`, `MemorySkillStore`, `LayeredSkillStore` | [Skills](skills.md) |
 | `Caller` | [Caller and HostTool](conversation.md#caller) |
+| `QueryOrigin`, `query_origin`, `query_origin_set` | [Where a query comes from](engines.md#query-origin) |
 | `QueryError`, `BIComponentsError` (and in `bi_components.errors`: `Forbidden`, `NotFound`, `Invalid`...) | [Errors](errors.md) |
 | `Rights` | [Rights](#rights) |
 | `static_dir` | [Below](#static-dir) |
-| `__version__` | The version of the package (`"1.22.0"`), the version of the JavaScript library it carries; `"0.0.0"` when it is not installed. |
+| `__version__` | The version of the package (`"1.23.0"`), the version of the JavaScript library it carries; `"0.0.0"` when it is not installed. |
 
 ## Serve the library from your server { #static-dir }
 

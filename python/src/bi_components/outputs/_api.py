@@ -31,6 +31,7 @@ from typing import Any, Callable, Iterable
 from ..answer import check_answer, columns_for, holds_variations
 from ..contract import CONTRACT
 from ..errors import QueryError, RenderError
+from ..origin import _serving
 from .._rights import Rights
 from ._key import query_key
 
@@ -292,7 +293,8 @@ def _answers_with_errors(the_plan: Plan, engine: Any, *, rights: Rights, frozen_
     """``Plan.answers``, and the exceptions of the queries that failed, by key."""
     if not (hasattr(engine, "query") and callable(engine.query)):
         raise TypeError("plan.answers takes an Engine: answers_from(run) for a function, answers_from_results(results) for your results")
-    return _answers_from(the_plan, lambda spec: engine.query(spec, rights=rights), frozen_by=frozen_by, computed_at=computed_at)
+    with _serving("render"):   # query_origin(): a render (Artifact.render says which artifact)
+        return _answers_from(the_plan, lambda spec: engine.query(spec, rights=rights), frozen_by=frozen_by, computed_at=computed_at)
 
 
 # ---------------------------------------------------------------------------

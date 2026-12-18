@@ -29,6 +29,9 @@
 - `Caller` is who sends a request: their `rights` (opaque, for the engine), `user`, and the stores of what they see
   (`artifacts`, `skills`). The host makes one per request (`caller(request)`) for `create_chat_app` and
   `create_mcp_server`, which hand it to every tool.
+- `query_origin()` tells your engine where the query it answers comes from, a `QueryOrigin`: the tool, the page (and
+  the artifact it shows) or the render (and its artifact) the library is serving; None outside of a call of the
+  library (`bi_components.origin`).
 - An answer of rows (`{"contract", "columns", "rows", "meta"}`) describes its columns in `columns`: `columns_for(spec)`
   writes them for a server of its own, next to `compile_sql(spec)`; `label_of(answer, column)` and
   `format_of(answer, column)` read a label or a format; `check_answer(spec, answer)` refuses an answer that does not
@@ -73,6 +76,7 @@ from .store import (
     ResultStore,
 )
 from .caller import Caller
+from .origin import QueryOrigin, query_origin, query_origin_set
 from .skills import FileSystemSkillStore, LayeredSkillStore, MemorySkillStore, Skill, SkillStore, SkillSummary
 from .validate import static_dir
 
@@ -102,6 +106,7 @@ __all__ = [
     "ConversationStore", "FileSystemConversationStore", "MemoryConversationStore",
     "ResultStore", "MemoryResultStore",
     "Skill", "SkillSummary", "SkillStore", "FileSystemSkillStore", "MemorySkillStore", "LayeredSkillStore", "Caller",
+    "QueryOrigin", "query_origin", "query_origin_set",
     "static_dir",
     "columns_for", "label_of", "format_of", "check_answer",
 ]
