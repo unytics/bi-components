@@ -96,7 +96,8 @@ class Agent:
     ArtifactStore of bi_components);
     `instructions`: what the model is told of the data, after the page (`template`, system_prompt.md), in the
     instructions of the MCP server; `artifact_url(saved)`: the address of a saved dashboard;
-    `clock()`: the time a result of query_data is computed at, now by default (record.py fixes it).
+    `clock()`: the time a result of query_data is computed at, now by default (record.py fixes it);
+    `result_secret`: the key that signs the names of the results (q_...), random by default (record.py fixes it).
     The skills (bi_components.skills): `certified_skills`, the certified store, read-only, everyone's; `demo_skills`,
     the demo ones, read-only, read by every signed-in user as personal ones of theirs; and, at each question, the
     personal store of whoever asks (`skills=`), where save_skill writes. None of them: no tool of the skills."""
@@ -104,7 +105,7 @@ class Agent:
     def __init__(self, model: Callable[..., Any] | None = None, name: str | None = None, *, engines: Any, identity: Any,
                  artifacts: Any, cube: Any = None, instructions: str = "", public_url: str = "http://localhost:8080/mcp",
                  artifact_url: Callable[[Any], str] | None = None, template: Path = PROMPT, clock: Callable[[], str] | None = None,
-                 certified_skills: Any = None, demo_skills: Any = None):
+                 certified_skills: Any = None, demo_skills: Any = None, result_secret: bytes | None = None):
         self.model = model
         self.name = name if model else None   # shown in the page: the reply box then asks the model
         self.engines = engines
@@ -121,7 +122,7 @@ class Agent:
         # One store per engine, the results of every viewer in it: a result is kept with the rights it was computed
         # with, and its name signs the query and the rights with one key, that of every server tools() gives
         self.results: dict[str, MemoryResultStore] = {}
-        self.result_secret = secrets.token_bytes(32)
+        self.result_secret = result_secret or secrets.token_bytes(32)
 
     # --- the tools ---
 

@@ -17,15 +17,20 @@ whole data: the rows of a past day never change (demo_data.py), so the same quer
 day (tests/test_recorded.py checks it, on the orders up to yesterday). The texts name their period. The live
 dashboards (save_artifact) keep their presets: they show the data of the day they are opened.
 
-The ids of the artifacts and the times are fixed (`Recording`): run twice, the script writes the same files. The
+Run twice, the script writes the same bytes (tests/test_recorded.py, RegenerationTest, checks it): the ids of the
+artifacts, the times and the key that names the results (q_...) are fixed (`Recording`, RESULT_SECRET), and a version
+of an artifact whose title and HTML did not change keeps the `library_version` it was recorded with, so that a release
+changes no artifact file. A change of `git status` after a run is a change of behavior. The
 dashboards contain no CSS: the tags come in reading order, and layout.css, which every frame gets, lays them out.
 """
 
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import datetime
 import hashlib
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -948,17 +953,22 @@ CONVERSATIONS = [
 
 # The address of the MCP endpoint the recordings name (in what bi_components_reference answered): the online one
 PUBLIC_URL = "https://unytics.io/bi-components/examples/mcp-app/mcp"
+# The key that signs the names of the results (q_...): fixed, so that a run names them as the one before. Not a secret:
+# the recordings are public, and the playground signs its own results with a random key (agent.py)
+RESULT_SECRET = b"record.py: the names of the recorded results"
 
 
 class Recording:
     """Fixed times and ids while recording, given to the stores and the tools through their public extension points
     (`now` and `new_id` of the stores, `clock` of create_mcp_server): a clock that starts at `start` and moves one
     second each time it is read, and the id of the n-th artifact saved in a conversation, a hash of the conversation
-    and n. `name(id)` names the conversation being recorded."""
+    and n. `name(id)` names the conversation being recorded. `recorded`: the versions of the artifacts written by the
+    run before, by (id, version): one whose title and HTML are the same keeps its `library_version`."""
 
-    def __init__(self, start: str):
+    def __init__(self, start: str, recorded: dict[tuple[str, int], dict] | None = None):
         self.time = datetime.datetime.fromisoformat(start.replace("Z", "+00:00"))
         self.conversation, self.artifacts = "", 0
+        self.recorded = recorded or {}
 
     def now(self) -> str:
         self.time += datetime.timedelta(seconds=1)
@@ -984,11 +994,34 @@ class Recording:
             def now(self) -> str:
                 return recording.now()
 
+            def write_version(self, artifact, *, replace: bool = False) -> bool:
+                return super().write_version(recording.kept_version(artifact), replace=replace)
+
         class Conversations(FileSystemConversationStore):
             def now(self) -> str:
                 return recording.now()
 
         return Artifacts(out / "artifacts"), Conversations(out / "conversations")
+
+    def kept_version(self, artifact):
+        """`artifact`, with the `library_version` of the version the run before wrote, when its title and HTML are
+        the same: the library it was written for. Else as it is (the version of this package)."""
+        before = self.recorded.get((artifact.id, artifact.version))
+        if not before or (before.get("title"), before.get("html")) != (artifact.title, artifact.html):
+            return artifact
+        version = (before.get("metadata") or {}).get("library_version")
+        if not version:
+            return artifact
+        return dataclasses.replace(artifact, metadata={**artifact.metadata, "library_version": version})
+
+
+def recorded_versions(folder: Path) -> dict[tuple[str, int], dict]:
+    """The versions of the artifacts in `folder` (a FileSystemArtifactStore), by (id, version)."""
+    versions = {}
+    for path in sorted(folder.glob("*/*.json")):
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        versions[(saved["id"], saved["version"])] = saved
+    return versions
 
 
 def record(agent, conversation: dict, now) -> "Conversation":
@@ -1031,12 +1064,14 @@ def main(out: Path = DATA, until: datetime.date = UNTIL) -> None:
                .add("measures", "File of measures", "", measures_engine(orders))
                .add("explore", "Exploration (views)", "", PlaygroundEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000)))
     cube = CubeFromThePage(rows=measures_engine(file_orders), dates=data_dates(file_orders))
+    recorded = recorded_versions(out / "artifacts")
     for folder in ("conversations", "artifacts"):
         shutil.rmtree(out / folder, ignore_errors=True)
-    recording = Recording(f"{until + datetime.timedelta(days=1)}T08:00:00Z")
+    recording = Recording(f"{until + datetime.timedelta(days=1)}T08:00:00Z", recorded)
     artifacts, conversations = recording.stores(out)
     agent = Agent(engines=engines, identity=DemoIdentity(), artifacts=artifacts, cube=cube, public_url=PUBLIC_URL,
-                  instructions=data_instructions(*data_dates(orders), cube.dates)[1], clock=recording.now)
+                  instructions=data_instructions(*data_dates(orders), cube.dates)[1], clock=recording.now,
+                  result_secret=RESULT_SECRET)
     # The first conversation of the list is the most recent: list() gives it first
     for conversation in reversed(CONVERSATIONS):
         recording.name(conversation["id"])

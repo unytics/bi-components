@@ -10,11 +10,15 @@ the last digit. This is what lets the playground show them on any later day, nex
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import datetime
 import hashlib
+import io
 import json
 import re
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -111,7 +115,9 @@ class RecordedTest(unittest.TestCase):
         orders = demo_data.orders_connection()   # up to yesterday, the real one
         engines = (Engines().add("measures", "File of measures", "", measures_engine(orders))
                    .add("explore", "Exploration (views)", "", PlaygroundEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000)))
-        cls.agent = Agent(engines=engines, identity=DemoIdentity(), artifacts=artifact_store("test-recorded"))
+        # The key of record.py: the results get the names they were recorded with
+        cls.agent = Agent(engines=engines, identity=DemoIdentity(), artifacts=artifact_store("test-recorded"),
+                          result_secret=record.RESULT_SECRET)
         store = FileSystemConversationStore(DATA / "conversations")
         cls.conversations = [store.get(summary.id) for summary in store.list()]
 
@@ -152,9 +158,8 @@ class RecordedTest(unittest.TestCase):
                             self.assertEqual(text, recorded["content"])
                             continue
                         today, then = (json.loads(content.split("\n")[0]) for content in (text, recorded["content"]))
-                        # The name of a result signs the query with the key of the server, random at each start:
-                        # the same figures, another name. The visuals cite the recorded one.
-                        self.assertEqual(without_time({**today, "id": None}), without_time({**then, "id": None}))
+                        # The same figures, under the same name (the key of record.py): the visuals cite it
+                        self.assertEqual(without_time(today), without_time(then))
                         kept[then["id"]] = entry
                         checked += 1
             # Each visual: the rows it holds are those computed today
@@ -166,6 +171,28 @@ class RecordedTest(unittest.TestCase):
                         with self.subTest(conversation=conversation.id, visual=name):
                             self.assertEqual(without_time(json.loads(entry)), without_time(kept[name]))
         self.assertGreaterEqual(checked, 7)
+
+
+class RegenerationTest(unittest.TestCase):
+    """record.py run twice writes the same bytes: fixed ids, times and names of the results, and the artifacts it did
+    not change keep their library_version. Run on a copy of data/: the files of the repository are not touched. (By
+    hand: run record.py twice, `git status` stays clean after the second run.)"""
+
+    def test_a_second_run_writes_the_same_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            for name in ("conversations", "artifacts"):
+                shutil.copytree(DATA / name, out / name)
+            with contextlib.redirect_stdout(io.StringIO()):
+                record.main(out)
+                first = files(out)
+                record.main(out)
+            self.assertEqual(files(out), first)
+            self.assertEqual(len([path for path in first if path.startswith("conversations/") and "/." not in path]), len(record.CONVERSATIONS))
+
+
+def files(folder: Path) -> dict[str, bytes]:
+    return {path.relative_to(folder).as_posix(): path.read_bytes() for path in sorted(folder.rglob("*")) if path.is_file()}
 
 
 if __name__ == "__main__":
