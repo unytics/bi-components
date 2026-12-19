@@ -50,6 +50,8 @@ else {
 import './components/echarts.js';
 import './components/chart_types.js';
 import './components/score_cards.js';
+// The components written as definitions (src/registry.js), and BIComponents.define for those of a page
+import './components/defined.js';
 import './components/datatable.js';
 import './components/filters.js';
 import './components/bar_chart_grid.js';

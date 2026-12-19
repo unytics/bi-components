@@ -6,6 +6,8 @@
 // one does not need; both read the same series (series.js, chart_shapes.js) and the same palette.
 import { formatValue } from '../format.js';
 import { PALETTE_PAIRS } from '../dashboard.js';
+import { definitionOf } from '../registry.js';
+import { attrOf, optionContext } from '../definition_context.js';
 
 export const PRINT = { text: '#141413', muted: '#73726c', line: '#e3e0d5', background: '#ffffff', good: '#15803d', bad: '#b42318' };
 export const PALETTE = PALETTE_PAIRS.map(([light]) => light);
@@ -16,10 +18,10 @@ export const DEFAULT_WIDTH = 1200;
 export function chartSize(block, width = DEFAULT_WIDTH) {
   const scale = width / 600;
   let height = Math.round(width * 0.5);
-  if ((block.tag === 'bar-chart' && block.horizontal) || block.tag === 'funnel-chart') {
+  if ((block.tag === 'bar-chart' && block.horizontal) || block.shape === 'horizontal-bars') {
     height = Math.max(height, Math.round((60 + block.categories.length * 26) * scale));
   }
-  if (block.tag === 'heatmap-chart' && block.cells) {
+  if (block.shape === 'heatmap' && block.cells) {
     height = Math.max(height, Math.round((80 + block.cells.yLabels.length * 24) * scale));
   }
   return { width, height: Math.min(height, width * 2) };
@@ -55,7 +57,7 @@ export function chartOption(block, { width = DEFAULT_WIDTH, height, locale = 'en
     ...(title && block.title ? { title: { text: block.title, left: size(8), top: size(6), textStyle: { fontFamily: FONT, fontWeight: 600, fontSize: size(15), color: PRINT.text } } } : {}),
     ...(many ? { legend: { top: size(title && block.title ? 34 : 6), left: size(8), icon: 'roundRect', itemWidth: size(10), itemHeight: size(10), itemGap: size(14), textStyle: { ...label, color: PRINT.text } } } : {}),
     // Room on the right for the last date of a line, and for the values written after the bars of a funnel
-    grid: { left: size(12), right: size(['line-chart', 'area-chart'].includes(block.tag) ? 44 : block.tag === 'funnel-chart' || (block.tag === 'bar-chart' && block.horizontal) ? 64 : 20), top: size((title && block.title ? 34 : 8) + (many ? 30 : 8)), bottom: size(10), containLabel: true },
+    grid: { left: size(12), right: size(['line-chart', 'area-chart'].includes(block.tag) ? 44 : block.shape === 'horizontal-bars' || (block.tag === 'bar-chart' && block.horizontal) ? 64 : 20), top: size((title && block.title ? 34 : 8) + (many ? 30 : 8)), bottom: size(10), containLabel: true },
   };
   const tag = block.tag;
   const format = block.format || block.series?.[0]?.format;
@@ -109,7 +111,8 @@ export function chartOption(block, { width = DEFAULT_WIDTH, height, locale = 'en
       }],
     };
   }
-  if (tag === 'funnel-chart') {
+  // Horizontal bars in their order, each with its share of the first when the block has them (<funnel-chart>)
+  if (block.shape === 'horizontal-bars') {
     const categories = [...block.categories].reverse();
     const series = block.series[0];
     return {
@@ -161,7 +164,8 @@ export function chartOption(block, { width = DEFAULT_WIDTH, height, locale = 'en
       }],
     };
   }
-  if (tag === 'heatmap-chart') {
+  // A value per pair of labels (<heatmap-chart>)
+  if (block.shape === 'heatmap') {
     const cells = block.cells || { xLabels: [], yLabels: [], cells: [], min: 0, max: 0 };
     return {
       ...base,
@@ -181,5 +185,22 @@ export function chartOption(block, { width = DEFAULT_WIDTH, height, locale = 'en
       }],
     };
   }
+  // A definition without a shape of its own (src/registry.js): the option of its page, in the light theme
+  const definition = definitionOf(tag);
+  if (definition?.option) {
+    return definedOption(definition, block, { locale });
+  }
   throw new Error(`No image for <${tag}>`);
+}
+
+// The image of a definition drawn from its option: the chart of the page, in the colours of a printed one. The option
+// is written for a chart of the page, about 600 px wide: it is drawn at half the size of the image, then scaled up
+// (imageScale), as a screen of pixel ratio 2 would.
+export const imageScale = (block) => (!block.shape && definitionOf(block.tag)?.option ? 0.5 : 1);
+
+function definedOption(definition, block, { locale }) {
+  const answer = { columns: block.columns, rows: block.rows, meta: block.meta };
+  const ctx = optionContext(answer, { spec: block.spec, attr: attrOf(block.attrs), locale, lang: block.lang || locale, printing: true, colors: { ...PRINT, palette: PALETTE, primary: PALETTE[0], accent: '#e63e0c', success: PRINT.good, error: PRINT.bad } });
+  const option = definition.option(answer, ctx);
+  return { ...option, animation: false, backgroundColor: PRINT.background, color: option.color || PALETTE, textStyle: { fontFamily: FONT, color: PRINT.text, fontSize: 13, ...option.textStyle } };
 }

@@ -14,12 +14,14 @@ import { readMarkdown, isSafeMarkdownLink } from '../markdown.js';
 import { sourceOfNode } from '../markdown_check.js';
 import { describeChart } from '../describe.js';
 import { buildSeries } from '../components/series.js';
-import { histogramBars, funnelSteps, waterfallSteps, scatterPoints, heatmapCells, measureName } from '../components/chart_shapes.js';
+import { histogramBars, waterfallSteps, scatterPoints, measureName } from '../components/chart_shapes.js';
+import { definitionOf } from '../registry.js';
+import { attrOf } from '../definition_context.js';
 import { isSafeLink, linkOf } from '../components/table_helpers.js';
 import { msg } from '../i18n.js';
 import { elements, textOf, clean } from './tree.js';
 import { selection, allowedIn } from './select.js';
-import { CHART_TAGS, FILTER_TAGS, DEFAULT_ROWS, CHANNEL_ROWS, isContent, verdictOf, componentName } from './kinds.js';
+import { isChart, isFigure, FILTER_TAGS, DEFAULT_ROWS, CHANNEL_ROWS, isContent, verdictOf, componentName } from './kinds.js';
 import { componentQueries } from './plan.js';
 import { queryKey } from './key.js';
 import { dayText, dateTimeText, selectionLine } from './text.js';
@@ -295,6 +297,7 @@ export function buildContent(root, output, options) {
     const spec = answer.spec;
     const labels = answerLabels(answer);
     const tag = attrsOverride ? 'bar-chart' : node.tag;
+    const definition = definitionOf(tag);
     const block = {
       type: 'chart', ref: options.ref(node), tag, id: node.attrs.id || null, title: attrs.title || null,
       horizontal: present(attrs, 'horizontal'), stacked: present(attrs, 'stacked') ? (attrs.stacked === 'percent' ? 'percent' : 'value') : null,
@@ -331,12 +334,6 @@ export function buildContent(root, output, options) {
       block.categories = bars.map((bar) => `${formatValue(bar.start, undefined, { locale })}–${formatValue(bar.end, undefined, { locale })}`);
       block.series = [{ name: labelOf(answer, measures[0]), kind: 'main', values: bars.map((bar) => bar.value), format: formatOf(attrs, answer, measures[0]) }];
     }
-    else if (tag === 'funnel-chart') {
-      const steps = funnelSteps(rows, { measures: measures.length > 1 || !by ? spec.measures : measures, by, labels });
-      block.categories = steps.map((step) => labelText(step.name, lang));
-      block.series = [{ name: labelOf(answer, spec.measures[0]), kind: 'main', values: steps.map((step) => step.value), format: formatOf(attrs, answer, spec.measures[0]) }];
-      block.shares = steps.map((step) => step.share);
-    }
     else if (tag === 'waterfall-chart') {
       const values = by ? rows.map((row) => row[spec.measures[0]]) : spec.measures.map((measure) => rows[0]?.[measure]);
       const names = by ? rows.map((row) => labelText(row[by], lang)) : spec.measures.map((measure) => measureName(measure, labels));
@@ -354,14 +351,14 @@ export function buildContent(root, output, options) {
       block.axes = { x: { name: labelOf(answer, x), format: formatOf(attrs, answer, x) }, y: { name: labelOf(answer, y), format: formatOf(attrs, answer, y) } };
       block.series = [];
     }
-    else if (tag === 'heatmap-chart') {
-      const byList = splitList(attrs.by);
-      const timeColumn = labelKeyOf(spec);
-      const [x, y] = byList.length >= 2 ? byList : [timeColumn, byList[0]];
-      const { values, ...cells } = heatmapCells(rows, { x, y, measure: spec.measures[0], sorted: !attrs['sort-by'] });
-      block.cells = cells;
-      block.format = formatOf(attrs, answer, spec.measures[0]);
-      block.series = [];
+    else if (definition) {
+      // A definition (src/registry.js): its block, in the shape it names; without, a table of its answer in a message
+      // and an image of its option in a file
+      const own = definition.outputs?.block?.(answer, outputContext(answer, attrs, by));
+      if (!own && ['teams', 'slack', 'google_chat'].includes(kind)) {
+        return answerTable(node, answer);
+      }
+      Object.assign(block, own || {}, { shape: definition.outputs?.shape || null });
     }
     // The name of what the categories are (Country, Month): the head of their column where a chart becomes a table.
     // The periods of a time series without a label read as their grain; in a sentence, in lower case.
@@ -383,6 +380,33 @@ export function buildContent(root, output, options) {
     });
     block.format = block.format || block.series[0]?.format;
     return block;
+  };
+
+  // What a definition is given to write its block: as the `ctx` of its option, for a file or a message
+  const outputContext = (answer, attrs, by) => ({
+    spec: answer.spec,
+    by,
+    attr: attrOf(attrs),
+    label: (name) => columnLabel(answer, name, { spec: answer.spec, lang }),
+    labelText: (value) => labelText(value, lang),
+    formatOf: (name) => formatOf(attrs, answer, name),
+    format: (value, format, more) => formatValue(value, format, { locale, ...more }),
+    msg: (key, params) => msg(key, params, lang),
+    lang,
+    locale,
+  });
+
+  // The answer of a component as a table: every column of its answer, in its order
+  const answerTable = (node, answer) => {
+    const rows = answer.rows || [];
+    const shown = rows.slice(0, maxRows);
+    const columns = (answer.columns || []).map((column) => ({
+      key: column.name, label: labelOf(answer, column.name), format: formatOf(node.attrs, answer, column.name), numeric: rows.some((row) => typeof row[column.name] === 'number'),
+    }));
+    return {
+      type: 'table', ref: options.ref(node), id: node.attrs.id || null, title: node.attrs.title || null, columns, rows: shown, totalRows: rows.length, total: null,
+      note: shown.length < rows.length ? msg('output.rows_shown', { shown: shown.length, total: rows.length }, lang) : null,
+    };
   };
 
   const table = (node) => {
@@ -525,7 +549,7 @@ export function buildContent(root, output, options) {
           blocks.push({ type: 'heading', level: HEADINGS[node.tag], text });
         }
       }
-      else if (node.tag === 'score-card') {
+      else if (node.tag !== 'bi-value' && isFigure(node.tag)) {
         pushKpi(kpi(node));
       }
       else if (node.tag === 'bi-value') {
@@ -534,7 +558,7 @@ export function buildContent(root, output, options) {
       else if (node.tag === 'bi-markdown') {
         blocks.push(...markdownBlocks(node));
       }
-      else if (CHART_TAGS.includes(node.tag)) {
+      else if (isChart(node.tag)) {
         blocks.push(chart(node));
       }
       else if (node.tag === 'bar-chart-grid') {
@@ -593,7 +617,7 @@ export function buildContent(root, output, options) {
   }
 
   function hasBlockChildren(node) {
-    return Array.from(elements(node)).some((child) => CONTAINERS.has(child.tag) || TEXT_BLOCKS.has(child.tag) || HEADINGS[child.tag] || CHART_TAGS.includes(child.tag) || ['score-card', 'data-table', 'tab-group', 'bi-row', 'ul', 'ol', 'bar-chart-grid', 'bi-markdown'].includes(child.tag));
+    return Array.from(elements(node)).some((child) => CONTAINERS.has(child.tag) || TEXT_BLOCKS.has(child.tag) || HEADINGS[child.tag] || isChart(child.tag) || (child.tag !== 'bi-value' && isFigure(child.tag)) || ['score-card', 'data-table', 'tab-group', 'bi-row', 'ul', 'ol', 'bar-chart-grid', 'bi-markdown'].includes(child.tag));
   }
 
   const { nodes } = selection(root, output);

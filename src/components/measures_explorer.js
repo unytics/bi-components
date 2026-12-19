@@ -26,6 +26,8 @@
 // when only the view changes.
 
 import { ChartElement, escapeHtml, titleify } from './base_chart.js';
+import { attachElement } from '../registry.js';
+import './definitions.js';
 import { parseFormat, parseFormats } from '../format.js';
 import { answerColumn, comparisonNote, formatOf } from '../answer.js';
 import { buildQuerySpec, COMPARISONS, comparisonMethod, displayName, namedIn, splitList } from '../query_spec.js';
@@ -1438,4 +1440,5 @@ const EXPLORER_CSS = `
   @media (prefers-reduced-motion: reduce) { .mx-switch input, .mx-switch input::after { transition: none; } }
 `;
 
-customElements.define('measures-explorer', MeasuresExplorer);
+// Its definition (measures_explorer_definition.js) is registered with the others: the element joins it
+attachElement('measures-explorer', MeasuresExplorer);

@@ -359,11 +359,16 @@ class ChartElement extends HTMLElement {
     return Object.fromEntries(Array.from(this.attributes).map((attribute) => [attribute.name, attribute.value]));
   }
 
-  build_spec() {
-    const attrs = this.attributes_map;
+  // The state of the page a query is built with: its filters, its period, its options
+  query_state() {
     const filters = this.dashboard?.filters;
     // Frozen figures take no filter of the page: their query never changes with them
-    const state = !filters ? {} : this.frozen ? { filters: {}, dateRange: null, options: filters.getOptions() } : { filters: filters.getAll(), dateRange: filters.getDateRange(), options: filters.getOptions() };
+    return !filters ? {} : this.frozen ? { filters: {}, dateRange: null, options: filters.getOptions() } : { filters: filters.getAll(), dateRange: filters.getDateRange(), options: filters.getOptions() };
+  }
+
+  build_spec() {
+    const attrs = this.attributes_map;
+    const state = this.query_state();
     return buildQuerySpec(attrs, state, { multi: this.multi_measures, defaultSort: this.default_sort, defaultBreakdownLimit: this.default_breakdown_limit, excludeBreakdownFilter: Boolean(this.exclude_breakdown_filter) });
   }
 

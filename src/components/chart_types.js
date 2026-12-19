@@ -1,22 +1,27 @@
-// The chart types beyond bars, lines, areas and pies: <scatter-chart>, <histogram-chart>, <heatmap-chart>,
-// <funnel-chart> and <waterfall-chart>. Each extends `Chart` (src/components/echarts.js): it keeps its ECharts
+// The chart types beyond bars, lines, areas and pies: <scatter-chart>, <histogram-chart> and <waterfall-chart>
+// (<heatmap-chart> and <funnel-chart> are definitions, heatmap_chart.js and funnel_chart.js, drawn by chartElement
+// below). Each extends `Chart` (src/components/echarts.js): it keeps its ECharts
 // instance, its theme, its click on a value of `by`, its download and its states, and draws its own shape.
 // What it draws is computed by the pure functions of src/components/chart_shapes.js, tested in Node.
 
 import { ChartElement } from './base_chart.js';
 import { Chart, cssColor, echarts, themePalette } from './echarts.js';
-import { columnLabel, escapeHtml, parseFormat } from '../format.js';
-import { binWidth as binWidthOf, formatOf, labelKey } from '../answer.js';
+import { escapeHtml, parseFormat } from '../format.js';
+import { binWidth as binWidthOf } from '../answer.js';
 import { answerLabels } from '../export.js';
 import { displayName, splitList } from '../query_spec.js';
-import { axisTitle, checkSeriesOptions, namesMeasure } from './series.js';
+import { axisTitle, checkSeriesOptions } from './series.js';
+import { formatIn, optionContext } from '../definition_context.js';
+import { localeOf } from '../i18n.js';
+import { queryOf, setLevelClass, takesSeveral } from '../registry.js';
+import './definitions.js';
 import {
-  HISTOGRAM_BINS, binFilter, binWidth, boundsQuery, chartQuery, checkChartAttributes, funnelSteps, heatmapCells, histogramBars, measureName, pointSize,
+  HISTOGRAM_BINS, binFilter, binWidth, boundsQuery, chartQuery, checkChartAttributes, histogramBars, measureName, pointSize,
   readBounds, scatterPoints, selectedBin, waterfallSteps,
 } from './chart_shapes.js';
 
 
-// What the five tags share
+// What the chart types share, and the charts of definitions (chartElement)
 class ShapeChart extends Chart {
 
   get multi_measures() {
@@ -58,9 +63,7 @@ class ShapeChart extends Chart {
 
   // format="eur, margin_rate:pct": the format of a measure, else the one of the chart, else the server's
   format_of(name, result) {
-    const { shared, entries } = parseFormat(this.getAttribute('format'));
-    const own = entries.find((entry) => entry.format !== null && namesMeasure(entry.column, name));
-    return own?.format ?? shared ?? formatOf(result, name) ?? undefined;
+    return formatIn(this.getAttribute('format'), result, name);
   }
 
   get selection() {
@@ -278,166 +281,6 @@ class HistogramChart extends ShapeChart {
 }
 
 
-// <heatmap-chart by="weekday, hour" measure="orders">: the first dimension on X, the second on Y.
-// <heatmap-chart by="store" time="month" measure="revenue">: time on X, the values of by on Y.
-// A click filters on the first dimension, as on every chart.
-class HeatmapChart extends ShapeChart {
-
-  get needs_by() {
-    return true;
-  }
-
-  get multi_measures() {
-    return false;
-  }
-
-  get default_sort() {
-    return { sort_by: this.by || null, sort_ascending: true };
-  }
-
-  generate_html(result, spec) {
-    const { rows } = result;
-    if (!this.chart) {
-      this.mount_chart();
-    }
-    const measure = spec.measures[0];
-    const [first, second] = splitList(this.attr('by'));
-    // (by="day_of_week" with time="month": the periods, in the column of a time series)
-    const timeKey = second ? null : labelKey(spec);
-    const [x, y] = second ? [first, second] : [timeKey, first];
-    const { xLabels, yLabels, cells, values, min, max } = heatmapCells(rows, { x, y, measure, sorted: !this.attr('sort-by') });
-    // The first dimension: on X with two dimensions, on Y with time
-    this.label_index = second ? 0 : 1;
-    this.label_values = second ? values.x : values.y;
-    const selection = this.selection;
-    const labels = answerLabels(result);
-    const format = this.format_of(measure, result);
-    const primary = cssColor('--bic-primary', '#0e7490');
-    const background = this.background_color;
-    // (the periods of a time series without a label read as their grain: Month)
-    const name = (column) => columnLabel(result, column, { spec, lang: this.language });
-    const axis = (data, column) => ({ type: 'category', data, name: name(column), nameLocation: 'middle', nameGap: 28, splitArea: { show: false } });
-    this.chart.setOption({
-      animationDuration: 250,
-      tooltip: {
-        trigger: 'item',
-        formatter: (params) => {
-          const [xLabel, yLabel, value] = params.value;
-          return `${escapeHtml(xLabel)} · ${escapeHtml(yLabel)}<br>${escapeHtml(measureName(measure, labels))}: <b>${escapeHtml(this.format_value(value, format))}</b>`;
-        },
-      },
-      grid: { containLabel: true, left: 12, right: 84, top: 30, bottom: 34 },
-      xAxis: axis(xLabels, x),
-      // The first label at the top, as in a table
-      yAxis: { ...axis(yLabels, y), inverse: true, nameLocation: 'start', nameGap: 12, nameTextStyle: { align: 'left' } },
-      // From the background to the primary color, the ends in the format of the measure
-      visualMap: {
-        type: 'continuous',
-        min,
-        max: max > min ? max : min + 1,
-        text: [this.format_value(max, format, { compact: true }), this.format_value(min, format, { compact: true })],
-        calculable: false,
-        orient: 'vertical',
-        right: 0,
-        top: 'middle',
-        itemHeight: 140,
-        inRange: { color: [echarts.color.lerp(0.06, [background, primary]), primary] },
-        formatter: (value) => this.format_value(value, format, { compact: true }),
-        textStyle: { color: this.text_color() },
-      },
-      series: [{
-        type: 'heatmap',
-        name: measureName(measure, labels),
-        // A value in each cell when they are few enough to be read
-        label: { show: cells.length < 200, formatter: (params) => this.format_value(params.value[2], format, { compact: true }), fontSize: 11 },
-        itemStyle: { borderColor: background, borderWidth: 1 },
-        emphasis: { itemStyle: { borderColor: this.text_color() } },
-        data: cells.map((cell) => ({
-          value: cell,
-          itemStyle: selection.length && !selection.includes(cell[this.label_index]) ? { opacity: 0.25 } : undefined,
-        })),
-      }],
-    }, true);
-  }
-
-}
-
-
-// <funnel-chart measure="visits, carts, orders">: each measure a step, in the order written.
-// <funnel-chart by="step" measure="users">: one step per value, biggest first or in the order of sort-by; a click
-// filters on it.
-class FunnelChart extends ShapeChart {
-
-  get default_sort() {
-    return { sort_by: splitList(this.attr('measure'))[0] || null, sort_ascending: false };
-  }
-
-  generate_html(result, spec) {
-    const { rows } = result;
-    if (!this.chart) {
-      this.mount_chart();
-    }
-    const by = this.by;
-    const labels = answerLabels(result);
-    const steps = funnelSteps(rows, { measures: spec.measures, by, labels });
-    const format = (index) => this.format_of(by ? spec.measures[0] : spec.measures[index], result);
-    this.label_values = new Map(by ? steps.map((step) => [step.name, step.raw]) : []);
-    const selection = this.selection;
-    const palette = themePalette(this.dashboard.theme);
-    const percent = (ratio) => (ratio === null ? '' : this.format_value(ratio, 'pct'));
-    this.chart.setOption({
-      animationDuration: 250,
-      tooltip: {
-        trigger: 'item',
-        formatter: (params) => {
-          const step = steps[params.dataIndex];
-          return [
-            `<b>${escapeHtml(step.name)}</b>: ${escapeHtml(this.format_value(step.value, format(params.dataIndex)))}`,
-            ...(params.dataIndex ? [
-              `${escapeHtml(percent(step.share))} ${escapeHtml(this.msg('chart.of_first_step'))}`,
-              `${escapeHtml(percent(step.previous))} ${escapeHtml(this.msg('chart.of_previous_step'))}`,
-            ] : []),
-          ].join('<br>');
-        },
-      },
-      series: [{
-        type: 'funnel',
-        name: by ? measureName(spec.measures[0], labels) : '',
-        // The steps in the order of the query, never sorted again
-        sort: 'none',
-        left: '4%',
-        top: 12,
-        bottom: 12,
-        width: '62%',
-        min: 0,
-        max: Math.max(0, ...steps.map((step) => step.value ?? 0)) || 1,
-        minSize: '2%',
-        gap: 2,
-        label: {
-          position: 'right',
-          color: this.text_color(),
-          formatter: (params) => {
-            const step = steps[params.dataIndex];
-            const value = this.format_value(step.value, format(params.dataIndex), { compact: true });
-            return params.dataIndex ? `${step.name}  ${value} · ${percent(step.share)}` : `${step.name}  ${value}`;
-          },
-        },
-        labelLine: { show: true },
-        data: steps.map((step, index) => ({
-          name: step.name,
-          value: step.value,
-          itemStyle: {
-            color: palette[index % palette.length],
-            opacity: selection.length && !selection.includes(step.name) ? 0.3 : 1,
-          },
-        })),
-      }],
-    }, true);
-  }
-
-}
-
-
 // <waterfall-chart measure="revenue_2025, price_effect, volume_effect" total="Revenue 2026">: a bridge, the first measure
 // the start, the others changes. <waterfall-chart by="month" measure="net_new_customers">: one change per value, in
 // the order of by; a click filters on it. total adds a last bar with the sum.
@@ -520,10 +363,100 @@ class WaterfallChart extends ShapeChart {
 }
 
 
+// The class of a definition that draws an ECharts option (src/registry.js): the chart of the library, with the
+// option of the definition
+function chartElement(definition) {
+  // A tag that draws the values of by cannot draw without it
+  const needsBy = (definition.manifest.requires || []).some((group) => group.length === 1 && group[0] === 'by');
+
+  return class DefinedChart extends ShapeChart {
+
+    get multi_measures() {
+      return takesSeveral(definition, this.attributes_object);
+    }
+
+    get default_sort() {
+      return definition.query?.sort?.(this.attributes_object) || {};
+    }
+
+    get needs_by() {
+      return needsBy;
+    }
+
+    // The query of the definition, after the checks every chart makes: an error is shown in the component
+    build_spec() {
+      if (this.needs_by && !this.by) {
+        throw new Error(`<${this.localName}> needs a "by" attribute.`);
+      }
+      if (!this.multi_measures) {
+        checkSeriesOptions({ measures: splitList(this.attr('measure')), single: true, tag: this.localName });
+      }
+      const spec = queryOf(definition, this.attributes_object, this.query_state(), { defaultBreakdownLimit: this.default_breakdown_limit });
+      checkSeriesOptions({ measures: spec.measures, named: parseFormat(this.getAttribute('format')).entries.map((entry) => entry.column) });
+      return spec;
+    }
+
+    generate_html(result, spec) {
+      if (!this.chart) {
+        this.mount_chart();
+      }
+      // What a click filters on: set again by the option, when it has marks to click
+      this.label_values = undefined;
+      this.label_index = undefined;
+      this.chart.setOption(definition.option(result, this.option_context(result, spec)), true);
+    }
+
+    // The `ctx` of the option (src/definition_context.js): the colours of the theme, read when the option asks
+    // (a printed chart: those of a light page), the selection of the page
+    option_context(result, spec) {
+      const element = this;
+      const colors = {
+        get palette() {
+          return themePalette(element.dashboard.theme);
+        },
+        get text() {
+          return element.text_color();
+        },
+        get background() {
+          return element.background_color;
+        },
+        get accent() {
+          return element.accent_color();
+        },
+        get primary() {
+          return cssColor('--bic-primary', '#0e7490');
+        },
+        get success() {
+          return cssColor('--bic-success', '#0b7a3e');
+        },
+        get error() {
+          return cssColor('--bic-error', '#c62a1f');
+        },
+      };
+      return optionContext(result, {
+        spec,
+        attr: (name) => this.getAttribute(name),
+        locale: localeOf(this),
+        lang: this.language,
+        printing: Boolean(this.printing),
+        colors,
+        selection: this.selection,
+        selectable: (values, { index } = {}) => {
+          this.label_values = values;
+          this.label_index = index;
+        },
+        fade: (color, alpha) => echarts.color.modifyAlpha(color, alpha),
+        mix: (t, from, to) => echarts.color.lerp(t, [from, to]),
+      });
+    }
+
+  };
+}
+
+
 customElements.define('scatter-chart', ScatterChart);
 customElements.define('histogram-chart', HistogramChart);
-customElements.define('heatmap-chart', HeatmapChart);
-customElements.define('funnel-chart', FunnelChart);
 customElements.define('waterfall-chart', WaterfallChart);
+setLevelClass('option', chartElement);
 
-export { ShapeChart, ScatterChart, HistogramChart, HeatmapChart, FunnelChart, WaterfallChart };
+export { ShapeChart, ScatterChart, HistogramChart, WaterfallChart };

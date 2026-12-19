@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { MANIFEST, componentsReference } from '../src/manifest.js';
 import { validateDashboard } from '../src/validate.js';
+import { definitions } from '../src/registry.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const sources = [
@@ -43,8 +44,10 @@ function attributesRead() {
   return new Set([...names].filter((name) => !NOT_ATTRIBUTES.has(name)));
 }
 
+// The tags of the elements of the page: customElements.define in a component, or a definition (src/registry.js),
+// whose element src/components/defined.js defines
 function tagsDefined() {
-  const names = new Set();
+  const names = new Set(definitions().map((definition) => definition.tag));
   for (const source of sources) {
     for (const [, name] of source.matchAll(/customElements\.define\(\s*["']([\w-]+)["']/g)) {
       names.add(name);

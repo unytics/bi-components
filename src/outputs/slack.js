@@ -72,7 +72,8 @@ function chartBlock(block) {
     return segments.length ? { type: 'data_visualization', title, chart: { type: 'pie', segments } } : null;
   }
   const type = { 'line-chart': 'line', 'area-chart': 'area' }[block.tag] || 'bar';
-  if (!['bar-chart', 'line-chart', 'area-chart', 'histogram-chart', 'funnel-chart'].includes(block.tag) || !block.categories.length) {
+  // (a definition draws as bars when its shape is horizontal bars: Slack's charts have no orientation)
+  if (!(['bar-chart', 'line-chart', 'area-chart', 'histogram-chart'].includes(block.tag) || block.shape === 'horizontal-bars') || !block.categories.length) {
     return null;
   }
   // Categories: 20 at most (the last ones of a time series: the most recent), unique once cut to 20 characters
