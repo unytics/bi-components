@@ -54,7 +54,7 @@ class Engine:
     def check_select(self, sql) -> None                          # optional: one SELECT for query_data
     def select(self, sql, *, rights) -> tuple[list[str], list[tuple]]  # optional
     def answer(self, batch, *, rights, limits=Limits(), options=None, on_event=None) -> dict
-    def reference(self, *, setup=None, outputs=True) -> str
+    def reference(self, *, setup=None, outputs=True, components=None) -> str
     def prompt_text(self) -> str
     def validation_options(self) -> dict                         # what Artifact.validate(engine) gives the validator
     dictionary: dict

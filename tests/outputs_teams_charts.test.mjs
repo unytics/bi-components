@@ -15,7 +15,7 @@ const CHANNELS = [
 ];
 
 test('Teams: stacked horizontal bars by value are vertical bars stacked on one scale, in the colours of the theme', () => {
-  const chart = card({ tag: 'bar-chart', horizontal: true, stacked: 'value', categories: COUNTRIES, series: CHANNELS, format: 'eur' });
+  const chart = card({ shape: 'bars', horizontal: true, stacked: 'value', categories: COUNTRIES, series: CHANNELS, format: 'eur' });
   const { fallback, ...rest } = chart;
   assert.deepEqual(rest, {
     type: 'Chart.VerticalBar.Grouped',
@@ -31,14 +31,14 @@ test('Teams: stacked horizontal bars by value are vertical bars stacked on one s
 });
 
 test('Teams: shares of 100% keep the stacked horizontal bars of Teams, each part in its colour', () => {
-  const chart = card({ tag: 'bar-chart', horizontal: true, stacked: 'percent', categories: COUNTRIES, series: CHANNELS.slice(0, 2), format: 'eur' });
+  const chart = card({ shape: 'bars', horizontal: true, stacked: 'percent', categories: COUNTRIES, series: CHANNELS.slice(0, 2), format: 'eur' });
   assert.equal(chart.type, 'Chart.HorizontalBar.Stacked');
   assert.deepEqual(chart.data[0], { title: 'France', data: [{ legend: 'Store', value: 272000, color: 'categoricalTeal' }, { legend: 'Web', value: 180000, color: 'divergingGray' }] });
 });
 
 test('Teams: a long time series gives its days as ISO dates (a time axis in Teams), and the unit of its measure', () => {
   const days = Array.from({ length: 100 }, (_, index) => new Date(Date.UTC(2024, 11, 2 + 7 * index)).toISOString().slice(0, 10));
-  const chart = card({ tag: 'line-chart', categories: days.map((day) => `label ${day}`), days, series: [{ name: 'Revenue', kind: 'main', values: days.map((_, index) => 1000 + index), format: 'eur' }] });
+  const chart = card({ shape: 'lines', categories: days.map((day) => `label ${day}`), days, series: [{ name: 'Revenue', kind: 'main', values: days.map((_, index) => 1000 + index), format: 'eur' }] });
   assert.equal(chart.type, 'Chart.Line');
   assert.equal(chart.yAxisTitle, 'Revenue (€)');
   assert.equal(chart.data[0].color, 'categoricalTeal');
@@ -50,7 +50,7 @@ test('Teams: a long time series gives its days as ISO dates (a time axis in Team
 });
 
 test('Teams: a pie gives each slice the colour of its rank; only named colours of Teams', () => {
-  const chart = card({ tag: 'pie-chart', categories: ['Store', 'Web', 'Marketplace'], series: [{ name: 'Revenue', kind: 'main', values: [3, 2, 0], format: 'eur' }] });
+  const chart = card({ shape: 'pie', categories: ['Store', 'Web', 'Marketplace'], series: [{ name: 'Revenue', kind: 'main', values: [3, 2, 0], format: 'eur' }] });
   assert.deepEqual(chart.data.map((item) => item.color), ['categoricalTeal', 'divergingGray']);
   const allowed = new Set(['good', 'warning', 'attention', 'neutral', ...['Red', 'Purple', 'Lavender', 'Blue', 'LightBlue', 'Teal', 'Green', 'Lime', 'Marigold'].map((name) => `categorical${name}`),
     ...Array.from({ length: 8 }, (_, index) => `sequential${index + 1}`), ...['Blue', 'LightBlue', 'Cyan', 'Teal', 'Yellow', 'Peach', 'LightRed', 'Red', 'Maroon', 'Gray'].map((name) => `diverging${name}`)]);
@@ -69,7 +69,7 @@ test('Teams: the line by day of tests/fixtures/outputs/every.html gives its days
 });
 
 test('Teams: one series of horizontal bars stays a horizontal bar chart on one scale', () => {
-  const chart = card({ tag: 'bar-chart', horizontal: true, categories: COUNTRIES, series: CHANNELS.slice(0, 1), format: 'eur' });
+  const chart = card({ shape: 'bars', horizontal: true, categories: COUNTRIES, series: CHANNELS.slice(0, 1), format: 'eur' });
   assert.equal(chart.type, 'Chart.HorizontalBar');
   assert.equal(chart.displayMode, undefined);  // AbsoluteWithAxis, the default
   assert.equal(chart.color, 'categoricalTeal');
@@ -77,7 +77,7 @@ test('Teams: one series of horizontal bars stays a horizontal bar chart on one s
 });
 
 test('Teams: horizontal bars side by side are vertical bars side by side, on one scale, with a legend in the colours of the theme', () => {
-  const chart = card({ tag: 'bar-chart', horizontal: true, stacked: null, categories: COUNTRIES, series: CHANNELS.slice(0, 2), format: 'eur' });
+  const chart = card({ shape: 'bars', horizontal: true, stacked: null, categories: COUNTRIES, series: CHANNELS.slice(0, 2), format: 'eur' });
   assert.equal(chart.type, 'Chart.VerticalBar.Grouped');
   assert.equal(chart.stacked, undefined);
   assert.deepEqual(chart.data.map((series) => [series.legend, series.color]), [['Store', 'categoricalTeal'], ['Web', 'divergingGray']]);

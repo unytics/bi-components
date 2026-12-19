@@ -115,13 +115,11 @@ export default ({ attributes, Component }) => ({
   },
   // The outputs cannot pan tiles: a table of its values in the messages and the email, no PNG
   outputs: {
-    verdicts: (attrs, { pass, simplified, refused }) => ({
-      email: simplified('is written as a table of its values in an email'),
-      teams: simplified('is written as a table of its values in Teams'),
-      slack: simplified('is written as a table of its values in Slack'),
-      google_chat: simplified('is written as a table of its values in Google Chat'),
-      xlsx: pass,
-      png: refused('is drawn by the live page only: <output-png> cannot draw it, <my-choropleth-map> can'),
-    }),
+    verdicts: {
+      email: { simplified: 'is written as a table of its values in an email' },
+      '*': { simplified: 'is written as a table of its values in {channel}' },
+      xlsx: 'pass',
+      png: { refused: 'is drawn by the live page only: <output-png> cannot draw it, <my-choropleth-map> can' },
+    },
   },
 });

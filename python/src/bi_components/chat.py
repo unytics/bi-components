@@ -137,7 +137,7 @@ def create_chat_server(engine: Any, *, caller: Callable[[Any], Caller], artifact
                        tools: Iterable[str | HostTool] | None = None, instructions: str = "", results: Any = None,
                        result_secret: bytes | str | None = None, script: str | None = None, limits: Any = None,
                        clock: Callable[[], str] | None = None, name: str = "bi-components-dashboards", version: str = "1.0.0",
-                       **server_options: Any) -> FastMCP:
+                       components: Any = None, **server_options: Any) -> FastMCP:
     """The MCP server of a chat page that opens the saved dashboards in a panel of its own (`create_chat_app`, or your
     page with `Agent` of `bi_components.agent`): a FastMCP server, with the options of `create_mcp_server`
     (`bi_components.mcp`) but those the entry point decides. There is no Claude artifact in such a page: the server
@@ -148,7 +148,8 @@ def create_chat_server(engine: Any, *, caller: Callable[[Any], Caller], artifact
     if not callable(artifact_url):
         raise TypeError("artifact_url is a function: artifact_url(saved) gives the address of a saved artifact, which the page opens in its panel")
     return _server(engine, "chat", caller=caller, tools=tools, instructions=instructions, results=results, result_secret=result_secret,
-                   artifact_url=artifact_url, script=script, limits=limits, clock=clock, name=name, version=version, **server_options)
+                   artifact_url=artifact_url, script=script, limits=limits, clock=clock, name=name, version=version, components=components,
+                   **server_options)
 
 
 def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[..., Any]] | None, *, caller: Callable[[Request], Caller],

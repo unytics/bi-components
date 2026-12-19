@@ -96,3 +96,12 @@ test('describeChart: a time series without a label is described by its grain, a 
   assert.match(describe(labelled, 'day', 'en'), /^Line chart, CO2 by Sale day\./);
   assert.match(describe(labelled, 'day', 'fr'), /^Graphique en courbes, CO2 par Sale day\./);
 });
+
+test('describeChart: the name of a chart comes from its definition, in the language of the chart; describe.<tag> of the dictionary wins', async () => {
+  const { setMessages } = await import('../src/i18n.js');
+  const options = { tag: 'line-chart', measures: [{ key: 'r', label: 'R' }], dimensions: ['c'], dimensionLabel: 'C', rows: [{ c: 'a', r: 1 }] };
+  assert.match(describeChart({ ...options, lang: 'fr-CA' }), /^Graphique en courbes, /);
+  setMessages('de', { 'describe.line-chart': 'Liniendiagramm' });
+  assert.match(describeChart({ ...options, lang: 'de' }), /^Liniendiagramm, /);
+  assert.match(describeChart({ ...options, lang: 'en' }), /^Line chart, /);
+});

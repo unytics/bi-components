@@ -28,6 +28,7 @@ from typing import Any
 
 from .measures import Measures, _measures_text
 from .validate import _built_file, _load_manifest
+from ._components import with_components
 
 __all__ = ["HtmlPrompt", "DEFAULT_INSTRUCTIONS", "MODEL_WARNINGS"]
 
@@ -147,13 +148,15 @@ def _modes_text(engine: dict) -> str:
     return 'Without table, measure and by are names the server knows. With table="...", they are SQL expressions.'
 
 
-def _components_reference(manifest: dict | None = None, *, capabilities: dict | None = None, setup: str | None = None, version: str | None = None, outputs: bool = True) -> str:
+def _components_reference(manifest: dict | None = None, *, capabilities: dict | None = None, setup: str | None = None, version: str | None = None, outputs: bool = True,
+                          components: Any = None) -> str:
     """`Engine.reference`: the reference of the tags for the prompt of a model, as `componentsReference` writes it. With `capabilities`
     (what the engine answers to `{"mode": "capabilities"}`), it leaves out what the engine refuses: with named
     measures only, no table, where, date-column, bins, sources, <tables-list> or <table-columns>. With
     `setup="sandbox"`, what a sandboxed frame refuses or ignores: sources, where, <url-state>. With
-    `outputs=False`, without the output tags (<output-email>...)."""
-    manifest = manifest if manifest is not None else _load_manifest()
+    `outputs=False`, without the output tags (<output-email>...). With `components` (the file of `bi-components manifest
+    --components`, _components.py), the components a page defines outside the library too."""
+    manifest = with_components(manifest if manifest is not None else _load_manifest(), components)
     engine = _accepted(capabilities, setup)
     shown = lambda item: not item.get("internal")  # noqa: E731
     tags = []
@@ -286,10 +289,11 @@ class HtmlPrompt:
     reference: str | None = None
 
     @classmethod
-    def for_engine(cls, engine: Any, *, setup: str | None = None, instructions: str = DEFAULT_INSTRUCTIONS) -> HtmlPrompt:
+    def for_engine(cls, engine: Any, *, setup: str | None = None, instructions: str = DEFAULT_INSTRUCTIONS, components: Any = None) -> HtmlPrompt:
         """The prompt for the dashboards of `engine` (an `Engine`): the tags it accepts (`engine.reference(setup=...)`;
-        `setup="sandbox"` for a dashboard shown in a sandboxed frame) and its names (`engine.prompt_text()`)."""
-        return cls(dictionary=engine.prompt_text(), instructions=instructions, reference=engine.reference(setup=setup))
+        `setup="sandbox"` for a dashboard shown in a sandboxed frame) and its names (`engine.prompt_text()`).
+        `components`: those the page defines outside the library (the file of `bi-components manifest --components`)."""
+        return cls(dictionary=engine.prompt_text(), instructions=instructions, reference=engine.reference(setup=setup, components=components))
 
     def system(self) -> str:
         """The system prompt: the instructions, the reference of the tags, the data dictionary."""

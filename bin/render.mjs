@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { planOutputs, renderOutputs, handleRequest } from '../src/outputs/index.js';
+import { loadComponents } from './components.mjs';
 
 export class UsageError extends Error {}
 
@@ -36,6 +37,8 @@ Options:
   --out dir              Where to write the files (.)
   --json                 Print { ok, report, files } as JSON (files base64-encoded) instead of writing files
   --stdin                Read one request { "command": "plan" | "render", "html", "answers", "options" } on stdin
+  --components file.mjs  Components defined outside the library (BIComponents.define), as for validate: their
+                         queries, verdicts and drawings (an image of their option or svg). Repeat it for several.
 
 Exit code: 0, 1 when an asked output has an error, 2 for a wrong usage.
 `;
@@ -50,7 +53,7 @@ function readText(file) {
 }
 
 function parse(args) {
-  const options = { outputs: [], linkHosts: [] };
+  const options = { outputs: [], linkHosts: [], components: [] };
   const rest = [];
   const value = (index, name) => {
     if (index + 1 >= args.length || args[index + 1].startsWith('--')) {
@@ -66,6 +69,10 @@ function parse(args) {
     }
     else if (arg === '--output') {
       options.outputs.push(value(index, arg));
+      index += 1;
+    }
+    else if (arg === '--components') {
+      options.components.push(value(index, arg));
       index += 1;
     }
     else if (arg === '--link-host') {
@@ -87,6 +94,7 @@ function parse(args) {
 
 export async function renderCommand(args) {
   const { options, rest } = parse(args);
+  await loadComponents(options.components, UsageError);
   if (options.stdin) {
     let request;
     try {

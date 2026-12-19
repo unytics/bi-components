@@ -97,7 +97,7 @@ Nothing is reloaded and no query is sent again. A print is always light.
 
 - The page is a column of blocks with one gap between them, on a grid of 12 columns.
 - Consecutive `<score-card>`s share one row, in equal columns: up to four in a row, two on a tablet, and the value shrinks to fit. Consecutive filters share one row too.
-- Each chart, table and score card sits in a card: the surface colour, a fine edge, no shadow.
+- Each chart, table and score card sits in a card, [components of your own](define.md) too: the surface colour, a fine edge, no shadow. The card comes with the component, once its script has defined it.
 - Headings, paragraphs and `<tab-group>` take the whole width. A paragraph stops at 72 characters.
 - Below 600 px wide, everything stacks in one column. The page does not scroll sideways.
 - A print has no background, and charts and cards are not cut across two sheets.

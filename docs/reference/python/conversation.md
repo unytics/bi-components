@@ -13,7 +13,7 @@
 ``` python
 # bi_components.mcp
 create_mcp_server(engine, *, caller, tools=None, instructions="", results=None, result_secret=None,
-                  artifact_url=None, script=None, limits=None, clock=None,
+                  artifact_url=None, script=None, limits=None, clock=None, components=None,
                   name=..., version=..., **server_options) -> FastMCP
 @dataclass(frozen=True)
 class ToolLimits(Limits):
@@ -73,6 +73,7 @@ app = mcp.http_app(path="/mcp", stateless_http=True, json_response=True)   # uvi
 | Errors | A `QueryError` of the engine is told to the model (a refusal it can correct); any other exception is logged (logger `bi_components`) and the model reads "the engine could not answer this query". |
 | `tools` | The tools of the server, in their order: names among `TOOLS` and your [`HostTool`](#caller)s. By default the four that read data, which need no store; `tools=[*TOOLS, HostTool(...)]` with the skills; `tools=[]` for none of them (a host with its own tools of data: the server has `run_queries`, and `save_artifact` with `artifact_url`). Then `run_queries`, always, and `save_artifact` with `artifact_url`. Checked at creation (`ValueError`): an unknown name (the message lists those of the package), `run_queries` or `save_artifact` (decided by the entry point: the message says what to write), a name twice, a `HostTool` with the name of a tool of the package, `show_dashboard` without `query_data`, `save_skill` without `get_skill`, two tools for one role. A server that lists its tools gets a new tool of the package only when it adds it. |
 | `instructions` | What the model is told besides the tools: the data, the habits of your company. Read after the instructions the package writes from `tools` (which never name a tool the server does not have: the data tool by its name, `describe_data` or the `HostTool` that replaces it), then a word of the skills with `get_skill`. `Agent` and `create_chat_app` give the model the same text. |
+| `components` | [Components of your own](../define.md#the-validator-and-the-reference): the file `bi-components manifest --components` writes. The reference the model reads lists them, and `save_artifact` checks them. |
 | `clock()` | The time a result of `query_data` is computed at (`computed_at`, `2026-12-13T09:30:00Z`): now by default; your own for fixed times (tests, recordings). |
 | `name`, `version`, and the rest | Given to `FastMCP` (`website_url`, `icons`, `auth`...). `host_tools=`, `context=` and `system=` are gone: they raise `TypeError`, which says to write `tools=` or `instructions=`. |
 

@@ -1,5 +1,5 @@
 // What a definition (src/registry.js) is given to draw: the `ctx` of option(answer, ctx) and of figure.html(figure,
-// ctx). The same object in the page (src/components/chart_types.js, with the colours of the theme and the selection of
+// ctx). The same object in the page (src/components/echarts.js, with the colours of the theme and the selection of
 // the page) and in the images of the outputs (src/outputs/chart_option.js, light colours, no selection). Every name
 // here is public: a definition outside the library reads them. Pure module.
 //
@@ -14,9 +14,16 @@
 //   selection            the values of by selected in the page, as text (none in an image)
 //   selectable(values, { index })  a click on a mark filters by on values.get(label) (index: the item of an
 //                        array value that holds the label)
+//   selectionOf(dimension)  the values of another dimension selected in the page (the one of a legend)
+//   legend(values, dimension)  a click on an item of the legend filters dimension on values.get(name), instead of
+//                        hiding its series
 //   colors               { palette, text, background, primary, accent, success, error } of the theme
+//   color(color, fallback)  a colour written by the author, var(--name) read from the page (fallback without a page)
 //   fade(color, alpha), mix(t, from, to)   colours computed from those
 //   printing             true when drawn for paper or an image
+//   width                the width of the chart in pixels (600 without a page)
+//   locale               the locale of its numbers and dates
+//   send(type, detail)   an event from the element, that bubbles out of its shadow root
 import { escapeHtml, formatValue, parseFormat, columnLabel } from './format.js';
 import { formatOf as answerFormat } from './answer.js';
 import { msg } from './i18n.js';
@@ -63,7 +70,10 @@ export const pureColors = {
 export const attrOf = (attrs = {}) => (name) => (Object.hasOwn(attrs, name) ? attrs[name] : null);
 
 // answer: { columns, rows, meta }; attr(name): an attribute of the component; the rest says where it is drawn
-export function optionContext(answer, { spec, attr, locale = 'en', lang = 'en', printing = false, colors = null, selection = [], selectable = () => {}, fade = pureColors.fade, mix = pureColors.mix }) {
+export function optionContext(answer, {
+  spec, attr, locale = 'en', lang = 'en', printing = false, colors = null, selection = [], selectable = () => {}, fade = pureColors.fade, mix = pureColors.mix,
+  selectionOf = () => [], legend = () => {}, color = (written, fallback) => (String(written).startsWith('var(') ? fallback : written), width = 600, send = () => {},
+}) {
   return {
     spec,
     by: splitList(attr('by'))[0] || null,
@@ -75,9 +85,15 @@ export function optionContext(answer, { spec, attr, locale = 'en', lang = 'en', 
     escape: escapeHtml,
     selection,
     selectable,
+    selectionOf,
+    legend,
     colors,
+    color,
     fade,
     mix,
     printing,
+    width,
+    locale,
+    send,
   };
 }

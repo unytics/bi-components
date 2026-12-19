@@ -11,8 +11,8 @@ import re
 from functools import lru_cache
 
 from ._kinds import (
-    CHART_TAGS, FILE_KINDS, FILTER_TAGS, KINDS, LIMITS, ONE_PER_DOCUMENT, OUTPUT_TAGS, SLACK_CHARTS, TEAMS_CHARTS,
-    component_name, output_name, verdict_of,
+    FILE_KINDS, FILTER_TAGS, KINDS, LIMITS, ONE_PER_DOCUMENT, OUTPUT_TAGS, block_of, component_name, draws_natively, has_parts,
+    is_chart, is_data, is_layout, output_name, problems_of, verdict_of,
 )
 from ._select import for_elements, parse_for, read_outputs, selected, selection
 from ._tree import JS_SPACE, Node, elements
@@ -85,8 +85,13 @@ def _is_https_link(value: str | None) -> bool:
     return re.match(f"^https://[^{JS_SPACE}/@]+(/[^{JS_SPACE}]*)?$", str(value or "").strip(), re.IGNORECASE) is not None
 
 
-def check_outputs(root: Node) -> list[dict]:
-    """Each problem: {level, code, offset, tag, attribute?, message, output?}."""
+def check_outputs(root: Node, manifest: dict | None = None) -> list[dict]:
+    """Each problem: {level, code, offset, tag, attribute?, message, output?}. `manifest`: the one of the package by
+    default, or with the components of a page (_components.py)."""
+    if manifest is None:
+        from ..validate import _load_manifest
+
+        manifest = _load_manifest()
     problems: list[dict] = []
     outputs = read_outputs(root)
 
@@ -201,7 +206,7 @@ def check_outputs(root: Node) -> list[dict]:
         named = {id(node) for node in chosen["nodes"]}
         charts = slack_charts = teams_charts = components = 0
         for node in selected(chosen["nodes"], output):
-            verdict = verdict_of(node, kind)
+            verdict = verdict_of(node, kind, manifest)
             if not verdict:
                 continue
             # An output of PNG files takes the charts of what it selects, and says nothing of the rest
@@ -212,19 +217,20 @@ def check_outputs(root: Node) -> list[dict]:
                 continue
             if verdict["level"] == "simplified":
                 add("warning", "output-simplified", node, f"{component_name(node)} {verdict['reason']}.", output=name)
-            if node.tag in CHART_TAGS or node.tag == "bar-chart-grid":
+            # A chart, or a component drawn as charts (its parts)
+            if is_chart(node.tag, manifest) or has_parts(node.tag, manifest):
                 charts += 1
-            if node.tag not in ("tab-group", "bi-value", "bi-markdown"):
+            # A component of the card: not a layout, not a figure in a text
+            if block_of(node.tag, manifest) != "value" if is_data(node.tag, manifest) else not is_layout(node.tag, manifest):
                 components += 1
-            if node.tag == "histogram-chart" and "table" in node.attrs and "bin-width" not in node.attrs:
-                add("error", "output-refused", node, f"{component_name(node)} needs bin-width in {channel}: a static output asks its bins once, without reading the bounds first.", attribute="bin-width", output=name)
-            if node.tag == "bar-chart-grid" and not (node.attrs.get("by") or "").strip():
-                add("error", "output-refused", node, f"{component_name(node)} needs by in {channel}: the dimensions of its charts.", attribute="by", output=name)
-            if kind == "slack" and node.tag in SLACK_CHARTS:
+            # What no static output can draw (outputs.problems of its definition)
+            for problem in problems_of(node, manifest):
+                add("error", "output-refused", node, f"{component_name(node)} {problem['reason'].replace('{channel}', channel)}.", attribute=problem["attribute"], output=name)
+            if kind == "slack" and draws_natively(node.tag, manifest):
                 slack_charts += 1
                 if slack_charts > LIMITS["slackCharts"]:
                     add("error", "output-limit", node, f'{component_name(node)}: Slack shows {LIMITS["slackCharts"]} charts per message. Take this one out of include of <{tag}>: its link "Open the dashboard" leads to it.', output=name)
-            if kind == "teams" and node.tag in TEAMS_CHARTS:
+            if kind == "teams" and draws_natively(node.tag, manifest):
                 teams_charts += 1
         if kind == "png" and not charts and not fragment:
             add("error", "output-refused", output_node, f'<{tag}> draws charts, and its selection has none: include a chart (include="#countries").', attribute="include", output=name)

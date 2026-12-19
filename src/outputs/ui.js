@@ -480,17 +480,17 @@ function teamsChartBlock(element) {
   const title = element.title || null;
   const alt = element.fallback?.text || '';
   if (type === 'Chart.Pie' || type === 'Chart.Donut') {
-    return { tag: type === 'Chart.Pie' ? 'pie-chart' : 'doughnut-chart', title, alt, categories: element.data.map((item) => item.legend), series: [{ name: title || '', values: element.data.map((item) => item.value) }] };
+    return { shape: type === 'Chart.Pie' ? 'pie' : 'doughnut', title, alt, categories: element.data.map((item) => item.legend), series: [{ name: title || '', values: element.data.map((item) => item.value) }] };
   }
   if (type === 'Chart.Line' || type === 'Chart.VerticalBar.Grouped') {
     const categories = element.data[0]?.values.map((point) => point.x) || [];
-    return { tag: type === 'Chart.Line' ? 'line-chart' : 'bar-chart', stacked: element.stacked ? 'value' : null, title, alt, categories, series: element.data.map((series) => ({ name: series.legend, values: series.values.map((point) => point.y) })) };
+    return { shape: type === 'Chart.Line' ? 'lines' : 'bars', stacked: element.stacked ? 'value' : null, title, alt, categories, series: element.data.map((series) => ({ name: series.legend, values: series.values.map((point) => point.y) })) };
   }
   if (type === 'Chart.HorizontalBar.Stacked') {
     const legends = element.data[0]?.data.map((item) => item.legend) || [];
-    return { tag: 'bar-chart', horizontal: true, stacked: 'value', title, alt, categories: element.data.map((item) => item.title), series: legends.map((legend, index) => ({ name: legend, values: element.data.map((item) => item.data[index]?.value) })) };
+    return { shape: 'bars', horizontal: true, stacked: 'value', title, alt, categories: element.data.map((item) => item.title), series: legends.map((legend, index) => ({ name: legend, values: element.data.map((item) => item.data[index]?.value) })) };
   }
-  return { tag: 'bar-chart', horizontal: type === 'Chart.HorizontalBar', title, alt, categories: element.data.map((item) => item.x), series: [{ name: title || '', values: element.data.map((item) => item.y) }] };
+  return { shape: 'bars', horizontal: type === 'Chart.HorizontalBar', title, alt, categories: element.data.map((item) => item.x), series: [{ name: title || '', values: element.data.map((item) => item.y) }] };
 }
 
 const TEAMS_SIZES = { Small: '12px', Default: '14px', Medium: '16px', Large: '18px', ExtraLarge: '24px' };
@@ -610,8 +610,8 @@ async function slackMock(doc, message, draw) {
     else if (block.type === 'data_visualization') {
       const chart = block.chart;
       const chartBlock = chart.type === 'pie'
-        ? { tag: 'pie-chart', title: block.title, categories: chart.segments.map((one) => one.label), series: [{ name: block.title, values: chart.segments.map((one) => one.value) }] }
-        : { tag: { line: 'line-chart', area: 'area-chart' }[chart.type] || 'bar-chart', title: block.title, categories: chart.axis_config.categories, series: chart.series.map((series) => ({ name: series.name, values: series.data.map((point) => point.value) })) };
+        ? { shape: 'pie', title: block.title, categories: chart.segments.map((one) => one.label), series: [{ name: block.title, values: chart.segments.map((one) => one.value) }] }
+        : { shape: { line: 'lines', area: 'areas' }[chart.type] || 'bars', title: block.title, categories: chart.axis_config.categories, series: chart.series.map((series) => ({ name: series.name, values: series.data.map((point) => point.value) })) };
       box.append(el(doc, 'figure', { class: `${UI}-chart` }, el(doc, 'div', { class: `${UI}-chart-title`, text: block.title }), await chartImage(doc, chartBlock, draw)));
     }
     else if (block.type === 'table') {

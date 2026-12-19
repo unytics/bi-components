@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { MESSAGES, languageOf, localeOf, msg, setMessages } from '../src/i18n.js';
+import { definitionOf } from '../src/registry.js';
+import '../src/definitions/index.js';
 
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
 
@@ -35,12 +37,13 @@ test('dictionary: every key the code asks for exists', () => {
   assert.ok(asked.size > 40, `found ${asked.size} keys`);
   const unknown = [...asked].filter((key) => !Object.hasOwn(MESSAGES.en, key));
   assert.deepEqual(unknown, []);
-  // Keys made from a word: the presets and the tags of charts
+  // Keys made from a word: the presets. The name of each chart is in its definition (describe.name), in both languages.
   for (const preset of ['all', 'today', 'yesterday', 'wtd', 'last_week', 'mtd', 'last_month', 'qtd', 'last_quarter', 'ytd', 'last_year']) {
     assert.ok(Object.hasOwn(MESSAGES.en, `period.${preset}`), preset);
   }
   for (const tag of ['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart', 'scatter-chart', 'histogram-chart', 'heatmap-chart', 'funnel-chart', 'waterfall-chart']) {
-    assert.ok(Object.hasOwn(MESSAGES.en, `describe.${tag}`), tag);
+    const name = definitionOf(tag)?.describe?.name;
+    assert.ok(name?.en && name?.fr, tag);
   }
 });
 

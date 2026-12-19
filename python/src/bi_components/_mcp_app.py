@@ -239,16 +239,16 @@ def _data_text(capabilities: dict | None, *, query: bool = True) -> str:
 
 
 def _reference_text(capabilities: dict | None, *, tools: Iterable[str] = ("query_data", "show_dashboard"), artifact: bool | str = False,
-                    save_tool: str | None = None) -> str:
+                    save_tool: str | None = None, components: Any = None) -> str:
     """The text of `bi_components_reference`: the tags the engine accepts in a sandbox (`capabilities` leaves out what
     it refuses; never its names, which describe_data gives), and the rules of the frame and of the tools of `tools`
     (the tools of the server). `artifact`: True (or the address of bi-components.js) adds how to write a live dashboard
     (_artifact_text: in a Claude artifact when `tools` has run_queries), and `save_tool` the tool that saves it in the
-    application."""
+    application. `components`: those the pages define outside the library (_components.py), listed with the others."""
     tools = set(tools)
     run_tool = "run_queries" if "run_queries" in tools else None
     artifact_part = _artifact_text(artifact if isinstance(artifact, str) else None, tool=run_tool, save_tool=save_tool) if artifact else ""
-    parts = [_components_reference(capabilities=capabilities, setup="sandbox").rstrip(), _rules_text(tools), artifact_part]
+    parts = [_components_reference(capabilities=capabilities, setup="sandbox", components=components).rstrip(), _rules_text(tools), artifact_part]
     return "\n\n".join(part for part in parts if part) + "\n"
 
 

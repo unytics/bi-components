@@ -93,8 +93,11 @@ def _renderer_command() -> list[str]:
     )
 
 
-def _call(request: dict) -> dict:
-    command = [*_renderer_command(), "--stdin"]
+def _call(request: dict, components: Iterable[str | os.PathLike] = ()) -> dict:
+    """One request to the renderer. `components`: the modules of components defined outside the library, which it
+    loads first (`--components`)."""
+    modules = [str(Path(module).resolve()) for module in components]
+    command = [*_renderer_command(), *(argument for module in modules for argument in ("--components", module)), "--stdin"]
     try:
         done = subprocess.run(command, input=json.dumps(request).encode("utf-8"), capture_output=True, timeout=TIMEOUT, check=False)
     except subprocess.TimeoutExpired as error:
@@ -142,6 +145,7 @@ class Plan:
     outputs: list[dict]
     raw: dict = field(repr=False)
     html: str = field(default="", repr=False)
+    components: tuple = field(default=(), repr=False)
 
     def answers(self, engine: Any, *, rights: Rights, frozen_by: str | None = None,
                 computed_at: datetime | str | None = None) -> dict:
@@ -184,7 +188,7 @@ class Plan:
         if not self.html:
             raise RenderError("This plan has no dashboard: make it with Artifact(html=...).plan()")
         return _render(self.html, answers, outputs, link=link, link_hosts=link_hosts, allow_errors=allow_errors,
-                       today=today, timezone=timezone or self.timezone, lang=lang, now=now)
+                       today=today, timezone=timezone or self.timezone, lang=lang, now=now, components=self.components)
 
 
 def _asked(output: str | Iterable[str] | None) -> list[str] | None:
@@ -197,12 +201,15 @@ def _day(value: date | str | None) -> str | None:
     return value.isoformat() if isinstance(value, date) else value
 
 
-def _plan(html: str, output: str | Iterable[str] | None = None, *, today: date | str | None = None, timezone: str | None = None) -> Plan:
+def _plan(html: str, output: str | Iterable[str] | None = None, *, today: date | str | None = None, timezone: str | None = None,
+          components: Iterable[str | os.PathLike] = ()) -> Plan:
     """The plan of a document: the queries its outputs need, once each. ``output``: only this one, or these (an
     id, or a kind: email, teams, slack, google_chat, xlsx, png); all by default. ``today`` (today in ``timezone`` by
-    default) is the day the periods are computed from."""
+    default) is the day the periods are computed from. ``components``: the modules of the components defined outside
+    the library, which the renderer loads (``bi-components render --components``); kept for ``Plan.render``."""
+    components = tuple(components)
     options = {key: value for key, value in {"today": _day(today), "timezone": timezone, "outputs": _asked(output)}.items() if value}
-    raw = _call({"command": "plan", "html": html, "options": options})["plan"]
+    raw = _call({"command": "plan", "html": html, "options": options}, components)["plan"]
     return Plan(
         as_of=raw["as_of"],
         timezone=raw["timezone"],
@@ -212,6 +219,7 @@ def _plan(html: str, output: str | Iterable[str] | None = None, *, today: date |
         outputs=raw["outputs"],
         raw=raw,
         html=html,
+        components=components,
     )
 
 
@@ -526,7 +534,7 @@ def _output(name: str, data: dict, files: dict[str, File]) -> Any:
 
 def _render(html: str, answers: dict, output: str | Iterable[str] | None = None, *, link: str | None = None, link_hosts: Iterable[str] | None = None,
            allow_errors: bool = False, today: date | str | None = None, timezone: str | None = None, lang: str | None = None,
-           now: datetime | str | None = None) -> RenderResult:
+           now: datetime | str | None = None, components: Iterable[str | os.PathLike] = ()) -> RenderResult:
     """Renders the outputs of a document from the answers of its plan (``Plan.answers``, or the answers file a host
     wrote). ``output``: only this one, or these; all by default. ``link``: the address of "Open the dashboard"; ``link_hosts``: the hosts a link may go to;
     ``allow_errors``: render an output whose queries failed, with "Not available" in their place; ``now``: the
@@ -541,7 +549,7 @@ def _render(html: str, answers: dict, output: str | Iterable[str] | None = None,
         "lang": lang,
         "now": now.isoformat() if isinstance(now, datetime) else now,
     }
-    result = _call({"command": "render", "html": html, "answers": answers, "options": {key: value for key, value in options.items() if value is not None}})
+    result = _call({"command": "render", "html": html, "answers": answers, "options": {key: value for key, value in options.items() if value is not None}}, components)
     files = [File(name=one["name"], type=one["type"], data=_bytes(one.get("data"))) for one in result.get("files", [])]
     by_name = {one.name: one for one in files}
     return RenderResult(

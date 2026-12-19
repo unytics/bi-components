@@ -65,7 +65,7 @@ const PIE_CHART = { ...CHART, labels, colors, tooltip };
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
 const MEASURE_REQUIRED = [['measure']];
 
-// The chart types of src/components/chart_types.js: the attributes of a query, without time series, comparison or
+// The charts of shapes (scatter, histogram, heatmap, funnel, waterfall): the attributes of a query, without time series, comparison or
 // stacking (a heatmap takes time back, with its own meaning)
 const { time: _shapeTime, compare: _shapeCompare, ...SHAPE_QUERY } = QUERY;
 const SHAPE_CHART = { ...SHAPE_QUERY, height };

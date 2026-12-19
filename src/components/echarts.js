@@ -6,16 +6,15 @@ import { loadLibrary } from './libraries.js';
 import { libraryOn } from '../libraries.js';
 import { ChartElement, followDashboard } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
-import { columnLabel, escapeHtml, isDateColumn, parseFormat } from '../format.js';
-import { comparisonNote, formatOf, labelKey, previousColumn } from '../answer.js';
-import { answerLabels } from '../export.js';
-import { displayName, namedIn, selectedValues, splitList } from '../query_spec.js';
-import { axisBounds, axisTitle, buildSeries, echartsLocale as localeFor, checkSeriesOptions, namedColor, parseAnnotations, parseAxis, parseColors, parseLabels, parseReferences, placeAnnotations, stackTotals, toPercent, tooltipRows } from './series.js';
+import { columnLabel, isDateColumn, parseFormat } from '../format.js';
+import { labelKey } from '../answer.js';
+import { selectedValues, splitList } from '../query_spec.js';
+import { echartsLocale as localeFor, checkSeriesOptions } from './series.js';
 import { drawPanels, panelsCss } from './panels.js';
 import { describeChart } from '../describe.js';
 import { localeOf } from '../i18n.js';
-import { timeAxisLabels } from '../periods.js';
-import { dayOf } from './explorer_model.js';
+import { formatIn, optionContext } from '../definition_context.js';
+import { queryOf, setLevelClass, takesSeveral } from '../registry.js';
 
 
 // ---------------------------------------------------------------------------
@@ -222,7 +221,6 @@ followDashboard((dashboard) => {
 });
 
 
-const SELECT_ICON = 'path://M432.45,595.444c0,2.177-4.661,6.82-11.305,6.82c-6.475,0-11.306-4.567-11.306-6.82s4.852-6.812,11.306-6.812C427.841,588.632,432.452,593.191,432.45,595.444L432.45,595.444z M421.155,589.876c-3.009,0-5.448,2.495-5.448,5.572s2.439,5.572,5.448,5.572c3.01,0,5.449-2.495,5.449-5.572C426.604,592.371,424.165,589.876,421.155,589.876L421.155,589.876z M421.146,591.891c-1.916,0-3.47,1.589-3.47,3.549c0,1.959,1.554,3.548,3.47,3.548s3.469-1.589,3.469-3.548C424.614,593.479,423.062,591.891,421.146,591.891L421.146,591.891zM421.146,591.891';
 
 
 // The chart of frozen figures (table="q_..."): nothing in it is clickable. Its marks show no pointer and its legend
@@ -238,31 +236,10 @@ function inert(chart) {
   return chart;
 }
 
-class Chart extends ChartElement {
-
-  // Each tag says its own: bar, line, pie or doughnut
-  get chart_type() {
-    return 'bar';
-  }
-
-  get is_horizontal() {
-    return this.hasAttribute('horizontal') && this.getAttribute('horizontal') !== 'false';
-  }
-
-  // Filled series: <area-chart>
-  get is_area() {
-    return false;
-  }
-
-  // Several measures (`measure="a, b"`), one series each. A pie shows one.
-  get multi_measures() {
-    return !['pie', 'doughnut'].includes(this.chart_type);
-  }
-
-  get default_sort() {
-    // Without explicit sort: follow the dimension (time, categories A -> Z)
-    return { sort_by: this.attr('by') || null, sort_ascending: true };
-  }
+// The ECharts chart of the page: its instance (one, or one per panel with repeat-by), its theme, its size, its clicks
+// on a value of by, its downloads, its print and its states. A definition of level option is drawn by the class
+// chartElement(definition) makes of it (below); a definition of level element may extend that class (<histogram-chart>).
+export class EChart extends ChartElement {
 
   // repeat-by="region": one small chart per value (src/components/panels.js)
   get repeat_by() {
@@ -443,30 +420,9 @@ class Chart extends ChartElement {
     }
   }
 
-  // What the chart draws beyond its query: read from the attributes in one place, checked before the query
-  // leaves (`build_spec`) and used by the drawing (`generate_html`).
-  // format="eur, margin_rate:pct:line:right": the format of every measure, then for one measure its format and
-  // how it is drawn.
-  get series_options() {
-    const { shared, entries } = parseFormat(this.getAttribute('format'));
-    const drawn = (word) => entries.filter((entry) => entry.draw.includes(word)).map((entry) => entry.column);
-    return {
-      // (measures drawn as lines are drawn over bars: on another chart every series is already a line)
-      lines: this.chart_type === 'bar' ? drawn('line') : [],
-      right_axis: drawn('right'),
-      named: entries.map((entry) => entry.column),
-      formats: Object.fromEntries(entries.filter((entry) => entry.format !== null).map((entry) => [entry.column, entry.format])),
-      shared_format: shared,
-      stacked: this.hasAttribute('stacked'),
-      percent: this.getAttribute('stacked') === 'percent',
-      references: parseReferences(this.getAttribute('reference')),
-      // (each parser throws, with a message for the author, on a value it cannot read)
-      labels: parseLabels(this.getAttribute('labels')),
-      axis: parseAxis(this.getAttribute('axis')),
-      colors: parseColors(this.getAttribute('colors')),
-      annotations: parseAnnotations(this.getAttribute('annotations')),
-      tooltip: splitList(this.getAttribute('tooltip')),
-    };
+  // The colour of the background of the page: white on a printed sheet
+  get background_color() {
+    return this.printing ? '#ffffff' : cssColor('--bic-bg', this.dashboard.theme.mode === 'dark' ? '#11162a' : '#ffffff');
   }
 
   // A chart with breakdown-by keeps every series when the page filters on it: the selection is highlighted
@@ -474,38 +430,18 @@ class Chart extends ChartElement {
     return true;
   }
 
-  // The measures the chart draws: those of `measure`. `build_spec` adds the ones of `tooltip` after them.
-  get drawn_count() {
-    const raw = this.attr('measure') ?? '';
-    return this.multi_measures ? splitList(raw).length : [raw.trim()].filter(Boolean).length;
+  get attributes_object() {
+    return this.attributes_map;
   }
 
-  // What the chart cannot draw is an error shown in the component, before any query.
-  build_spec() {
-    const spec = super.build_spec();
-    const { named, references, labels, stacked, axis, percent, tooltip } = this.series_options;
-    const type = this.multi_measures ? (this.chart_type === 'bar' ? 'bar' : 'line') : 'pie';
-    // tooltip="orders": more measures in the same query, shown in the tooltip and not drawn
-    const with_tooltip = () => ({ ...spec, measures: [...spec.measures, ...tooltip.filter((measure, k) => !spec.measures.includes(measure) && tooltip.indexOf(measure) === k)] });
-    if (!this.multi_measures) {
-      checkSeriesOptions({ measures: splitList(this.attr('measure')), repeat: this.repeat_by, single: true, tag: this.localName, type, labels });
-      return with_tooltip();
-    }
-    checkSeriesOptions({
-      measures: spec.measures,
-      breakdown: this.attr('breakdown-by'),
-      repeat: this.repeat_by,
-      named,
-      references,
-      tag: this.localName,
-      type,
-      labels,
-      stacked,
-      axis,
-      percent,
-      tooltip,
-    });
-    return with_tooltip();
+  // The values of by selected in the page
+  get selection() {
+    return this.selected_values(this.by);
+  }
+
+  // format="eur, margin_rate:pct": the format of a measure, else the one of the chart, else the server's
+  format_of(name, result) {
+    return formatIn(this.getAttribute('format'), result, name);
   }
 
   // ECharts is loaded while the query runs, the first time
@@ -514,442 +450,158 @@ class Chart extends ChartElement {
     return result;
   }
 
-  generate_html(result, spec) {
-    if (this.repeat_by) {
-      return drawPanels(this, result, spec, echarts);
-    }
-    if (!this.chart || this.panels) {
-      this.mount_chart();
-    }
-    this.chart.setOption(this.chart_option(result, spec), true);
-  }
+}
 
-  // ---- Text alternative ----
 
-  // The measures the description speaks of: those drawn, not those of the tooltip
-  described_measures(spec) {
-    return spec.measures.slice(0, this.drawn_count);
-  }
+// The class of a definition that draws an ECharts option (src/registry.js, level option): the chart of the library,
+// with the option of the definition. Also the base of a definition of level element that draws with ECharts.
+export function chartElement(definition) {
+  // A tag that draws the values of by cannot draw without it
+  const needsBy = (definition.manifest.requires || []).some((group) => group.length === 1 && group[0] === 'by');
 
-  // The format of a measure, as chart_option finds it
-  described_format(name, result, spec) {
-    const options = this.series_options;
-    return namedIn(options.formats, name) ?? (options.shared_format || formatOf(result, name) || (spec.normalized ? 'pct' : undefined));
-  }
+  return class DefinedChart extends EChart {
 
-  // "Bar chart, Revenue by country. 5 points. Revenue: lowest €1,234 (Spain), highest..." (describe.js)
-  describe(result, spec) {
-    const rows = result.rows || [];
-    const label = (name) => columnLabel(result, name);
-    // (the periods of a time series without a label read as their grain: "Revenue by month")
-    const dimension = (name) => columnLabel(result, name, { spec, lang: this.language, lower: true });
-    const breakdown = this.attr('breakdown-by') || this.repeat_by;
-    // The columns that name a point: the dimensions of the query, else the time column of a time series
-    const fallback = labelKey(spec);
-    const dimensions = spec.dimensions?.length ? [...spec.dimensions] : [fallback].filter(Boolean);
-    if (breakdown && !dimensions.includes(breakdown) && rows.some((row) => row[breakdown] !== undefined)) {
-      dimensions.push(breakdown);
-    }
-    const first = dimensions[0];
-    const time = Boolean(first) && isDateColumn(rows.map((row) => row[first]));
-    return describeChart({
-      tag: this.localName,
-      title: this.getAttribute('title'),
-      measures: this.described_measures(spec).map((name) => ({ key: name, label: label(name), format: this.described_format(name, result, spec) })),
-      dimensions,
-      dimensionLabel: dimensions.map(dimension).join(', '),
-      rows,
-      time,
-      lang: this.language,
-      locale: localeOf(this),
-    });
-  }
-
-  // The ECharts option of one chart: the whole chart, or one panel of repeat-by
-  chart_option(result, spec) {
-    let { rows } = result;
-    // The displayed names of the columns: { column: label }
-    const labels_of_columns = answerLabels(result);
-    // (the measures of `tooltip` come after the ones drawn)
-    const all_measures = spec.measures;
-    const measures = all_measures.slice(0, this.drawn_count);
-    const extra_measures = all_measures.slice(this.drawn_count);
-    const measure = measures[0];
-    const by = this.by;
-    const breakdown = this.attr('breakdown-by');
-    // Time series (time="month") have no `by`: their periods are in the column date.
-    const has_by = Boolean(by);
-    const label_key = labelKey(spec, by);
-    const options = this.series_options;
-    // The format of a measure: its own (format="revenue:eur"), else the one of the chart (format="eur"), else
-    // the one the server gives
-    const format_of = (name) => namedIn(options.formats, name) ?? (options.shared_format || formatOf(result, name) || (spec.normalized ? 'pct' : undefined));
-    const format = format_of(measure);
-    // colors="Web:#2563eb" or colors="#2563eb, #f59e0b": given to ECharts, which draws on a canvas. var(--name)
-    // is read from the page, so that it follows the theme.
-    const theme_palette = themePalette(this.dashboard.theme);
-    const resolve = (color, k) => (color.startsWith('var(') ? cssColor(color.slice(4, -1), theme_palette[k % theme_palette.length]) : color);
-    const palette = options.colors.palette.length ? options.colors.palette.map(resolve) : theme_palette;
-    const color_of = (k, name, measure) => {
-      const named = namedColor(options.colors, name, measure);
-      return named ? resolve(named, k) : palette[k % palette.length];
-    };
-
-    // Labels that are dates draw a time axis (not a pie). A row whose label is null has no place in time: it is
-    // left out, rather than drawn at "null".
-    const is_pie = ['pie', 'doughnut'].includes(this.chart_type);
-    const is_time = !is_pie && isDateColumn(rows.map((row) => row[label_key]));
-    if (is_time) {
-      rows = rows.filter((row) => row[label_key] !== null && row[label_key] !== undefined);
+    get multi_measures() {
+      return takesSeveral(definition, this.attributes_object);
     }
 
-    // Long rows (label, breakdown, value) -> one series per measure, or per breakdown value
-    const built = buildSeries(rows, {
-      measures,
-      breakdown,
-      labelKey: label_key,
-      labels: labels_of_columns,
-      comparison: { column: previousColumn(result, measure), name: this.msg('chart.comparison') },
-      lines: options.lines,
-      rightAxis: options.right_axis,
-      stacked: options.stacked,
-    });
-    this.label_values = built.labelValues;
-    // The legend lists the values of a dimension: a click on one filters on it
-    this.legend_dimension = is_pie ? by : breakdown || undefined;
-    this.legend_values = is_pie ? built.labelValues : breakdown ? new Map(rows.map((row) => [String(row[breakdown]), row[breakdown]])) : undefined;
-    const legend_selection = this.selected_values(this.legend_dimension);
-    const faded = (name) => legend_selection.length > 0 && !legend_selection.includes(name);
-    // The values not selected are faded in the legend too
-    const legend_data = (names) => names.map((name) => (faded(name) ? { name, textStyle: { opacity: 0.4 } } : { name }));
-    const labels = built.labels;
-    // Only values are highlighted: a condition on the dimension (a range) selects no bar
-    const selection = has_by ? this.selected_values(by) : [];
-    const horizontal = this.is_horizontal;
-    // On a time axis a point is [time, value]; with horizontal bars time is the Y axis: [value, time]
-    this.label_index = horizontal ? 1 : 0;
-    const is_selected = (params) => selection.includes(this.label_of(params));
-    const multiple_series = built.series.length > 1;
-    // tooltip="orders": their values under the series, each in its format. The text of the data is escaped: the
-    // tooltip is HTML.
-    const extra_values = extra_measures.length ? tooltipRows(rows, label_key, extra_measures) : null;
-    const extra_lines = (label) => extra_measures.map((name) => {
-      const value = extra_values.get(label)?.[name];
-      return `<div>${escapeHtml(columnLabel(result, name))} <b style="float: right; margin-left: 16px">${escapeHtml(this.format_value(value, format_of(name)))}</b></div>`;
-    }).join('');
-
-    // What the engine says of the comparison (`note` of its column): one more line of the tooltip of the period
-    // compared with, never written on the chart
-    const note = built.series.some((item) => item.kind === 'comparison') ? comparisonNote(result, measure) : null;
-    const note_line = `<div style="margin-top: 4px; max-width: 280px; white-space: normal; opacity: .75">${escapeHtml(note ?? '')}</div>`;
-
-    if (['pie', 'doughnut'].includes(this.chart_type)) {
-      const values = built.series[0].values;
-      return {
-        tooltip: extra_values ? {
-          trigger: 'item',
-          formatter: (params) => `<div>${params.marker}${escapeHtml(params.name)} <b style="float: right; margin-left: 16px">${escapeHtml(this.format_value(params.value, format))}</b></div>${extra_lines(params.name)}`,
-        } : { trigger: 'item', valueFormatter: (value) => this.format_value(value, format) },
-        legend: { type: 'scroll', top: 0, data: legend_data(labels) },
-        animationDuration: 250,
-        series: [{
-          type: 'pie',
-          radius: this.chart_type === 'doughnut' ? ['45%', '70%'] : '70%',
-          center: ['50%', '55%'],
-          // labels: the value and the share of each slice, under its name
-          label: options.labels ? { formatter: (params) => `${params.name}\n${this.format_value(params.value, format, { compact: true })} · ${this.format_value(params.percent / 100, 'pct')}` } : undefined,
-          data: labels.map((label, k) => ({
-            name: label,
-            value: values[k],
-            itemStyle: { opacity: selection.length && !selection.includes(label) ? 0.3 : 1, color: color_of(k, label) },
-          })),
-        }],
-      };
+    get default_sort() {
+      return definition.query?.sort?.(this.attributes_object) || {};
     }
 
-    // `stacked="percent"`: computed here, for each label. (the `normalized` field of a query divides by the
-    // total of the whole answer)
-    const drawn = options.percent ? toPercent(built.series) : built.series;
-    // Two value axes only when each has a series: one with nothing on it would have no scale
-    const has_right_axis = drawn.some((item) => item.axis === 1) && drawn.some((item) => item.axis === 0);
-    const axis_of = (item) => (has_right_axis ? item.axis : 0);
-    const value_of = (value) => (Array.isArray(value) ? value[1 - this.label_index] : value);
-    // labels: the value on each mark (above 60 labels, on one in two), or the total of each stack
-    const totals = options.labels === 'total' ? stackTotals(drawn) : null;
-    const value_label = (item, k, type, item_format) => {
-      if (totals) {
-        return totals[k].some((total) => total !== null) ? {
-          show: true,
-          position: horizontal ? 'right' : 'top',
-          color: this.text_color(),
-          formatter: (params) => (totals[k][params.dataIndex] === null ? '' : this.format_value(totals[k][params.dataIndex], item_format, { compact: true })),
-        } : undefined;
+    // repeat-by="region": one small chart per value (src/components/panels.js), for a definition that has it
+    // (Babel in loose mode reads a getter of super on the prototype, where `this` is not the element: not used)
+    get repeat_by() {
+      return definition.manifest.attributes['repeat-by'] ? (this.getAttribute('repeat-by') || '').trim() || null : null;
+    }
+
+    // The query of the definition, after the checks of the page: an error is shown in the component, before any query.
+    // A drawing of the library may check more (its check, src/registry.js); otherwise the checks every chart makes.
+    build_spec() {
+      const attrs = this.attributes_object;
+      if (definition.pageCheck) {
+        const spec = queryOf(definition, attrs, this.query_state());
+        definition.pageCheck(spec, attrs);
+        return spec;
       }
-      if (options.labels !== 'value' || item.kind === 'comparison') {
-        return undefined;
+      if (needsBy && !this.by) {
+        throw new Error(`<${this.localName}> needs a "by" attribute.`);
       }
-      const inside = type === 'bar' && item.stack;
-      return {
-        show: true,
-        position: inside ? 'inside' : type === 'bar' && horizontal ? 'right' : 'top',
-        formatter: (params) => {
-          const value = value_of(params.value);
-          return value === null || value === undefined || (labels.length > 60 && params.dataIndex % 2) ? '' : this.format_value(value, item.raw ? 'pct' : item_format, { compact: true });
+      if (!this.multi_measures) {
+        checkSeriesOptions({ measures: splitList(this.attr('measure')), single: true, tag: this.localName });
+      }
+      const spec = queryOf(definition, attrs, this.query_state());
+      checkSeriesOptions({ measures: spec.measures, named: parseFormat(this.getAttribute('format')).entries.map((entry) => entry.column) });
+      return spec;
+    }
+
+    generate_html(result, spec) {
+      if (this.repeat_by) {
+        return drawPanels(this, result, spec, echarts);
+      }
+      if (!this.chart || this.panels) {
+        this.mount_chart();
+      }
+      this.chart.setOption(this.chart_option(result, spec), true);
+    }
+
+    // The option of one chart: the whole chart, or one panel of repeat-by. What a click filters on is set again by the
+    // option, when it has marks to click.
+    chart_option(result, spec) {
+      this.label_values = undefined;
+      this.label_index = undefined;
+      this.legend_values = undefined;
+      this.legend_dimension = undefined;
+      return definition.option(result, this.option_context(result, spec));
+    }
+
+    // The `ctx` of the option (src/definition_context.js): the colours of the theme, read when the option asks
+    // (a printed chart: those of a light page), the selection of the page
+    option_context(result, spec) {
+      const element = this;
+      const colors = {
+        get palette() {
+          return themePalette(element.dashboard.theme);
+        },
+        get text() {
+          return element.text_color();
+        },
+        get background() {
+          return element.background_color;
+        },
+        get accent() {
+          return element.accent_color();
+        },
+        get primary() {
+          return cssColor('--bic-primary', '#0e7490');
+        },
+        get success() {
+          return cssColor('--bic-success', '#0b7a3e');
+        },
+        get error() {
+          return cssColor('--bic-error', '#c62a1f');
         },
       };
-    };
-    // labels="last": the name and the last value of each line at its end, instead of a legend
-    const end_labels = options.labels === 'last';
-    const series = drawn.map((item, k) => {
-      const own_color = color_of(k, item.name, item.kind === 'comparison' ? undefined : item.measure);
-      // breakdown-by: the values selected keep their color, the others fade
-      const color = breakdown && faded(item.name) ? echarts.color.modifyAlpha(own_color, 0.25) : own_color;
-      const is_reference = item.kind === 'comparison';  // comparison period
-      const type = item.kind === 'line' ? 'line' : this.chart_type;
-      const item_format = format_of(item.measure);
-      return {
-        name: item.name,
-        type,
-        [horizontal ? 'xAxisIndex' : 'yAxisIndex']: axis_of(item),
-        symbol: 'circle',
-        showSymbol: labels.length <= 60 || selection.length > 0,
-        connectNulls: false,
-        stack: item.stack || undefined,
-        label: value_label(item, k, type, item_format),
-        endLabel: end_labels && type === 'line' ? {
-          show: true,
-          formatter: (params) => `${params.seriesName} ${this.format_value(value_of(params.value), item.raw ? 'pct' : item_format, { compact: true })}`,
-        } : undefined,
-        lineStyle: { color, type: is_reference ? 'dashed' : 'solid' },
-        // Areas that are not stacked overlap: light enough to see the ones behind
-        areaStyle: this.is_area && !is_reference ? { color, opacity: item.stack ? 0.6 : 0.2 } : undefined,
-        itemStyle: {
-          color: selection.length ? (params) => (is_selected(params) ? color : echarts.color.modifyAlpha(color, 0.25)) : color,
-          opacity: is_reference && type === 'bar' ? 0.45 : 1,
+      return optionContext(result, {
+        spec,
+        attr: (name) => this.getAttribute(name),
+        locale: localeOf(this),
+        lang: this.language,
+        printing: Boolean(this.printing),
+        colors,
+        selection: this.selection,
+        selectable: (values, { index } = {}) => {
+          this.label_values = values;
+          this.label_index = index;
         },
-        tooltip: {
-          // A share is shown with the value it comes from
-          valueFormatter: (value, index) => (item.raw
-            ? `${this.format_value(value_of(value), 'pct')} (${this.format_value(item.raw[index], item_format)})`
-            : this.format_value(value_of(value), item_format)),
+        selectionOf: (dimension) => this.selected_values(dimension),
+        legend: (values, dimension) => {
+          this.legend_values = values;
+          this.legend_dimension = values ? dimension : undefined;
         },
-        data: item.values.map((value, index) => {
-          const label = labels[index];
-          return !is_time ? value : horizontal ? [value, label] : [label, value];
-        }),
-      };
-    });
-
-    // One value axis, or two with a measure on the right (format="m:right"). Each takes the format of its first measure.
-    // (a range of reference draws a band: both of its ends must be on the axis)
-    const references = options.references.flatMap((reference) => (reference.to === undefined ? [reference.value] : [reference.value, reference.to]));
-    const first_on = (index) => drawn.find((item) => axis_of(item) === index);
-    const is_percent = (index) => drawn.some((item) => item.raw && axis_of(item) === index);
-    const format_of_axis = (index) => (is_percent(index) ? 'pct' : format_of(first_on(index)?.measure));
-    // axis="log": a value at or below zero cannot be drawn
-    for (const item of drawn) {
-      const wrong = options.axis[axis_of(item)].log && item.values.find((value) => value !== null && value !== undefined && Number(value) <= 0);
-      if (wrong !== undefined && wrong !== false) {
-        throw new Error(`axis="log": ${displayName(item.measure)} has a value of ${wrong}, which a logarithmic axis cannot draw. Remove log, or filter out the values at or below zero.`);
-      }
+        color: (written, fallback) => (String(written).startsWith('var(') ? cssColor(String(written).slice(4, -1), fallback) : written),
+        width: this.clientWidth || 600,
+        send: (type, detail) => this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true })),
+        fade: (color, alpha) => echarts.color.modifyAlpha(color, alpha),
+        mix: (t, from, to) => echarts.color.lerp(t, [from, to]),
+      });
     }
-    const value_axis = (index) => {
-      // axis="0..120000": a bound written wins
-      const bounds = options.axis[index];
-      // A reference line beyond the values would be out of the chart: the axis goes as far as it
-      const beyond = index === 0 && references.length > 0 && !is_percent(index) && !bounds.log;
-      const end = (side, fallback) => bounds[side] ?? fallback;
-      return {
-        type: bounds.log ? 'log' : 'value',
-        name: index === 1 || multiple_series ? undefined : axisTitle(measure, labels_of_columns),
-        axisLabel: { formatter: (value) => this.format_value(value, format_of_axis(index), { compact: true, axis: true }) },
-        min: end('min', is_percent(index) ? 0 : beyond ? (extent) => axisBounds(references, extent).min : undefined),
-        max: end('max', is_percent(index) ? 1 : beyond ? (extent) => axisBounds(references, extent).max : undefined),
-        // The grid lines of the first axis are enough: two sets would not fall on the same values
-        ...(index === 1 ? { position: horizontal ? 'top' : 'right', alignTicks: true, splitLine: { show: false } } : {}),
-      };
-    };
-    const value_axes = (change) => (has_right_axis ? [change(value_axis(0)), change(value_axis(1))] : change(value_axis(0)));
-    // Lines and bands: reference (on the value axis) and annotations (on the label axis)
-    const value_key = horizontal ? 'xAxis' : 'yAxis';
-    const label_key_of_mark = horizontal ? 'yAxis' : 'xAxis';
-    const written = (value) => this.format_value(value, format_of_axis(0), { compact: true });
-    const lines = [];
-    const bands = [];
-    for (const reference of options.references) {
-      if (reference.to === undefined) {
-        lines.push({ [value_key]: reference.value, label: { formatter: () => reference.label || written(reference.value) } });
+
+    // ---- Text alternative ----
+
+    // "Bar chart, Revenue by country. 5 points. Revenue: lowest €1,234 (Spain), highest..." (src/describe.js). The
+    // measures it speaks of: those the definition draws (describe.measures), else every measure of the query.
+    describe(result, spec) {
+      const rows = result.rows || [];
+      const label = (name) => columnLabel(result, name);
+      // (the periods of a time series without a label read as their grain: "Revenue by month")
+      const dimension = (name) => columnLabel(result, name, { spec, lang: this.language, lower: true });
+      const breakdown = this.attr('breakdown-by') || this.repeat_by;
+      // The columns that name a point: the dimensions of the query, else the time column of a time series
+      const fallback = labelKey(spec);
+      const dimensions = spec.dimensions?.length ? [...spec.dimensions] : [fallback].filter(Boolean);
+      if (breakdown && !dimensions.includes(breakdown) && rows.some((row) => row[breakdown] !== undefined)) {
+        dimensions.push(breakdown);
       }
-      else {
-        const label = reference.label || `${written(reference.value)} – ${written(reference.to)}`;
-        bands.push([{ [value_key]: reference.value, label: { formatter: () => label, position: horizontal ? 'insideTop' : 'insideTopLeft' } }, { [value_key]: reference.to }]);
-      }
+      const first = dimensions[0];
+      const time = Boolean(first) && isDateColumn(rows.map((row) => row[first]));
+      const measures = definition.describe?.measures?.(spec, this.attributes_object) ?? spec.measures ?? [];
+      return describeChart({
+        tag: this.localName,
+        title: this.getAttribute('title'),
+        measures: measures.map((name) => ({ key: name, label: label(name), format: this.format_of(name, result) ?? (spec.normalized ? 'pct' : undefined) })),
+        dimensions,
+        dimensionLabel: dimensions.map(dimension).join(', '),
+        rows,
+        time,
+        lang: this.language,
+        locale: localeOf(this),
+      });
     }
-    for (const { from, to, text: label } of placeAnnotations(options.annotations, labels, is_time)) {
-      if (to === null) {
-        lines.push({ [label_key_of_mark]: from, label: { formatter: () => label, position: horizontal ? 'insideEndTop' : 'end' } });
-      }
-      else {
-        bands.push([{ [label_key_of_mark]: from, label: { formatter: () => label, position: horizontal ? 'insideLeft' : 'insideTop' } }, { [label_key_of_mark]: to }]);
-      }
-    }
-    // (no series, when the chart has no measure: nothing to carry the lines)
-    if ((lines.length || bands.length) && first_on(0)) {
-      // Drawn with the first series of the first axis, in the accent: it belongs to no series
-      const text = this.accent_color();
-      const carrier = series[drawn.indexOf(first_on(0))];
-      carrier.markLine = lines.length ? {
-        silent: true,
-        symbol: 'none',
-        animation: false,
-        lineStyle: { color: text, type: 'dashed', width: 1.5, opacity: 0.9 },
-        // Above a vertical line, where a horizontal chart is empty; along it when the second axis is there
-        label: { color: text, position: !horizontal || has_right_axis ? 'insideEndTop' : 'start' },
-        data: lines,
-      } : undefined;
-      carrier.markArea = bands.length ? {
-        silent: true,
-        animation: false,
-        itemStyle: { color: text, opacity: 0.08 },
-        label: { color: text },
-        data: bands,
-      } : undefined;
-    }
-    // The periods of a grain (time="week") are labelled on their own points, a few of them, as "Jul 6" or "Q3 2026":
-    // the ticks ECharts chooses fall between weekly points, crowded ("Jul 6 8")
-    const period_labels = is_time ? timeAxisLabels(labels.map((label) => dayOf(label)).filter(Boolean), spec?.date_granularity, {
-      count: Math.max(2, Math.floor((this.clientWidth || 600) / 90)),
-      locale: localeOf(this),
-    }) : null;
-    const period_text = new Map((period_labels || []).map(({ day, text }) => [Date.parse(`${day}T00:00:00Z`), text]));
-    const label_axis = {
-      type: is_time ? 'time' : 'category',
-      data: is_time ? undefined : labels,
-      // A time axis writes a label at each month and at days between them: on a narrow chart they would overlap.
-      // Never `axisLabel: undefined`: ECharts takes it as the whole setting and draws no label on the axis.
-      ...(is_time ? { axisLabel: { hideOverlap: true } } : {}),
-      ...(period_labels ? {
-        axisLabel: { hideOverlap: true, customValues: Array.from(period_text.keys()), formatter: (value) => period_text.get(value) ?? '' },
-        axisTick: { customValues: Array.from(period_text.keys()) },
-      } : {}),
-      // (the dates of a time series need no title: the time column is named by the engine, not by the author)
-      name: is_time && !has_by ? undefined : axisTitle(label_key, labels_of_columns),
-      nameLocation: 'middle',
-      nameGap: 28,
-    };
-    const select_tool = this.getAttribute('select_tool');
-    const horizontal_value_name = horizontal && [].concat(value_axes((axis) => axis)).some((axis) => axis.name);
-    const horizontal_label_name = horizontal && !this.repeat_by && label_axis.name;
-    const legend_shown = multiple_series && !end_labels;
-    // The measures of a label are read together: the tooltip lists them all
-    const several_measures = measures.length > 1 && !breakdown;
-    return {
-      useUTC: true,
-      animationDuration: 250,
-      tooltip: {
-        trigger: this.chart_type === 'line' || is_time || several_measures || extra_values ? 'axis' : 'item',
-        axisPointer: (several_measures || extra_values) && this.chart_type === 'bar' && !is_time ? { type: 'shadow' } : undefined,
-        // tooltip="orders": the series of the label, then the measures not drawn; the note of the comparison under
-        // the period compared with
-        formatter: extra_values || note ? (params) => {
-          const list = [].concat(params);
-          const label = this.label_of(list[0]);
-          const drawn_lines = list.map((point) => `<div>${point.marker}${escapeHtml(point.seriesName)} <b style="float: right; margin-left: 16px">${escapeHtml(series[point.seriesIndex].tooltip.valueFormatter(point.value, point.dataIndex))}</b></div>`).join('');
-          const compared = note && list.some((point) => drawn[point.seriesIndex]?.kind === 'comparison');
-          return `<div>${escapeHtml(list[0].axisValueLabel ?? label)}</div>${drawn_lines}${extra_values ? extra_lines(label) : ''}${compared ? note_line : ''}`;
-        } : undefined,
-      },
-      legend: legend_shown ? { type: 'scroll', top: 0, data: breakdown ? legend_data(drawn.map((item) => item.name)) : undefined } : { show: false },
-      grid: horizontal ? {
-        // Horizontal bars: the grid holds the titles of the axes too, not only their labels. The title of the dimension,
-        // above the labels and aligned on their right, may be wider than them: it would be cut at the left edge.
-        // (the titles take the room kept for them otherwise: 25 px above for the dimension, 25 px below for the measure)
-        left: 12, right: end_labels ? 120 : 24, top: legend_shown ? (horizontal_label_name ? 24 : 40) : (horizontal_label_name ? 5 : 30), bottom: horizontal_value_name ? 9 : 12,
-        outerBoundsMode: 'same', outerBoundsContain: 'all',
-      } : { containLabel: true, left: 12, right: end_labels ? 120 : 24, top: legend_shown ? 40 : 30, bottom: 34 },
-      // Horizontal bars: the measure below its axis, the dimension above its labels, as on a vertical chart turned
-      xAxis: horizontal ? value_axes((axis) => ({ ...axis, nameLocation: 'middle', nameGap: 28 })) : label_axis,
-      yAxis: horizontal
-        // (not in a panel of repeat-by, whose title is above it)
-        ? { ...label_axis, name: horizontal_label_name || undefined, inverse: true, nameLocation: 'start', nameGap: 12, nameTextStyle: { align: 'right' } }
-        : value_axes((axis) => ({ ...axis, nameTextStyle: { align: 'left' } })),
-      series,
-      toolbox: select_tool ? {
-        feature: {
-          myTool1: {
-            show: true,
-            title: 'Select',
-            icon: SELECT_ICON,
-            onclick: () => {
-              this.dispatchEvent(new CustomEvent('custom-select', { detail: select_tool, bubbles: true, composed: true }));
-            },
-          },
-        },
-      } : undefined,
-    };
-  }
 
+  };
 }
 
+setLevelClass('option', chartElement);
 
-class LineChart extends Chart {
-
-  get chart_type() {
-    return 'line';
-  }
-
-}
-
-// A line chart whose series are filled.
-class AreaChart extends LineChart {
-
-  get is_area() {
-    return true;
-  }
-
-}
-
-class BarChart extends Chart {
-
-  get chart_type() {
-    return 'bar';
-  }
-
-  get default_sort() {
-    // Horizontal bars are rankings: biggest values first (with several measures, of the first one)
-    const measure = splitList(this.attr('measure'))[0];
-    // Otherwise the sort of Chart, written again: Babel in loose mode reads `super.default_sort` on the prototype,
-    // where `this` is not the element
-    return this.is_horizontal ? { sort_by: measure, sort_ascending: false } : { sort_by: this.attr('by') || null, sort_ascending: true };
-  }
-
-}
-
-class DoughnutChart extends Chart {
-
-  get chart_type() {
-    return 'doughnut';
-  }
-
-}
-
-class PieChart extends Chart {
-
-  get chart_type() {
-    return 'pie';
-  }
-
-  get default_sort() {
-    return { sort_by: this.attr('measure'), sort_ascending: false };
-  }
-
-}
-
-
-customElements.define('line-chart', LineChart);
-customElements.define('area-chart', AreaChart);
-customElements.define('bar-chart', BarChart);
-customElements.define('doughnut-chart', DoughnutChart);
-customElements.define('pie-chart', PieChart);
-
-export { echarts, Chart };
+export { echarts };

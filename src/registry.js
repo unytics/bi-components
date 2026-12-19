@@ -1,6 +1,6 @@
 // The data components as definitions: one object per tag says everything the library needs to know of it, in the
 // browser, in Node and in the build. BIComponents.define(definition) adds one to a page; the components of the
-// library are defined the same way (src/components/definitions.js).
+// library are defined the same way (src/definitions/ and src/components/), docs/reference/define.md.
 //
 //   BIComponents.define({
 //     tag: 'acme-gauge',
@@ -16,9 +16,12 @@
 // - manifest: its entry in the manifest (src/manifest.js): kind (chart, value, table, explore, filter), summary, example,
 //   requires, attributes. The reference a model reads (componentsReference) and the validator take it from there.
 // - query: how its attributes become a query (src/query_spec.js), the same in the page and in the outputs:
-//   multi (several measures), sort(attrs) (the default order), check(attrs) (throws, for the author, what it cannot
-//   draw: the component and the validator call it), spec(spec, attrs) (what it asks beyond buildQuerySpec); for the
-//   level html, extras(spec, attrs, state) (other queries, by name, sent with it) and none (no query of its own).
+//   multi (several measures), sort(attrs) (the default order), breakdownLimit (the values of breakdown-by kept, 6),
+//   check(attrs) (throws, for the author, what it cannot draw: the component and the validator call it),
+//   spec(spec, attrs) (what it asks beyond buildQuerySpec); for the level html, extras(spec, attrs, state) (other
+//   queries, by name, sent with it) and none (no query of its own).
+// - describe (optional): { name: { en, fr }, total, measures(spec, attrs) }: the name of the chart a screen reader
+//   hears ("Bar chart"), whether its values add up (a total is said), the measures it speaks of.
 // - how it draws, one of five levels:
 //   - option(answer, ctx): an ECharts chart. The library loads ECharts, applies the theme, resizes, shows the states,
 //     downloads (CSV, XLSX, PNG), prints, describes the chart to screen readers, and draws the images of the outputs
@@ -30,7 +33,7 @@
 //     HTML carries: data-value (a click filters by, as a leaderboard does), data-set (a click writes the view,
 //     src/view.js), data-action (a function of `actions`, given the page). Pure: no DOM.
 //   - compose: { css, template(attrs, ctx) }: the HTML of other tags, from its attributes and the view (a template
-//     such as <measures-explorer>). Drawn again when its attributes, the view, the options or the period change:
+//     such as <measures-explorer>). requires: the tags it uses, each loaded by the page (else it says which). Drawn again when its attributes, the view, the options or the period change:
 //     the tags kept are updated in place, so that a part keeps its chart and its answer. No query of its own; its
 //     `outputs.verdicts` say what the outputs do with it (its parts are not sent in its place).
 //   - element: a class of custom element (extends BIComponents.Component, src/components/defined.js): everything
@@ -38,23 +41,40 @@
 //     and shows its states; the class writes generate_html(answer, spec), with this.context(answer, spec),
 //     this.select(value, event) and this.stateOf(value).
 // - outputs (optional): what the static outputs (email, Teams, Slack, Google Chat, XLSX, PNG) do with it.
-//   - verdicts(attrs, { pass, simplified, refused }): the verdict per channel (src/outputs/kinds.js)
-//   - shape: what the channels draw natively ('horizontal-bars', 'heatmap'), from the block(answer, ctx) it returns
+//   - verdicts: the verdict per channel, as data (src/verdicts.js): { email: 'pass', teams: { simplified: '...' },
+//     png: { refused: '...' } }. The Python package reads the same data.
+//   - shape: what the channels draw natively ('bars', 'lines', 'areas', 'pie', 'doughnut', 'bins', 'steps', 'points',
+//     'horizontal-bars', 'heatmap'), from the block(answer, ctx) it returns
+//   - block: block(answer, ctx), the chart block of its shape; or one of the blocks of the library: 'kpi' (a key
+//     figure), 'value' (a figure in a sentence), 'table' (a table of its answer, with its changes and its total)
 //   - svg(answer, ctx, { width, height }): the text of an <svg> element, its image in the email and the PNG, for a
 //     definition that does not draw with ECharts (a map, a chart of another library). Pure: no DOM.
+//   - queries(spec, attrs, state): the other queries of the outputs, by role (the total of a table)
+//   - parts(attrs): the components the outputs draw in its place, [{ role, tag, attrs }] (a grid of charts)
+//   - problems: what no static output can draw, as data (src/verdicts.js): [{ needs, if, reason }]
 //   Without, a chart becomes an image of its option in the email and the PNG, and a table of its answer in a message.
 //
+// The library splits each of its own definitions in two: a declaration (src/definitions/<name>.js: tag, level,
+// manifest, query, describe, outputs), which the validator, the outputs and the Host read, and a drawing
+// (src/components/<name>.js: the key of its level, with its CSS), which only the page loads; a block function of the
+// outputs is a third file (src/outputs/blocks/<name>.js), which only the outputs load. The module of a component
+// registers it (drawBuiltin(declaration, drawing)) and imports shared helpers only, never another component; the list
+// of the components of the library is src/definitions/index.js (declarations) and src/components/index.js (the page).
+// A definition outside the library is one object, both at once.
+//
 // No DOM needed: in the browser, the module of each level gives its class (setLevelClass), and each definition becomes
-// a custom element as soon as the class of its level is known, before or after it is defined.
+// a custom element as soon as the class of its level and its drawing are known, in any order.
 import { buildQuerySpec } from './query_spec.js';
+import { verdictsProblem } from './verdicts.js';
 
 const DEFINITIONS = new Map();
 const listeners = new Set();
-// The class of a level, from its definition: option (src/components/chart_types.js), figure (score_cards.js)
+// The class of a level, from its definition: option (src/components/echarts.js), figure (score_cards.js)...
 const makers = { element: (definition) => definition.element };
 
 const DATA_KINDS = ['chart', 'value', 'table', 'explore', 'filter'];
 const LEVELS = ['option', 'figure', 'html', 'compose', 'element'];
+const BLOCKS = ['kpi', 'value', 'table'];
 const TAG = /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/;
 // Kept for the tags the library may add: a definition outside it does not start with them
 const RESERVED = new Set(['bi', 'source', 'output']);
@@ -71,37 +91,10 @@ function refuse(message) {
   return new TypeError(`BIComponents.define: ${message}`);
 }
 
-function checkDefinition(definition, { builtin }) {
-  if (!definition || typeof definition !== 'object') {
-    throw refuse('takes one object: { tag, manifest, query, option | figure | element, outputs }.');
-  }
-  const { tag, manifest } = definition;
-  if (typeof tag !== 'string' || !TAG.test(tag)) {
-    throw refuse(`tag "${tag}" is not the name of a custom element: lower case words joined by "-", such as acme-gauge.`);
-  }
-  if (DEFINITIONS.has(tag)) {
-    throw refuse(`<${tag}> is already defined.`);
-  }
-  if (!builtin) {
-    const prefix = tag.split('-')[0];
-    const builtins = Array.from(DEFINITIONS.values()).filter((one) => one.builtin).map((one) => one.tag.split('-')[0]);
-    if (RESERVED.has(prefix) || builtins.includes(prefix)) {
-      throw refuse(`<${tag}> starts with "${prefix}-", a prefix of the library, which may add a tag of that name: start it with a prefix of your own, such as acme-${tag.split('-').slice(1).join('-')}.`);
-    }
-  }
-  if (!manifest || typeof manifest !== 'object') {
-    throw refuse(`<${tag}> needs manifest: { kind, summary, example, attributes }.`);
-  }
-  if (!DATA_KINDS.includes(manifest.kind)) {
-    throw refuse(`<${tag}>: manifest.kind is one of ${DATA_KINDS.join(', ')}, not "${manifest.kind}".`);
-  }
-  if (!manifest.summary || !manifest.example || !manifest.attributes || typeof manifest.attributes !== 'object') {
-    throw refuse(`<${tag}>: manifest needs summary, example and attributes.`);
-  }
-  const levels = LEVELS.filter((level) => definition[level] !== undefined);
-  if (levels.length !== 1) {
-    throw refuse(`<${tag}> draws with one of option (ECharts), figure (a key figure), html (HTML of its own), compose (other tags) or element (a class): it has ${levels.length ? levels.join(' and ') : 'none'}.`);
-  }
+// The keys of the levels a definition has
+const levelsIn = (definition) => LEVELS.filter((level) => definition[level] !== undefined);
+
+function checkLevel(tag, definition) {
   if (definition.html !== undefined && typeof definition.html?.render !== 'function') {
     throw refuse(`<${tag}>: html is { css, render(answer, ctx), actions }.`);
   }
@@ -119,12 +112,69 @@ function checkDefinition(definition, { builtin }) {
   }
 }
 
+// A definition (outside the library), or the declaration of one of the library (builtin: its level is named, its
+// drawing comes later)
+function checkDefinition(definition, { builtin }) {
+  if (!definition || typeof definition !== 'object') {
+    throw refuse('takes one object: { tag, manifest, query, option | figure | html | compose | element, outputs }.');
+  }
+  const { tag, manifest } = definition;
+  if (typeof tag !== 'string' || !TAG.test(tag)) {
+    throw refuse(`tag "${tag}" is not the name of a custom element: lower case words joined by "-", such as acme-gauge.`);
+  }
+  if (DEFINITIONS.has(tag)) {
+    throw refuse(`<${tag}> is already defined.`);
+  }
+  if (!builtin) {
+    const prefix = tag.split('-')[0];
+    const builtins = Array.from(DEFINITIONS.values()).filter((one) => one.builtin).map((one) => one.tag.split('-')[0]);
+    if (RESERVED.has(prefix) || builtins.includes(prefix)) {
+      throw refuse(`<${tag}> starts with "${prefix}-", a prefix of the library, which may add a tag of that name: start it with a prefix of your own, such as acme-${tag.split('-').slice(1).join('-')}.`);
+    }
+    if (definition.level !== undefined) {
+      throw refuse(`<${tag}>: level is not written, it is the key of what draws: option, figure, html, compose or element.`);
+    }
+  }
+  if (!manifest || typeof manifest !== 'object') {
+    throw refuse(`<${tag}> needs manifest: { kind, summary, example, attributes }.`);
+  }
+  if (!DATA_KINDS.includes(manifest.kind)) {
+    throw refuse(`<${tag}>: manifest.kind is one of ${DATA_KINDS.join(', ')}, not "${manifest.kind}".`);
+  }
+  if (!manifest.summary || !manifest.example || !manifest.attributes || typeof manifest.attributes !== 'object') {
+    throw refuse(`<${tag}>: manifest needs summary, example and attributes.`);
+  }
+  const levels = levelsIn(definition);
+  if (builtin) {
+    if (!LEVELS.includes(definition.level) || levels.length) {
+      throw refuse(`<${tag}>: the declaration of a component of the library names its level (${LEVELS.join(', ')}) and draws nothing.`);
+    }
+  }
+  else if (levels.length !== 1) {
+    throw refuse(`<${tag}> draws with one of option (ECharts), figure (a key figure), html (HTML of its own), compose (other tags) or element (a class): it has ${levels.length ? levels.join(' and ') : 'none'}.`);
+  }
+  checkLevel(tag, definition);
+  if (definition.requires !== undefined && !(Array.isArray(definition.requires) && definition.requires.every((one) => typeof one === 'string' && TAG.test(one)))) {
+    throw refuse(`<${tag}>: requires is the list of the tags its template uses: requires: ['score-card', 'line-chart'].`);
+  }
+  const outputs = definition.outputs;
+  if (outputs !== undefined) {
+    const problem = outputs.verdicts === undefined ? null : verdictsProblem(outputs.verdicts);
+    if (problem) {
+      throw refuse(`<${tag}>: ${problem}`);
+    }
+    if (outputs.block !== undefined && typeof outputs.block !== 'function' && !BLOCKS.includes(outputs.block)) {
+      throw refuse(`<${tag}>: outputs.block is a function (answer, ctx) -> the block of its shape, or one of ${BLOCKS.map((block) => `'${block}'`).join(', ')}.`);
+    }
+  }
+}
+
 // The level a definition draws at: 'option', 'figure', 'html', 'compose' or 'element'
-export const levelOf = (definition) => LEVELS.find((level) => definition[level] !== undefined);
+export const levelOf = (definition) => definition.level;
 
 function add(definition, { builtin }) {
   checkDefinition(definition, { builtin });
-  const entry = Object.freeze({ ...definition, builtin });
+  const entry = Object.freeze({ ...definition, level: builtin ? definition.level : levelsIn(definition)[0], builtin });
   DEFINITIONS.set(entry.tag, entry);
   for (const listener of listeners) {
     listener(entry);
@@ -138,9 +188,55 @@ export function define(definition) {
   return add(definition, { builtin: false });
 }
 
-// A component of the library (src/components/definitions.js)
-export function defineBuiltin(definition) {
-  return add(definition, { builtin: true });
+// The declaration of a component of the library (src/definitions/): everything but what draws it. Declared once: the
+// list of the library (src/definitions/index.js) and the module of the component may both declare it.
+export function declareBuiltin(declaration) {
+  const declared = DEFINITIONS.get(declaration?.tag);
+  return declared?.builtin ? declared : add(declaration, { builtin: true });
+}
+
+// A component of the library in the page (src/components/<name>.js): its declaration, and its drawing { tag, <its
+// level>: ..., check(spec, attrs) }. check: what the drawing cannot draw, checked by the page before the query (the
+// validator and the outputs do not run it).
+export function drawBuiltin(declaration, drawing) {
+  const declared = declareBuiltin(declaration);
+  if (drawing?.tag !== declared.tag) {
+    throw refuse(`the drawing of <${drawing?.tag}> is not that of <${declared.tag}>.`);
+  }
+  const levels = levelsIn(drawing);
+  if (levels.length !== 1 || levels[0] !== declared.level) {
+    throw refuse(`<${drawing.tag}> is declared at the level ${declared.level}: its drawing gives ${declared.level}, not ${levels.join(' and ') || 'nothing'}.`);
+  }
+  if (declared[declared.level] !== undefined) {
+    return declared;
+  }
+  checkLevel(drawing.tag, drawing);
+  const entry = Object.freeze({ ...declared, [declared.level]: drawing[declared.level], ...(drawing.check ? { pageCheck: drawing.check } : {}) });
+  DEFINITIONS.set(entry.tag, entry);
+  defineElement(entry);
+  return entry;
+}
+
+// The block of a component of the library in the static outputs (src/outputs/blocks/<name>.js): outputs.block of its
+// declaration, a function (answer, ctx) -> the block of its shape. Only the outputs load it, so that the validator and
+// the Host carry no drawing code.
+export function drawOutputs(declaration, { tag, block }) {
+  const declared = declareBuiltin(declaration);
+  if (tag !== declared.tag || typeof block !== 'function') {
+    throw refuse(`the block of <${tag}> is a function (answer, ctx), for <${declared.tag}>.`);
+  }
+  if (typeof declared.outputs?.block === 'function') {
+    return declared;
+  }
+  const entry = Object.freeze({ ...declared, outputs: { ...declared.outputs, block } });
+  DEFINITIONS.set(entry.tag, entry);
+  return entry;
+}
+
+// The tags a composition uses (requires of a definition of level compose) that the page has not defined: a
+// composition draws nothing without its parts
+export function missingParts(definition) {
+  return typeof customElements === 'undefined' ? [] : (definition.requires || []).filter((tag) => !customElements.get(tag));
 }
 
 export const definitionOf = (tag) => DEFINITIONS.get(tag) || null;
@@ -152,10 +248,10 @@ export function onDefine(listener) {
   return () => listeners.delete(listener);
 }
 
-// The custom element of a definition, once its class can be made (in a page only)
+// The custom element of a definition, once its class can be made and it is drawn (in a page only)
 function defineElement(definition) {
-  const make = makers[levelOf(definition)];
-  if (!make || typeof customElements === 'undefined' || customElements.get(definition.tag)) {
+  const make = makers[definition.level];
+  if (!make || definition[definition.level] === undefined || typeof customElements === 'undefined' || customElements.get(definition.tag)) {
     return;
   }
   customElements.define(definition.tag, make(definition));
@@ -165,7 +261,7 @@ function defineElement(definition) {
 export function setLevelClass(level, make) {
   makers[level] = make;
   for (const definition of DEFINITIONS.values()) {
-    if (levelOf(definition) === level) {
+    if (definition.level === level) {
       defineElement(definition);
     }
   }
@@ -181,7 +277,7 @@ export function takesSeveral(definition, attrs = {}) {
 // filters, the period, the options): the same in the page (chartElement, figureElement) and in the outputs
 // (src/outputs/plan.js). Throws what the definition cannot draw.
 // (check: false in the plan of the outputs, which reports the problems of a document elsewhere)
-export function queryOf(definition, attrs, state = {}, { defaultBreakdownLimit, check = true } = {}) {
+export function queryOf(definition, attrs, state = {}, { check = true } = {}) {
   const query = definition.query || {};
   if (check) {
     query.check?.(attrs);
@@ -191,9 +287,15 @@ export function queryOf(definition, attrs, state = {}, { defaultBreakdownLimit, 
     defaultSort: query.sort?.(attrs) || {},
     // A chart keeps every series of breakdown-by when the page filters on it: the selection is highlighted
     excludeBreakdownFilter: definition.manifest.kind === 'chart',
-    ...(defaultBreakdownLimit ? { defaultBreakdownLimit } : {}),
+    ...(query.breakdownLimit ? { defaultBreakdownLimit: query.breakdownLimit } : {}),
   });
   return query.spec ? query.spec(spec, attrs) : spec;
+}
+
+// What a tag asks beyond buildQuerySpec (its query.spec), for the validator: the spec as it is for any other tag
+export function specOf(tag, spec, attrs) {
+  const query = DEFINITIONS.get(tag)?.query;
+  return query?.spec ? query.spec(spec, attrs) : spec;
 }
 
 // The checks of a definition, for the validator: throws an Error (with a `code`) for what the tag cannot draw

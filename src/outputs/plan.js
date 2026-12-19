@@ -5,16 +5,15 @@
 //   const plan = planOutputs(html, { today: '2026-12-14', timezone: 'Europe/Paris', outputs: ['email'] });
 //   // { as_of, today, timezone, state, selection, queries: [{ key, spec, components }], outputs }
 import { withViewDefaults } from './view_defaults.js';
-import { buildQuerySpec, splitList, comparisonMethod } from '../query_spec.js';
-import { presetRange, previousRange } from '../periods.js';
-import { chartQuery } from '../components/chart_shapes.js';
-import { totalsSpec } from '../components/table_helpers.js';
+import { splitList } from '../query_spec.js';
+import { presetRange } from '../periods.js';
+import { previousQuery } from '../definitions/figures.js';
 import { parseTree, elements } from './tree.js';
 import { readOutputs, selection, selected } from './select.js';
-import { FILTER_TAGS, isChart, isData, isFigure, verdictOf } from './kinds.js';
+import { FILTER_TAGS, isData, partsOf, verdictOf } from './kinds.js';
 import { queryKey } from './key.js';
 import { definitionOf, queryOf } from '../registry.js';
-import '../components/definitions.js';
+import '../definitions/index.js';
 import { todayIn } from './text.js';
 
 const OPTIONS_OF_THE_PAGE = ['date_granularity', 'period_comparison_method'];
@@ -91,81 +90,25 @@ export function frozenState(root, { today }) {
   return { state, selection: said };
 }
 
-const present = (attrs, name) => Object.hasOwn(attrs, name) && attrs[name] !== null;
-const firstMeasure = (attrs) => splitList(attrs.measure)[0] || null;
-const firstBy = (attrs) => splitList(attrs.by)[0] || null;
-
-// How each tag builds its query, as its component does (src/components/): several measures or one, its default order
-const QUERY_SETTINGS = {
-  'bar-chart': (attrs) => ({ multi: true, defaultSort: present(attrs, 'horizontal') && attrs.horizontal !== 'false' ? { sort_by: firstMeasure(attrs), sort_ascending: false } : { sort_by: attrs.by || null, sort_ascending: true }, excludeBreakdownFilter: true }),
-  'line-chart': (attrs) => ({ multi: true, defaultSort: { sort_by: attrs.by || null, sort_ascending: true }, excludeBreakdownFilter: true }),
-  'area-chart': (attrs) => ({ multi: true, defaultSort: { sort_by: attrs.by || null, sort_ascending: true }, excludeBreakdownFilter: true }),
-  'pie-chart': (attrs) => ({ multi: false, defaultSort: { sort_by: attrs.measure, sort_ascending: false }, excludeBreakdownFilter: true }),
-  'doughnut-chart': (attrs) => ({ multi: false, defaultSort: { sort_by: attrs.by || null, sort_ascending: true }, excludeBreakdownFilter: true }),
-  'scatter-chart': (attrs) => ({ multi: true, defaultSort: { sort_by: firstMeasure(attrs), sort_ascending: false }, excludeBreakdownFilter: true }),
-  'histogram-chart': (attrs) => ({ multi: false, defaultSort: { sort_by: attrs.by || null, sort_ascending: true }, excludeBreakdownFilter: true }),
-  'waterfall-chart': (attrs) => ({ multi: true, defaultSort: { sort_by: firstBy(attrs), sort_ascending: true }, excludeBreakdownFilter: true }),
-  'bi-value': () => ({ multi: false }),
-  'data-table': () => ({ multi: true, defaultBreakdownLimit: 12 }),
-};
-
-// The queries of a component with the frozen state: [{ role, spec }]. role: main, totals (a <data-table totals>),
-// previous (a <score-card compare> or a <bi-value compare> with table), or one per dimension of a <bar-chart-grid>.
+// The queries of a component with the frozen state: [{ role, spec }]. role: main, then the other queries of its
+// definition (outputs.queries: the totals of a <data-table totals>, the period compared of a key figure with table),
+// or one per part (outputs.parts: a <bar-chart> per dimension of a <bar-chart-grid>), each with its tag and attributes.
 export function componentQueries(node, state) {
-  const attrs = { ...node.attrs };
-  if (node.tag === 'bar-chart-grid') {
-    const forwarded = Object.fromEntries(Object.entries(attrs).filter(([name]) => ['table', 'measure', 'where', 'date-column', 'compare', 'format'].includes(name) || name.startsWith('param-')));
-    return splitList(attrs.by).map((dimension) => {
-      const chart = { ...forwarded, by: dimension, ...(present(attrs, 'sort-by') ? { 'sort-by': attrs['sort-by'] } : {}), ...(present(attrs, 'limit') ? { limit: attrs.limit } : {}) };
-      if (present(attrs, 'horizontal') && attrs.horizontal !== 'false') {
-        chart.horizontal = '';
-      }
-      if (present(attrs, 'table')) {
-        chart.normalized = '';
-      }
-      return { role: `by:${dimension}`, spec: componentQueries({ tag: 'bar-chart', attrs: chart }, state)[0].spec, attrs: chart };
-    });
-  }
-  // A component written as a definition (src/registry.js): its query, as in the page
   const definition = definitionOf(node.tag);
-  const settings = !definition && QUERY_SETTINGS[node.tag]?.(attrs);
-  if (!definition && !settings) {
+  if (!definition) {
     return [];
   }
-  let spec = definition ? queryOf(definition, attrs, state, { check: false }) : buildQuerySpec(attrs, state, {
-    multi: settings.multi,
-    defaultSort: settings.defaultSort || {},
-    excludeBreakdownFilter: Boolean(settings.excludeBreakdownFilter),
-    ...(settings.defaultBreakdownLimit ? { defaultBreakdownLimit: settings.defaultBreakdownLimit } : {}),
-  });
-  if (['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart'].includes(node.tag)) {
-    const tooltip = splitList(attrs.tooltip);
-    spec = { ...spec, measures: [...spec.measures, ...tooltip.filter((measure, k) => !spec.measures.includes(measure) && tooltip.indexOf(measure) === k)] };
+  const attrs = { ...node.attrs };
+  const parts = partsOf(node);
+  if (parts) {
+    return parts.map((part) => ({ role: part.role, spec: componentQueries({ tag: part.tag, attrs: part.attrs }, state)[0].spec, tag: part.tag, attrs: part.attrs }));
   }
-  else if (!definition && isChart(node.tag)) {
-    spec = chartQuery(node.tag, spec, attrs);
-  }
-  const queries = [{ role: 'main', spec }];
-  if (node.tag === 'data-table' && present(attrs, 'totals') && attrs.totals !== 'false') {
-    const totals = totalsSpec(spec);
-    if (totals) {
-      queries.push({ role: 'totals', spec: totals });
-    }
-  }
-  if (isFigure(node.tag) && spec.mode === 'table' && present(attrs, 'compare')) {
-    let method = null;
-    try {
-      method = comparisonMethod(attrs.compare, state.options?.period_comparison_method);
-    }
-    catch {
-      method = null;
-    }
-    const range = method && spec.date_range ? previousRange(spec.date_range, method) : null;
-    if (range) {
-      queries.push({ role: 'previous', spec: { ...spec, date_range: range } });
-    }
-  }
-  return queries;
+  // A component written as a definition (src/registry.js): its query, as in the page
+  const spec = queryOf(definition, attrs, state, { check: false });
+  // A key figure asks the period compared beside it, with table and compare
+  const others = definition.outputs?.queries ?? (definition.level === 'figure' ? previousQuery : null);
+  const more = others ? others(spec, attrs, state) : {};
+  return [{ role: 'main', spec }, ...Object.entries(more).filter(([, one]) => one).map(([role, one]) => ({ role, spec: one }))];
 }
 
 // The name of a component in a plan: #id, else its tag and its rank among the tags of that name ("bar-chart:2")

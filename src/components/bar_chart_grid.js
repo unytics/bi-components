@@ -1,10 +1,15 @@
-import { ChartElement, escapeHtml } from './base_chart.js';
-import { splitList } from '../query_spec.js';
-import './echarts.js';
-
 // <bar-chart-grid table="release_notes" measure="count(*)" by="release_note_type, product_name" time="month" limit="15" horizontal>
 // One small bar chart per dimension (and one line chart per grain of `time`), all cross-filtering each other.
 // Without `by` (table mode only), every text column of the table gets its chart.
+//
+// Its declaration (src/definitions/bar_chart_grid.js) and its drawing, at the level element: it asks the text columns
+// of its table first, and writes <bar-chart> and <line-chart> in its shadow root (requires of its declaration: the page
+// defines them).
+import declaration, { FORWARDED } from '../definitions/bar_chart_grid.js';
+import { ChartElement, escapeHtml } from './base_chart.js';
+import { splitList } from '../query_spec.js';
+import { drawBuiltin, missingParts } from '../registry.js';
+
 class BarChartGrid extends ChartElement {
 
   constructor() {
@@ -77,9 +82,13 @@ class BarChartGrid extends ChartElement {
   }
 
   generate_html({ rows }) {
+    const missing = missingParts(declaration);
+    if (missing.length) {
+      throw new Error(`<bar-chart-grid> draws ${missing.map((tag) => `<${tag}>`).join(' and ')}, which this page does not define: load bi-components.js, or their modules (src/components/index.js lists them).`);
+    }
     // Attributes forwarded as-is to every chart of the grid
     const forwarded = Array.from(this.attributes).map((attribute) => attribute.name)
-      .filter((name) => ['table', 'measure', 'where', 'date-column', 'compare', 'format'].includes(name) || name.startsWith('param-'))
+      .filter((name) => FORWARDED.includes(name) || name.startsWith('param-'))
       .map((name) => `${name}="${escapeHtml(this.getAttribute(name))}"`)
       .join(' ');
     // One line chart per grain: time="month" (with table, on the date column of the table)
@@ -104,4 +113,4 @@ class BarChartGrid extends ChartElement {
 
 }
 
-customElements.define('bar-chart-grid', BarChartGrid);
+drawBuiltin(declaration, { tag: 'bar-chart-grid', element: BarChartGrid });

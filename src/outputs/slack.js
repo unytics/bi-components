@@ -63,7 +63,7 @@ function quoteLines(blocks) {
 // A data_visualization block, or null when Slack cannot draw this chart
 function chartBlock(block) {
   const title = plainText(block.title || block.series[0]?.name || '', LIMITS.slackTitle) || '—';
-  if (['pie-chart', 'doughnut-chart'].includes(block.tag)) {
+  if (['pie', 'doughnut'].includes(block.shape)) {
     let segments = block.categories.map((label, index) => ({ label: short(label), value: number(block.series[0]?.values[index]) })).filter((segment) => segment.value > 0);
     if (segments.length > LIMITS.slackSeries) {
       const rest = segments.slice(LIMITS.slackSeries - 1).reduce((sum, segment) => sum + segment.value, 0);
@@ -71,13 +71,13 @@ function chartBlock(block) {
     }
     return segments.length ? { type: 'data_visualization', title, chart: { type: 'pie', segments } } : null;
   }
-  const type = { 'line-chart': 'line', 'area-chart': 'area' }[block.tag] || 'bar';
-  // (a definition draws as bars when its shape is horizontal bars: Slack's charts have no orientation)
-  if (!(['bar-chart', 'line-chart', 'area-chart', 'histogram-chart'].includes(block.tag) || block.shape === 'horizontal-bars') || !block.categories.length) {
+  const type = { lines: 'line', areas: 'area' }[block.shape] || 'bar';
+  // (horizontal bars are drawn as bars: Slack's charts have no orientation)
+  if (!['bars', 'lines', 'areas', 'bins', 'horizontal-bars'].includes(block.shape) || !block.categories.length) {
     return null;
   }
   // Categories: 20 at most (the last ones of a time series: the most recent), unique once cut to 20 characters
-  const from = ['line-chart', 'area-chart'].includes(block.tag) ? Math.max(0, block.categories.length - LIMITS.slackPoints) : 0;
+  const from = ['lines', 'areas'].includes(block.shape) ? Math.max(0, block.categories.length - LIMITS.slackPoints) : 0;
   const seen = new Set();
   const categories = block.categories.slice(from, from + LIMITS.slackPoints).map((label) => {
     let text = short(label);

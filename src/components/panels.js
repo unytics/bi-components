@@ -1,10 +1,10 @@
 // repeat-by="region" on bar, line and area charts (small multiples): one small chart per value, in a grid
 // that wraps with the width of the page, with the same labels and the same value axis in every panel.
 // The rows are those of breakdown-by (one query); `splitPanels` cuts them into panels, and the chart
-// (`src/components/echarts.js`) builds the option of each panel as it builds its own.
+// (`chartElement`, src/components/echarts.js) builds the option of each panel as it builds its own.
 
 import { escapeHtml } from '../format.js';
-import { sharedBounds, splitPanels } from './series.js';
+import { parseReferences, sharedBounds, splitPanels } from './series.js';
 import { labelKey as labelKeyOf, previousColumn } from '../answer.js';
 
 
@@ -19,7 +19,7 @@ export function panelsCss(height) {
 }
 
 
-// Draws the answer `{ columns, rows, meta }` of `element` (a Chart) as panels. `echarts` is the library.
+// Draws the answer `{ columns, rows, meta }` of `element` (a chart of chartElement) as panels. `echarts` is the library.
 export function drawPanels(element, result, spec, echarts) {
   const { rows } = result;
   const repeat = element.repeat_by;
@@ -49,9 +49,9 @@ export function drawPanels(element, result, spec, echarts) {
   }
   element.contentElement.querySelector('.bic-panels-cut').innerHTML = cut ? escapeHtml(element.msg('chart.panels_cut', { shown: element.format_value(cut.shown), total: element.format_value(cut.total) })) : '';
 
-  const references = element.series_options.references.map((reference) => reference.value);
+  const references = parseReferences(element.getAttribute('reference')).map((reference) => reference.value);
   const bounds = sharedBounds(extent, references);
-  const horizontal = element.is_horizontal;
+  const horizontal = element.hasAttribute('horizontal') && element.getAttribute('horizontal') !== 'false';
   panels.forEach((panel, index) => {
     const option = element.chart_option({ ...result, rows: panel.rows }, spec);
     shareValueAxis(option, horizontal ? 'xAxis' : 'yAxis', bounds);

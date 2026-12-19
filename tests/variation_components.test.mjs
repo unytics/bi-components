@@ -9,8 +9,9 @@ globalThis.HTMLElement ??= class {};
 globalThis.customElements ??= { define: (name, element) => { defined[name] = element; }, get: (name) => defined[name], whenDefined: async () => {} };
 globalThis.window ??= globalThis;
 globalThis.document ??= { createElement: () => ({ setAttribute() {} }), querySelector: () => null, querySelectorAll: () => [], documentElement: { lang: 'en' }, addEventListener() {}, baseURI: 'http://localhost/' };
-await import('../src/components/score_cards.js');
-await import('../src/components/datatable.js');
+await import('../src/components/score_card.js');
+await import('../src/components/bi_value.js');
+await import('../src/components/data_table.js');
 
 // An element of a tag, with its attributes, that draws into a plain object
 function element(tag, attributes = {}) {

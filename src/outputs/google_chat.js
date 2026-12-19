@@ -43,7 +43,7 @@ function textBars(block, locale) {
   }
   const values = block.categories.map((label, index) => ({ label, value: series.values[index] })).slice(0, LIMITS.googleChatBars);
   const max = Math.max(...values.map((item) => Math.abs(item.value ?? 0)), 0) || 1;
-  const pie = ['pie-chart', 'doughnut-chart'].includes(block.tag);
+  const pie = ['pie', 'doughnut'].includes(block.shape);
   const sum = pie ? values.reduce((total, item) => total + (item.value ?? 0), 0) || 1 : 1;
   const lines = values.map((item, index) => {
     const width = Math.max(item.value ? 1 : 0, Math.round((Math.abs(item.value ?? 0) / max) * 12));
@@ -137,11 +137,11 @@ export function googleChatMessage(content) {
         if (block.title) {
           push(paragraph(`<b>${escapeGoogleChat(block.title)}</b>`));
         }
-        if (block.tag === 'waterfall-chart') {
+        if (block.shape === 'steps') {
           const columns = [{ key: 'label', label: block.categoryLabel || msg('output.title', {}, lang) }, { key: 'value', label: block.series[0].name, format: block.series[0].format, numeric: true }];
           push(grid(columns, block.categories.slice(0, 10).map((label, index) => ({ label, value: block.series[0].values[index] })), { locale }));
         }
-        else if (['line-chart', 'area-chart'].includes(block.tag)) {
+        else if (['lines', 'areas'].includes(block.shape)) {
           push(paragraph(sparkline(block, locale)));
         }
         else {

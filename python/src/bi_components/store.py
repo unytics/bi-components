@@ -222,20 +222,22 @@ class Artifact:
                 for output in read_outputs(parse_tree(self.html))]
 
     def plan(self, *, outputs: str | Iterable[str] | None = None, today: datetime.date | str | None = None,
-             timezone: str | None = None) -> Plan:
+             timezone: str | None = None, components: Iterable[str | os.PathLike] = ()) -> Plan:
         """The plan of its outputs (a `bi_components.outputs.Plan`): the queries they need, once each, with the filters
         frozen at their defaults. `outputs`: this output, or these (an id, or a kind); all by default. `today` (today
         in `timezone` by default) is the day the periods are computed from. Then `plan.answers(engine, rights=...)` and
-        `plan.render(answers)`: `render` does the three."""
+        `plan.render(answers)`: `render` does the three. `components`: the modules of the components the dashboard
+        defines outside the library (`BIComponents.define`, as `bi-components render --components` loads them), for
+        their queries and drawings."""
         from .outputs._api import _plan
 
-        return _plan(self.html, outputs, today=today, timezone=timezone)
+        return _plan(self.html, outputs, today=today, timezone=timezone, components=components)
 
     def render(self, engine: Engine, *, rights: Rights, outputs: str | Iterable[str] | None = None,
                today: datetime.date | str | None = None, timezone: str | None = None, link: str | None = None,
                link_hosts: Iterable[str] | None = None, allow_errors: bool = False, lang: str | None = None,
                now: datetime.datetime | str | None = None, frozen_by: str | None = None,
-               computed_at: datetime.datetime | str | None = None) -> RenderResult:
+               computed_at: datetime.datetime | str | None = None, components: Iterable[str | os.PathLike] = ()) -> RenderResult:
         """Its outputs, rendered statically (an email with its images and attachments, the cards of Teams, Slack and
         Google Chat, Excel, PNG), their queries answered by `engine` (an `Engine`) with `rights`, handed to
         `engine.query` as they are (required): those of whoever the outputs are for, the owner of a scheduled send,
@@ -245,7 +247,7 @@ class Artifact:
         (`bi_components.channels`) is the optional brick that sends.
 
         - `outputs`: this output, or these (an id, or a kind: email, teams, slack, google_chat, xlsx, png).
-        - `today`, `timezone`: as `plan`; `frozen_by`, `computed_at`: as `Plan.answers`; `link`, `link_hosts`,
+        - `today`, `timezone`, `components`: as `plan`; `frozen_by`, `computed_at`: as `Plan.answers`; `link`, `link_hosts`,
           `allow_errors`, `lang`, `now`: as `Plan.render`.
 
         A query that fails is "Not available" in the outputs, with a message that says nothing of the failure; the
@@ -253,7 +255,7 @@ class Artifact:
         `Plan.answers`, `Plan.render`."""
         from .outputs._api import _answers_with_errors
 
-        plan = self.plan(outputs=outputs, today=today, timezone=timezone)
+        plan = self.plan(outputs=outputs, today=today, timezone=timezone, components=components)
         with _serving("render", artifact=self.id, version=self.version):
             answers, failures = _answers_with_errors(plan, engine, rights=rights, frozen_by=frozen_by, computed_at=computed_at)
         result = plan.render(answers, outputs=outputs, timezone=timezone, link=link, link_hosts=link_hosts,

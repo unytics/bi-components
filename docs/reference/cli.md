@@ -9,6 +9,7 @@ Every command of the npm package and of the Python package, with its options. No
 | [`bi-components eval`](#eval) | Scores the dashboards a model writes for a set of questions. |
 | [`bi-components check-supabase`](#check-supabase) | Audits a Supabase project that answers the components. |
 | [`bi-components render`](#render) | Renders the outputs of a dashboard: email, Teams, Slack, Google Chat, Excel, PNG. |
+| [`bi-components manifest`](#manifest) | Writes what the Python package reads of components of your own. |
 | [`python -m bi_components measures`](#python-measures) | Checks a file of measures, and writes it as JSON or as text for a model. |
 | [`python -m bi_components render`](#python-render) | `bi-components render`, from the Python package. |
 | [`python -m bi_components chat`](#python-chat) | Serves the chat kit on your data. |
@@ -159,6 +160,7 @@ Renders the [outputs](outputs.md) a document declares, in three steps. It sends 
 | `--out dir` | Where the files go (`.`). |
 | `--json` | Print `{ ok, report, files }` (files base64-encoded) instead of writing files. |
 | `--stdin` | Read one request `{ "command": "plan" \| "render", "html", "answers", "options" }` on the standard input, and write one JSON result. |
+| `--components file.mjs` | A module that defines [components of your own](define.md), loaded before the plan or the render (repeat it). |
 
 ``` bash
 npx bi-components render plan page.html --today 2026-12-14 --timezone Europe/Paris > plan.json
@@ -188,6 +190,14 @@ Measures:
 ```
 
 Exit code: 1 when the file is refused, with every problem.
+
+## `bi-components manifest` { #manifest }
+
+``` text
+bi-components manifest --components file.mjs [--components other.mjs]
+```
+
+Prints, as JSON, the components a module defines (those of the library left out): `{ contract, library_version, tags, components }`, `tags` their entries of the manifest, `components` what the outputs do with each. Save it next to the module: the validator, the reference and the outputs of the Python package read it (`components=`, [Components of your own](define.md#the-validator-and-the-reference)), with no Node. Write it again when a definition changes, or for another `contract`.
 
 ## `python -m bi_components render` { #python-render }
 

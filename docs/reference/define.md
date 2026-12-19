@@ -4,7 +4,7 @@ A component of your own is one object, a definition: its tag, its attributes, it
 outputs do with it. It sits next to the components of the library: it shares the filters and the period of the page, a
 click on one of its values filters the page, the validator checks its attributes, the [reference a model
 reads](generative-ai.md) lists it, and the [outputs](outputs.md) send it. Several components of the library are written
-this way (`<funnel-chart>`, `<heatmap-chart>`, `<score-card>`, `<measures-explorer>`). The example
+this way: every data component, from `<bar-chart>` to `<measures-explorer>`. The example
 [Components of your own](../examples/code/custom-components.md) has five: two maps of d3-geo, a map on
 OpenStreetMap tiles, a beeswarm of Observable Plot, bars in plain HTML.
 
@@ -82,7 +82,7 @@ How its attributes become a query, the same in the page and in the outputs:
 | `option(answer, ctx)` | An ECharts option, pure (no DOM) | Loads ECharts, its theme, resizing, states, downloads (CSV, XLSX, PNG), print, the text for screen readers, and the image of the outputs from the same option |
 | `figure: { css, html(figure, ctx) }` | The HTML of a key figure | Asks the value, its comparison and its trend, formats them: `figure` is `{ measure, title, value, raw, format, rule, change, trend }` |
 | `html: { css, render(answer, ctx), actions }` | HTML from the answer, pure | Asks the query and its extras, shows the states, wires the marks of the HTML (below) |
-| `compose: { css, template(attrs, ctx), scope }` | The HTML of other tags | Lays it over what is shown when the attributes, the view, the filters or the period change: the tags that stay keep their chart and their answer. No query of its own |
+| `compose: { css, template(attrs, ctx), scope }` and `requires` | The HTML of other tags, and the list of those tags (`requires: ['score-card', 'line-chart']`) | Lays it over what is shown when the attributes, the view, the filters or the period change: the tags that stay keep their chart and their answer. No query of its own. A tag of `requires` the page has not defined stops it, with a message that names it |
 | `element` | A class that extends `BIComponents.Component` | Asks the query and shows the states; the class writes `generate_html(answer, spec)` in `this.contentElement` and keeps what it built (a map of Leaflet) |
 
 The marks of the level `html` (and of a template of `compose`):
@@ -107,7 +107,9 @@ click filters the page) and `this.stateOf(value)` (`{ checked, excluded }`).
 | `format(value, format, { compact })` | A value as text, in the locale of the component |
 | `msg(key, params)`, `escape(text)` | A text of the [dictionary](theme.md#the-dictionary), text for HTML |
 | `selection`, `selectable(values, { index })` | The values of `by` selected; for `option`, a click on a mark filters on it |
-| `colors`, `fade(color, alpha)`, `mix(t, from, to)`, `printing` | The colours of the theme, and whether it is drawn for paper or an image |
+| `selectionOf(dimension)`, `legend(values, dimension)` | Level `option`: the values of another dimension selected; a click on an item of the legend filters on it instead of hiding its series |
+| `colors`, `color(written, fallback)`, `fade(color, alpha)`, `mix(t, from, to)`, `printing` | The colours of the theme, a colour of an attribute (`var(--name)` read from the page, the fallback in an image), and whether it is drawn for paper or an image |
+| `width`, `locale`, `send(type, detail)` | Level `option`: the width of the chart in pixels (600 in an image), the locale of its values, an event from the element |
 | `extras`, `view`, `filters`, `dateRange`, `rowState(dimension, value)`, `numberFormat`, `variationText`, `variableOf(attribute)` | Level `html`: the extra answers, the state of the page, and the helpers of the leaderboards |
 | `view`, `page`, `scope`, `options`, `filters`, `dateRange`, `capabilities()` | Level `compose`: its own view values, those of the page, and the capabilities of the engine |
 
@@ -126,7 +128,15 @@ page, as those of any component: `<measures-explorer measure="$measures|revenue,
 What the [outputs](outputs.md) (email, Teams, Slack, Google Chat, XLSX, PNG) do with it. Without it, a chart (level
 `option`) is an image of its option in an email and a PNG, and every component a table of its answer in a message.
 
-- `verdicts(attrs, { pass, simplified, refused })`: the verdict per channel, `{ email, teams, slack, google_chat, xlsx, png }`;
+- `verdicts`: the verdict per channel, as data, so that the validator of the Python package reads it too. A key per
+  channel (`email`, `teams`, `slack`, `google_chat`, `xlsx`, `png`, and `'*'` for the others), each `'pass'`,
+  `{ refused: 'reason' }` or `{ simplified: reason }`, `reason` being a text, a list, or a condition on the attributes:
+  `{ if: 'stacked', reason }` (`'!stacked'`: not written; a list: all of them), and `{ drops: ['reference'] }` ("drops
+  reference in Teams" when it is written). `{channel}` in a reason is the name of the channel. Without it, the level
+  decides: a chart is an image in the email and the PNG and a table in a message, a key figure is one everywhere but in
+  a PNG, anything else is drawn by the live page only;
+- `problems: [{ needs: 'bin-width', if: 'table', reason }]`: what no static output can draw, an error when the
+  condition holds and the attribute needed is absent;
 - `shape` and `block(answer, ctx)`: what the channels draw themselves (`'horizontal-bars'`: `{ categories, series }`);
 - `svg(answer, ctx, { width, height })`: the text of an `<svg>`, its image in the email and the PNG, for a component
   that does not draw with ECharts. Pure: it runs in Node.
@@ -136,8 +146,47 @@ What the [outputs](outputs.md) (email, Teams, Slack, Google Chat, XLSX, PNG) do 
 ``` bash
 npx bi-components validate page.html --components acme-components.mjs
 npx bi-components reference --components acme-components.mjs
+npx bi-components render page.html --components acme-components.mjs    # and bic-render, the same option
+npx bi-components manifest --components acme-components.mjs > acme-components.json
 ```
 
 The module's default export is `({ define, attributes, Component }) => ...`, the function the page pushes to
-`BIComponentsReady`. The validator of the Python package knows the components of the library only: a page with tags of
-your own is checked with the command line for now.
+`BIComponentsReady`. `--components` can be given several times.
+
+The Python package does not run JavaScript to check a page: it reads what `manifest` writes, a file kept next to the
+module (write it again when a definition changes):
+
+``` json
+{
+  "contract": 2,
+  "library_version": "1.27.0",
+  "tags": { "acme-gauge": { "kind": "chart", "summary": "...", "example": "...", "requires": [["measure"]], "attributes": {} } },
+  "components": {
+    "acme-gauge": {
+      "level": "option",
+      "verdicts": { "email": "pass", "teams": { "simplified": "is written as a table of its data in {channel}" } },
+      "shape": null, "block": null, "parts": false, "problems": []
+    }
+  }
+}
+```
+
+`tags` holds the entries of the reference, `components` what the outputs do with each (`verdicts` has every channel).
+A file of another `contract` is refused, with what to update. Give it as `components=`, a path, its text or the dict:
+
+``` python
+Artifact(html).validate(components="acme-components.json")
+engine.reference(components="acme-components.json")
+create_mcp_server(engine, components="acme-components.json")  # its reference and the validator of save_artifact
+Artifact(html).render(engine, rights=None, components=["acme-components.mjs"])  # the renderer loads the module
+```
+
+## How the library writes its own
+
+Each component of the library is one module, `src/components/<name>.js`, that registers it and imports only shared
+helpers, never another component; `src/components/index.js` lists them. Its definition is split in files that the
+bundles load apart, so that the validator, the Host and the outputs carry no drawing code: the declaration
+(`src/definitions/<name>.js`: tag, level, manifest, query, describe, outputs as data), the drawing
+(`drawBuiltin(declaration, { tag, <level> })` in the module of the component, which only the page loads), and the block
+of the outputs (`drawOutputs(declaration, { tag, block })` in `src/outputs/blocks/<name>.js`). A file of your own stays
+one object.

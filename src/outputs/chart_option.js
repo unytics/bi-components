@@ -2,8 +2,8 @@
 // theme (solid white background, for dark mailboxes), the bundled Inter font, no animation, no tooltip, sizes in
 // pixels of the image (a 1200 px image is shown at 600 px: everything is drawn twice as large). Pure module.
 //
-// The dashboard's components build their own option in the page (src/components/echarts.js), with interactions this
-// one does not need; both read the same series (series.js, chart_shapes.js) and the same palette.
+// The dashboard's components build their own option in the page (src/components/series_option.js...), with interactions
+// this one does not need; both read the same series (series.js, chart_shapes.js) and the same palette.
 import { formatValue } from '../format.js';
 import { PALETTE_PAIRS } from '../dashboard.js';
 import { definitionOf } from '../registry.js';
@@ -18,7 +18,7 @@ export const DEFAULT_WIDTH = 1200;
 export function chartSize(block, width = DEFAULT_WIDTH) {
   const scale = width / 600;
   let height = Math.round(width * 0.5);
-  if ((block.tag === 'bar-chart' && block.horizontal) || block.shape === 'horizontal-bars') {
+  if ((block.shape === 'bars' && block.horizontal) || block.shape === 'horizontal-bars') {
     height = Math.max(height, Math.round((60 + block.categories.length * 26) * scale));
   }
   if (block.shape === 'heatmap' && block.cells) {
@@ -57,27 +57,28 @@ export function chartOption(block, { width = DEFAULT_WIDTH, height, locale = 'en
     ...(title && block.title ? { title: { text: block.title, left: size(8), top: size(6), textStyle: { fontFamily: FONT, fontWeight: 600, fontSize: size(15), color: PRINT.text } } } : {}),
     ...(many ? { legend: { top: size(title && block.title ? 34 : 6), left: size(8), icon: 'roundRect', itemWidth: size(10), itemHeight: size(10), itemGap: size(14), textStyle: { ...label, color: PRINT.text } } } : {}),
     // Room on the right for the last date of a line, and for the values written after the bars of a funnel
-    grid: { left: size(12), right: size(['line-chart', 'area-chart'].includes(block.tag) ? 44 : block.shape === 'horizontal-bars' || (block.tag === 'bar-chart' && block.horizontal) ? 64 : 20), top: size((title && block.title ? 34 : 8) + (many ? 30 : 8)), bottom: size(10), containLabel: true },
+    grid: { left: size(12), right: size(['lines', 'areas'].includes(block.shape) ? 44 : block.shape === 'horizontal-bars' || (block.shape === 'bars' && block.horizontal) ? 64 : 20), top: size((title && block.title ? 34 : 8) + (many ? 30 : 8)), bottom: size(10), containLabel: true },
   };
-  const tag = block.tag;
+  // What it draws: the shape of its definition (src/registry.js, outputs.shape)
+  const shape = block.shape;
   const format = block.format || block.series?.[0]?.format;
 
-  if (['bar-chart', 'histogram-chart', 'line-chart', 'area-chart'].includes(tag)) {
-    const horizontal = tag === 'bar-chart' && block.horizontal;
+  if (['bars', 'bins', 'lines', 'areas'].includes(shape)) {
+    const horizontal = shape === 'bars' && block.horizontal;
     const percent = block.stacked === 'percent';
     const stackSums = block.categories.map((_, index) => block.series.filter((one) => one.kind !== 'comparison').reduce((sum, one) => sum + (Number(one.values[index]) || 0), 0));
     const series = block.series.map((item) => {
       const comparison = item.kind === 'comparison';
       const values = percent && !comparison ? item.values.map((value, at) => (isNumber(value) && stackSums[at] ? value / stackSums[at] : value === null ? null : 0)) : item.values;
-      const kind = tag === 'line-chart' || tag === 'area-chart' || item.kind === 'line' ? 'line' : 'bar';
+      const kind = shape === 'lines' || shape === 'areas' || item.kind === 'line' ? 'line' : 'bar';
       return {
         name: item.name,
         type: kind,
         data: horizontal ? [...values].reverse() : values,
         ...(block.stacked && !comparison && kind === 'bar' ? { stack: 'total' } : {}),
-        ...(tag === 'area-chart' ? { areaStyle: { opacity: 0.18 }, stack: block.stacked ? 'total' : undefined } : {}),
+        ...(shape === 'areas' ? { areaStyle: { opacity: 0.18 }, stack: block.stacked ? 'total' : undefined } : {}),
         ...(kind === 'line' ? { symbol: 'none', connectNulls: true, lineStyle: { width: size(2), ...(comparison ? { type: 'dashed' } : {}) } } : {}),
-        ...(kind === 'bar' ? { barMaxWidth: size(48), barCategoryGap: tag === 'histogram-chart' ? '4%' : '30%', itemStyle: { borderRadius: horizontal ? [0, size(2), size(2), 0] : [size(2), size(2), 0, 0] } } : {}),
+        ...(kind === 'bar' ? { barMaxWidth: size(48), barCategoryGap: shape === 'bins' ? '4%' : '30%', itemStyle: { borderRadius: horizontal ? [0, size(2), size(2), 0] : [size(2), size(2), 0, 0] } } : {}),
         ...(comparison ? { color: '#b8b6ad' } : {}),
         // Values on the bars when they are few, as the dashboard does on small charts
         ...(kind === 'bar' && !block.stacked && !many && block.categories.length <= 12 ? {
@@ -89,12 +90,12 @@ export function chartOption(block, { width = DEFAULT_WIDTH, height, locale = 'en
     const values = valueAxis(percent ? 'pct' : format);
     return {
       ...base,
-      xAxis: horizontal ? values : { ...categoryAxis(categories), boundaryGap: tag !== 'line-chart' && tag !== 'area-chart' },
+      xAxis: horizontal ? values : { ...categoryAxis(categories), boundaryGap: shape !== 'lines' && shape !== 'areas' },
       yAxis: horizontal ? categoryAxis(categories) : values,
       series,
     };
   }
-  if (tag === 'pie-chart' || tag === 'doughnut-chart') {
+  if (shape === 'pie' || shape === 'doughnut') {
     const data = block.categories.map((name, index) => ({ name, value: block.series[0]?.values[index] })).filter((item) => isNumber(item.value) && item.value > 0);
     const sum = data.reduce((total, item) => total + item.value, 0) || 1;
     return {
@@ -102,7 +103,7 @@ export function chartOption(block, { width = DEFAULT_WIDTH, height, locale = 'en
       legend: undefined,
       series: [{
         type: 'pie',
-        radius: tag === 'doughnut-chart' ? ['45%', '70%'] : [0, '70%'],
+        radius: shape === 'doughnut' ? ['45%', '70%'] : [0, '70%'],
         center: ['50%', title && block.title ? '55%' : '50%'],
         data,
         itemStyle: { borderColor: PRINT.background, borderWidth: size(1) },
@@ -112,7 +113,7 @@ export function chartOption(block, { width = DEFAULT_WIDTH, height, locale = 'en
     };
   }
   // Horizontal bars in their order, each with its share of the first when the block has them (<funnel-chart>)
-  if (block.shape === 'horizontal-bars') {
+  if (shape === 'horizontal-bars') {
     const categories = [...block.categories].reverse();
     const series = block.series[0];
     return {
@@ -131,7 +132,8 @@ export function chartOption(block, { width = DEFAULT_WIDTH, height, locale = 'en
       }],
     };
   }
-  if (tag === 'waterfall-chart') {
+  // A start, then changes up and down (<waterfall-chart>)
+  if (shape === 'steps') {
     const steps = block.steps || [];
     const color = (kind) => ({ up: PRINT.good, down: PRINT.bad })[kind] || PALETTE[0];
     return {
@@ -148,7 +150,8 @@ export function chartOption(block, { width = DEFAULT_WIDTH, height, locale = 'en
       ],
     };
   }
-  if (tag === 'scatter-chart') {
+  // A point per row, placed by two measures (<scatter-chart>)
+  if (shape === 'points') {
     const points = block.points || [];
     const largest = Math.max(...points.map((point) => (isNumber(point.size) ? point.size : 0)), 0);
     return {
@@ -165,7 +168,7 @@ export function chartOption(block, { width = DEFAULT_WIDTH, height, locale = 'en
     };
   }
   // A value per pair of labels (<heatmap-chart>)
-  if (block.shape === 'heatmap') {
+  if (shape === 'heatmap') {
     const cells = block.cells || { xLabels: [], yLabels: [], cells: [], min: 0, max: 0 };
     return {
       ...base,
@@ -186,11 +189,11 @@ export function chartOption(block, { width = DEFAULT_WIDTH, height, locale = 'en
     };
   }
   // A definition without a shape of its own (src/registry.js): the option of its page, in the light theme
-  const definition = definitionOf(tag);
+  const definition = definitionOf(block.tag);
   if (definition?.option) {
     return definedOption(definition, block, { locale });
   }
-  throw new Error(`No image for <${tag}>`);
+  throw new Error(`No image for <${block.tag}>`);
 }
 
 // The image of a definition drawn from its option: the chart of the page, in the colours of a printed one. The option

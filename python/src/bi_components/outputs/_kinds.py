@@ -1,12 +1,12 @@
-"""The outputs of a document, as data: src/outputs/kinds.js, verdict for verdict.
+"""The outputs of a document, as data: src/outputs/kinds.js.
 
-The six tags, what each channel does with each component (the table of docs/reference/outputs.md), the limits of
-each channel.
+The six tags, what each channel does with each component (its verdicts, read from the manifest: the table of
+docs/reference/outputs.md), the limits of each channel.
 """
 
 from __future__ import annotations
 
-from typing import Callable
+from typing import Any
 
 from ._tree import Node
 
@@ -65,163 +65,112 @@ def is_content(node: Node) -> bool:
 
 
 FILTER_TAGS = ["period-filter", "value-filter", "option-filter"]
-CHART_TAGS = ["bar-chart", "line-chart", "area-chart", "pie-chart", "doughnut-chart", "scatter-chart", "histogram-chart", "heatmap-chart", "funnel-chart", "waterfall-chart"]
-DATA_TAGS = [*CHART_TAGS, "bar-chart-grid", "score-card", "bi-value", "data-table"]
-# (and the definitions whose outputs.shape is horizontal-bars: funnel-chart, leaderboard-table, as src/outputs/kinds.js)
-SLACK_CHARTS = ["bar-chart", "line-chart", "area-chart", "pie-chart", "doughnut-chart", "histogram-chart", "funnel-chart", "leaderboard-table"]
-TEAMS_CHARTS = ["bar-chart", "line-chart", "area-chart", "pie-chart", "doughnut-chart", "histogram-chart", "funnel-chart", "leaderboard-table"]
+# The shapes of chart that Slack (data_visualization) and Teams (Chart.*) draw themselves
+NATIVE_SHAPES = ["bars", "lines", "areas", "pie", "doughnut", "bins", "horizontal-bars"]
+_DATA_KINDS = ("chart", "value", "table", "explore")
+# The names of the channels in a verdict ({channel}, src/verdicts.js)
+CHANNEL_NAMES = {"email": "the email", "teams": "Teams", "slack": "Slack", "google_chat": "Google Chat", "xlsx": "the file", "png": "the image"}
+
+# What the outputs do with each component is data: "components" of the manifest (bi-components.manifest.json, from
+# the definitions of src/definitions/ and src/outputs/kinds.js), with those of a page (_components.py). Nothing here
+# names a tag of the library.
+
+
+def _manifest(manifest: dict | None) -> dict:
+    if manifest is not None:
+        return manifest
+    from ..validate import _load_manifest
+
+    return _load_manifest()
+
+
+def _component(tag: str, manifest: dict | None) -> dict | None:
+    return (_manifest(manifest).get("components") or {}).get(tag)
+
+
+def _kind(tag: str, manifest: dict | None) -> str | None:
+    entry = _manifest(manifest)["tags"].get(tag)
+    return entry.get("kind") if isinstance(entry, dict) else None
+
+
+def is_chart(tag: str, manifest: dict | None = None) -> bool:
+    """A chart: a tag of kind chart."""
+    return _kind(tag, manifest) == "chart"
+
+
+def is_data(tag: str, manifest: dict | None = None) -> bool:
+    """A component that asks the engine: a chart, a key figure, a table, an exploration."""
+    return _kind(tag, manifest) in _DATA_KINDS and _component(tag, manifest) is not None
+
+
+def is_layout(tag: str, manifest: dict | None = None) -> bool:
+    return (_component(tag, manifest) or {}).get("level") == "layout"
+
+
+def block_of(tag: str, manifest: dict | None = None) -> str | None:
+    """Its block in the outputs: "kpi", "value", "table", "chart", or None."""
+    return (_component(tag, manifest) or {}).get("block")
+
+
+def has_parts(tag: str, manifest: dict | None = None) -> bool:
+    """Drawn as other components in the outputs (a <bar-chart> per dimension of a <bar-chart-grid>)."""
+    return bool((_component(tag, manifest) or {}).get("parts"))
+
+
+def draws_natively(tag: str, manifest: dict | None = None) -> bool:
+    """A chart Slack and Teams draw themselves, by its shape."""
+    return (_component(tag, manifest) or {}).get("shape") in NATIVE_SHAPES
 
 
 def _has(attrs: dict, name: str) -> bool:
-    return name in attrs and attrs[name] != "false"
+    return name in attrs and attrs[name] is not None and attrs[name] != "false"
 
 
-PASS = {"level": "pass"}
+def _holds(attrs: dict, condition: str | list | None) -> bool:
+    words = [] if condition is None else [condition] if isinstance(condition, str) else condition
+    return all(not _has(attrs, word[1:]) if word.startswith("!") else _has(attrs, word) for word in words)
 
 
-def _simplified(*reasons: str | None) -> dict:
-    kept = [reason for reason in reasons if reason]
-    return {"level": "simplified", "reason": "; ".join(kept)} if kept else PASS
+def verdict_in(entry: Any, attrs: dict, kind: str) -> dict:
+    """The verdict of one channel from its entry (verdictIn of src/verdicts.js): {level, reason?}."""
+    named = lambda text: text.replace("{channel}", CHANNEL_NAMES[kind])  # noqa: E731
+    if entry == "pass":
+        return {"level": "pass"}
+    if isinstance(entry, dict) and isinstance(entry.get("refused"), str):
+        return {"level": "refused", "reason": named(entry["refused"])}
+    simplified = entry.get("simplified") if isinstance(entry, dict) else None
+    reasons: list[str] = []
+    for item in [] if simplified is None else simplified if isinstance(simplified, list) else [simplified]:
+        reason = None
+        if isinstance(item, str):
+            reason = item
+        elif isinstance(item, dict) and item.get("drops"):
+            found = [name for name in item["drops"] if _has(attrs, name)]
+            reason = f"drops {' and '.join(found)} in {{channel}}" if found else None
+        elif isinstance(item, dict) and _holds(attrs, item.get("if")):
+            reason = item.get("reason")
+        if reason and named(reason) not in reasons:
+            reasons.append(named(reason))
+    return {"level": "simplified", "reason": "; ".join(reasons)} if reasons else {"level": "pass"}
 
 
-def _refused(reason: str) -> dict:
-    return {"level": "refused", "reason": reason}
-
-
-def _cannot(channel: str, instead: str | None = None) -> dict:
-    return _refused(f"cannot be drawn in {channel}: take it out of include{f', or use {instead}' if instead else ''}")
-
-
-def _dropped(attrs: dict, names: list[str], channel: str) -> str | None:
-    found = [name for name in names if _has(attrs, name)]
-    return f"drops {' and '.join(found)} in {channel}" if found else None
-
-
-_DROPPED = ["reference", "annotations"]
-_TEXT_BARS = _simplified("is drawn as text bars in Google Chat, 10 at most")
-_SPARKLINE_TEXT = _simplified("is drawn as a sparkline of text in Google Chat, with its first and last values")
-_ALL_FILES = {"email": PASS, "xlsx": PASS, "png": PASS}
-_NOT_A_CHART = _refused("is not a chart: <output-png> draws charts only")
-
-
-def _bar(attrs: dict) -> dict:
-    return {
-        **_ALL_FILES,
-        "teams": _simplified(
-            "is drawn with stacked bars in Teams (no horizontal grouped bars)" if _has(attrs, "horizontal") and _has(attrs, "breakdown-by") and not _has(attrs, "stacked") else None,
-            "draws its comparison as a second series in Teams" if _has(attrs, "compare") else None,
-            _dropped(attrs, _DROPPED, "Teams"),
-        ),
-        "slack": _simplified(
-            "is drawn with vertical bars in Slack (its charts have no orientation)" if _has(attrs, "horizontal") else None,
-            _dropped(attrs, _DROPPED, "Slack"),
-        ),
-        "google_chat": _TEXT_BARS,
-    }
-
-
-def _sparkline(attrs: dict, name: str) -> str | None:
-    return f"loses its sparkline in {name}" if _has(attrs, "sparkline") else None
-
-
-def _data_table(attrs: dict) -> dict:
-    pivot = _has(attrs, "breakdown-by") or _has(attrs, "subtotals")
-    flat = "is flattened: breakdown-by becomes a column, subtotals are left out" if pivot else None
-    return {
-        "email": _simplified(flat),
-        "teams": _simplified(flat),
-        "slack": _simplified(flat),
-        "google_chat": _simplified("is written as a grid of 10 rows and 3 columns at most in Google Chat"),
-        "xlsx": _simplified("is written without its subtotals" if _has(attrs, "subtotals") else None),
-        "png": _NOT_A_CHART,
-    }
-
-
-def _everywhere(reason: str) -> Callable[[dict], dict]:
-    return lambda attrs: {kind: _refused(reason) for kind in KINDS}
-
-
-_TABLE: dict[str, Callable[[dict], dict]] = {
-    "bar-chart": _bar,
-    "line-chart": lambda attrs: {**_ALL_FILES, "teams": _simplified(_dropped(attrs, _DROPPED, "Teams")), "slack": _simplified(_dropped(attrs, _DROPPED, "Slack")), "google_chat": _SPARKLINE_TEXT},
-    "area-chart": lambda attrs: {
-        **_ALL_FILES,
-        "teams": _simplified("is drawn as a line in Teams (no filled areas)", _dropped(attrs, _DROPPED, "Teams")),
-        "slack": _simplified(_dropped(attrs, _DROPPED, "Slack")),
-        "google_chat": _SPARKLINE_TEXT,
-    },
-    "pie-chart": lambda attrs: {**_ALL_FILES, "teams": PASS, "slack": PASS, "google_chat": _simplified("is drawn as text bars of shares in Google Chat")},
-    "doughnut-chart": lambda attrs: {**_ALL_FILES, "teams": PASS, "slack": _simplified("is drawn as a pie in Slack"), "google_chat": _simplified("is drawn as text bars of shares in Google Chat")},
-    "scatter-chart": lambda attrs: {**_ALL_FILES, "teams": _cannot("Teams", "a data-table"), "slack": _cannot("Slack", "a data-table"), "google_chat": _cannot("Google Chat", "a data-table")},
-    "heatmap-chart": lambda attrs: {**_ALL_FILES, "teams": _cannot("Teams", "a data-table"), "slack": _cannot("Slack", "a data-table"), "google_chat": _cannot("Google Chat", "a data-table")},
-    "histogram-chart": lambda attrs: {
-        **_ALL_FILES,
-        "teams": _simplified("is drawn as vertical bars in Teams, its bins as categories"),
-        "slack": _simplified("is drawn as bars in Slack, its bins as categories (20 at most)"),
-        "google_chat": _TEXT_BARS,
-    },
-    "funnel-chart": lambda attrs: {
-        **_ALL_FILES,
-        "teams": _simplified("is drawn as horizontal bars of its steps in Teams"),
-        "slack": _simplified("is drawn as bars of its steps in Slack"),
-        "google_chat": _simplified("is drawn as text bars with shares in Google Chat"),
-    },
-    "waterfall-chart": lambda attrs: {
-        **_ALL_FILES,
-        "teams": _simplified("is written as a table of its steps in Teams"),
-        "slack": _simplified("is written as a table of its steps in Slack"),
-        "google_chat": _simplified("is written as a grid of its steps in Google Chat"),
-    },
-    "score-card": lambda attrs: {
-        "email": _simplified(_sparkline(attrs, "the email")),
-        "teams": _simplified(_sparkline(attrs, "Teams")),
-        "slack": _simplified(_sparkline(attrs, "Slack")),
-        "google_chat": _simplified(_sparkline(attrs, "Google Chat")),
-        "xlsx": PASS,
-        "png": _NOT_A_CHART,
-    },
-    "bi-value": lambda attrs: {"email": PASS, "teams": PASS, "slack": PASS, "google_chat": PASS, "xlsx": PASS, "png": _NOT_A_CHART},
-    # Commentary: its text in every message, its values only in the file
-    "bi-markdown": lambda attrs: {
-        "email": PASS, "teams": PASS, "slack": PASS, "google_chat": PASS,
-        "xlsx": _simplified('leaves its text out of the file: its values are in "Key figures"'),
-        "png": _NOT_A_CHART,
-    },
-    "data-table": _data_table,
-    "bar-chart-grid": lambda attrs: {
-        "email": PASS, "xlsx": PASS, "png": PASS,
-        "teams": _cannot("Teams", "a bar-chart per dimension"),
-        "slack": _cannot("Slack", "a bar-chart per dimension"),
-        "google_chat": _cannot("Google Chat", "a bar-chart per dimension"),
-    },
-    "leaderboard-table": lambda attrs: {
-        **_ALL_FILES,
-        "teams": _simplified("is drawn as horizontal bars of its values in Teams, without its shares and changes"),
-        "slack": _simplified("is drawn as bars of its values in Slack, without its shares and changes"),
-        "google_chat": _simplified("is drawn as text bars in Google Chat"),
-    },
-    "period-table": _everywhere("is a table of the page only, for now"),
-    "active-filters": _everywhere("is a control of the live page: the outputs say the filters in their own header"),
-    "measures-explorer": _everywhere("is an exploration of the live page: a static output cannot draw it"),
-    "tables-list": _everywhere("describes the tables of the page: a static output cannot draw it"),
-    "table-columns": _everywhere("describes the tables of the page: a static output cannot draw it"),
-    "tab-group": lambda attrs: {
-        "email": _simplified("is drawn as stacked sections in the email"),
-        "slack": _simplified("is drawn as stacked sections in Slack"),
-        "teams": PASS, "google_chat": PASS, "xlsx": PASS, "png": PASS,
-    },
-}
-
-
-def verdict_of(node: Node, kind: str) -> dict | None:
+def verdict_of(node: Node, kind: str, manifest: dict | None = None) -> dict | None:
     """The verdict of a component in an output of this kind, or None for an element that is not a component."""
-    entry = _TABLE.get(node.tag)
-    return entry(node.attrs or {})[kind] if entry else None
+    entry = _component(node.tag, manifest)
+    return verdict_in(entry["verdicts"].get(kind), node.attrs or {}, kind) if entry else None
 
 
-def verdict_table() -> dict:
+def problems_of(node: Node, manifest: dict | None = None) -> list[dict]:
+    """What no static output can draw, whatever its channel: [{attribute, reason}] ({channel} left in the reason)."""
+    attrs = node.attrs or {}
+    problems = (_component(node.tag, manifest) or {}).get("problems") or []
+    return [{"attribute": problem["needs"], "reason": problem["reason"]} for problem in problems if _holds(attrs, problem.get("if")) and not str(attrs.get(problem["needs"]) or "").strip()]
+
+
+def verdict_table(manifest: dict | None = None) -> dict:
     """The table as data: tag -> kind -> level."""
-    return {tag: {kind: entry({})[kind]["level"] for kind in KINDS} for tag, entry in _TABLE.items()}
+    components = _manifest(manifest).get("components") or {}
+    return {tag: {kind: verdict_in(entry["verdicts"].get(kind), {}, kind)["level"] for kind in KINDS} for tag, entry in components.items()}
 
 
 def component_name(node: Node) -> str:

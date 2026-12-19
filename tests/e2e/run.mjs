@@ -5950,7 +5950,7 @@ for (const name of ['a2ui', 'json-render', 'markdoc']) {
 }
 
 // ---- <measures-explorer> ----
-// A composition (src/components/measures_explorer_definition.js): its parts are <score-card>, <line-chart>,
+// A composition (src/components/measures_explorer.js): its parts are <score-card>, <line-chart>,
 // <leaderboard-table>, <active-filters> and <option-filter> in its shadow root, each with its own; its view (the
 // measure, the dimension opened...) is its own in the view of the page, v.<id>.* in the address (src/view.js), its
 // tag without an id (v.measures-explorer.*).

@@ -8,7 +8,7 @@
 //
 // python/src/bi_components/outputs/_tree.py is the same parser, line for line: the validator gives the same
 // messages in both languages (tests/fixtures/validate_dashboard.json).
-import { decodeEntities } from '../validate.js';
+import { decodeEntities } from '../entities.js';
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 const RAW = new Set(['script', 'style', 'source-view', 'textarea', 'title']);

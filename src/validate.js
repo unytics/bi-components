@@ -9,6 +9,7 @@
 // Pure module (no DOM, no network): it runs in the browser and in Node. It reads text and runs nothing: the
 // code of <script> blocks is not checked. Every rule about a tag or an attribute comes from src/manifest.js.
 import { MANIFEST } from './manifest.js';
+import { decodeEntities } from './entities.js';
 import { viewReference } from './view.js';
 import { withViewDefaults } from './outputs/view_defaults.js';
 import { RULE_LEVELS, WIDTH_UNITS, currencyProblem, isNumberFormat, parseFormat, splitRules } from './format.js';
@@ -170,21 +171,8 @@ const CHART_SETTINGS = {
   reference: (value) => checkSeriesOptions({ references: parseReferences(value) }),
 };
 
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
-
-// The value of an attribute as the browser gives it to the component: "a &gt; 1" -> "a > 1"
-export function decodeEntities(value) {
-  if (!value.includes('&')) {
-    return value;
-  }
-  return value.replace(/&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]+));/gi, (whole, decimal, hexadecimal, named) => {
-    if (named) {
-      return ENTITIES[named.toLowerCase()] ?? whole;
-    }
-    const code = decimal ? parseInt(decimal, 10) : parseInt(hexadecimal, 16);
-    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
-  });
-}
+// (decodeEntities, src/entities.js: also read by the outputs, which need nothing else of the validator)
+export { decodeEntities };
 
 const TAG = /<(\/?)([A-Za-z][^\s/>]*)/y;
 const ATTRIBUTE = /([^\s/>=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y;

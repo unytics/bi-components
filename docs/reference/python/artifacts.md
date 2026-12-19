@@ -14,10 +14,10 @@ class Artifact:
     owner: str | None = None          # the author of its first version, by default
     def validate(self, engine=None, **options) -> dict  # {"ok", "errors", "warnings"}
     outputs: list  # the output tags it declares
-    def plan(self, *, outputs=None, today=None, timezone=None) -> Plan
+    def plan(self, *, outputs=None, today=None, timezone=None, components=()) -> Plan
     def render(self, engine, *, rights, outputs=None, today=None, timezone=None, link=None,
                link_hosts=None, allow_errors=False, lang=None, now=None, frozen_by=None,
-               computed_at=None) -> RenderResult
+               computed_at=None, components=()) -> RenderResult
 ```
 
 ``` python
@@ -85,6 +85,7 @@ Without sqlglot, the SQL expressions are checked word by word, as in the browser
 | `checks` | `"engine"` (the default) or `"browser"`. |
 | `max_limit` | The biggest `limit` your engine accepts, as given to `sanitize_spec` (10000). |
 | `frozen_only`, `figures` | Every component reads a result of `query_data` and no filter (a visual of a conversation); a figure typed in the text of a `<bi-markdown>` is a warning. |
+| `components` | [Components of your own](../define.md#the-validator-and-the-reference): the file `bi-components manifest --components` writes (its path, its text or its dict), checked as those of the library. |
 
 </div>
 

@@ -110,13 +110,11 @@ export default ({ attributes }) => ({
   },
   // No image of its own: a table of its values in every output (the default of the level html would refuse them)
   outputs: {
-    verdicts: (attrs, { pass, simplified, refused }) => ({
-      email: simplified('is written as a table of its values in an email'),
-      teams: simplified('is written as a table of its values in Teams'),
-      slack: simplified('is written as a table of its values in Slack'),
-      google_chat: simplified('is written as a table of its values in Google Chat'),
-      xlsx: pass,
-      png: refused('is drawn by the live page only: <output-png> cannot draw it'),
-    }),
+    verdicts: {
+      email: { simplified: 'is written as a table of its values in an email' },
+      '*': { simplified: 'is written as a table of its values in {channel}' },
+      xlsx: 'pass',
+      png: { refused: 'is drawn by the live page only: <output-png> cannot draw it' },
+    },
   },
 });

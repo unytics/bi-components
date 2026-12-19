@@ -91,6 +91,7 @@ from .errors import QueryError
 from ._rights import rights_key
 from .batch import Limits
 from .engine import Engine
+from ._components import read_components
 from ._mcp_app import RESOURCE_URI, _artifact_problems, _data_text, _library_version, _mcp_app_page, _reference_text, _resource_domains, _result_problems
 from ._state import _cited_results, _with_state, _without_state
 from .caller import Caller
@@ -487,6 +488,7 @@ def create_mcp_server(
     clock: Callable[[], str] | None = None,
     name: str = "bi-components-dashboards",
     version: str = "1.0.0",
+    components: Any = None,
     **server_options: Any,
 ) -> FastMCP:
     """A FastMCP server with the tools of dashboards on `engine`, and the ui:// resource of their interface.
@@ -522,10 +524,13 @@ def create_mcp_server(
     - `limits`: `ToolLimits` (or the `Limits` of `Engine.answer`), the defaults otherwise.
     - `clock()`: the time a result of query_data is computed at (its `computed_at`, ISO 8601 in UTC to the second,
       `2026-12-13T09:30:00Z`); now by default. Give your own for fixed times (tests, recordings).
+    - `components`: the components the pages of your application define outside the library (`BIComponents.define`):
+      the file of `bi-components manifest --components file.mjs` (its path, or its JSON). bi_components_reference
+      lists them, and save_artifact checks a dashboard with them.
     - `name`, `version` and `server_options` (`website_url`, `icons`, `auth`...) go to `FastMCP`.
     """
     return _server(engine, "mcp", caller=caller, tools=tools, instructions=instructions, results=results, result_secret=result_secret,
-                   artifact_url=artifact_url, script=script, limits=limits, clock=clock, name=name, version=version, **server_options)
+                   artifact_url=artifact_url, script=script, limits=limits, clock=clock, name=name, version=version, components=components, **server_options)
 
 
 def _server(
@@ -543,6 +548,7 @@ def _server(
     clock: Callable[[], str] | None = None,
     name: str = "bi-components-dashboards",
     version: str = "1.0.0",
+    components: Any = None,
     **server_options: Any,
 ) -> FastMCP:
     """The server of `create_mcp_server` (`entry` "mcp") or of a chat page ("chat": `bi_components.chat.create_chat_server`),
@@ -552,6 +558,8 @@ def _server(
         raise TypeError("instructions is a text: what the model must know of your data and your page")
     limits = limits if isinstance(limits, ToolLimits) else ToolLimits(**asdict(limits)) if limits else ToolLimits()
     clock = clock or _now
+    # The components of the pages of the application, read once (a file of another contract is refused here)
+    components = read_components(components) if components is not None else None
     listed = _chosen_tools(tools, entry)
     # The tools of a live dashboard, decided by the entry point, after those of the list
     listed += ["run_queries"] * (entry == "mcp") + ["save_artifact"] * (artifact_url is not None)
@@ -633,7 +641,7 @@ def _server(
             f"the rules of the frame and of an artifact.{names}"))
         def reference() -> str:
             """The reference of the tags for the model (description: above)."""
-            return _reference_text(engine.capabilities(), tools=chosen, artifact=True, save_tool=save_tool)
+            return _reference_text(engine.capabilities(), tools=chosen, artifact=True, save_tool=save_tool, components=components)
 
     @tool
     def query_data() -> None:
@@ -831,7 +839,7 @@ def _server(
             if not isinstance(html, str) or not html.strip() or len(html) > limits.max_html:
                 return _refused(f"html must be the HTML of the artifact, of at most {limits.max_html} characters.")
             written = _without_state(html)
-            checked = Artifact(html=written).validate(engine, setup="sandbox", figures=True)
+            checked = Artifact(html=written).validate(engine, setup="sandbox", figures=True, components=components)
             problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in TOOL_WARNINGS), *_artifact_problems(written)]
             if problems:
                 return _refused("The artifact was not saved. Fix these errors and call save_artifact again:\n" + "\n".join(_problem_lines(problems)))

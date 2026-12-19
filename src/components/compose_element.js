@@ -20,10 +20,9 @@
 // (measure="$measures|revenue, orders"), as those of any component.
 import { escapeHtml } from '../format.js';
 import { languageOf, msg } from '../i18n.js';
-import { setLevelClass } from '../registry.js';
+import { missingParts, setLevelClass } from '../registry.js';
 import { SCOPE, ownView, resolveAttributes, scopeElements, scopedName } from '../view.js';
 import { followDashboard, watchAttributes } from './base_chart.js';
-import './definitions.js';
 
 const BASE = `
   :host { display: block; }
@@ -115,6 +114,8 @@ export function composeElement(definition) {
 
     connectedCallback() {
       if (!this.shadowRoot) {
+        // A data component: layout.css puts it in a card
+        this.toggleAttribute('data-component', true);
         this.attachShadow({ mode: 'open' });
         this.shadowRoot.innerHTML = `<style>${BASE}\n${definition.compose.css || ''}</style><div class="bic-composed" part="content"></div>`;
         this.root = this.shadowRoot.querySelector('.bic-composed');
@@ -217,6 +218,10 @@ export function composeElement(definition) {
       const token = (this.token || 0) + 1;
       this.token = token;
       try {
+        await this.parts_defined();
+        if (token !== this.token) {
+          return;
+        }
         const scope = this.scope;
         const html = await definition.compose.template(this.attrs, this.context(scope));
         if (token !== this.token) {
@@ -231,6 +236,20 @@ export function composeElement(definition) {
         }
         this.root.innerHTML = `<div class="bic-error" role="alert">${escapeHtml(error?.message || String(error))}</div>`;
         this.dataset.state = 'error';
+      }
+    }
+
+    // The tags of the template (requires of the definition) must be defined by the page: a module loaded after this
+    // one has a moment to define them, then the element says which are missing
+    async parts_defined() {
+      if (!missingParts(definition).length) {
+        return;
+      }
+      const defined = Promise.all(missingParts(definition).map((tag) => customElements.whenDefined(tag)));
+      await Promise.race([defined, new Promise((resolve) => setTimeout(resolve, 1000))]);
+      const missing = missingParts(definition);
+      if (missing.length) {
+        throw new Error(`<${this.localName}> is made of ${missing.map((tag) => `<${tag}>`).join(', ')}, which this page does not define: load bi-components.js, or the module of each (src/components/index.js lists them).`);
       }
     }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The command of BI Components. Six commands:
+// The command of BI Components. Seven commands:
 //
 //   bi-components validate <file.html | -> [--components file.mjs] [--setup page|backend|sandbox] [--dictionary file.json | --measures file.json] [--tables file.json] [--date-columns orders=date | file.json] [--capabilities file.json] [--json]
 //
@@ -27,29 +27,34 @@
 // prints the reference of the tags a model reads (componentsReference, src/manifest.js; dist/components-reference.txt),
 // with the components of --components, defined outside the library.
 //
+//   bi-components manifest --components file.mjs > components.json
+//
+// prints, as JSON, the components of --components as the Python package reads them (validate, the reference, the
+// outputs): { contract, library_version, tags, components }, docs/reference/define.md.
+//
 //   bi-components render plan <file.html> [--today ...] | bi-components render <file.html> --answers answers.json
 //
 // renders the outputs a document declares (bin/render.mjs): email, Teams, Slack, Google Chat, Excel, PNG.
 // Exit code: 0, 1 when an asked output has an error, 2 for a wrong usage.
 import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { define } from '../src/registry.js';
-import * as ATTRIBUTES from '../src/attributes.js';
 import { validateDashboard, SETUPS } from '../src/validate.js';
 import { componentsReference } from '../src/manifest.js';
 import { measuresDictionary } from '../src/measures.js';
-import { checkContract } from '../src/capabilities.js';
+import { CONTRACT, checkContract } from '../src/capabilities.js';
+import { definitions } from '../src/registry.js';
+import { componentsData } from '../src/outputs/kinds.js';
 import { testEngine, httpEngine } from '../src/conformance.js';
 import { evalCommand, USAGE as EVAL_USAGE, UsageError as EvalUsageError } from './eval.mjs';
 import { checkSupabaseCommand, USAGE as CHECK_SUPABASE_USAGE, UsageError as CheckSupabaseUsageError } from './check_supabase.mjs';
 import { USAGE as RENDER_USAGE, UsageError as RenderUsageError } from './render.mjs';
+import { loadComponents as loadComponentFiles } from './components.mjs';
 
 const USAGE = `Usage: bi-components validate <file.html | -> [options]
        bi-components test-engine <url> [options]
        bi-components eval <cases dir> --model <name> (--answers <dir> | --command "..." | --hook file.mjs) [options]
        bi-components check-supabase --db-url <postgres url> [--json]
        bi-components reference [--components file.mjs]
+       bi-components manifest --components file.mjs
        bi-components render plan <file.html> | bi-components render <file.html> --answers answers.json [options]
 
 bi-components validate --help, bi-components test-engine --help, bi-components eval --help,
@@ -88,7 +93,8 @@ Options:
                                  with those of the library. Repeat it for several.
 `;
 
-async function reference(args) {
+// --components file.mjs, repeated: the files, and no other option
+function componentFiles(args) {
   const files = [];
   for (let index = 0; index < args.length; index += 1) {
     const [name, inline] = args[index].split(/=(.*)/s);
@@ -101,9 +107,39 @@ async function reference(args) {
     }
     files.push(given);
   }
+  return files;
+}
+
+const libraryVersion = () => JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+
+async function reference(args) {
+  await loadComponents(componentFiles(args));
+  process.stdout.write(componentsReference(undefined, { version: libraryVersion() }));
+  return 0;
+}
+
+const MANIFEST_USAGE = `Usage: bi-components manifest --components file.mjs [--components other.mjs]
+
+Prints, as JSON, the components a module defines outside the library (BIComponents.define), for the Python package:
+its validator, the reference of its MCP server and prompts, and the checks of its outputs read them without Node.
+  { "contract": ${CONTRACT}, "library_version": "...", "tags": { tag: its manifest }, "components": { tag: { level,
+    verdicts, shape, block, parts, problems } } }
+A file of another contract, or of none, is refused by the package: write it again with the version it runs.
+
+Options:
+  --components file.mjs          The module, as for validate. Repeat it for several.
+`;
+
+async function manifest(args) {
+  const files = componentFiles(args);
+  if (!files.length) {
+    throw new UsageError('--components file.mjs: the module of the components (those of the library are in dist/bi-components.manifest.json)');
+  }
   await loadComponents(files);
-  const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  process.stdout.write(componentsReference(undefined, { version }));
+  const defined = definitions().filter((definition) => !definition.builtin);
+  const tags = Object.fromEntries(defined.map((definition) => [definition.tag, definition.manifest]));
+  const document = { contract: CONTRACT, library_version: libraryVersion(), tags, components: componentsData(defined, { layout: false }) };
+  process.stdout.write(`${JSON.stringify(document, null, 2)}\n`);
   return 0;
 }
 
@@ -225,23 +261,8 @@ function parse(args) {
   return { file: files[0], options };
 }
 
-// --components file.mjs: its default export defines components, as a page does with window.BIComponents. The element
-// of the level element is not drawn here: any class stands for BIComponents.Component.
-async function loadComponents(files) {
-  for (const file of files) {
-    let module;
-    try {
-      module = await import(pathToFileURL(path.resolve(file)).href);
-    }
-    catch (error) {
-      throw new UsageError(`--components ${file}: cannot load it: ${error.message}`);
-    }
-    if (typeof module.default !== 'function') {
-      throw new UsageError(`--components ${file}: its default export is a function ({ define, attributes, Component }) that defines the components, such as export default ({ define, attributes }) => define({ tag: 'acme-gauge', ... })`);
-    }
-    await module.default({ define, attributes: ATTRIBUTES, Component: class {} });
-  }
-}
+const loadComponents = (files) => loadComponentFiles(files, UsageError);
+
 
 async function validate(args) {
   const { file, options: { json, components, ...options } } = parse(args);
@@ -423,7 +444,7 @@ async function render(args) {
   }
 }
 
-const COMMANDS = { validate: [validate, VALIDATE_USAGE], 'test-engine': [testEngineCommand, TEST_ENGINE_USAGE], eval: [evaluate, EVAL_USAGE], 'check-supabase': [checkSupabase, CHECK_SUPABASE_USAGE], reference: [reference, REFERENCE_USAGE], render: [render, RENDER_USAGE] };
+const COMMANDS = { validate: [validate, VALIDATE_USAGE], 'test-engine': [testEngineCommand, TEST_ENGINE_USAGE], eval: [evaluate, EVAL_USAGE], 'check-supabase': [checkSupabase, CHECK_SUPABASE_USAGE], reference: [reference, REFERENCE_USAGE], manifest: [manifest, MANIFEST_USAGE], render: [render, RENDER_USAGE] };
 
 const [command, ...args] = process.argv.slice(2);
 const [run, usage] = COMMANDS[command] || [null, USAGE];

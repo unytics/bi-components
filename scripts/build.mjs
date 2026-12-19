@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build, transform } from 'esbuild';
 import { MANIFEST, componentsReference } from '../src/manifest.js';
+import { componentsData } from '../src/outputs/kinds.js';
 import { wrapperTypes } from './wrapper_types.mjs';
 import { a2uiCatalog } from '../packages/a2ui/index.js';
 import { markdocSchema } from '../packages/markdoc/index.js';
@@ -147,7 +148,8 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   writeFileSync(duckdbEngine, leaveImportsToTheBrowser(readFileSync(duckdbEngine, 'utf8')));
   // For models and tools: the tags and attributes as data, and as a short text for a system prompt.
   // (.txt, not .md: the site publishes dist/, and mkdocs would take a Markdown file for one of its pages)
-  writeFileSync(path.join(outdir, 'bi-components.manifest.json'), `${JSON.stringify({ name: 'bi-components', version, ...MANIFEST }, null, 2)}\n`);
+  // (components: what the outputs do with each component, for the Python package: src/outputs/kinds.js)
+  writeFileSync(path.join(outdir, 'bi-components.manifest.json'), `${JSON.stringify({ name: 'bi-components', version, ...MANIFEST, components: componentsData() }, null, 2)}\n`);
   writeFileSync(path.join(outdir, 'components-reference.txt'), componentsReference(MANIFEST, { version }));
   // The attributes of the tags for the types of the React and Vue wrappers (packages/), kept in the repository
   writeFileSync(path.join(ROOT, 'packages', 'attributes.d.ts'), wrapperTypes(MANIFEST));

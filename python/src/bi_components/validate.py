@@ -52,6 +52,7 @@ from ._state import _is_state_result
 from .errors import ViewError
 from .views import _check_view, extract_views, _view_problems
 from ._view import resolve_attributes, view_reference
+from ._components import with_components
 
 __all__ = ["static_dir"]
 
@@ -583,6 +584,7 @@ def _validate_dashboard(
     frozen_only: bool = False,
     figures: bool = False,
     manifest: dict | None = None,  # noqa: A002 - another manifest than the one of the package (a test, a fork)
+    components: Any = None,
 ) -> dict[str, Any]:
     """`{"ok", "errors", "warnings"}`: lists of `{"code", "line", "tag", "attribute", "message"}`, `ok` without error.
 
@@ -600,6 +602,8 @@ def _validate_dashboard(
     - `frozen_only`: every component that shows data reads a result of query_data (`table="q_..."`), and no
       filter of the page: a visual of the conversation (`show_dashboard`).
     - `figures`: warns of a figure typed in the text of a <bi-markdown> (`markdown-figure`), for a page a model wrote.
+    - `components`: the components a page defines outside the library (`BIComponents.define`): the file of
+      `bi-components manifest --components file.mjs` (its path, or its JSON), for their tags, attributes and verdicts.
 
     Wrong options raise `TypeError` or `ValueError`, with the message of the JavaScript validator."""
     if setup is not None and setup not in SETUPS:
@@ -614,7 +618,7 @@ def _validate_dashboard(
             dictionary = model.dictionary
         if capabilities is None:
             capabilities = model.capabilities()
-    the_manifest = manifest if manifest is not None else _load_manifest()
+    the_manifest = with_components(manifest if manifest is not None else _load_manifest(), components)
     engine = None if capabilities is None else A.check_capabilities(capabilities)
     if engine:
         if dictionary is None:
@@ -1228,7 +1232,7 @@ def _validate_dashboard(
 
         tree = parse_tree(text)
         _with_view_defaults(tree)
-        for problem in check_outputs(tree):
+        for problem in check_outputs(tree, the_manifest):
             report(errors if problem["level"] == "error" else warnings, problem["code"], line_of(text, problem["offset"]), problem["tag"], problem.get("attribute"), problem["message"])
             if problem.get("output"):
                 (errors if problem["level"] == "error" else warnings)[-1]["output"] = problem["output"]
