@@ -69,12 +69,12 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 ## Guidelines
 
 - Vanilla ES modules, no build step, no new runtime dependency without discussion.
-- A change in behaviour comes with a test, and a line in `CHANGELOG.md`.
+- A change in behaviour comes with a test, and a line in a changelog fragment, `changes/<topic>.md`: never in `CHANGELOG.md`, which the release writes ([`changes/README.md`](changes/README.md)).
 - A spec is written in the description of its pull request, during the implementation; what remains true once it is merged goes into the reference docs.
 - `python/src/bi_components/spec.py` and `sql.py` are ports of `sanitizeSpec`, `restrictFilters` and `src/connectors/sql_compiler.js`. A change to one goes to the other, with a case in `tests/fixtures/`, which both test suites read.
 - `python/src/bi_components/validate.py` gives the verdicts of `src/validate.js`, with the rules of the manifest. After a change of the validator, of the manifest or of a recorded answer, run `node scripts/validate-fixture.mjs`: it writes what the JavaScript says in `tests/fixtures/validate_dashboard.json`, and the Python must say the same. A new rule gets a case there.
 - Anything that touches the sandboxed frame or the validation of its queries: explain the threat it addresses. See [SECURITY.md](SECURITY.md) for reporting a vulnerability.
-- Until 2.0.0, the clean design wins over backward compatibility: a minor version may break the API, without a fallback for the old shape, and says what breaks and what to change in `CHANGELOG.md`, in a `### Changed: ...` section (see [CLAUDE.md](CLAUDE.md)). From 2.0.0, no breaking change outside a major version.
+- Until 2.0.0, the clean design wins over backward compatibility: a minor version may break the API, without a fallback for the old shape, and says what breaks and what to change in its fragment, in a `### Changed: ...` section (see [CLAUDE.md](CLAUDE.md)). From 2.0.0, no breaking change outside a major version.
 
 ## Write the docs
 
@@ -166,4 +166,4 @@ The tags and attributes are what a model reads before it writes a dashboard: eve
 
 ## Releases
 
-Maintainers release by adding a section to `CHANGELOG.md`, then running the **Release** workflow from the Actions tab with the version number; it creates the tag and the GitHub release.
+Maintainers release by running the **Release** workflow from the Actions tab, on `main`, with the version number, and nothing else: no pull request, no version set by hand. It sets the version everywhere, assembles the fragments of `changes/` into its section of `CHANGELOG.md`, runs the checks, pushes the commit `Release <version>` to `main` with its tag, then publishes on npm and PyPI and creates the GitHub release ([`.github/workflows/README.md`](.github/workflows/README.md#releaseyml-publish-a-version)).

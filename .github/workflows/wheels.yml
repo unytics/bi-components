@@ -6,7 +6,7 @@
 #
 # Called by tests.yml (every pull request: the two Linux wheels and the pure one when python/ or the renderer changes,
 # the pure wheel otherwise, so that no pull request waits for a macOS or Windows runner; every push to main: the six)
-# and release.yml (always the six, which it publishes).
+# and release.yml (always the six, which it publishes, built from the commit of the release: `ref`).
 name: Wheels
 
 on:
@@ -16,6 +16,10 @@ on:
         description: 'all: the wheel of each platform and the pure wheel; linux: the two Linux wheels and the pure wheel; pure: the pure wheel only'
         type: string
         default: all
+      ref:
+        description: 'The commit to build (release.yml: the commit of the release, pushed by the run); empty: the one of the event'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -41,6 +45,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
