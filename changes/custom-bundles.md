@@ -1,8 +1,8 @@
 A company builds its own bundle: the core of the library, the components of the library it chooses and its own, in
 one script, with a manifest that the validator, the reference a model reads, the Host and the outputs read. A model
 defines a component of its own in a dashboard when no tag fits: its data in a block of JSON, which the validators
-read, and what draws it in a script, which they never run. The page bundle leaves out the texts a model reads: `dist/bi-components.js` is 139.0 kB
-compressed (143.8 kB before).
+read, and what draws it in a script, which they never run. The page bundle leaves out the texts a model reads:
+`dist/bi-components.js` is 140.5 kB compressed (143.8 kB before).
 
 ### Added
 
