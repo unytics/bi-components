@@ -6332,7 +6332,7 @@ await check('explorer · the example of the site, with the whole library: the co
 // Five components of BIComponents.define, in a page and in a sandboxed frame: each reaches its ready state, a click on
 // a country filters the other components, Ctrl + click keeps only it. The tiles of OpenStreetMap are answered here (a
 // grey square): the test needs no network, and sees which addresses the map asks.
-const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPo6OgAAAMEAYFL09IQAAAAAElFTkSuQmCC', 'base64');
+const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4e/cuAAUyApjDDfqPAAAAAElFTkSuQmCC', 'base64');
 const CUSTOM = ['my-choropleth-map', 'my-bubble-map', 'my-beeswarm', 'my-target-bars', 'my-tile-map'];
 const tiles = async (page) => {
   const asked = [];
