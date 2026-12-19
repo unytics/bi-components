@@ -12,6 +12,7 @@
 import { define, definitionOf, definitions, onDefine, queryOf, takesSeveral } from '../registry.js';
 import * as ATTRIBUTES from '../attributes.js';
 import * as selection from '../selection.js';
+import { blockAttributes } from '../definition_blocks.js';
 import { optionContext } from '../definition_context.js';
 import { localeOf } from '../i18n.js';
 import { ChartElement } from './base_chart.js';
@@ -61,12 +62,50 @@ export class Component extends ChartElement {
   }
 }
 
+// The block of JSON of a tag in the page: what a dashboard writes of a component it defines, which the validators read
+// (src/definition_blocks.js), or null
+function blockOf(tag) {
+  for (const script of document.querySelectorAll('script[type="application/json"][data-bi-definition]')) {
+    try {
+      const block = JSON.parse(script.textContent);
+      if (block?.tag === tag) {
+        return block;
+      }
+    }
+    catch {
+      // Not JSON: the validator says so
+    }
+  }
+  return null;
+}
+
+// BIComponents.define in a page: a definition whose tag has a block of JSON is that block (tag, manifest, the data of
+// query) and what define() gives (what draws it, the functions of query)
+function defineInPage(definition) {
+  const block = definition && typeof definition === 'object' ? blockOf(definition.tag) : null;
+  if (!block) {
+    return define(definition);
+  }
+  const code = definition.query || {};
+  const twice = ['manifest', ...Object.keys(block.query || {}).filter((key) => key in code).map((key) => `query.${key}`)].filter((key) => key !== 'manifest' || definition.manifest !== undefined);
+  if (twice.length) {
+    throw new TypeError(`BIComponents.define: <${definition.tag}> has ${twice.join(' and ')} in its <script type="application/json" data-bi-definition>: define() gives what draws it, not ${twice.join(' nor ')}.`);
+  }
+  const { manifest } = block;
+  return define({ ...definition, manifest: manifest && { ...manifest, attributes: blockAttributes(manifest.attributes, ATTRIBUTES) }, query: { ...block.query, ...code } });
+}
+
+// A definition as it was written: its entry in the registry without what the library adds (level, builtin)
+const written = ({ level: _level, builtin: _builtin, ...definition }) => definition;
+
 window.BIComponents = Object.assign(window.BIComponents || {}, {
-  define,
-  // The definitions known, and a listener of those added: the tabs of the outputs (bi-components-outputs.js, a bundle
-  // of its own) draw the components a page defined
-  definitions,
-  onDefine,
+  define: defineInPage,
+  // The components the page defined (BIComponents.define, a bundle of its own), as written, and a listener of those
+  // defined later: the tabs of the outputs (bi-components-outputs.js, a bundle of its own) define them again
+  definitions: () => definitions().filter((definition) => !definition.builtin).map(written),
+  onDefine: (listener) => onDefine((definition) => !definition.builtin && listener(written(definition))),
+  // The tags of the components of the library the page holds (all, or those of a bundle of its own)
+  builtins: () => definitions().filter((definition) => definition.builtin).map((definition) => definition.tag),
   Component,
   // The attributes the components share, to build the attributes of a definition from
   attributes: ATTRIBUTES,

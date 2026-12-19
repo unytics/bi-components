@@ -2,7 +2,7 @@
 // and no more. The conformance suite (src/conformance.js) runs in Node and in a page, with no dependency, so it
 // cannot load Ajv. tests/json_schema.test.mjs checks that it agrees with Ajv on both schemas.
 //
-//   import { schemaErrors } from 'bi-components/src/json-schema.js';
+//   import { schemaErrors } from 'bi-components/json-schema';
 //   schemaErrors(answerSchema, { rows: 'x' }, '#/$defs/result');  // ['/rows: is not array']
 //
 // Known keywords: $ref (local, "#/$defs/..."), type, enum, const, oneOf, anyOf, allOf, not, required, properties,

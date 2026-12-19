@@ -5,7 +5,7 @@
 //
 //   npx bi-components test-engine http://localhost:8000/api/queries     (bin/bi-components.mjs)
 //
-//   import { testEngine, httpEngine } from 'bi-components/src/conformance.js';
+//   import { testEngine, httpEngine } from 'bi-components/conformance';
 //   const report = await testEngine(httpEngine('/api/queries'), { schema: answerSchema });
 //   report.results  // [{ id, title, status: 'pass' | 'fail' | 'skip', reason, notes }]
 //

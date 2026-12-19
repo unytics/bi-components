@@ -142,6 +142,11 @@ Shared attributes: as <leaderboard-table>.
 
 ## Filters
 
+<active-filters labels="country:Country, channel:Sales channel"></active-filters>
+<active-filters>: The filters of the page as pills: a click on a pill turns its values into an exclusion and back, its cross removes it, Clear filters removes them all.
+- labels: The names of the dimensions: labels="country:Country, channel:Sales channel". Without, from their names.
+- exclude: A click on a pill turns its values into an exclusion and back (on by default; exclude="false" for none).
+
 <period-filter presets="all,30d,90d,365d,ytd" default="90d"></period-filter>
 <period-filter>: The period of the page: presets and two dates.
 - presets: Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets="last_month:Previous month, ytd". Without a label, it is written in the language of the page.
@@ -180,11 +185,6 @@ Shared attributes: format.
 <url-state>: A page of your own: keeps the filters, the period and the options in the address, so a view can be shared as a link. Renders nothing.
 - prefix: For several dashboards in one page: prefix="sales" gives ?sales.f.region=North.
 - mode (query | hash): query (default: ?f.region=North) or hash (#f.region=North), for a server that refuses parameters it does not know.
-
-<active-filters labels="country:Country, channel:Sales channel"></active-filters>
-<active-filters>: The filters of the page as pills: a click on a pill turns its values into an exclusion and back, its cross removes it, Clear filters removes them all.
-- labels: The names of the dimensions: labels="country:Country, channel:Sales channel". Without, from their names.
-- exclude: A click on a pill turns its values into an exclusion and back (on by default; exclude="false" for none).
 
 ## Layout
 
@@ -301,18 +301,3 @@ Every output tag takes:
 <output-png>: A PNG image per chart.
 - file-name: The name of the file, without extension: the title by default.
 - width: The width of the image in pixels, 300 to 2000 (1200).
-
-## Components of your own
-
-When no tag fits, define one in a <script> of the dashboard, then write its tag:
-<script>(window.BIComponentsReady ||= []).push(({ define, attributes }) => define({
-  tag: 'my-gauge',
-  manifest: { kind: 'chart', summary: 'A measure as a gauge.', example: '<my-gauge measure="nps"></my-gauge>', requires: [['measure']],
-    attributes: { ...attributes.SHAPE_CHART, max: { type: 'integer', description: 'The end of the gauge.' } } },
-  query: { multi: false },
-  option: (answer, ctx) => ({ series: [{ type: 'gauge', max: Number(ctx.attr('max')) || 100, data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),
-}));</script>
-- tag: a prefix of your own (my-), never the first word of a tag above.
-- option(answer, ctx) returns an ECharts option, or html: { render(answer, ctx) } returns HTML. answer.rows answers the query of its attributes; ctx.spec.measures, ctx.by, ctx.attr(name), ctx.format(value, format).
-- Write manifest.attributes as values or attributes.*: the validator checks them.
-- The outputs made by the server (email, Teams, Slack, PNG) show its data as a table only: a tag above, when one fits, is drawn there too.

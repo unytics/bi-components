@@ -4880,6 +4880,18 @@
 <td><code>librariesFolder(folder)</code></td>
 <td>The folder <code>echarts.js</code> and <code>ssf.js</code> are loaded from, set before the first chart; with no argument, the folder in use (<code>null</code> for jsDelivr). See <a href="../install/#where-echartsjs-and-ssfjs-come-from">Where <code>echarts.js</code> and <code>ssf.js</code> come from</a>.</td>
 </tr>
+<tr>
+<td><code>define(definition)</code>, <code>attributes</code>, <code>Component</code></td>
+<td>Defines a component of your own, the attributes the components share, the base class of the level <code>element</code>: see <a href="../define/">Components of your own</a>.</td>
+</tr>
+<tr>
+<td><code>definitions()</code>, <code>onDefine(listener)</code></td>
+<td>The components the page defined itself (<code>define</code>, a bundle of your own), each as it was written, and a listener of those defined later. Not the components of the library.</td>
+</tr>
+<tr>
+<td><code>builtins()</code></td>
+<td>The tags of the components of the library the page holds: all of them, or those of a <a href="../bundle/">bundle of your own</a>.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="messages-between-a-frame-and-its-host">Messages between a frame and its Host<a class="headerlink" href="#messages-between-a-frame-and-its-host" title="Permanent link">¶</a></h2>
@@ -4952,14 +4964,15 @@
 </table>
 <ul>
 <li><strong>Another contract</strong>: the Host answers a query of a frame of another contract, or of none, with an error, and reports the first <code>BRIDGE_READY</code> as a runtime error: <code>The dashboard frame speaks contract 1, this Host speaks contract 2: load the same version of BI Components in both.</code> The frame fails a <code>QUERY_RES</code> of another contract and ignores the other messages. An answer of <code>resolveQuery</code> of another contract is refused too.</li>
+<li><strong>A key of another version</strong>: the keys of <code>STATE_SYNC</code> and <code>FILTER_SET</code> are the ones above, no others. The frame does not read a <code>STATE_SYNC</code> with another key and reports it to the Host as a runtime error; the Host refuses such a <code>FILTER_SET</code> the same way, and <code>setState</code> or the <code>state</code> option with another key throws. The message names the keys: <code>STATE_SYNC has "layout", which this version of BI Components does not read: the Host and the dashboard frame load different versions of it. Load the same version in both.</code> A key added to them later is never ignored without a word, so adding one needs no new contract.</li>
 <li><strong>Batching</strong>: queries for named measures without dimensions (score cards) that are identical apart from their measures, issued within 4 ms, travel as one <code>QUERY_REQ</code> with all their measures. Each caller gets back its own measure.</li>
 <li><strong>Timeouts and replacement</strong>: a request times out after 30 s by default; a new query of a component replaces its previous one, whose late answer is ignored.</li>
 <li><strong>No flicker</strong>: theme or filter changes are pushed with <code>STATE_SYNC</code>; the frame is never reloaded.</li>
 </ul>
 <p>What the Host checks in each message, and how the document of the frame is written: <a href="../security-controls/#what-the-browser-checks-a-first-line">Security model</a>.</p>
 <h2 id="another-engine-your-own-connector">Your own connector: <code>createDashboard</code>, <code>installDashboard</code><a class="headerlink" href="#another-engine-your-own-connector" title="Permanent link">¶</a></h2>
-<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">installDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/src/dashboard.js'</span><span class="p">;</span>
-<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">columnsFor</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/src/answer.js'</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">installDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/dashboard'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">columnsFor</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/answer'</span><span class="p">;</span>
 
 <span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createDashboard</span><span class="p">({</span>
 <span class="w">  </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">timeoutMs</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">contract</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span><span class="w"> </span><span class="nx">columns</span><span class="o">:</span><span class="w"> </span><span class="nx">columnsFor</span><span class="p">(</span><span class="nx">spec</span><span class="p">),</span><span class="w"> </span><span class="nx">rows</span><span class="o">:</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">askMyEngine</span><span class="p">(</span><span class="nx">spec</span><span class="p">),</span><span class="w"> </span><span class="nx">meta</span><span class="o">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">}),</span>

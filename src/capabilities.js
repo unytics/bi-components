@@ -25,6 +25,14 @@ export const CONTRACT = 2;
 export const MODES = ['semantic', 'table', 'named'];
 export const CAPABILITIES_QUERY = Object.freeze({ contract: CONTRACT, mode: 'capabilities' });
 
+// The state a Host and its frame exchange, the keys of STATE_SYNC (Host -> frame, with `capabilities`) and of
+// FILTER_SET (frame -> Host, the state the viewer changes). Both ends refuse a message with a key they do not know,
+// naming it: a key added by another version is never ignored in silence, and needs no new contract.
+export const STATE_KEYS = ['filters', 'dateRange', 'options', 'view', 'variables', 'theme'];
+export const VIEWER_KEYS = ['filters', 'dateRange', 'options', 'view'];
+export const unknownKeys = (message, known) => Object.keys(message && typeof message === 'object' ? message : {}).filter((key) => !known.includes(key));
+export const unknownKeysText = (type, keys) => `${type} has ${keys.map((key) => JSON.stringify(key).slice(0, 50)).slice(0, 5).join(', ')}, which this version of BI Components does not read: the Host and the dashboard frame load different versions of it. Load the same version in both.`;
+
 // How a contract read is written in a message: the number, a text in quotes, "none" when there is none.
 export const showContract = (value) => (value === undefined || value === null ? 'none' : JSON.stringify(value) ?? String(value));
 

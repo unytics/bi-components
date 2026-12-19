@@ -60,13 +60,8 @@ export default ({ attributes }) => ({
     },
   },
   query: {
-    check(attrs) {
-      const pairs = String(attrs.targets || '').split(',').filter((pair) => pair.trim());
-      const wrong = pairs.find((pair) => !NUMBER.test(pair.slice(pair.lastIndexOf(':') + 1).trim()) || pair.lastIndexOf(':') < 1);
-      if (wrong) {
-        throw Object.assign(new Error(`<my-target-bars>: "${wrong.trim()}" is not a target: targets="France:120000, *:60000".`), { code: 'invalid-value' });
-      }
-    },
+    // Each pair is a value, ":" and a number (12k, 1.5m)
+    check: [{ if: { targets: 'not matches ^(\\s*(,|$)|[^,]*[^,]:\\s*-?[0-9.]+\\s*[kmKM]?\\s*(,|$))*$' }, code: 'invalid-value', message: '<my-target-bars>: targets is a list of value:target: targets="France:120000, *:60000".' }],
   },
   html: {
     css: CSS,

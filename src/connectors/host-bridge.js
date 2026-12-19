@@ -25,7 +25,7 @@ import { clock, describeQuery, emitEvent, since } from '../events.js';
 import { extractSourceTables, extractViews } from '../views.js';
 import { withoutPageTags } from '../page_tags.js';
 import { FONT_FILE, fontCss } from '../page_style.js';
-import { CONTRACT, checkQueryContract, showContract } from '../capabilities.js';
+import { CONTRACT, STATE_KEYS, VIEWER_KEYS, checkQueryContract, showContract, unknownKeys, unknownKeysText } from '../capabilities.js';
 import { DATE as DATE_COLUMN, checkDateName } from '../answer.js';
 import { isViewName } from '../view.js';
 
@@ -751,6 +751,14 @@ function printInFrame(doc, srcdoc) {
   });
 }
 
+// The state a Host gives (option state, setState): the keys a dashboard reads (STATE_KEYS of src/capabilities.js)
+function checkStateKeys(state) {
+  const unknown = unknownKeys(state, STATE_KEYS);
+  if (unknown.length) {
+    throw new TypeError(`The state of a dashboard has ${STATE_KEYS.join(', ')}, not ${unknown.join(', ')}.`);
+  }
+}
+
 export class HostBridge {
 
   // options:
@@ -794,6 +802,7 @@ export class HostBridge {
     this.printRequests = new Map();  // reqId -> { resolve, reject, timer }
     this.printSequence = 0;
     this.loadStarted();
+    checkStateKeys(this.state);
     this.state = { filters: {}, dateRange: null, options: {}, view: {}, variables: {}, theme: { mode: 'light' }, ...this.state };
     this.listener = (event) => this.handleMessage(event);
     this.target?.addEventListener('message', this.listener);
@@ -827,6 +836,7 @@ export class HostBridge {
 
   // Updates the Host state and pushes it to the iframe (no reload of the iframe needed).
   setState(partial = {}) {
+    checkStateKeys(partial);
     Object.assign(this.state, partial);
     // `capabilities` tells the frame what this Host accepts: its components then show their download button,
     // their links, and the frame answers PRINT_REQ
@@ -1092,7 +1102,14 @@ export class HostBridge {
     this.iframe.style.height = `${Math.ceil(Math.min(height, bound))}px`;
   }
 
-  handleFilterSet({ filters, dateRange, options, view }) {
+  handleFilterSet({ type: _type, contract: _contract, ...state }) {
+    // A key of another version of the library is not read, and reported: the state is not taken in part
+    const unknown = unknownKeys(state, VIEWER_KEYS);
+    if (unknown.length) {
+      this.onRuntimeError?.({ type: 'RUNTIME_ERROR', message: `Rejected FILTER_SET: ${unknownKeysText('FILTER_SET', unknown)}` });
+      return;
+    }
+    const { filters, dateRange, options, view } = state;
     try {
       const named = (values, valid = (key) => IDENTIFIER.test(key)) => Object.fromEntries(Object.entries(values || {}).filter(([key, value]) => valid(key) && isPrimitive(value)).slice(0, 100));
       const clean = {
@@ -1448,6 +1465,7 @@ export function embedDashboard(container, options = {}) {
       bridge.emit(String(type), fields);
     },
     load(nextHtml, nextState = {}) {
+      checkStateKeys(nextState);
       Object.assign(bridge.state, JSON.parse(selection), nextState);
       bridge.generation = (bridge.generation || 0) + 1;  // answers to the previous dashboard are dropped
       bridge.loadStarted();

@@ -1,10 +1,10 @@
 // The core of the library, without any data component: BIComponents.define, the dashboard (window.dashboard), the
 // connectors, the filters, the tabs, the commentary and the outputs. src/bi-components.js is this core with every
 // component of the library (dist/bi-components.js); a bundle of your own is this core with the components it chooses,
-// as bi-components/core and bi-components/components/<tag> (docs/reference/bundle.md):
+// as bi-components/core and bi-components/tags/<tag> (docs/reference/bundle.md):
 //
 //   import 'bi-components/core';
-//   import 'bi-components/components/bar-chart';
+//   import 'bi-components/tags/bar-chart';
 //   import './acme-store-map.js';
 //
 // Where it runs decides where the data comes from (src/bi-components.js says each case).
@@ -27,7 +27,7 @@ else {
 
 // The components wait for `window.dashboard` (the "dashboard-ready" event): its connector may come after them.
 // BIComponents.define and the classes of the levels (src/registry.js); the data components of the library are not
-// here: src/bi-components.js adds them all, a bundle of your own those it imports (src/tags/<tag>.js)
+// here: src/bi-components.js adds them all, a bundle of your own those it imports (bi-components/tags/<tag>, src/components/<tag>/index.js)
 import './components/defined.js';
 import './components/filters.js';
 import './components/tabs.js';

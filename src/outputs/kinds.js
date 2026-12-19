@@ -3,12 +3,12 @@
 // Pure module: browser, Node; python/src/bi_components/outputs/ reads the same verdicts from the manifest of dist/.
 //
 // Each data component brings its verdicts, its shape and its block in its definition (src/registry.js,
-// src/definitions/): nothing here names a tag of the library but the layout tags, so that a component cannot be
+// src/components/<tag>/declaration.js): nothing here names a tag of the library but the layout tags, so that a component cannot be
 // forgotten by the outputs.
 import { definitionOf, definitions } from '../registry.js';
 import { KINDS, channelVerdicts, problemsOf, verdictsOf } from '../verdicts.js';
 import { elements } from './tree.js';
-import '../definitions/index.js';
+import '../components/declarations.js';
 
 export const OUTPUT_TAGS = Object.freeze({
   'output-email': 'email',
@@ -162,15 +162,17 @@ export function partsOf(node) {
 }
 
 // The table as data, for the reference and its test: tag -> kind -> level (with every attribute that simplifies
-// left out). The layout tags, then the definitions.
+// left out). The definitions, in the order of the library, then the layout tags: docs/reference/outputs.md writes it
+// (tests/outputs.test.mjs).
 export function verdictTable() {
-  const tags = [...Object.keys(LAYOUT_VERDICTS), ...definitions().map((definition) => definition.tag)];
+  const tags = [...definitions().map((definition) => definition.tag), ...Object.keys(LAYOUT_VERDICTS)];
   return Object.fromEntries(tags.map((tag) => [tag, Object.fromEntries(KINDS.map((kind) => [kind, verdictOf({ tag, attrs: {} }, kind).level]))]));
 }
 
 // What the outputs do with each component, as data, for the Python package (bi_components.outputs): { tag: { level,
 // verdicts (the entry of each channel, src/verdicts.js), shape, block ('kpi', 'value', 'table' or 'chart'), parts
-// (true when the outputs draw other components in its place), problems } }, the layout tags with their verdicts only.
+// (true when the outputs draw other components in its place), problems, check (query.check: what it cannot draw,
+// src/checks.js) } }, the layout tags with their verdicts only.
 // The manifest of dist/ writes it for the library, `bi-components manifest --components` for components of a page.
 export function componentsData(list = definitions(), { layout = true } = {}) {
   const data = layout ? Object.fromEntries(Object.entries(LAYOUT_VERDICTS).map(([tag, verdicts]) => [tag, { level: 'layout', verdicts: Object.fromEntries(KINDS.map((kind) => [kind, verdicts[kind] ?? verdicts['*']])) }])) : {};
@@ -183,6 +185,7 @@ export function componentsData(list = definitions(), { layout = true } = {}) {
       block: typeof block === 'string' ? block : block || shape || definition.level === 'option' || definition.outputs?.svg ? 'chart' : definition.level === 'figure' ? 'kpi' : null,
       parts: typeof parts === 'function',
       problems,
+      check: definition.query?.check ?? [],
     };
   }
   return data;

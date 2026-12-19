@@ -4,7 +4,7 @@
 // same checks of a query, the same SQL, the same answer. It serves <source-table measures-file="..."> in a page
 // (DuckDB-WASM), and any JavaScript engine that runs DuckDB SQL (`queryMeasures(model, spec, run)`).
 //
-//   import { loadMeasures, queryMeasures } from 'bi-components/src/connectors/measures_engine.js';
+//   import { loadMeasures, queryMeasures } from 'bi-components/measures-engine';
 //   const model = loadMeasures(json);                          // throws MeasuresError with every problem
 //   const { contract, columns, rows } = await queryMeasures(model, spec, (sql) => runOnDuckDB(sql), { rowLevelFilters });
 //

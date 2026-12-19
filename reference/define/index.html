@@ -3518,10 +3518,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#in-a-script-of-the-dashboard" class="md-nav__link">
+  <a href="#in-the-dashboard-itself" class="md-nav__link">
     <span class="md-ellipsis">
       
-        In a script of the dashboard
+        In the dashboard itself
       
     </span>
   </a>
@@ -4704,10 +4704,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#in-a-script-of-the-dashboard" class="md-nav__link">
+  <a href="#in-the-dashboard-itself" class="md-nav__link">
     <span class="md-ellipsis">
       
-        In a script of the dashboard
+        In the dashboard itself
       
     </span>
   </a>
@@ -4842,9 +4842,14 @@ this way: every data component, from <code>&lt;bar-chart&gt;</code> to <code>&lt
 <a href="../../examples/code/custom-components/">Components of your own</a> has five: two maps of d3-geo, a map on
 OpenStreetMap tiles, a beeswarm of Observable Plot, bars in plain HTML.</p>
 <div class="admonition warning">
-<p class="admonition-title">May change before 2.0</p>
-<p>This API is new in 1.26.0 and may change in a minor version before 2.0, as the rest of the library: the section of
-each version in the changelog says what to change. Pin the version of the library a component is written for.</p>
+<p class="admonition-title">What may change before 2.0</p>
+<p>Until 2.0 a minor version may change this API, as the rest of the library: the section of each version in the
+changelog says what to change. Pin the version of the library a component is written for. Two parts are meant to
+stay as they are, and to change only with a new major version from 2.0: the data of a definition (<code>tag</code>,
+<code>manifest</code>, the data of <code>query</code>: <code>multi</code>, <code>breakdownLimit</code>, <code>check</code>), the levels <code>option</code> and <code>html</code>, and the
+names of <code>ctx</code> marked stable below. The rest is experimental, and more likely to change: the levels <code>figure</code>,
+<code>compose</code> and <code>element</code>, <code>BIComponents.Component</code>, the functions of <code>query</code> (<code>sort</code>, <code>spec</code>, <code>extras</code>),
+<code>outputs</code>, and the other names of <code>ctx</code>.</p>
 </div>
 <div class="highlight"><pre><span></span><code><span class="nx">BIComponents</span><span class="p">.</span><span class="nx">define</span><span class="p">({</span>
 <span class="w">  </span><span class="nx">tag</span><span class="o">:</span><span class="w"> </span><span class="s1">'acme-gauge'</span><span class="p">,</span>
@@ -4855,7 +4860,10 @@ each version in the changelog says what to change. Pin the version of the librar
 <span class="w">    </span><span class="nx">requires</span><span class="o">:</span><span class="w"> </span><span class="p">[[</span><span class="s1">'measure'</span><span class="p">]],</span>
 <span class="w">    </span><span class="nx">attributes</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">BIComponents</span><span class="p">.</span><span class="nx">attributes</span><span class="p">.</span><span class="nx">SHAPE_CHART</span><span class="p">,</span><span class="w"> </span><span class="nx">max</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'integer'</span><span class="p">,</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s1">'The end of the gauge.'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 <span class="w">  </span><span class="p">},</span>
-<span class="w">  </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">multi</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">multi</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">check</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="k">if</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">max</span><span class="o">:</span><span class="w"> </span><span class="s1">'not number&gt;0'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">code</span><span class="o">:</span><span class="w"> </span><span class="s1">'invalid-value'</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="s1">'&lt;acme-gauge&gt;: max is a number above 0: max="100".'</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">  </span><span class="p">},</span>
 <span class="w">  </span><span class="nx">option</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">answer</span><span class="p">,</span><span class="w"> </span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
 <span class="w">    </span><span class="nx">series</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'gauge'</span><span class="p">,</span><span class="w"> </span><span class="nx">max</span><span class="o">:</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">attr</span><span class="p">(</span><span class="s1">'max'</span><span class="p">))</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="mf">100</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="nx">answer</span><span class="p">.</span><span class="nx">rows</span><span class="p">[</span><span class="mf">0</span><span class="p">]</span><span class="o">?</span><span class="p">.[</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">spec</span><span class="p">.</span><span class="nx">measures</span><span class="p">[</span><span class="mf">0</span><span class="p">]]</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}],</span>
 <span class="w">  </span><span class="p">}),</span>
@@ -4864,7 +4872,7 @@ each version in the changelog says what to change. Pin the version of the librar
 <h2 id="load-it">Load it<a class="headerlink" href="#load-it" title="Permanent link">¶</a></h2>
 <p>A file of components can load before or after the library: a function pushed to <code>window.BIComponentsReady</code> runs once
 the library is there (at once if it already is), with <code>window.BIComponents</code> (<code>{ define, attributes, Component }</code>).</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.26.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.25.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"acme-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="c1">// acme-components.js</span>
@@ -4876,39 +4884,43 @@ the library is there (at once if it already is), with <code>window.BIComponents<
 runs before <code>bi-components.js</code>): the same line works there.</p>
 <p>Two more places, for two different authors:</p>
 <ul>
-<li><strong>In the dashboard itself</strong>, a <code>&lt;script&gt;</code> of its HTML, as a model writes one in an artifact when no tag of the
-  library fits. It runs in a page and in the sandboxed frame of <code>embedDashboard</code> (its policy allows inline scripts).
-  <a href="#in-a-script-of-the-dashboard">Below</a>: what the validator reads of it.</li>
+<li><strong>In the dashboard itself</strong>, as a model writes one in an artifact when no tag of the library fits: its data in a
+  block of JSON, what draws it in a script. It runs in a page and in the sandboxed frame of <code>embedDashboard</code> (its
+  policy allows inline scripts). <a href="#in-the-dashboard-itself">Below</a>.</li>
 <li><strong>In a bundle of your own</strong>, for the components a company adds to the library for all its dashboards:
   <code>bi-components bundle</code> builds one script with the core of the library, the components of the library you choose and
   yours, and its manifest. <a href="../bundle/">A bundle of your own</a>.</li>
 </ul>
-<h2 id="in-a-script-of-the-dashboard">In a script of the dashboard<a class="headerlink" href="#in-a-script-of-the-dashboard" title="Permanent link">¶</a></h2>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span><span class="p">&gt;</span>
-<span class="p">(</span><span class="nb">window</span><span class="p">.</span><span class="nx">BIComponentsReady</span><span class="w"> </span><span class="o">||=</span><span class="w"> </span><span class="p">[]).</span><span class="nx">push</span><span class="p">(({</span><span class="w"> </span><span class="nx">define</span><span class="p">,</span><span class="w"> </span><span class="nx">attributes</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">define</span><span class="p">({</span>
+<h2 id="in-the-dashboard-itself">In the dashboard itself<a class="headerlink" href="#in-the-dashboard-itself" title="Permanent link">¶</a></h2>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"application/json"</span> <span class="na">data-bi-definition</span><span class="p">&gt;</span>
+<span class="p">{</span><span class="w"> </span><span class="s2">"tag"</span><span class="o">:</span><span class="w"> </span><span class="s2">"my-gauge"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"manifest"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"kind"</span><span class="o">:</span><span class="w"> </span><span class="s2">"chart"</span><span class="p">,</span><span class="w"> </span><span class="s2">"summary"</span><span class="o">:</span><span class="w"> </span><span class="s2">"A measure as a gauge."</span><span class="p">,</span><span class="w"> </span><span class="s2">"example"</span><span class="o">:</span><span class="w"> </span><span class="s2">"&lt;my-gauge measure=\"nps\"&gt;&lt;/my-gauge&gt;"</span><span class="p">,</span>
+<span class="w">                </span><span class="s2">"requires"</span><span class="o">:</span><span class="w"> </span><span class="p">[[</span><span class="s2">"measure"</span><span class="p">]],</span>
+<span class="w">                </span><span class="s2">"attributes"</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"SHAPE_CHART"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"max"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"type"</span><span class="o">:</span><span class="w"> </span><span class="s2">"integer"</span><span class="p">,</span><span class="w"> </span><span class="s2">"description"</span><span class="o">:</span><span class="w"> </span><span class="s2">"The end of the gauge."</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="s2">"query"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"multi"</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">(</span><span class="nb">window</span><span class="p">.</span><span class="nx">BIComponentsReady</span><span class="w"> </span><span class="o">||=</span><span class="w"> </span><span class="p">[]).</span><span class="nx">push</span><span class="p">(({</span><span class="w"> </span><span class="nx">define</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">define</span><span class="p">({</span>
 <span class="w">  </span><span class="nx">tag</span><span class="o">:</span><span class="w"> </span><span class="s1">'my-gauge'</span><span class="p">,</span>
-<span class="w">  </span><span class="nx">manifest</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s1">'chart'</span><span class="p">,</span><span class="w"> </span><span class="nx">summary</span><span class="o">:</span><span class="w"> </span><span class="s1">'A measure as a gauge.'</span><span class="p">,</span><span class="w"> </span><span class="nx">example</span><span class="o">:</span><span class="w"> </span><span class="s1">'&lt;my-gauge measure="nps"&gt;&lt;/my-gauge&gt;'</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">requires</span><span class="o">:</span><span class="w"> </span><span class="p">[[</span><span class="s1">'measure'</span><span class="p">]],</span><span class="w"> </span><span class="nx">attributes</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">attributes</span><span class="p">.</span><span class="nx">SHAPE_CHART</span><span class="p">,</span><span class="w"> </span><span class="nx">max</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'integer'</span><span class="p">,</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s1">'The end.'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 <span class="w">  </span><span class="nx">option</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">answer</span><span class="p">,</span><span class="w"> </span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">series</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'gauge'</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="nx">answer</span><span class="p">.</span><span class="nx">rows</span><span class="p">[</span><span class="mf">0</span><span class="p">]</span><span class="o">?</span><span class="p">.[</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">spec</span><span class="p">.</span><span class="nx">measures</span><span class="p">[</span><span class="mf">0</span><span class="p">]]</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}),</span>
 <span class="p">}));</span>
 <span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">my-gauge</span> <span class="na">measure</span><span class="o">=</span><span class="s">"nps"</span> <span class="na">max</span><span class="o">=</span><span class="s">"100"</span><span class="p">&gt;&lt;/</span><span class="nt">my-gauge</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>Nothing forbids it: a dashboard is code. The validators, in JavaScript and in Python, never run the script: they read
-the definition as text (<code>src/inline_definitions.js</code>, <code>_inline.py</code>).</p>
-<ul>
-<li>What is written as a value is read: strings, numbers, booleans, arrays and objects of them, and the attributes of
-  the library (<code>attributes.SHAPE_CHART</code>, <code>...BIComponents.attributes.QUERY</code>). The tag is then checked as any other:
-  its attributes, <code>requires</code>, and what <code>define</code> would refuse (a tag of the library, a prefix of the library, a
-  manifest without <code>summary</code>, two levels), as <code>invalid-definition</code>.</li>
-<li><code>manifest.attributes</code> computed (a variable, a function, a spread of your own): the tag is known, its attributes are
-  not checked (<code>unread-definition</code>, a warning).</li>
-<li><code>define(definition)</code> with a variable declared earlier as an object (<code>const gauge = { ... }</code>) is read; anything else
-  (<code>define(make())</code>) is a warning, and its tag an unknown tag.</li>
-</ul>
-<p>The reference a model reads ends with this way to write one, and its cost: the outputs made on a server (email,
-Teams, Slack, Google Chat, PNG) do not run the script, and show a table of its data. <code>componentsReference(manifest,
-{ define: false })</code> (<code>define=False</code> in Python) leaves that part out.</p>
+<p>The block, <code>&lt;script type="application/json" data-bi-definition&gt;</code>, holds the data of the definition: <code>tag</code>, <code>manifest</code>
+and the data of <code>query</code> (<code>multi</code>, <code>breakdownLimit</code>, <code>check</code>). <code>manifest.attributes</code> is an object, or a list of the
+names of the groups of <code>BIComponents.attributes</code> (<code>SHAPE_QUERY</code>, <code>SHAPE_CHART</code>, <code>QUERY</code>...) and of objects, merged in
+order. The script gives the same <code>tag</code> and the rest: what draws it, the functions of <code>query</code>, <code>describe</code>, <code>outputs</code>.
+The page joins the two by their tag; <code>define()</code> refuses a <code>manifest</code>, or a key of <code>query</code>, written in both.</p>
+<p>The validators, in JavaScript and in Python, read the block only, as JSON, and never run the script: the tag is then
+checked as any other (its attributes, <code>requires</code>, <code>query.check</code>), and what <code>define</code> would refuse (a tag or a prefix
+of the library, a manifest without <code>summary</code>, a rule of <code>check</code> written wrong) is an <code>invalid-definition</code> error. A
+script that defines a component with its <code>manifest</code> written in the code is refused (<code>invalid-definition</code>), with the
+form to write instead: the validators would not read it. The outputs made on a server (email, Teams, Slack, Google
+Chat, PNG) do not run the script either, and show a table of its data.</p>
+<p>The <a href="../generative-ai/">reference a model reads</a> does not teach this by default: a Host that shows such dashboards adds
+it with <code>componentsReference(manifest, { define: true })</code>, <code>engine.reference(define=True)</code> in Python, or
+<code>bi-components reference --define</code>.</p>
 <h2 id="the-tag">The tag<a class="headerlink" href="#the-tag" title="Permanent link">¶</a></h2>
 <p><code>tag</code> is the name of a custom element, lower case words joined by <code>-</code>. Outside the library it starts with a prefix of
 your own (<code>acme-gauge</code>): the first words of the tags of the library (<code>bar-</code>, <code>score-</code>, <code>source-</code>, <code>bi-</code>...) are kept for
@@ -4945,11 +4957,60 @@ the tags it may add, and <code>define</code> refuses them with a message that sa
 <ul>
 <li><code>multi</code>: several measures (<code>true</code>, or a function of the attributes);</li>
 <li><code>sort(attrs)</code>: the default order, <code>{ sort_by, sort_ascending }</code>;</li>
-<li><code>check(attrs)</code>: throws what it cannot draw: the page shows the message, the validator reports it;</li>
+<li><code>check</code>: what it cannot draw, as data, a list of rules (below): the page shows the message of the first broken,
+  the validators (JavaScript and Python) report it, with its <code>code</code>;</li>
 <li><code>spec(spec, attrs)</code>: the query, changed (a dimension more, a limit);</li>
 <li>for the level <code>html</code>: <code>extras(spec, attrs, state)</code>, other queries by name, sent with it (<code>answer.extras[name]</code>,
   <code>null</code> for one that failed), and <code>none: true</code> for a component with no query of its own.</li>
 </ul>
+<p><code>multi</code> (a boolean), <code>breakdownLimit</code> and <code>check</code> are data, written in the block of a dashboard; <code>sort</code>, <code>spec</code>,
+<code>extras</code> and a <code>multi</code> of the attributes are functions, written in the script.</p>
+<h3 id="querycheck"><code>query.check</code><a class="headerlink" href="#querycheck" title="Permanent link">¶</a></h3>
+<div class="highlight"><pre><span></span><code><span class="nx">check</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">measure</span><span class="o">:</span><span class="w"> </span><span class="s1">'count&gt;1'</span><span class="p">,</span><span class="w"> </span><span class="nx">by</span><span class="o">:</span><span class="w"> </span><span class="s1">'written'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">code</span><span class="o">:</span><span class="w"> </span><span class="s1">'several-measures'</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="s1">'&lt;acme-funnel&gt; with by takes one measure.'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">bins</span><span class="o">:</span><span class="w"> </span><span class="s1">'not integer'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">bins</span><span class="o">:</span><span class="w"> </span><span class="s1">'number&lt;2'</span><span class="w"> </span><span class="p">}],</span><span class="w"> </span><span class="nx">code</span><span class="o">:</span><span class="w"> </span><span class="s1">'invalid-value'</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="s1">'&lt;acme-hist&gt;: bins is a whole number, 2 or more.'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">scheme</span><span class="o">:</span><span class="w"> </span><span class="s1">'not matches ^(blues|reds)$'</span><span class="p">,</span><span class="w"> </span><span class="s1">'scheme-file'</span><span class="o">:</span><span class="w"> </span><span class="s1">'absent'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">code</span><span class="o">:</span><span class="w"> </span><span class="s1">'invalid-value'</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="s1">'&lt;acme-map&gt;: scheme "{scheme}" is not blues or reds.'</span><span class="w"> </span><span class="p">},</span>
+<span class="p">]</span>
+</code></pre></div>
+<p>A rule is broken when its <code>if</code> holds: an object holds when each of its attributes passes its tests (one test, or a
+list of them, all passing), a list of objects when one of them does. The first rule broken is reported: its <code>code</code>
+(<code>invalid-value</code>, <code>several-measures</code>, <code>missing-attribute</code>...) and its <code>message</code>, in which <code>{name}</code> of an attribute the
+rule tests is its first value as written. The tests of an attribute:</p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Passes when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>written</code>, <code>absent</code></td>
+<td>the attribute is there (any value, even <code>""</code>), or not</td>
+</tr>
+<tr>
+<td><code>count&gt;1</code>, <code>count=0</code>, <code>count!=2</code></td>
+<td>the number of its values, separated by commas (absent: 0), compares so</td>
+</tr>
+<tr>
+<td><code>number&gt;0</code>, <code>number&lt;=500</code></td>
+<td>it is a number, and compares so</td>
+</tr>
+<tr>
+<td><code>integer</code></td>
+<td>it is a whole number</td>
+</tr>
+<tr>
+<td><code>matches &lt;pattern&gt;</code></td>
+<td>its value matches the regular expression (no flags: JavaScript and Python read it the same)</td>
+</tr>
+<tr>
+<td><code>not &lt;test&gt;</code></td>
+<td>the test does not pass</td>
+</tr>
+</tbody>
+</table>
+<p>The operators are <code>=</code>, <code>!=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and <code>&gt;=</code>. A rule written wrong is refused by <code>define</code>, with what to write.</p>
 <h2 id="how-it-draws-one-of-five-levels">How it draws: one of five levels<a class="headerlink" href="#how-it-draws-one-of-five-levels" title="Permanent link">¶</a></h2>
 <table>
 <thead>
@@ -4961,27 +5022,27 @@ the tags it may add, and <code>define</code> refuses them with a message that sa
 </thead>
 <tbody>
 <tr>
-<td><code>option(answer, ctx)</code></td>
+<td><code>option(answer, ctx)</code> (stable)</td>
 <td>An ECharts option, pure (no DOM)</td>
 <td>Loads ECharts, its theme, resizing, states, downloads (CSV, XLSX, PNG), print, the text for screen readers, and the image of the outputs from the same option</td>
 </tr>
 <tr>
-<td><code>figure: { css, html(figure, ctx) }</code></td>
+<td><code>figure: { css, html(figure, ctx) }</code> (experimental)</td>
 <td>The HTML of a key figure</td>
 <td>Asks the value, its comparison and its trend, formats them: <code>figure</code> is <code>{ measure, title, value, raw, format, rule, change, trend }</code></td>
 </tr>
 <tr>
-<td><code>html: { css, render(answer, ctx), actions }</code></td>
+<td><code>html: { css, render(answer, ctx), actions }</code> (stable)</td>
 <td>HTML from the answer, pure</td>
 <td>Asks the query and its extras, shows the states, wires the marks of the HTML (below)</td>
 </tr>
 <tr>
-<td><code>compose: { css, template(attrs, ctx), scope }</code> and <code>requires</code></td>
+<td><code>compose: { css, template(attrs, ctx), scope }</code> and <code>requires</code> (experimental)</td>
 <td>The HTML of other tags, and the list of those tags (<code>requires: ['score-card', 'line-chart']</code>)</td>
 <td>Lays it over what is shown when the attributes, the view, the filters or the period change: the tags that stay keep their chart and their answer. No query of its own. A tag of <code>requires</code> the page has not defined stops it, with a message that names it</td>
 </tr>
 <tr>
-<td><code>element</code></td>
+<td><code>element</code> (experimental)</td>
 <td>A class that extends <code>BIComponents.Component</code></td>
 <td>Asks the query and shows the states; the class writes <code>generate_html(answer, spec)</code> in <code>this.contentElement</code> and keeps what it built (a map of Leaflet)</td>
 </tr>
@@ -4999,6 +5060,7 @@ the tags it may add, and <code>define</code> refuses them with a message that sa
 <p>In the class of the level <code>element</code>: <code>this.context(answer, spec)</code> (the <code>ctx</code> below), <code>this.select(value, event)</code> (a
 click filters the page) and <code>this.stateOf(value)</code> (<code>{ checked, excluded }</code>).</p>
 <h2 id="ctx"><code>ctx</code><a class="headerlink" href="#ctx" title="Permanent link">¶</a></h2>
+<p>The names marked stable are the ones to rely on; the others may change before 2.0.</p>
 <table>
 <thead>
 <tr>
@@ -5008,27 +5070,27 @@ click filters the page) and <code>this.stateOf(value)</code> (<code>{ checked, e
 </thead>
 <tbody>
 <tr>
-<td><code>spec</code>, <code>by</code></td>
+<td><code>spec</code>, <code>by</code> (stable)</td>
 <td>The query asked, the first dimension of <code>by</code></td>
 </tr>
 <tr>
-<td><code>attr(name)</code></td>
+<td><code>attr(name)</code> (stable)</td>
 <td>An attribute as written, <code>null</code> when absent</td>
 </tr>
 <tr>
-<td><code>label(column)</code>, <code>formatOf(column)</code></td>
+<td><code>label(column)</code>, <code>formatOf(column)</code> (stable)</td>
 <td>The name of a column for people, its format (<code>format</code> of the tag, else the answer's)</td>
 </tr>
 <tr>
-<td><code>format(value, format, { compact })</code></td>
+<td><code>format(value, format, { compact })</code> (stable)</td>
 <td>A value as text, in the locale of the component</td>
 </tr>
 <tr>
-<td><code>msg(key, params)</code>, <code>escape(text)</code></td>
+<td><code>msg(key, params)</code>, <code>escape(text)</code> (stable)</td>
 <td>A text of the <a href="../theme/#the-dictionary">dictionary</a>, text for HTML</td>
 </tr>
 <tr>
-<td><code>selection</code>, <code>selectable(values, { index })</code></td>
+<td><code>selection</code>, <code>selectable(values, { index })</code> (stable)</td>
 <td>The values of <code>by</code> selected; for <code>option</code>, a click on a mark filters on it</td>
 </tr>
 <tr>
@@ -5090,7 +5152,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>manifest<span cl
 module (write it again when a definition changes):</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"contract"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"library_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.27.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"library_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.25.0"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"tags"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"acme-gauge"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"chart"</span><span class="p">,</span><span class="w"> </span><span class="nt">"summary"</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">,</span><span class="w"> </span><span class="nt">"example"</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">,</span><span class="w"> </span><span class="nt">"requires"</span><span class="p">:</span><span class="w"> </span><span class="p">[[</span><span class="s2">"measure"</span><span class="p">]],</span><span class="w"> </span><span class="nt">"attributes"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 <span class="w">  </span><span class="nt">"components"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nt">"acme-gauge"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -5111,15 +5173,13 @@ text or the dict:</p>
 <span class="n">Artifact</span><span class="p">(</span><span class="n">html</span><span class="p">)</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">rights</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">components</span><span class="o">=</span><span class="p">[</span><span class="s2">"acme-components.mjs"</span><span class="p">])</span>  <span class="c1"># the renderer loads the module</span>
 </code></pre></div>
 <h2 id="how-the-library-writes-its-own">How the library writes its own<a class="headerlink" href="#how-the-library-writes-its-own" title="Permanent link">¶</a></h2>
-<p>Each component of the library is one module, <code>src/components/&lt;name&gt;.js</code>, that registers it and imports only shared
-helpers, never another component; <code>src/builtins.js</code> lists them, and <code>node scripts/builtins.mjs</code> writes from it the lists
-that import them (<code>src/components/index.js</code>, <code>src/definitions/index.js</code>, <code>src/outputs/blocks/index.js</code>) and one entry
-per tag for a <a href="../bundle/">bundle of your own</a> (<code>src/tags/&lt;tag&gt;.js</code>). Its definition is split in files that the
-bundles load apart, so that the validator, the Host and the outputs carry no drawing code: the declaration
-(<code>src/definitions/&lt;name&gt;.js</code>: tag, level, manifest, query, describe, outputs as data), the drawing
-(<code>drawBuiltin(declaration, { tag, &lt;level&gt; })</code> in the module of the component, which only the page loads), and the block
-of the outputs (<code>drawOutputs(declaration, { tag, block })</code> in <code>src/outputs/blocks/&lt;name&gt;.js</code>). A file of your own stays
-one object.</p>
+<p>Each data component of the library is one folder, <code>src/components/&lt;tag&gt;/</code>, written by hand: <code>declaration.js</code> (tag,
+level, manifest, query, describe, outputs as data), <code>index.js</code> (<code>drawBuiltin(declaration, { tag, &lt;level&gt; })</code>: what
+draws it, which only the page loads) and, for some, <code>outputs.js</code> (<code>drawOutputs(declaration, { tag, block })</code>: the
+block of the outputs, which only the outputs load). So the validator, the Host and the outputs carry no drawing code. A
+folder imports shared helpers only, never another component; <code>src/components/declarations.js</code> and
+<code>src/components/index.js</code> list them, and <code>bi-components/tags/&lt;tag&gt;</code> is its <code>index.js</code>, for a
+<a href="../bundle/">bundle of your own</a>. A file of your own stays one object.</p>
 
 
 

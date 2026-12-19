@@ -38,12 +38,11 @@ export default ({ attributes, Component }) => ({
     },
   },
   query: {
-    check(attrs) {
-      const tiles = attrs.tiles;
-      if (tiles && tiles !== 'none' && !/^https:\/\/[^\s"'<>]+\{z\}[^\s"'<>]*\{x\}[^\s"'<>]*\{y\}/.test(tiles)) {
-        throw Object.assign(new Error(`<my-tile-map>: tiles is an https address with {z}, {x} and {y}, or "none": tiles="${OSM}".`), { code: 'invalid-value' });
-      }
-    },
+    check: [{
+      if: { tiles: ['count>0', 'not matches ^none$', 'not matches ^https://[^\\s"\'<>]+\\{z\\}[^\\s"\'<>]*\\{x\\}[^\\s"\'<>]*\\{y\\}'] },
+      code: 'invalid-value',
+      message: `<my-tile-map>: tiles is an https address with {z}, {x} and {y}, or "none": tiles="${OSM}".`,
+    }],
   },
   element: class TileMap extends Component {
     get css() {

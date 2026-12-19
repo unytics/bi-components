@@ -14,13 +14,14 @@
 //
 // Every message, both ways, says its contract (`contract: 2`): the frame and the Host may load different versions of
 // the library. A message of another contract, or of none, is not read: a QUERY_RES of another contract fails its
-// queries with a message, any other is ignored.
+// queries with a message, any other is ignored. A STATE_SYNC with a key this version does not know is not read either,
+// and the frame says so to the Host (src/capabilities.js, STATE_KEYS).
 
 import { createDashboard, installDashboard } from '../dashboard.js';
 import { snapshotHtml, whenSettled } from '../print.js';
 import { formatValue } from '../format.js';
 import { msg } from '../i18n.js';
-import { CONTRACT, showContract } from '../capabilities.js';
+import { CONTRACT, STATE_KEYS, showContract, unknownKeys, unknownKeysText } from '../capabilities.js';
 
 // Subscribers are all notified in the same tick: a few milliseconds are enough to gather the score cards.
 const BATCH_WINDOW_MS = 4;
@@ -241,6 +242,14 @@ export function createIframeBridge(win = window) {
       }
     }
     else if (event.data.type === 'STATE_SYNC') {
+      // A key of another version is not read, and said to the Host: the state is not applied in part
+      const unknown = unknownKeys(event.data.payload, [...STATE_KEYS, 'capabilities']);
+      if (unknown.length) {
+        const message = unknownKeysText('STATE_SYNC', unknown);
+        console.error(message);
+        post({ type: 'RUNTIME_ERROR', message });
+        return;
+      }
       printing = event.data.payload?.capabilities?.print === true;
       // `dashboard.download` exists only for a Host that accepts downloads: the components show no button otherwise
       const accepted = event.data.payload?.capabilities?.downloads === true;

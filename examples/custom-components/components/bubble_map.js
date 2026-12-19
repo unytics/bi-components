@@ -65,14 +65,10 @@ export default ({ attributes }) => ({
   },
   query: {
     multi: true,
-    check(attrs) {
-      if (split(attrs.measure).length > 2) {
-        throw Object.assign(new Error(`<my-bubble-map> takes two measures at most, the size then the colour: measure="${split(attrs.measure).slice(0, 2).join(', ')}".`), { code: 'invalid-value' });
-      }
-      if (Boolean(attrs.lat) !== Boolean(attrs.lon)) {
-        throw Object.assign(new Error('<my-bubble-map>: lat and lon go together: lat="latitude" lon="longitude".'), { code: 'invalid-value' });
-      }
-    },
+    check: [
+      { if: { measure: 'count>2' }, code: 'invalid-value', message: '<my-bubble-map> takes two measures at most, the size then the colour: measure="revenue, orders".' },
+      { if: [{ lat: 'count>0', lon: 'count=0' }, { lat: 'count=0', lon: 'count>0' }], code: 'invalid-value', message: '<my-bubble-map>: lat and lon go together: lat="latitude" lon="longitude".' },
+    ],
     // The coordinates are asked with the values: they are dimensions of the query
     spec(spec, attrs) {
       const extra = attrs.lat && attrs.lon ? [attrs.lat.trim(), attrs.lon.trim()] : [];

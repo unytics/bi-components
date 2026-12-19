@@ -7,13 +7,13 @@
 import { withViewDefaults } from './view_defaults.js';
 import { splitList } from '../query_spec.js';
 import { presetRange } from '../periods.js';
-import { previousQuery } from '../definitions/figures.js';
+import { previousQuery } from '../components/previous_query.js';
 import { parseTree, elements } from './tree.js';
 import { readOutputs, selection, selected } from './select.js';
 import { FILTER_TAGS, definitionAt, isData, partsOf, scopeDocument, verdictOf } from './kinds.js';
 import { queryKey } from './key.js';
 import { queryOf } from '../registry.js';
-import '../definitions/index.js';
+import '../components/declarations.js';
 import { todayIn } from './text.js';
 
 const OPTIONS_OF_THE_PAGE = ['date_granularity', 'period_comparison_method'];
@@ -104,7 +104,7 @@ export function componentQueries(node, state) {
     return parts.map((part) => ({ role: part.role, spec: componentQueries({ tag: part.tag, attrs: part.attrs }, state)[0].spec, tag: part.tag, attrs: part.attrs }));
   }
   // A component written as a definition (src/registry.js): its query, as in the page
-  const spec = queryOf(definition, attrs, state, { check: false });
+  const spec = queryOf(definition, attrs, state);
   // A key figure asks the period compared beside it, with table and compare
   const others = definition.outputs?.queries ?? (definition.level === 'figure' ? previousQuery : null);
   const more = others ? others(spec, attrs, state) : {};

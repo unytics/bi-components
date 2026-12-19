@@ -117,7 +117,16 @@
       "shape": "horizontal-bars",
       "block": "chart",
       "parts": false,
-      "problems": []
+      "problems": [],
+      "check": [
+        {
+          "if": {
+            "targets": "not matches ^(\\s*(,|$)|[^,]*[^,]:\\s*-?[0-9.]+\\s*[kmKM]?\\s*(,|$))*$"
+          },
+          "code": "invalid-value",
+          "message": "<my-target-bars>: targets is a list of value:target: targets=\"France:120000, *:60000\"."
+        }
+      ]
     }
   }
 }

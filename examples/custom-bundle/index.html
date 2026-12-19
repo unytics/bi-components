@@ -18,7 +18,7 @@
   <template id="how-it-works">
     <h2>How it works</h2>
     <img src="../../assets/diagrams/static.svg" alt="">
-    <p>entry.js imports bi-components/core, then bi-components/components/&lt;tag&gt; for each component of the library it holds, and its own components. bi-components bundle writes the bundle and its manifest, which the validator, the reference of a model and the outputs read.</p>
+    <p>entry.js imports bi-components/core, then bi-components/tags/&lt;tag&gt; for each component of the library it holds, and its own components. bi-components bundle writes the bundle and its manifest, which the validator, the reference of a model and the outputs read.</p>
     <p><b>Try it</b></p>
     <ol>
       <li>Click Spain in the bars: every component filters on it.</li>
@@ -46,7 +46,7 @@
 
   <!-- The bundle of this example, in place of dist/bi-components.js: it loads the files beside it (layout.css, the
        tabs of the outputs) from its folder -->
-  <script src="build/bi-components-custom.js?v=c5a64269d6" defer></script>
+  <script src="build/bi-components-custom.js?v=2d69cb639b" defer></script>
 
   <script src="../example-bar.js?v=ace7c6ae8a" defer></script>
 </body>

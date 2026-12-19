@@ -1,6 +1,6 @@
 // The data components as definitions: one object per tag says everything the library needs to know of it, in the
 // browser, in Node and in the build. BIComponents.define(definition) adds one to a page; the components of the
-// library are defined the same way (src/definitions/ and src/components/), docs/reference/define.md.
+// library are defined the same way (src/components/<tag>/), docs/reference/define.md.
 //
 //   BIComponents.define({
 //     tag: 'acme-gauge',
@@ -17,7 +17,8 @@
 //   requires, attributes. The reference a model reads (componentsReference) and the validator take it from there.
 // - query: how its attributes become a query (src/query_spec.js), the same in the page and in the outputs:
 //   multi (several measures), sort(attrs) (the default order), breakdownLimit (the values of breakdown-by kept, 6),
-//   check(attrs) (throws, for the author, what it cannot draw: the component and the validator call it),
+//   check (what it cannot draw, said to the author: rules as data, src/checks.js, which the component and both
+//   validators read),
 //   spec(spec, attrs) (what it asks beyond buildQuerySpec); for the level html, extras(spec, attrs, state) (other
 //   queries, by name, sent with it) and none (no query of its own).
 // - describe (optional): { name: { en, fr }, total, measures(spec, attrs) }: the name of the chart a screen reader
@@ -54,18 +55,27 @@
 //   - problems: what no static output can draw, as data (src/verdicts.js): [{ needs, if, reason }]
 //   Without, a chart becomes an image of its option in the email and the PNG, and a table of its answer in a message.
 //
-// The library splits each of its own definitions in two: a declaration (src/definitions/<name>.js: tag, level,
-// manifest, query, describe, outputs), which the validator, the outputs and the Host read, and a drawing
-// (src/components/<name>.js: the key of its level, with its CSS), which only the page loads; a block function of the
-// outputs is a third file (src/outputs/blocks/<name>.js), which only the outputs load. The module of a component
-// registers it (drawBuiltin(declaration, drawing)) and imports shared helpers only, never another component; the list
-// of the components of the library is src/definitions/index.js (declarations) and src/components/index.js (the page).
+// The library keeps each of its own definitions in one folder, src/components/<tag>/, split in files: a declaration
+// (declaration.js: tag, level, manifest, query, describe, outputs), which the validator, the outputs and the Host
+// read, a drawing (index.js: the key of its level, with its CSS), which only the page loads, and, for some, the block
+// function of the outputs (outputs.js), which only the outputs load. index.js registers it (drawBuiltin(declaration,
+// drawing)) and imports shared helpers only, never another component; the list of the components of the library is
+// src/components/declarations.js (declarations) and src/components/index.js (the page).
 // A definition outside the library is one object, both at once.
 //
 // No DOM needed: in the browser, the module of each level gives its class (setLevelClass), and each definition becomes
 // a custom element as soon as the class of its level and its drawing are known, in any order.
+//
+// One registry per realm, this module: a page has one (bi-components.js), the tabs of the outputs another
+// (bi-components-outputs.js, which defines again what the page defined), a Node process one. What is defined stays
+// defined: so nothing that reads a document defines into it. The validators and the outputs made on a server read the
+// components a document defines (its <script type="application/json" data-bi-definition>) into a map of their own,
+// for that document (src/validate.js, src/outputs/scope.js); only the library, a bundle of your own and the modules
+// of `--components` (defined once per command) are added here. A registry passed as an argument to every reader
+// (validator, manifest, outputs, describe) would allow two sets of components in one process: no use needs it yet.
 import { buildQuerySpec } from './query_spec.js';
 import { verdictsProblem } from './verdicts.js';
+import { checkProblem } from './checks.js';
 
 const DEFINITIONS = new Map();
 const listeners = new Set();
@@ -137,7 +147,7 @@ function checkDefinition(definition, { builtin }) {
     }
   }
   if (!manifest || typeof manifest !== 'object') {
-    throw refuse(`<${tag}> needs manifest: { kind, summary, example, attributes }.`);
+    throw refuse(`<${tag}> needs manifest: { kind, summary, example, attributes }. A dashboard writes it in a <script type="application/json" data-bi-definition> before its script (docs/reference/define.md).`);
   }
   if (!DATA_KINDS.includes(manifest.kind)) {
     throw refuse(`<${tag}>: manifest.kind is one of ${DATA_KINDS.join(', ')}, not "${manifest.kind}".`);
@@ -156,6 +166,10 @@ function checkDefinition(definition, { builtin }) {
     throw refuse(`<${tag}> draws with one of option (ECharts), figure (a key figure), html (HTML of its own), compose (other tags) or element (a class): it has ${levels.length ? levels.join(' and ') : 'none'}.`);
   }
   checkLevel(tag, definition);
+  const check = definition.query?.check;
+  if (check !== undefined && checkProblem(check)) {
+    throw refuse(`<${tag}>: ${checkProblem(check)}`);
+  }
   if (definition.requires !== undefined && !(Array.isArray(definition.requires) && definition.requires.every((one) => typeof one === 'string' && TAG.test(one)))) {
     throw refuse(`<${tag}>: requires is the list of the tags its template uses: requires: ['score-card', 'line-chart'].`);
   }
@@ -190,14 +204,14 @@ export function define(definition) {
   return add(definition, { builtin: false });
 }
 
-// The declaration of a component of the library (src/definitions/): everything but what draws it. Declared once: the
-// list of the library (src/definitions/index.js) and the module of the component may both declare it.
+// The declaration of a component of the library (src/components/<tag>/declaration.js): everything but what draws it.
+// Declared once: the list of the library (src/components/declarations.js) and the module of the component may both declare it.
 export function declareBuiltin(declaration) {
   const declared = DEFINITIONS.get(declaration?.tag);
   return declared?.builtin ? declared : add(declaration, { builtin: true });
 }
 
-// A component of the library in the page (src/components/<name>.js): its declaration, and its drawing { tag, <its
+// A component of the library in the page (src/components/<tag>/index.js): its declaration, and its drawing { tag, <its
 // level>: ..., check(spec, attrs) }. check: what the drawing cannot draw, checked by the page before the query (the
 // validator and the outputs do not run it).
 export function drawBuiltin(declaration, drawing) {
@@ -219,7 +233,7 @@ export function drawBuiltin(declaration, drawing) {
   return entry;
 }
 
-// The block of a component of the library in the static outputs (src/outputs/blocks/<name>.js): outputs.block of its
+// The block of a component of the library in the static outputs (src/components/<tag>/outputs.js): outputs.block of its
 // declaration, a function (answer, ctx) -> the block of its shape. Only the outputs load it, so that the validator and
 // the Host carry no drawing code.
 export function drawOutputs(declaration, { tag, block }) {
@@ -277,13 +291,10 @@ export function takesSeveral(definition, attrs = {}) {
 
 // The query of a component of this definition, from its attributes as written and the state of the page (the
 // filters, the period, the options): the same in the page (chartElement, figureElement) and in the outputs
-// (src/outputs/plan.js). Throws what the definition cannot draw.
-// (check: false in the plan of the outputs, which reports the problems of a document elsewhere)
-export function queryOf(definition, attrs, state = {}, { check = true } = {}) {
+// (src/outputs/plan.js). What the definition cannot draw (query.check) is checked before, by the page
+// (check_attributes of src/components/base_chart.js) and the validator (src/checks.js), never by the outputs.
+export function queryOf(definition, attrs, state = {}) {
   const query = definition.query || {};
-  if (check) {
-    query.check?.(attrs);
-  }
   const spec = buildQuerySpec(attrs, state, {
     multi: takesSeveral(definition, attrs),
     defaultSort: query.sort?.(attrs) || {},
@@ -298,9 +309,4 @@ export function queryOf(definition, attrs, state = {}, { check = true } = {}) {
 export function specOf(tag, spec, attrs) {
   const query = DEFINITIONS.get(tag)?.query;
   return query?.spec ? query.spec(spec, attrs) : spec;
-}
-
-// The checks of a definition, for the validator: throws an Error (with a `code`) for what the tag cannot draw
-export function checkDefined(tag, attrs) {
-  DEFINITIONS.get(tag)?.query?.check?.(attrs);
 }

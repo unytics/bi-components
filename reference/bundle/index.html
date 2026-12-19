@@ -4666,15 +4666,15 @@ Host and the outputs which components it holds.</p>
 <p><img alt="A bundle of your own: the core, the components you choose, yours" src="../../assets/diagrams/page.svg" /></p>
 <div class="admonition warning">
 <p class="admonition-title">May change before 2.0</p>
-<p>New in 1.28.0. The entries <code>bi-components/core</code> and <code>bi-components/components/&lt;tag&gt;</code> may change in a minor version
+<p>New in 1.28.0. The entries <code>bi-components/core</code> and <code>bi-components/tags/&lt;tag&gt;</code> may change in a minor version
 before 2.0: pin the version of the library a bundle is built with.</p>
 </div>
 <h2 id="build-it">Build it<a class="headerlink" href="#build-it" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code><span class="c1">// entry.js</span>
 <span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">define</span><span class="p">,</span><span class="w"> </span><span class="nx">attributes</span><span class="p">,</span><span class="w"> </span><span class="nx">Component</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/core'</span><span class="p">;</span>
-<span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/components/score-card'</span><span class="p">;</span>
-<span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/components/data-table'</span><span class="p">;</span>
-<span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/components/line-chart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/tags/score-card'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/tags/data-table'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/tags/line-chart'</span><span class="p">;</span>
 <span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">storeMap</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./acme-store-map.js'</span><span class="p">;</span>
 
 <span class="nx">define</span><span class="p">(</span><span class="nx">storeMap</span><span class="p">({</span><span class="w"> </span><span class="nx">attributes</span><span class="p">,</span><span class="w"> </span><span class="nx">Component</span><span class="w"> </span><span class="p">}));</span>
@@ -4706,7 +4706,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>bundle<span clas
 </tr>
 </tbody>
 </table>
-<p>Each component of the library is one entry, <code>bi-components/components/&lt;tag&gt;</code>, for the twenty data components
+<p>Each component of the library is one entry, <code>bi-components/tags/&lt;tag&gt;</code>, for the twenty data components
 (<code>bar-chart</code>, <code>score-card</code>, <code>data-table</code>, <code>measures-explorer</code>...). The filters, the tabs, the layout tags,
 <code>&lt;bi-markdown&gt;</code> and the outputs are in the core. A composition that draws with other tags
 (<code>&lt;measures-explorer&gt;</code>, <code>&lt;bar-chart-grid&gt;</code>) needs them in the bundle: else <code>bi-components bundle</code> fails, and says which
@@ -4749,7 +4749,7 @@ imported (draw in its level, import a library that needs the page inside it).</p
 </table>
 <p>A tag of the library the bundle does not hold is an error, <code>not-in-bundle</code>: "<code>&lt;bar-chart&gt;</code> is not available in this
 bundle: write one of its components (...), or build the bundle again with <code>import
-'bi-components/components/bar-chart'</code>." The reference a model reads lists the components of the bundle only, and the
+'bi-components/tags/bar-chart'</code>." The reference a model reads lists the components of the bundle only, and the
 outputs ask nothing for the others. The manifest carries <code>contract</code>: one of another contract, or of none, is refused,
 with what to build again.</p>
 <h2 id="components-of-the-bundle-components-of-a-dashboard">Components of the bundle, components of a dashboard<a class="headerlink" href="#components-of-the-bundle-components-of-a-dashboard" title="Permanent link">¶</a></h2>
