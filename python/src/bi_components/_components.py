@@ -6,7 +6,7 @@ writes what the package reads of them (docs/reference/define.md), and `bi-compon
 bi-components-acme.js` the same file next to a bundle of your own, with `builtins`: the components of the library the
 bundle holds, every one when it is not written (docs/reference/bundle.md):
 
-    {"contract": 2, "library_version": "1.27.0",
+    {"contract": 2, "library_version": "1.25.0",
      "tags": {"acme-gauge": {"kind", "summary", "example", "requires", "attributes"}},
      "components": {"acme-gauge": {"level", "verdicts", "shape", "block", "parts", "problems"}}}
 

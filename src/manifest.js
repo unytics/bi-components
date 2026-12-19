@@ -45,7 +45,7 @@ import * as ATTRIBUTES from './attributes.js';
 import { valueFormat } from './attributes.js';
 import { definitionOf, definitions, onDefine, reservePrefixes } from './registry.js';
 import { readBundle } from './bundle.js';
-import './definitions/index.js';
+import { BUILTIN } from './components/declarations.js';
 
 const PERIOD_FILTER = {
   presets: { type: 'text', description: 'Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets="last_month:Previous month, ytd". Without a label, it is written in the language of the page.' },
@@ -80,19 +80,8 @@ export const MANIFEST = {
     'param-*': 'Anything else the server understands: param-scope="like_for_like" travels as params.scope in the query.',
   },
   tags: {
-    'bar-chart': definitionOf('bar-chart').manifest,
-    'line-chart': definitionOf('line-chart').manifest,
-    'area-chart': definitionOf('area-chart').manifest,
-    'pie-chart': definitionOf('pie-chart').manifest,
-    'doughnut-chart': definitionOf('doughnut-chart').manifest,
-    'scatter-chart': definitionOf('scatter-chart').manifest,
-    'histogram-chart': definitionOf('histogram-chart').manifest,
-    'heatmap-chart': definitionOf('heatmap-chart').manifest,
-    'funnel-chart': definitionOf('funnel-chart').manifest,
-    'waterfall-chart': definitionOf('waterfall-chart').manifest,
-    'score-card': definitionOf('score-card').manifest,
-    'bi-value': definitionOf('bi-value').manifest,
-    'data-table': definitionOf('data-table').manifest,
+    // The data components, from their declarations (src/components/<tag>/declaration.js), in the order of the library
+    ...Object.fromEntries(BUILTIN.map((declaration) => [declaration.tag, declaration.manifest])),
     'period-filter': {
       kind: 'filter',
       summary: 'The period of the page: presets and two dates.',
@@ -244,10 +233,6 @@ export const MANIFEST = {
         'rest-path': { type: 'text', description: 'The path of the REST API: /rest/v1 by default, "" for a PostgREST served at the url itself.' },
       },
     },
-    'bar-chart-grid': definitionOf('bar-chart-grid').manifest,
-    'measures-explorer': definitionOf('measures-explorer').manifest,
-    'tables-list': definitionOf('tables-list').manifest,
-    'table-columns': definitionOf('table-columns').manifest,
     'output-email': {
       kind: 'output',
       summary: 'An email: key figures and tables as text, charts as images, files of other outputs attached.',

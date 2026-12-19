@@ -585,7 +585,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       continue;
     }
     if (!tag && manifest.bundle?.absent.includes(name)) {
-      error('not-in-bundle', offset, name, null, `<${name}> is not available in this bundle: write one of its components (${currentTags.filter((current) => DATA_KINDS.includes(manifest.tags[current].kind)).map((current) => `<${current}>`).join(', ')}), or build the bundle again with import 'bi-components/components/${name}'.`);
+      error('not-in-bundle', offset, name, null, `<${name}> is not available in this bundle: write one of its components (${currentTags.filter((current) => DATA_KINDS.includes(manifest.tags[current].kind)).map((current) => `<${current}>`).join(', ')}), or build the bundle again with import 'bi-components/tags/${name}'.`);
       unknownTags += 1;
       continue;
     }

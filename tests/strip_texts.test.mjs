@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { stripTexts } from '../bin/strip_texts.mjs';
 import { pageOptions } from '../bin/bundle.mjs';
-import { barChart as declared } from '../src/definitions/series_charts.js';
+import declared from '../src/components/bar-chart/declaration.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 

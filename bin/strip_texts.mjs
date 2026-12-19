@@ -4,7 +4,8 @@
 // the validator, the Host and the outputs, which keep them: a page draws without them. Left out, they are about a
 // fifth of the page bundle.
 //
-// stripTexts(source) changes the text of a module of declarations (src/definitions/*.js, src/attributes.js) before the
+// stripTexts(source) changes the text of a module of declarations (src/components/<tag>/declaration.js, the factory of
+// the charts of series src/components/series_charts.js, src/attributes.js) before the
 // bundler reads it: the value of each property named below becomes '' (a text) or undefined (the rest). A property is
 // a name followed by ':' right after '{' or ','; strings, templates, comments and regular expressions are skipped
 // whole, so that nothing inside them is taken for one. The constants only these values used are then left out of the
@@ -17,7 +18,7 @@ const TEXTS = new Set(['summary', 'example', 'semanticExample', 'sandboxSummary'
 const DROPPED = new Set(['outputs', 'verdicts', 'mistakes']);
 // The modules whose texts go: the declarations of the library and the attributes they share, in the package at `root`
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-export const strippedModules = (root) => new RegExp(`^${escape(path.resolve(root))}[\\\\/]src[\\\\/](definitions[\\\\/][^\\\\/]+|attributes)\\.js$`);
+export const strippedModules = (root) => new RegExp(`^${escape(path.resolve(root))}[\\\\/]src[\\\\/](components[\\\\/][^\\\\/]+[\\\\/]declaration|components[\\\\/]series_charts|attributes)\\.js$`);
 
 const IDENTIFIER = /[A-Za-z_$][\w$]*/y;
 

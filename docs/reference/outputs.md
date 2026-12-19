@@ -29,13 +29,12 @@ Their attributes, `for` included: [Attributes of the output tags](components.md#
 | `<pie-chart>` | yes | yes | yes | simplified | yes | yes |
 | `<doughnut-chart>` | yes | yes | simplified | simplified | yes | yes |
 | `<scatter-chart>` | yes | no | no | no | yes | yes |
-| `<heatmap-chart>` | yes | no | no | no | yes | yes |
 | `<histogram-chart>` | yes | simplified | simplified | simplified | yes | yes |
+| `<heatmap-chart>` | yes | no | no | no | yes | yes |
 | `<funnel-chart>` | yes | simplified | simplified | simplified | yes | yes |
 | `<waterfall-chart>` | yes | simplified | simplified | simplified | yes | yes |
 | `<score-card>` | yes | yes | yes | yes | yes | no |
 | `<bi-value>` | yes | yes | yes | yes | yes | no |
-| `<bi-markdown>` | yes | yes | yes | yes | simplified | no |
 | `<data-table>` | yes | yes | yes | simplified | yes | no |
 | `<leaderboard-table>` | yes | simplified | simplified | simplified | yes | yes |
 | `<period-table>` | no | no | no | no | no | no |
@@ -45,6 +44,7 @@ Their attributes, `for` included: [Attributes of the output tags](components.md#
 | `<tables-list>` | no | no | no | no | no | no |
 | `<table-columns>` | no | no | no | no | no | no |
 | `<tab-group>` | simplified | yes | simplified | yes | yes | yes |
+| `<bi-markdown>` | yes | yes | yes | yes | simplified | no |
 
 Simplified, and how:
 

@@ -1,6 +1,6 @@
 // The data components as definitions: one object per tag says everything the library needs to know of it, in the
 // browser, in Node and in the build. BIComponents.define(definition) adds one to a page; the components of the
-// library are defined the same way (src/definitions/ and src/components/), docs/reference/define.md.
+// library are defined the same way (src/components/<tag>/), docs/reference/define.md.
 //
 //   BIComponents.define({
 //     tag: 'acme-gauge',
@@ -55,12 +55,12 @@
 //   - problems: what no static output can draw, as data (src/verdicts.js): [{ needs, if, reason }]
 //   Without, a chart becomes an image of its option in the email and the PNG, and a table of its answer in a message.
 //
-// The library splits each of its own definitions in two: a declaration (src/definitions/<name>.js: tag, level,
-// manifest, query, describe, outputs), which the validator, the outputs and the Host read, and a drawing
-// (src/components/<name>.js: the key of its level, with its CSS), which only the page loads; a block function of the
-// outputs is a third file (src/outputs/blocks/<name>.js), which only the outputs load. The module of a component
-// registers it (drawBuiltin(declaration, drawing)) and imports shared helpers only, never another component; the list
-// of the components of the library is src/definitions/index.js (declarations) and src/components/index.js (the page).
+// The library keeps each of its own definitions in one folder, src/components/<tag>/, split in files: a declaration
+// (declaration.js: tag, level, manifest, query, describe, outputs), which the validator, the outputs and the Host
+// read, a drawing (index.js: the key of its level, with its CSS), which only the page loads, and, for some, the block
+// function of the outputs (outputs.js), which only the outputs load. index.js registers it (drawBuiltin(declaration,
+// drawing)) and imports shared helpers only, never another component; the list of the components of the library is
+// src/components/declarations.js (declarations) and src/components/index.js (the page).
 // A definition outside the library is one object, both at once.
 //
 // No DOM needed: in the browser, the module of each level gives its class (setLevelClass), and each definition becomes
@@ -196,14 +196,14 @@ export function define(definition) {
   return add(definition, { builtin: false });
 }
 
-// The declaration of a component of the library (src/definitions/): everything but what draws it. Declared once: the
-// list of the library (src/definitions/index.js) and the module of the component may both declare it.
+// The declaration of a component of the library (src/components/<tag>/declaration.js): everything but what draws it.
+// Declared once: the list of the library (src/components/declarations.js) and the module of the component may both declare it.
 export function declareBuiltin(declaration) {
   const declared = DEFINITIONS.get(declaration?.tag);
   return declared?.builtin ? declared : add(declaration, { builtin: true });
 }
 
-// A component of the library in the page (src/components/<name>.js): its declaration, and its drawing { tag, <its
+// A component of the library in the page (src/components/<tag>/index.js): its declaration, and its drawing { tag, <its
 // level>: ..., check(spec, attrs) }. check: what the drawing cannot draw, checked by the page before the query (the
 // validator and the outputs do not run it).
 export function drawBuiltin(declaration, drawing) {
@@ -225,7 +225,7 @@ export function drawBuiltin(declaration, drawing) {
   return entry;
 }
 
-// The block of a component of the library in the static outputs (src/outputs/blocks/<name>.js): outputs.block of its
+// The block of a component of the library in the static outputs (src/components/<tag>/outputs.js): outputs.block of its
 // declaration, a function (answer, ctx) -> the block of its shape. Only the outputs load it, so that the validator and
 // the Host carry no drawing code.
 export function drawOutputs(declaration, { tag, block }) {

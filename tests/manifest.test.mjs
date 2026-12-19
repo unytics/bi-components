@@ -10,7 +10,7 @@ import { definitions } from '../src/registry.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const sources = [
-  ...readdirSync(new URL('../src/components/', import.meta.url)).filter((file) => file.endsWith('.js')).map((file) => read(`../src/components/${file}`)),
+  ...readdirSync(new URL('../src/components/', import.meta.url), { recursive: true }).filter((file) => file.endsWith('.js')).map((file) => read(`../src/components/${file}`)),
   read('../src/connectors/http-api.js'),
   read('../src/connectors/cube.js'),
   read('../src/connectors/supabase.js'),

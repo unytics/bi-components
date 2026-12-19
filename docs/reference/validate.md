@@ -6,7 +6,7 @@
 |---|---|
 | `bi-components/validate` (`src/validate.js`) | `validateDashboard`, `SETUPS` (`['page', 'backend', 'sandbox']`) |
 | `bi-components` (`dist/bi-components-host.js`) | `validateDashboard`, `dashboardToHtml`, `dashboardFromHtml`, `validateDashboardJson`, `dashboardJsonSchema`, `DashboardJsonError` |
-| `bi-components/src/dashboard_json.js` | The JSON functions, in Node |
+| `bi-components/dashboard-json` | The JSON functions, in Node |
 
 The other exports of these files may change without notice.
 

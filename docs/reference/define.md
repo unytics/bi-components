@@ -35,7 +35,7 @@ A file of components can load before or after the library: a function pushed to 
 the library is there (at once if it already is), with `window.BIComponents` (`{ define, attributes, Component }`).
 
 ``` html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.26.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.25.0/dist/bi-components.js" defer></script>
 <script src="acme-components.js" defer></script>
 ```
 
@@ -198,7 +198,7 @@ module (write it again when a definition changes):
 ``` json
 {
   "contract": 2,
-  "library_version": "1.27.0",
+  "library_version": "1.25.0",
   "tags": { "acme-gauge": { "kind": "chart", "summary": "...", "example": "...", "requires": [["measure"]], "attributes": {} } },
   "components": {
     "acme-gauge": {

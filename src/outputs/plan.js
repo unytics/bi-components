@@ -7,13 +7,13 @@
 import { withViewDefaults } from './view_defaults.js';
 import { splitList } from '../query_spec.js';
 import { presetRange } from '../periods.js';
-import { previousQuery } from '../definitions/figures.js';
+import { previousQuery } from '../components/previous_query.js';
 import { parseTree, elements } from './tree.js';
 import { readOutputs, selection, selected } from './select.js';
 import { FILTER_TAGS, definitionAt, isData, partsOf, scopeDocument, verdictOf } from './kinds.js';
 import { queryKey } from './key.js';
 import { queryOf } from '../registry.js';
-import '../definitions/index.js';
+import '../components/declarations.js';
 import { todayIn } from './text.js';
 
 const OPTIONS_OF_THE_PAGE = ['date_granularity', 'period_comparison_method'];

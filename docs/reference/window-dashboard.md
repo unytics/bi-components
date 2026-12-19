@@ -94,8 +94,8 @@ What the Host checks in each message, and how the document of the frame is writt
 ## Your own connector: `createDashboard`, `installDashboard` { #another-engine-your-own-connector }
 
 ``` js
-import { createDashboard, installDashboard } from 'bi-components/src/dashboard.js';
-import { columnsFor } from 'bi-components/src/answer.js';
+import { createDashboard, installDashboard } from 'bi-components/dashboard';
+import { columnsFor } from 'bi-components/answer';
 
 const { dashboard } = createDashboard({
   query: async (spec, { timeoutMs }) => ({ contract: 2, columns: columnsFor(spec), rows: await askMyEngine(spec), meta: {} }),

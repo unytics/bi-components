@@ -9,7 +9,7 @@ Host and the outputs which components it holds.
 ![A bundle of your own: the core, the components you choose, yours](../assets/diagrams/page.svg)
 
 !!! warning "May change before 2.0"
-    New in 1.28.0. The entries `bi-components/core` and `bi-components/components/<tag>` may change in a minor version
+    New in 1.28.0. The entries `bi-components/core` and `bi-components/tags/<tag>` may change in a minor version
     before 2.0: pin the version of the library a bundle is built with.
 
 ## Build it
@@ -17,9 +17,9 @@ Host and the outputs which components it holds.
 ``` js
 // entry.js
 import { define, attributes, Component } from 'bi-components/core';
-import 'bi-components/components/score-card';
-import 'bi-components/components/data-table';
-import 'bi-components/components/line-chart';
+import 'bi-components/tags/score-card';
+import 'bi-components/tags/data-table';
+import 'bi-components/tags/line-chart';
 import { storeMap } from './acme-store-map.js';
 
 define(storeMap({ attributes, Component }));
@@ -39,7 +39,7 @@ npx bi-components bundle entry.js -o public/bi/bi-components-acme.js
 | `bi-components-acme.manifest.json` | Its manifest: `{ contract, library_version, builtins, tags, components }`, `builtins` the components of the library it holds, `tags` and `components` yours, as [`bi-components manifest`](cli.md#manifest) writes them. |
 | `echarts.js`, `ssf.js`, `bi-components-outputs.js`, `layout.css`, `inter.woff2` | What it loads from its folder. `echarts.js` only when a chart is drawn: a bundle without one never loads it. |
 
-Each component of the library is one entry, `bi-components/components/<tag>`, for the twenty data components
+Each component of the library is one entry, `bi-components/tags/<tag>`, for the twenty data components
 (`bar-chart`, `score-card`, `data-table`, `measures-explorer`...). The filters, the tabs, the layout tags,
 `<bi-markdown>` and the outputs are in the core. A composition that draws with other tags
 (`<measures-explorer>`, `<bar-chart-grid>`) needs them in the bundle: else `bi-components bundle` fails, and says which
@@ -76,7 +76,7 @@ The validator, the reference and the outputs read the manifest everywhere:
 
 A tag of the library the bundle does not hold is an error, `not-in-bundle`: "`<bar-chart>` is not available in this
 bundle: write one of its components (...), or build the bundle again with `import
-'bi-components/components/bar-chart'`." The reference a model reads lists the components of the bundle only, and the
+'bi-components/tags/bar-chart'`." The reference a model reads lists the components of the bundle only, and the
 outputs ask nothing for the others. The manifest carries `contract`: one of another contract, or of none, is refused,
 with what to build again.
 

@@ -30,5 +30,5 @@
 // Outside a frame, in a page of its own, it also brings the look of a dashboard: layout.css and the font Inter, from
 // its own folder (page_style.js), unless the page links a layout.css itself.
 import './core.js';
-// Every data component of the library: the one list of them, src/builtins.js, written as src/components/index.js
+// Every data component of the library: one folder each, src/components/<tag>/, listed in src/components/declarations.js and src/components/index.js
 import './components/index.js';

@@ -5,9 +5,9 @@
 //
 // No chart of ECharts is in it: the page never loads echarts.js.
 import { define, attributes, Component } from 'bi-components/core';
-import 'bi-components/components/score-card';
-import 'bi-components/components/leaderboard-table';
-import 'bi-components/components/data-table';
+import 'bi-components/tags/score-card';
+import 'bi-components/tags/leaderboard-table';
+import 'bi-components/tags/data-table';
 import targetBars from '../custom-components/components/target_bars.js';
 
 define(targetBars({ attributes, Component }));

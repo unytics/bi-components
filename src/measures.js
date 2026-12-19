@@ -1,7 +1,7 @@
 // A file of measures, read in JavaScript: the dictionary of the validator, the text a model reads, and the
 // capabilities of an engine on it.
 //
-//   import { measuresDictionary, measuresText } from 'bi-components/src/measures.js';
+//   import { measuresDictionary, measuresText } from 'bi-components/measures';
 //   validateDashboard(html, { dictionary: measuresDictionary(model) });
 //
 // `model` is the JSON of a file of measures (docs/guides/measures-and-sql.md, A file of measures). JavaScript reads no YAML:

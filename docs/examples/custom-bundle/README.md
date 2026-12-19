@@ -28,16 +28,16 @@ npx bi-components bundle docs/examples/custom-bundle/entry.js -o docs/examples/c
 ```js
 // entry.js
 import { define, attributes, Component } from 'bi-components/core';
-import 'bi-components/components/score-card';
-import 'bi-components/components/leaderboard-table';
-import 'bi-components/components/data-table';
+import 'bi-components/tags/score-card';
+import 'bi-components/tags/leaderboard-table';
+import 'bi-components/tags/data-table';
 import targetBars from '../custom-components/components/target_bars.js';
 
 define(targetBars({ attributes, Component }));
 ```
 
 `bi-components/core` is the dashboard, the filters, the connectors, the tabs and the outputs, without any data
-component. Each `bi-components/components/<tag>` adds one component of the library. A component of your own is defined
+component. Each `bi-components/tags/<tag>` adds one component of the library. A component of your own is defined
 with `define` of the core, as `BIComponents.define` in a page.
 
 ## What the bundle writes beside it
@@ -53,6 +53,6 @@ npx bi-components reference --bundle docs/examples/custom-bundle/build/bi-compon
 
 A `<bar-chart>` in a page of this bundle is an error: "`<bar-chart>` is not available in this bundle: write one of its
 components (`<score-card>`, `<data-table>`, `<leaderboard-table>`, `<my-target-bars>`), or build the bundle again with
-`import 'bi-components/components/bar-chart'`." In Python, `components=` takes the same file.
+`import 'bi-components/tags/bar-chart'`." In Python, `components=` takes the same file.
 
 Everything about bundles: [A bundle of your own](../../reference/bundle.md).

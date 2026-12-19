@@ -14,7 +14,7 @@ const isNumber = (value) => typeof value === 'number' ? Number.isFinite(value) :
 
 
 // The checks of a tag (its query.check, src/registry.js) and what it asks beyond buildQuerySpec (its query.spec): those
-// of src/definitions/, for the tests and the validator
+// of src/components/<tag>/declaration.js, for the tests and the validator
 export const checkChartAttributes = (tag, attrs = {}) => checkDefined(tag, attrs);
 export const chartQuery = (tag, spec, attrs = {}) => specOf(tag, spec, attrs);
 

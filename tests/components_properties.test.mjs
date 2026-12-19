@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
-const components = readdirSync(new URL('../src/components/', import.meta.url)).filter((file) => file.endsWith('.js'));
+const components = readdirSync(new URL('../src/components/', import.meta.url), { recursive: true }).filter((file) => file.endsWith('.js'));
 
 // Every attribute a component reads: getAttribute('x'), hasAttribute('x'), this.attr('x', 'y'), and in
 // query_spec.js get('x', 'y'), flag('x'), choice('x', 'y')

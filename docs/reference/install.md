@@ -97,7 +97,7 @@ The package also holds:
 | `bi-components/layout.css` | The [layout](theme.md#layout) of the page around the components, for a page of your own. |
 | `bi-components/chat.css` (`bi-components/conversation.css`) | The look of a conversation with a model: `<bi-conversation>`, `<bi-message from="user">`, `<bi-message from="assistant">` (`pending` while the agent thinks), `<bi-artifact-card>`, and the panel of a dashboard: `<bi-artifact-panel>`, `<bi-panel-header>`, `<bi-panel-title>`, `<bi-versions>`, `<bi-panel-actions>`, `<bi-panel-body>`, `<bi-code-view>`, `<bi-segmented>`. The comment at the top of the file lists them. `bi-components/chat`: the [chat kit](../guides/chat-kit.md). |
 | `bi-components/manifest`, `bi-components/validate` | The tags as data, and the validator. |
-| `bi-components/core`, `bi-components/components/<tag>` | The core of the library and each of its components, for a [bundle of your own](bundle.md): `npx bi-components bundle entry.js -o public/bi-components-acme.js`. |
+| `bi-components/core`, `bi-components/tags/<tag>` | The core of the library and each of its components, for a [bundle of your own](bundle.md): `npx bi-components bundle entry.js -o public/bi-components-acme.js`. |
 | `bi-components/schema/*.json` | The [contract](query-contract.md#the-contract). |
 
 See [the files of a Host](embed-dashboard.md#the-files-of-a-host).

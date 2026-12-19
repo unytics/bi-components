@@ -484,6 +484,144 @@ export interface DataTableAttributes {
   link?: string;
 }
 
+/** <leaderboard-table>: The values of a dimension ranked by a measure: a bar each, the share of the total, the change against the period compared. A click filters the page, Ctrl / Cmd + click keeps only that value. */
+export interface LeaderboardTableAttributes {
+  /** The table to query: measure and by are then SQL, computed by the database. */
+  table?: string;
+  /** What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure="revenue, margin_rate". */
+  measure?: string;
+  /** The dimension ranked. Its own filter is left out of the query: every value stays, the selected ones checked. */
+  by?: string;
+  /** Other measures as columns, after the change: columns="orders, avg_order_value". */
+  columns?: string;
+  /** The values shown (7); the selected values beyond them are added under a rule. */
+  limit?: number | string;
+  /** The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column. */
+  compare?: 'year' | 'month' | 'previous' | true | (string & {});
+  /** The order: sort-by="revenue desc" (the measure, biggest first). sort-by="$sort|revenue desc" makes the headers sort, writing the view value sort. */
+  sortBy?: string;
+  /** search="$search": a search box that writes the view value search; the engine answers the values that contain it. */
+  search?: string;
+  /** A view value the title writes with by when clicked: sets="dimension". */
+  sets?: string;
+  /** Select all and Exclude buttons above the table. */
+  tools?: boolean;
+  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
+  format?: string;
+  /** A title above the component. */
+  title?: string;
+  /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
+  where?: string;
+  /** The column the period of the page and time apply to, when it is not the one of the table. */
+  dateColumn?: string;
+}
+
+/** <period-table>: A measure by period, a column per period: the total and its change, then the period before and the change, or a row per value of a dimension (a click filters the page). */
+export interface PeriodTableAttributes {
+  /** The table to query: measure and by are then SQL, computed by the database. */
+  table?: string;
+  /** What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure="revenue, margin_rate". */
+  measure?: string;
+  /** The period of a column: day, week, month (by default), quarter or year. */
+  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | (string & {});
+  /** A row per value of this dimension, its first values by the measure, then the selected ones. A click on a row filters the page. */
+  by?: string;
+  /** The values of by shown (7). */
+  limit?: number | string;
+  /** The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column. */
+  compare?: 'year' | 'month' | 'previous' | true | (string & {});
+  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
+  format?: string;
+  /** A title above the component. */
+  title?: string;
+  /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
+  where?: string;
+  /** The column the period of the page and time apply to, when it is not the one of the table. */
+  dateColumn?: string;
+}
+
+/** <active-filters>: The filters of the page as pills: a click on a pill turns its values into an exclusion and back, its cross removes it, Clear filters removes them all. */
+export interface ActiveFiltersAttributes {
+  /** The names of the dimensions: labels="country:Country, channel:Sales channel". Without, from their names. */
+  labels?: string;
+  /** A click on a pill turns its values into an exclusion and back (on by default; exclude="false" for none). */
+  exclude?: boolean;
+}
+
+/** <bar-chart-grid>: One bar chart per dimension, to explore a table. */
+export interface BarChartGridAttributes {
+  /** The table to query: measure and by are then SQL, computed by the database. */
+  table?: string;
+  /** What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure="revenue, margin_rate". */
+  measure?: string;
+  /** The dimensions, one chart each. With table and without by: every text column. */
+  by?: string;
+  /** One line chart per grain: time="month", or time="week, month". With table, on the date column. */
+  time?: (string & {});
+  /** A measure or a dimension, with an optional direction: sort-by="revenue desc". */
+  sortBy?: string;
+  /** The number of rows. */
+  limit?: number | string;
+  /** Horizontal bars: a ranking, the biggest values first. */
+  horizontal?: boolean;
+  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
+  format?: string;
+  /** A title above the component. */
+  title?: string;
+  /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
+  where?: string;
+  /** The column the period of the page and time apply to, when it is not the one of the table. */
+  dateColumn?: string;
+  /** A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
+  compare?: 'year' | 'month' | 'previous' | true | (string & {});
+}
+
+/** <measures-explorer>: Explores every measure by every dimension: key figures and their trend, a leaderboard per dimension with changes and shares, the table of a dimension, a measure over time. A click filters the page. */
+export interface MeasuresExplorerAttributes {
+  /** The table to query: measure and by are then SQL, computed by the database. */
+  table?: string;
+  /** Several measures; without it, every one the engine declares (count(*) with table). */
+  measure?: string;
+  /** A leaderboard per dimension; without it, every one the engine declares (the text columns with table). */
+  by?: string;
+  /** The grain of the time series (without a value: the date_granularity option; absent: from the period). */
+  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
+  /** The comparison shown at start, as compare above; the toolbar switches it. */
+  compare?: 'year' | 'month' | 'previous' | (string & {});
+  /** The values of each leaderboard (7). */
+  limit?: number | string;
+  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
+  format?: string;
+  /** A title above the component. */
+  title?: string;
+  /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
+  where?: string;
+  /** The column the period of the page and time apply to, when it is not the one of the table. */
+  dateColumn?: string;
+}
+
+/** <tables-list>: Static page: the tables of the page. */
+export interface TablesListAttributes {
+  /** A title above the component. */
+  title?: string;
+  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
+  format?: string;
+  /** The height from which the table scrolls, under a fixed header. */
+  maxHeight?: string;
+}
+
+/** <table-columns>: Static page: the columns of a table and their types. */
+export interface TableColumnsAttributes {
+  /** The table to query: measure and by are then SQL, computed by the database. */
+  table?: string;
+  /** A title above the component. */
+  title?: string;
+  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
+  format?: string;
+  /** The height from which the table scrolls, under a fixed header. */
+  maxHeight?: string;
+}
+
 /** <period-filter>: The period of the page: presets and two dates. */
 export interface PeriodFilterAttributes {
   /** Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets="last_month:Previous month, ytd". Without a label, it is written in the language of the page. */
@@ -632,80 +770,6 @@ export interface SourceSupabaseAttributes {
   restPath?: string;
 }
 
-/** <bar-chart-grid>: One bar chart per dimension, to explore a table. */
-export interface BarChartGridAttributes {
-  /** The table to query: measure and by are then SQL, computed by the database. */
-  table?: string;
-  /** What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure="revenue, margin_rate". */
-  measure?: string;
-  /** The dimensions, one chart each. With table and without by: every text column. */
-  by?: string;
-  /** One line chart per grain: time="month", or time="week, month". With table, on the date column. */
-  time?: (string & {});
-  /** A measure or a dimension, with an optional direction: sort-by="revenue desc". */
-  sortBy?: string;
-  /** The number of rows. */
-  limit?: number | string;
-  /** Horizontal bars: a ranking, the biggest values first. */
-  horizontal?: boolean;
-  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
-  format?: string;
-  /** A title above the component. */
-  title?: string;
-  /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
-  where?: string;
-  /** The column the period of the page and time apply to, when it is not the one of the table. */
-  dateColumn?: string;
-  /** A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
-  compare?: 'year' | 'month' | 'previous' | true | (string & {});
-}
-
-/** <measures-explorer>: Explores every measure by every dimension: key figures and their trend, a leaderboard per dimension with changes and shares, the table of a dimension, a measure over time. A click filters the page. */
-export interface MeasuresExplorerAttributes {
-  /** The table to query: measure and by are then SQL, computed by the database. */
-  table?: string;
-  /** Several measures; without it, every one the engine declares (count(*) with table). */
-  measure?: string;
-  /** A leaderboard per dimension; without it, every one the engine declares (the text columns with table). */
-  by?: string;
-  /** The grain of the time series (without a value: the date_granularity option; absent: from the period). */
-  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
-  /** The comparison shown at start, as compare above; the toolbar switches it. */
-  compare?: 'year' | 'month' | 'previous' | (string & {});
-  /** The values of each leaderboard (7). */
-  limit?: number | string;
-  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
-  format?: string;
-  /** A title above the component. */
-  title?: string;
-  /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
-  where?: string;
-  /** The column the period of the page and time apply to, when it is not the one of the table. */
-  dateColumn?: string;
-}
-
-/** <tables-list>: Static page: the tables of the page. */
-export interface TablesListAttributes {
-  /** A title above the component. */
-  title?: string;
-  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
-  format?: string;
-  /** The height from which the table scrolls, under a fixed header. */
-  maxHeight?: string;
-}
-
-/** <table-columns>: Static page: the columns of a table and their types. */
-export interface TableColumnsAttributes {
-  /** The table to query: measure and by are then SQL, computed by the database. */
-  table?: string;
-  /** A title above the component. */
-  title?: string;
-  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
-  format?: string;
-  /** The height from which the table scrolls, under a fixed header. */
-  maxHeight?: string;
-}
-
 /** <output-email>: An email: key figures and tables as text, charts as images, files of other outputs attached. */
 export interface OutputEmailAttributes {
   /** What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: "#detail bar-chart"), in the order of the page. Without it, the whole page. */
@@ -816,70 +880,6 @@ export interface OutputPngAttributes {
   width?: number | string;
 }
 
-/** <leaderboard-table>: The values of a dimension ranked by a measure: a bar each, the share of the total, the change against the period compared. A click filters the page, Ctrl / Cmd + click keeps only that value. */
-export interface LeaderboardTableAttributes {
-  /** The table to query: measure and by are then SQL, computed by the database. */
-  table?: string;
-  /** What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure="revenue, margin_rate". */
-  measure?: string;
-  /** The dimension ranked. Its own filter is left out of the query: every value stays, the selected ones checked. */
-  by?: string;
-  /** Other measures as columns, after the change: columns="orders, avg_order_value". */
-  columns?: string;
-  /** The values shown (7); the selected values beyond them are added under a rule. */
-  limit?: number | string;
-  /** The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column. */
-  compare?: 'year' | 'month' | 'previous' | true | (string & {});
-  /** The order: sort-by="revenue desc" (the measure, biggest first). sort-by="$sort|revenue desc" makes the headers sort, writing the view value sort. */
-  sortBy?: string;
-  /** search="$search": a search box that writes the view value search; the engine answers the values that contain it. */
-  search?: string;
-  /** A view value the title writes with by when clicked: sets="dimension". */
-  sets?: string;
-  /** Select all and Exclude buttons above the table. */
-  tools?: boolean;
-  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
-  format?: string;
-  /** A title above the component. */
-  title?: string;
-  /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
-  where?: string;
-  /** The column the period of the page and time apply to, when it is not the one of the table. */
-  dateColumn?: string;
-}
-
-/** <period-table>: A measure by period, a column per period: the total and its change, then the period before and the change, or a row per value of a dimension (a click filters the page). */
-export interface PeriodTableAttributes {
-  /** The table to query: measure and by are then SQL, computed by the database. */
-  table?: string;
-  /** What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure="revenue, margin_rate". */
-  measure?: string;
-  /** The period of a column: day, week, month (by default), quarter or year. */
-  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | (string & {});
-  /** A row per value of this dimension, its first values by the measure, then the selected ones. A click on a row filters the page. */
-  by?: string;
-  /** The values of by shown (7). */
-  limit?: number | string;
-  /** The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column. */
-  compare?: 'year' | 'month' | 'previous' | true | (string & {});
-  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
-  format?: string;
-  /** A title above the component. */
-  title?: string;
-  /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
-  where?: string;
-  /** The column the period of the page and time apply to, when it is not the one of the table. */
-  dateColumn?: string;
-}
-
-/** <active-filters>: The filters of the page as pills: a click on a pill turns its values into an exclusion and back, its cross removes it, Clear filters removes them all. */
-export interface ActiveFiltersAttributes {
-  /** The names of the dimensions: labels="country:Country, channel:Sales channel". Without, from their names. */
-  labels?: string;
-  /** A click on a pill turns its values into an exclusion and back (on by default; exclude="false" for none). */
-  exclude?: boolean;
-}
-
 /** Every tag, with the interface of its attributes */
 export interface TagAttributes {
   'bar-chart': BarChartAttributes;
@@ -895,6 +895,13 @@ export interface TagAttributes {
   'score-card': ScoreCardAttributes;
   'bi-value': BiValueAttributes;
   'data-table': DataTableAttributes;
+  'leaderboard-table': LeaderboardTableAttributes;
+  'period-table': PeriodTableAttributes;
+  'active-filters': ActiveFiltersAttributes;
+  'bar-chart-grid': BarChartGridAttributes;
+  'measures-explorer': MeasuresExplorerAttributes;
+  'tables-list': TablesListAttributes;
+  'table-columns': TableColumnsAttributes;
   'period-filter': PeriodFilterAttributes;
   'value-filter': ValueFilterAttributes;
   'option-filter': OptionFilterAttributes;
@@ -908,17 +915,10 @@ export interface TagAttributes {
   'source-api': SourceApiAttributes;
   'source-cube': SourceCubeAttributes;
   'source-supabase': SourceSupabaseAttributes;
-  'bar-chart-grid': BarChartGridAttributes;
-  'measures-explorer': MeasuresExplorerAttributes;
-  'tables-list': TablesListAttributes;
-  'table-columns': TableColumnsAttributes;
   'output-email': OutputEmailAttributes;
   'output-teams': OutputTeamsAttributes;
   'output-slack': OutputSlackAttributes;
   'output-google-chat': OutputGoogleChatAttributes;
   'output-xlsx': OutputXlsxAttributes;
   'output-png': OutputPngAttributes;
-  'leaderboard-table': LeaderboardTableAttributes;
-  'period-table': PeriodTableAttributes;
-  'active-filters': ActiveFiltersAttributes;
 }

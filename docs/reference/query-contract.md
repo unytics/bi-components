@@ -529,8 +529,8 @@ def named(spec: dict, countries: list[str]) -> dict:
 === "JavaScript"
 
     ``` js
-    import { compileSQL, columnsFor } from 'bi-components/src/connectors/sql_compiler.js';
-    import { restrictFilters } from 'bi-components/src/connectors/host-bridge.js';
+    import { compileSQL, columnsFor } from 'bi-components/sql';
+    import { restrictFilters } from 'bi-components/host-bridge';
 
     const TABLES = { orders: ['date', 'country', 'channel', 'category', 'quantity', 'revenue'] };
 
@@ -831,10 +831,10 @@ Its options (headers, a body, capabilities written by hand, the names of the cas
 
 Numbers that two queries compute are compared with a tolerance of one in a million: a sum computed in another order may change its last digits.
 
-**Without the command line.** The cases are a module with no dependency, `bi-components/src/conformance.js`, that runs in Node and in a page. Give it a function that answers a batch:
+**Without the command line.** The cases are a module with no dependency, `bi-components/conformance`, that runs in Node and in a page. Give it a function that answers a batch:
 
 ``` js
-import { testEngine, httpEngine, functionEngine } from 'bi-components/src/conformance.js';
+import { testEngine, httpEngine, functionEngine } from 'bi-components/conformance';
 import schema from 'bi-components/schema/answer.schema.json' with { type: 'json' };
 
 // An endpoint of <source-api>

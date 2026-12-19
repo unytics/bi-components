@@ -81,7 +81,7 @@ INLINE_VERDICTS = {
 }
 
 # What the outputs do with each component is data: "components" of the manifest (bi-components.manifest.json, from
-# the definitions of src/definitions/ and src/outputs/kinds.js), with those of a page (_components.py). Nothing here
+# the declarations of src/components/<tag>/ and src/outputs/kinds.js), with those of a page (_components.py). Nothing here
 # names a tag of the library.
 
 

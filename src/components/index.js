@@ -1,26 +1,23 @@
-// Written by `node scripts/builtins.mjs` from src/builtins.js: change the list there, not this file.
-//
-// Every data component of the library in the page: one module each, which registers its component (its declaration
-// of src/definitions/ and its drawing, src/registry.js) and imports shared modules only, never another component.
-// dist/bi-components.js imports this list; a bundle of your own imports some of them (src/tags/<tag>.js) after
-// bi-components/core.
-import './bar_chart.js';
-import './line_chart.js';
-import './area_chart.js';
-import './pie_chart.js';
-import './doughnut_chart.js';
-import './scatter_chart.js';
-import './histogram_chart.js';
-import './heatmap_chart.js';
-import './funnel_chart.js';
-import './waterfall_chart.js';
-import './score_card.js';
-import './bi_value.js';
-import './data_table.js';
-import './leaderboard_table.js';
-import './period_table.js';
-import './active_filters.js';
-import './bar_chart_grid.js';
-import './measures_explorer.js';
-import './tables_list.js';
-import './table_columns.js';
+// Every data component of the library in the page: the drawing of each (src/components/<tag>/index.js), which
+// registers it with its declaration and imports shared modules only, never another component. dist/bi-components.js
+// imports this list; a bundle of your own imports some of them, as bi-components/tags/<tag> (docs/reference/bundle.md).
+import './bar-chart/index.js';
+import './line-chart/index.js';
+import './area-chart/index.js';
+import './pie-chart/index.js';
+import './doughnut-chart/index.js';
+import './scatter-chart/index.js';
+import './histogram-chart/index.js';
+import './heatmap-chart/index.js';
+import './funnel-chart/index.js';
+import './waterfall-chart/index.js';
+import './score-card/index.js';
+import './bi-value/index.js';
+import './data-table/index.js';
+import './leaderboard-table/index.js';
+import './period-table/index.js';
+import './active-filters/index.js';
+import './bar-chart-grid/index.js';
+import './measures-explorer/index.js';
+import './tables-list/index.js';
+import './table-columns/index.js';

@@ -2,7 +2,7 @@
 // library with the components the entry imports (docs/reference/bundle.md):
 //
 //   import 'bi-components/core';                     // define, the dashboard, the filters, the connectors: no component
-//   import 'bi-components/components/bar-chart';     // one per component of the library (src/tags/<tag>.js)
+//   import 'bi-components/tags/bar-chart';           // one per component of the library (src/components/<tag>/)
 //   import './acme-store-map.js';                     // components of your own: import { define } from 'bi-components/core'
 //
 // It writes, in the folder of the bundle:
@@ -15,7 +15,7 @@
 //   outputs, layout.css and the font Inter, copied from dist/.
 //
 // The components of the entry are read in Node too, to write the manifest: the entry is bundled a second time for
-// Node, where bi-components/core gives define (the registry of this process) and bi-components/components/<tag> the
+// Node, where bi-components/core gives define (the registry of this process) and bi-components/tags/<tag> the
 // declaration only. A module of components must then not use the page when it is imported (draw in its level; import a
 // library that needs the page inside it). The tags a composition requires (requires of measures-explorer...) must be in
 // the bundle: else it fails, with the imports to add.
@@ -27,7 +27,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { stripTextsPlugin } from './strip_texts.mjs';
-import { BUILTINS, BUILTIN_TAGS } from '../src/builtins.js';
+import { BUILTIN_TAGS } from '../src/components/declarations.js';
 import { CONTRACT } from '../src/capabilities.js';
 import { definitionOf, definitions } from '../src/registry.js';
 import { MANIFEST } from '../src/manifest.js';
@@ -102,20 +102,25 @@ export class BundleError extends Error {}
 const fileUrl = (relative) => pathToFileURL(path.join(PACKAGE, relative)).href;
 const inside = (file, folder) => !path.relative(folder, file).startsWith('..') && !path.isAbsolute(path.relative(folder, file));
 
-// The specifiers of the library in an entry: bi-components/core and bi-components/components/<tag>
+// The specifiers of the library in an entry: bi-components/core and bi-components/tags/<tag>
 function librarySpecifier(specifier) {
   if (specifier === 'bi-components/core') {
     return { core: true };
   }
-  const tag = specifier.match(/^bi-components\/components\/(.+)$/)?.[1];
+  const tag = specifier.match(/^bi-components\/tags\/(.+)$/)?.[1];
   if (tag !== undefined) {
     if (!BUILTIN_TAGS.includes(tag)) {
-      return { error: `bi-components/components/${tag}: <${tag}> is not a component of the library. They are: ${BUILTIN_TAGS.join(', ')}.` };
+      return { error: `bi-components/tags/${tag}: <${tag}> is not a component of the library. They are: ${BUILTIN_TAGS.join(', ')}.` };
     }
     return { tag };
   }
+  // The name of the entries before 1.29
+  const before = specifier.match(/^bi-components\/components\/(.+)$/)?.[1];
+  if (before !== undefined) {
+    return { error: `${specifier}: a component of the library is imported as bi-components/tags/<tag>: import 'bi-components/tags/${before}';` };
+  }
   if (specifier === 'bi-components/components' || specifier === 'bi-components') {
-    return { error: `${specifier} is ${specifier === 'bi-components' ? 'the Host' : 'every component (dist/bi-components.js)'}: a bundle imports bi-components/core, then bi-components/components/<tag> for each component it holds.` };
+    return { error: `${specifier} is ${specifier === 'bi-components' ? 'the Host' : 'every component (dist/bi-components.js)'}: a bundle imports bi-components/core, then bi-components/tags/<tag> for each component it holds.` };
   }
   return null;
 }
@@ -132,7 +137,7 @@ const pagePlugin = {
       if (found.error) {
         return { errors: [{ text: found.error }] };
       }
-      return { path: path.join(PACKAGE, 'src', found.core ? 'core.js' : `tags/${found.tag}.js`) };
+      return { path: path.join(PACKAGE, 'src', found.core ? 'core.js' : `components/${found.tag}/index.js`) };
     });
   },
 };
@@ -195,9 +200,9 @@ function nodePlugin(entry) {
         if (args.path === 'core') {
           return { contents: `export { define } from ${registry};\nexport * as attributes from ${JSON.stringify(fileUrl('src/attributes.js'))};\nexport { Component } from 'bic:setup';\n`, loader: 'js' };
         }
-        const builtin = BUILTINS.find((one) => `tag:${one.tag}` === args.path);
+        const tag = args.path.slice('tag:'.length);
         return {
-          contents: `import { declareBuiltin } from ${registry};\nimport { ${builtin.name} as declaration } from ${JSON.stringify(fileUrl(`src/definitions/${builtin.declaration}.js`))};\ndeclareBuiltin(declaration);\n`,
+          contents: `import { declareBuiltin } from ${registry};\nimport declaration from ${JSON.stringify(fileUrl(`src/components/${tag}/declaration.js`))};\ndeclareBuiltin(declaration);\n`,
           loader: 'js',
         };
       });
@@ -256,7 +261,7 @@ function missingRequired(definitionsOfBundle, available) {
   for (const definition of definitionsOfBundle) {
     const missing = (definition.requires || []).filter((tag) => !available.has(tag));
     if (missing.length) {
-      const imports = missing.map((tag) => (BUILTIN_TAGS.includes(tag) ? `import 'bi-components/components/${tag}';` : `the module that defines <${tag}>`));
+      const imports = missing.map((tag) => (BUILTIN_TAGS.includes(tag) ? `import 'bi-components/tags/${tag}';` : `the module that defines <${tag}>`));
       lines.push(`<${definition.tag}> draws with ${missing.map((tag) => `<${tag}>`).join(', ')}, not in the bundle: add ${imports.join(' ')}`);
     }
   }
@@ -299,7 +304,7 @@ export async function buildBundle({ entry, outfile, esbuild = null }) {
   if (!inputs.has(path.join(PACKAGE, 'src', 'core.js'))) {
     throw new BundleError(`${entry} does not import bi-components/core: a bundle starts with import 'bi-components/core';`);
   }
-  const builtins = BUILTINS.filter((builtin) => inputs.has(path.join(PACKAGE, 'src', 'components', `${builtin.drawing}.js`))).map((builtin) => builtin.tag);
+  const builtins = BUILTIN_TAGS.filter((tag) => inputs.has(path.join(PACKAGE, 'src', 'components', tag, 'index.js')));
   const own = await readDefinitions(esbuild, absoluteEntry);
   // Every tag that is not a data component of the library or of the bundle is in the core: filters, layout, outputs
   const core = Object.keys(MANIFEST.tags).filter((tag) => !BUILTIN_TAGS.includes(tag) && !definitionOf(tag));
@@ -334,8 +339,8 @@ Builds a page bundle of your own: the core of the library and the components the
 
   // entry.js
   import 'bi-components/core';
-  import 'bi-components/components/bar-chart';
-  import 'bi-components/components/score-card';
+  import 'bi-components/tags/bar-chart';
+  import 'bi-components/tags/score-card';
   import './acme-store-map.js';      // components of your own: import { define } from 'bi-components/core'
 
 Writes, in the folder of the bundle: the bundle; its manifest, bi-components-<name>.manifest.json, for the validator

@@ -209,7 +209,7 @@ bi-components bundle <entry.js> -o <folder>/bi-components-<name>.js
 ```
 
 Builds a page bundle of your own from an entry that imports `bi-components/core`, the components of the library it
-holds (`bi-components/components/<tag>`) and its own, and writes its manifest beside it,
+holds (`bi-components/tags/<tag>`) and its own, and writes its manifest beside it,
 `bi-components-<name>.manifest.json`, with the files it loads from its folder. Needs `esbuild` in your project. See
 [A bundle of your own](bundle.md). Exit code: 1 when the bundle cannot be built (a composition without the components
 it draws with, a tag that is not one of the library), with what to import.

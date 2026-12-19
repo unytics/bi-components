@@ -30,7 +30,7 @@ import { build, transform } from 'esbuild';
 import { ECHARTS_MODULE, installed, leaveImportsToTheBrowser, pageOptions } from '../bin/bundle.mjs';
 import { DEFINE_TEXT, MANIFEST, SHARED_ATTRIBUTES, componentsReference } from '../src/manifest.js';
 import { componentsData } from '../src/outputs/kinds.js';
-import { BUILTIN_TAGS } from '../src/builtins.js';
+import { BUILTIN_TAGS } from '../src/components/declarations.js';
 import { stripTextsPlugin } from '../bin/strip_texts.mjs';
 import { wrapperTypes } from './wrapper_types.mjs';
 import { a2uiCatalog } from '../packages/a2ui/index.js';

@@ -35,7 +35,7 @@ const write = (name, text) => {
 
 test('bundle: the components the entry imports, its own, and a manifest the validator, the reference and the outputs read', { skip: !built && 'npm run build first' }, async () => {
   write('store_map.js', STORE_MAP);
-  const entry = write('entry.js', "import 'bi-components/core';\nimport 'bi-components/components/score-card';\nimport 'bi-components/components/data-table';\nimport './store_map.js';\n");
+  const entry = write('entry.js', "import 'bi-components/core';\nimport 'bi-components/tags/score-card';\nimport 'bi-components/tags/data-table';\nimport './store_map.js';\n");
   const { file, manifestFile, manifest } = await buildBundle({ entry, outfile: path.join(folder, 'out', 'bi-components-acme.js') });
   assert.deepEqual([manifest.contract, manifest.builtins, Object.keys(manifest.tags)], [2, ['score-card', 'data-table'], ['acme-store-map']]);
   assert.equal(manifest.components['acme-store-map'].level, 'html');
@@ -68,7 +68,7 @@ test('bundle: the components the entry imports, its own, and a manifest the vali
 
 test('bundle: the CLI writes it, and its manifest is an option of validate and reference', { skip: !built && 'npm run build first' }, () => {
   write('store_map.js', STORE_MAP);
-  const entry = write('cli_entry.js', "import 'bi-components/core';\nimport 'bi-components/components/score-card';\nimport './store_map.js';\n");
+  const entry = write('cli_entry.js', "import 'bi-components/core';\nimport 'bi-components/tags/score-card';\nimport './store_map.js';\n");
   const cli = (...args) => spawnSync(process.execPath, [path.join(ROOT, 'bin', 'bi-components.mjs'), ...args], { encoding: 'utf8', cwd: folder });
   const made = cli('bundle', entry, '-o', path.join(folder, 'cli', 'bi-components-cli.js'));
   assert.equal(made.status, 0, made.stderr);
@@ -83,19 +83,22 @@ test('bundle: the CLI writes it, and its manifest is an option of validate and r
   assert.doesNotMatch(reference.stdout, /^<data-table>:/m);
   // A name the bundle cannot find its files by, and an entry without the core
   assert.match(cli('bundle', entry, '-o', path.join(folder, 'cli', 'acme.js')).stderr, /name it bi-components-<name>\.js/);
-  const bare = write('bare.js', "import 'bi-components/components/score-card';\n");
+  const bare = write('bare.js', "import 'bi-components/tags/score-card';\n");
   assert.match(cli('bundle', bare, '-o', path.join(folder, 'cli', 'bi-components-bare.js')).stderr, /does not import bi-components\/core/);
 });
 
 test('bundle: a composition whose components are not in the bundle, a tag that is not one of the library', { skip: !built && 'npm run build first' }, async () => {
-  const explorer = write('explorer.js', "import 'bi-components/core';\nimport 'bi-components/components/measures-explorer';\n");
+  const explorer = write('explorer.js', "import 'bi-components/core';\nimport 'bi-components/tags/measures-explorer';\n");
   await assert.rejects(buildBundle({ entry: explorer, outfile: path.join(folder, 'x', 'bi-components-x.js') }), (error) => {
     assert.ok(error instanceof BundleError);
-    assert.match(error.message, /^<measures-explorer> draws with <score-card>, .*not in the bundle: add import 'bi-components\/components\/score-card';/);
+    assert.match(error.message, /^<measures-explorer> draws with <score-card>, .*not in the bundle: add import 'bi-components\/tags\/score-card';/);
     return true;
   });
-  const unknown = write('unknown.js', "import 'bi-components/core';\nimport 'bi-components/components/gauge-chart';\n");
+  const unknown = write('unknown.js', "import 'bi-components/core';\nimport 'bi-components/tags/gauge-chart';\n");
   await assert.rejects(buildBundle({ entry: unknown, outfile: path.join(folder, 'x', 'bi-components-x.js') }), /<gauge-chart> is not a component of the library/);
+  // The name of the entries before: refused, with the import to write
+  const before = write('before.js', "import 'bi-components/core';\nimport 'bi-components/components/score-card';\n");
+  await assert.rejects(buildBundle({ entry: before, outfile: path.join(folder, 'x', 'bi-components-x.js') }), /bi-components\/components\/score-card: a component of the library is imported as bi-components\/tags\/<tag>: import 'bi-components\/tags\/score-card';/);
 });
 
 test('bundle: its manifest is saved and read by other versions: another contract, or none, is refused', () => {

@@ -26,7 +26,7 @@ const installed = (name) => {
 };
 
 test('every tag of the manifest has a wrapper, and no other', () => {
-  assert.deepEqual([...TAGS].sort(), Object.keys(MANIFEST.tags).sort());
+  assert.deepEqual(TAGS, Object.keys(MANIFEST.tags));
   assert.equal(componentName('bar-chart-grid'), 'BarChartGrid');
   assert.equal(componentName('score-card'), 'ScoreCard');
 });

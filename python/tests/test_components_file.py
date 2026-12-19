@@ -105,7 +105,7 @@ class BundleManifestTest(unittest.TestCase):
     def test_the_validator_says_what_the_bundle_does_not_hold(self):
         report = Artifact(PAGE.format(body='<score-card measure="revenue"></score-card>\n<bar-chart measure="revenue" by="country"></bar-chart>')).validate(components=self.BUNDLE)
         self.assertEqual([(item["code"], item["tag"]) for item in report["errors"]], [("not-in-bundle", "bar-chart")])
-        self.assertIn("import 'bi-components/components/bar-chart'", report["errors"][0]["message"])
+        self.assertIn("import 'bi-components/tags/bar-chart'", report["errors"][0]["message"])
 
     def test_the_reference_lists_its_components_only(self):
         from bi_components.prompt import _components_reference

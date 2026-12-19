@@ -43,6 +43,8 @@ export const RULES = [
     before: '"": \\{\\s*"name": "bi-components",\\s*"version": "' },
   { name: 'the entry of bi-components in the lock file of an example (only that entry)',
     files: (file) => file.endsWith('package-lock.json'), before: '"node_modules/bi-components": \\{\\s*"version": "' },
+  { name: 'library_version in an example of the docs or of the Python package: "library_version": "X"',
+    files: (file) => file.endsWith('.md') || file.startsWith('python/src/'), before: '"library_version": "' },
   { name: 'the version of the library in a recorded conversation of the example server',
     files: (file) => /^docs\/examples\/server\/data\/conversations\/[^/]+\.json$/.test(file), before: '"version": "' },
 ];

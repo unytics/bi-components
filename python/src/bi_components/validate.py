@@ -1037,7 +1037,7 @@ def _validate_dashboard(
             continue
         if tag is None and name in absent:
             held = ", ".join(f"<{current}>" for current in current_tags if the_manifest["tags"][current]["kind"] in DATA_KINDS)
-            error("not-in-bundle", line, name, None, f"<{name}> is not available in this bundle: write one of its components ({held}), or build the bundle again with import 'bi-components/components/{name}'.")
+            error("not-in-bundle", line, name, None, f"<{name}> is not available in this bundle: write one of its components ({held}), or build the bundle again with import 'bi-components/tags/{name}'.")
             unknown_tags += 1
             continue
         if tag is None:

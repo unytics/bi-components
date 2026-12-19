@@ -6,17 +6,16 @@
 // - watchDashboard({ onChange, onEvent, onReady }): the callbacks of a page with <source-api> or <source-table>.
 // - mountSandbox(container, options): embedDashboard, imported when the first sandbox is shown.
 //
-// Plain ES modules, no build: the published files are these ones. tests/wrappers.test.mjs keeps TAGS in line
-// with the manifest.
+// Plain ES modules, no build: the published files are these ones. tests/wrappers.test.mjs keeps TAGS the tags of the
+// manifest, in its order.
 
 export const TAGS = [
   'bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart',
   'scatter-chart', 'histogram-chart', 'heatmap-chart', 'funnel-chart', 'waterfall-chart',
   'score-card', 'bi-value', 'data-table', 'leaderboard-table', 'period-table',
-  'period-filter', 'value-filter', 'option-filter', 'active-filters', 'url-state',
-  'tab-group', 'bi-row', 'bi-dashboard', 'bi-markdown',
+  'active-filters', 'bar-chart-grid', 'measures-explorer', 'tables-list', 'table-columns',
+  'period-filter', 'value-filter', 'option-filter', 'tab-group', 'bi-markdown', 'bi-row', 'bi-dashboard', 'url-state',
   'source-table', 'source-view', 'source-api', 'source-cube', 'source-supabase',
-  'bar-chart-grid', 'measures-explorer', 'tables-list', 'table-columns',
   'output-email', 'output-teams', 'output-slack', 'output-google-chat', 'output-xlsx', 'output-png',
 ];
 

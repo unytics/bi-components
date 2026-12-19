@@ -116,6 +116,8 @@ test('the verdict table of docs/reference/outputs.md is the one of src/outputs/k
     const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
     return [cells[0].replace(/^`<|>`$/g, ''), cells.slice(1)];
   }));
+  // Every component, in the order of the library, and no other
+  assert.deepEqual(Object.keys(written), Object.keys(verdictTable()));
   for (const [tag, verdicts] of Object.entries(verdictTable())) {
     assert.deepEqual(written[tag], KINDS.map((kind) => words[verdicts[kind]]), tag);
   }
