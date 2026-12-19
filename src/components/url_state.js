@@ -1,4 +1,4 @@
-// <url-state></url-state>: the selection of the page (filters, period, options) lives in its address, so a
+// <url-state></url-state>: the selection of the page (filters, period, options, view) lives in its address, so a
 // view can be shared as a link and survives a reload.
 //
 //   /dashboard?f.region=North&from=2026-01-01&to=2026-03-31
@@ -12,7 +12,7 @@
 import { applyAddress } from '../dashboard.js';
 import { readUrlState, writeUrlState } from '../url_state.js';
 
-const WRITTEN = ['filters', 'dateRange', 'options'];
+const WRITTEN = ['filters', 'dateRange', 'options', 'view'];
 
 class UrlState extends HTMLElement {
 
@@ -69,6 +69,7 @@ class UrlState extends HTMLElement {
         filters: dashboard.filters.getAll(),
         dateRange: dashboard.filters.getDateRange(),
         options: dashboard.filters.getOptions(),
+        view: dashboard.filters.getView(),
       }, this.settings);
     });
   }

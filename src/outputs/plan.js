@@ -4,6 +4,7 @@
 //
 //   const plan = planOutputs(html, { today: '2026-12-14', timezone: 'Europe/Paris', outputs: ['email'] });
 //   // { as_of, today, timezone, state, selection, queries: [{ key, spec, components }], outputs }
+import { withViewDefaults } from './view_defaults.js';
 import { buildQuerySpec, splitList, comparisonMethod } from '../query_spec.js';
 import { presetRange, previousRange } from '../periods.js';
 import { chartQuery } from '../components/chart_shapes.js';
@@ -201,7 +202,7 @@ export function outputComponents(root, output) {
 // The plan of a document: { as_of, today, timezone, state, selection, queries, outputs }. Each query says its
 // contract, as every query: its key changes with it.
 export function planOutputs(html, { today, timezone = 'UTC', outputs: asked } = {}) {
-  const root = typeof html === 'string' ? parseTree(html) : html;
+  const root = withViewDefaults(typeof html === 'string' ? parseTree(html) : html);
   const day = today || todayIn(timezone);
   if (!DATE.test(day)) {
     throw new Error(`today is a day, YYYY-MM-DD: got "${day}"`);

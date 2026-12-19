@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { encodeState, decodeState, mergeState, readUrlState, writeUrlState } from '../src/url_state.js';
 import { sanitizeFilters, sanitizeDateRange } from '../src/connectors/host-bridge.js';
 
-const EMPTY = { filters: {}, dateRange: null, options: {} };
+const EMPTY = { filters: {}, dateRange: null, options: {}, view: {} };
 const roundTrip = (state, options) => decodeState(new URLSearchParams(encodeState(state, options).toString()), options);
 
 // A page, as far as the two functions of a Host look at it
@@ -36,20 +36,20 @@ test('the format of the address', () => {
   assert.equal(params.toString(), 'f.region=North&f.channel=Web&f.channel=Store&f.year=json%3A2026&from=2026-01-01&to=2026-03-31&o.exclude_discounts=json%3Atrue&o.date_granularity=month');
   // as a person would write it
   assert.deepEqual(decodeState('f.year=json:2026&o.exclude_discounts=json:true&f.region=North'), {
-    filters: { year: 2026, region: 'North' }, dateRange: null, options: { exclude_discounts: true },
+    filters: { year: 2026, region: 'North' }, dateRange: null, options: { exclude_discounts: true }, view: {},
   });
 });
 
 test('round trips: strings, numbers, booleans, lists, characters of an address, json:', () => {
   const states = [
     EMPTY,
-    { filters: { region: 'North' }, dateRange: null, options: {} },
-    { filters: { channel: ['Web', 'Store'], year: 2026, rate: -1.5, active: false, mixed: [1, '1', true, 'true'] }, dateRange: null, options: {} },
-    { filters: { 'a&b=c': 'x&y=z', 'sp ace': 'a b+c', 'é.ü': '€ # ? % /', empty: '' }, dateRange: null, options: {} },
-    { filters: { text: 'json:2026', other: ['json:', 'json:"x"', 'JSON:1'] }, dateRange: null, options: { label: 'json:true' } },
-    { filters: {}, dateRange: ['2026-01-01', '2026-03-31'], options: {} },
-    { filters: { constructor: 'a', toString: ['b', 'c'], 'f.x': 'd' }, dateRange: null, options: { constructor: 1, exclude_discounts: true, date_granularity: 'month', zero: 0 } },
-    { filters: { long: 'x'.repeat(256), quotes: '"'.repeat(256) }, dateRange: null, options: {} },
+    { filters: { region: 'North' }, dateRange: null, options: {}, view: {} },
+    { filters: { channel: ['Web', 'Store'], year: 2026, rate: -1.5, active: false, mixed: [1, '1', true, 'true'] }, dateRange: null, options: {}, view: {} },
+    { filters: { 'a&b=c': 'x&y=z', 'sp ace': 'a b+c', 'é.ü': '€ # ? % /', empty: '' }, dateRange: null, options: {}, view: {} },
+    { filters: { text: 'json:2026', other: ['json:', 'json:"x"', 'JSON:1'] }, dateRange: null, options: { label: 'json:true' }, view: {} },
+    { filters: {}, dateRange: ['2026-01-01', '2026-03-31'], options: {}, view: {} },
+    { filters: { constructor: 'a', toString: ['b', 'c'], 'f.x': 'd' }, dateRange: null, options: { constructor: 1, exclude_discounts: true, date_granularity: 'month', zero: 0 }, view: {} },
+    { filters: { long: 'x'.repeat(256), quotes: '"'.repeat(256) }, dateRange: null, options: {}, view: {} },
   ];
   for (const state of states) {
     assert.deepEqual(roundTrip(state), state);
@@ -58,7 +58,7 @@ test('round trips: strings, numbers, booleans, lists, characters of an address, 
 });
 
 test('a list of one value decodes to that value, and what is decoded round-trips', () => {
-  const decoded = roundTrip({ filters: { region: ['North'] }, dateRange: null, options: {} });
+  const decoded = roundTrip({ filters: { region: ['North'] }, dateRange: null, options: {}, view: {} });
   assert.deepEqual(decoded.filters, { region: 'North' });
   assert.deepEqual(roundTrip(decoded), decoded);
 });
@@ -77,12 +77,12 @@ test('encoding leaves out what is not a selection', () => {
 });
 
 test('prefix: several dashboards in one address', () => {
-  const sales = encodeState({ filters: { region: 'North' }, dateRange: ['2026-01-01', '2026-03-31'], options: { a: 'b' } }, { prefix: 'sales' });
+  const sales = encodeState({ filters: { region: 'North' }, dateRange: ['2026-01-01', '2026-03-31'], options: { a: 'b' }, view: {} }, { prefix: 'sales' });
   assert.equal(sales.toString(), 'sales.f.region=North&sales.from=2026-01-01&sales.to=2026-03-31&sales.o.a=b');
   const address = `${sales}&stock.f.region=South&f.region=West&from=2025-01-01&to=2025-12-31`;
-  assert.deepEqual(decodeState(address, { prefix: 'sales' }), { filters: { region: 'North' }, dateRange: ['2026-01-01', '2026-03-31'], options: { a: 'b' } });
-  assert.deepEqual(decodeState(address, { prefix: 'stock' }), { filters: { region: 'South' }, dateRange: null, options: {} });
-  assert.deepEqual(decodeState(address), { filters: { region: 'West' }, dateRange: ['2025-01-01', '2025-12-31'], options: {} });
+  assert.deepEqual(decodeState(address, { prefix: 'sales' }), { filters: { region: 'North' }, dateRange: ['2026-01-01', '2026-03-31'], options: { a: 'b' }, view: {} });
+  assert.deepEqual(decodeState(address, { prefix: 'stock' }), { filters: { region: 'South' }, dateRange: null, options: {}, view: {} });
+  assert.deepEqual(decodeState(address), { filters: { region: 'West' }, dateRange: ['2025-01-01', '2025-12-31'], options: {}, view: {} });
 });
 
 test('parameters of another format are ignored', () => {
@@ -95,7 +95,7 @@ test('parameters of another format are ignored', () => {
 test('limit: at most 100 filters, or none is set', () => {
   const address = (count) => Array.from({ length: count }, (_, index) => `f.d${index}=v`).join('&');
   assert.equal(Object.keys(decodeState(address(100)).filters).length, 100);
-  assert.deepEqual(decodeState(`${address(101)}&from=2026-01-01&to=2026-01-31&o.a=b`), { filters: {}, dateRange: ['2026-01-01', '2026-01-31'], options: { a: 'b' } });
+  assert.deepEqual(decodeState(`${address(101)}&from=2026-01-01&to=2026-01-31&o.a=b`), { filters: {}, dateRange: ['2026-01-01', '2026-01-31'], options: { a: 'b' }, view: {} });
   assert.deepEqual(decodeState(address(5000)), EMPTY);
 });
 
@@ -171,7 +171,7 @@ test('a condition is one parameter, as JSON: between and contains only, within t
 
 test('limit: names cannot change what the state is', () => {
   const state = decodeState('f.__proto__=a&f.__proto__=b&o.__proto__=x&f.constructor=c&o.constructor=d&o.not%20a%20name=1&o.a-b=1&o.=1');
-  assert.deepEqual(state, { filters: { constructor: 'c' }, dateRange: null, options: { constructor: 'd' } });
+  assert.deepEqual(state, { filters: { constructor: 'c' }, dateRange: null, options: { constructor: 'd' }, view: {} });
   assert.equal(Object.getPrototypeOf(state.filters), Object.prototype);
   assert.equal(Object.getPrototypeOf(state.options), Object.prototype);
   assert.equal({}.a, undefined);
@@ -211,7 +211,7 @@ test('what the address sets, a Host would accept from a dashboard', () => {
 });
 
 test('mergeState: the other parameters are kept as they are written', () => {
-  const state = { filters: { region: 'North' }, dateRange: null, options: {} };
+  const state = { filters: { region: 'North' }, dateRange: null, options: {}, view: {} };
   assert.equal(mergeState('', state), 'f.region=North');
   assert.equal(mergeState('utm_source=mail&f.region=South&f.channel=Web&from=2025-01-01&to=2025-12-31&o.a=b&page=2', state), 'utm_source=mail&page=2&f.region=North');
   // to the character: an anchor, a flag without a value, a space written %20, a broken escape
@@ -271,7 +271,7 @@ test('writeUrlState: replaces the address, keeps the rest, never writes variable
 
   // a selection reset: no "?" left alone
   const reset = fakeWindow('/dashboard?f.region=South');
-  writeUrlState({ filters: {}, dateRange: null, options: {} }, { window: reset });
+  writeUrlState({ filters: {}, dateRange: null, options: {}, view: {} }, { window: reset });
   assert.equal(reset.history.calls[0][1], '/dashboard');
 });
 
@@ -328,4 +328,13 @@ test('installDashboard: a page with <url-state> gets the selection of its addres
     installDashboard(other, win2, options);
     assert.deepEqual(other.filters.getAll(), {});
   }
+});
+
+test('the view: v.<name>, as the options, never a filter', () => {
+  const state = { filters: { country: 'France' }, dateRange: null, options: {}, view: { measure: 'orders', dimension: 'country', compare: 'none', exclude: 'channel, country' } };
+  const params = encodeState(state);
+  assert.match(params.toString(), /v\.measure=orders&v\.dimension=country&v\.compare=none&v\.exclude=channel%2C\+country/);
+  assert.deepEqual(decodeState(params), state);
+  assert.deepEqual(decodeState('v.__proto__=x&v.not+a+name=1&v.ok=json:2'), { filters: {}, dateRange: null, options: {}, view: { ok: 2 } });
+  assert.equal(mergeState('v.measure=revenue&other=1', { view: { measure: 'orders' } }), 'other=1&v.measure=orders');
 });

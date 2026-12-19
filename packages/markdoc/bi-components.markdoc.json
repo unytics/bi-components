@@ -1272,6 +1272,29 @@
           ],
           "description": "A number to reach, and its name after a colon: target=\"1200000:Budget\". A progress bar and \"82% of Budget\" under the value."
         },
+        "compact": {
+          "type": "Boolean",
+          "description": "A big value shortened, €190.5K for €190,466 (from 10,000), with a named format."
+        },
+        "sparkline-compare": {
+          "type": "Boolean",
+          "description": "With sparkline, compare and named measures: the period compared too, dashed behind the line."
+        },
+        "delta": {
+          "type": "Boolean",
+          "description": "With compare: the change in the unit of the measure before its ratio, +€5,951 +3.2%."
+        },
+        "sets": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "A view value a click writes with the measure of the card: sets=\"measure\", read elsewhere as measure=\"$measure\". The card is tinted while it is the one chosen."
+        },
+        "selected": {
+          "type": "Boolean",
+          "description": "With sets: the card is the one chosen, whatever the view says (a template writes it on its default)."
+        },
         "params": {
           "type": "Object",
           "description": "Anything else the engine reads: params={scope: \"like_for_like\"} becomes param-scope=\"like_for_like\"."
@@ -1663,8 +1686,14 @@
             "String",
             "Number"
           ],
-          "description": "The option: date_granularity (what time and sparkline follow), period_comparison_method (what compare follows: year, month, previous), or a name the server reads.",
-          "required": true
+          "description": "The option: date_granularity (what time and sparkline follow), period_comparison_method (what compare follows: year, month, previous), or a name the server reads."
+        },
+        "variable": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "Instead of option, a value of the view that attributes read as $name: variable=\"grain\" for time=\"$grain|week\". It is never sent to the server."
         },
         "type": {
           "type": [
@@ -2440,6 +2469,187 @@
         "width": {
           "type": "Number",
           "description": "The width of the image in pixels, 300 to 2000 (1200)."
+        }
+      }
+    },
+    "leaderboard-table": {
+      "render": "leaderboard-table",
+      "selfClosing": true,
+      "description": "The values of a dimension ranked by a measure: a bar each, the share of the total, the change against the period compared. A click filters the page, Ctrl / Cmd + click keeps only that value.",
+      "attributes": {
+        "table": {
+          "type": "String",
+          "description": "The table to query: measure and by are then SQL, computed by the database."
+        },
+        "measure": {
+          "type": "String",
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\".",
+          "required": true
+        },
+        "by": {
+          "type": "String",
+          "description": "The dimension ranked. Its own filter is left out of the query: every value stays, the selected ones checked.",
+          "required": true
+        },
+        "columns": {
+          "type": [
+            "String",
+            "Array"
+          ],
+          "description": "Other measures as columns, after the change: columns=\"orders, avg_order_value\"."
+        },
+        "limit": {
+          "type": "Number",
+          "description": "The values shown (7); the selected values beyond them are added under a rule."
+        },
+        "compare": {
+          "type": [
+            "String",
+            "Boolean"
+          ],
+          "description": "The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column."
+        },
+        "sort-by": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The order: sort-by=\"revenue desc\" (the measure, biggest first). sort-by=\"$sort|revenue desc\" makes the headers sort, writing the view value sort."
+        },
+        "search": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "search=\"$search\": a search box that writes the view value search; the engine answers the values that contain it."
+        },
+        "sets": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "A view value the title writes with by when clicked: sets=\"dimension\"."
+        },
+        "tools": {
+          "type": "Boolean",
+          "description": "Select all and Exclude buttons above the table."
+        },
+        "format": {
+          "type": [
+            "String",
+            "Array"
+          ],
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+        },
+        "title": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "A title above the component."
+        },
+        "where": {
+          "type": "String",
+          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
+        },
+        "date-column": {
+          "type": "String",
+          "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        },
+        "params": {
+          "type": "Object",
+          "description": "Anything else the engine reads: params={scope: \"like_for_like\"} becomes param-scope=\"like_for_like\"."
+        }
+      }
+    },
+    "period-table": {
+      "render": "period-table",
+      "selfClosing": true,
+      "description": "A measure by period, a column per period: the total and its change, then the period before and the change, or a row per value of a dimension (a click filters the page).",
+      "attributes": {
+        "table": {
+          "type": "String",
+          "description": "The table to query: measure and by are then SQL, computed by the database."
+        },
+        "measure": {
+          "type": "String",
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\".",
+          "required": true
+        },
+        "time": {
+          "type": [
+            "String",
+            "Boolean"
+          ],
+          "description": "The period of a column: day, week, month (by default), quarter or year.",
+          "matches": [
+            "day",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            true,
+            false
+          ]
+        },
+        "by": {
+          "type": "String",
+          "description": "A row per value of this dimension, its first values by the measure, then the selected ones. A click on a row filters the page."
+        },
+        "limit": {
+          "type": "Number",
+          "description": "The values of by shown (7)."
+        },
+        "compare": {
+          "type": [
+            "String",
+            "Boolean"
+          ],
+          "description": "The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column."
+        },
+        "format": {
+          "type": [
+            "String",
+            "Array"
+          ],
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+        },
+        "title": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "A title above the component."
+        },
+        "where": {
+          "type": "String",
+          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
+        },
+        "date-column": {
+          "type": "String",
+          "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        },
+        "params": {
+          "type": "Object",
+          "description": "Anything else the engine reads: params={scope: \"like_for_like\"} becomes param-scope=\"like_for_like\"."
+        }
+      }
+    },
+    "active-filters": {
+      "render": "active-filters",
+      "selfClosing": true,
+      "description": "The filters of the page as pills: a click on a pill turns its values into an exclusion and back, its cross removes it, Clear filters removes them all.",
+      "attributes": {
+        "labels": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The names of the dimensions: labels=\"country:Country, channel:Sales channel\". Without, from their names."
+        },
+        "exclude": {
+          "type": "Boolean",
+          "description": "A click on a pill turns its values into an exclusion and back (on by default; exclude=\"false\" for none)."
         }
       }
     }

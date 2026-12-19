@@ -29,7 +29,7 @@ class ShapeChart extends Chart {
   }
 
   get attributes_object() {
-    return Object.fromEntries(Array.from(this.attributes).map((attribute) => [attribute.name, attribute.value]));
+    return this.attributes_map;
   }
 
   // A tag that draws the values of `by` cannot draw without it

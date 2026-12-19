@@ -9,13 +9,15 @@ const round = (number) => Math.round(number * 100) / 100;
 // anything that is not a finite number) breaks the line, and a number alone between two breaks is not drawn.
 // Fewer than two numbers: nothing to draw, an empty list.
 // The line keeps `padding` pixels away from the edges, so that its stroke is not cut.
-export function sparklinePoints(values, width = 120, height = 28, padding = 2) {
+// `scale`: other values the line shares its scale with (the period compared, drawn in the same box).
+export function sparklinePoints(values, width = 120, height = 28, padding = 2, scale = []) {
   const numbers = (values || []).filter(isNumber);
   if (numbers.length < 2) {
     return [];
   }
-  const min = Math.min(...numbers);
-  const max = Math.max(...numbers);
+  const all = [...numbers, ...(scale || []).filter(isNumber)];
+  const min = Math.min(...all);
+  const max = Math.max(...all);
   const stepX = (width - 2 * padding) / (values.length - 1);
   // A flat series is drawn in the middle
   const y = (value) => (max === min ? height / 2 : padding + (height - 2 * padding) * (1 - (value - min) / (max - min)));

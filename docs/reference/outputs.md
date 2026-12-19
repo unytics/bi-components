@@ -37,6 +37,9 @@ Their attributes, `for` included: [Attributes of the output tags](components.md#
 | `<bi-value>` | yes | yes | yes | yes | yes | no |
 | `<bi-markdown>` | yes | yes | yes | yes | simplified | no |
 | `<data-table>` | yes | yes | yes | simplified | yes | no |
+| `<leaderboard-table>` | yes | simplified | simplified | simplified | yes | yes |
+| `<period-table>` | no | no | no | no | no | no |
+| `<active-filters>` | no | no | no | no | no | no |
 | `<bar-chart-grid>` | yes | no | no | no | yes | yes |
 | `<measures-explorer>` | no | no | no | no | no | no |
 | `<tables-list>` | no | no | no | no | no | no |

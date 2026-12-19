@@ -280,9 +280,10 @@ export const MANIFEST = {
       kind: 'filter',
       summary: 'A switch for an option of the page: the time of the charts, the comparison, or a business option the server reads.',
       example: '<option-filter option="date_granularity" type="segmented" choices="week:Week, month:Month"></option-filter>',
-      requires: [['option']],
+      requires: [['option', 'variable']],
       attributes: {
         option: { type: 'text', description: 'The option: date_granularity (what time and sparkline follow), period_comparison_method (what compare follows: year, month, previous), or a name the server reads.' },
+        variable: { type: 'text', description: 'Instead of option, a value of the view that attributes read as $name: variable="grain" for time="$grain|week". It is never sent to the server.' },
         type: filterType,
         choices: { type: 'text', description: 'The values to offer: choices="week, month", or with labels choices="week:Week, month:Month". A toggle needs none: it gives true or false.' },
         label: filterLabel,

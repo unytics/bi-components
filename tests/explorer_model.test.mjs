@@ -2,9 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   autoGrain, dayOf, timeColumn, previousOf, change, previousSpec, mergePrevious,
-  leaderboardRows, missingSelected, looksAdditive, barWidths, sortRows,
-  selectionOf, excludeFilter, toggled, niceTicks, chartScale, linePaths, axisLabels,
-  decodeView, mergeView, MAX_VALUES,
+  leaderboardRows, looksAdditive, barWidths, sortRows, excludeFilter, toggled, MAX_VALUES,
 } from '../src/components/explorer_model.js';
 
 test('autoGrain: from about 10 to 100 points', () => {
@@ -84,7 +82,6 @@ test('leaderboardRows: the first values, then the selected ones under a rule', (
   assert.equal(out[0].ratio, 0.2);
   const average = leaderboardRows({ rows, answer, dimension: 'c', measure: 'm', total: 100, additive: false });
   assert.equal(average.rows[0].share, null);
-  assert.deepEqual(missingSelected(rows, 'c', ['IT', 'FR'], 2), ['IT']);
 });
 
 test('looksAdditive: sums yes, averages and distinct counts no', () => {
@@ -104,16 +101,6 @@ test('barWidths and sortRows', () => {
   assert.deepEqual(sortRows(rows, 'v', true).map((row) => row.v), ['a', 'b', 'c']);
 });
 
-test('selectionOf: a list is an inclusion; the values kept by an exclusion read as excluded', () => {
-  assert.deepEqual(selectionOf(['FR', 'ES']), { mode: 'include', values: ['FR', 'ES'] });
-  assert.deepEqual(selectionOf('FR'), { mode: 'include', values: ['FR'] });
-  assert.deepEqual(selectionOf({ contains: 'x' }), { mode: 'include', values: [] });
-  const exclusion = { values: ['FR', 'ES', 'IT'], excluded: ['IT'] };
-  assert.deepEqual(selectionOf(['FR', 'ES'], exclusion), { mode: 'exclude', values: ['IT'] });
-  // The filter changed since: an inclusion again
-  assert.deepEqual(selectionOf(['FR'], exclusion), { mode: 'include', values: ['FR'] });
-});
-
 test('excludeFilter: the values kept, at most MAX_VALUES', () => {
   assert.deepEqual(excludeFilter(['FR', 'ES', 'IT'], ['IT']), ['FR', 'ES']);
   assert.equal(excludeFilter(['FR'], []), null);
@@ -126,37 +113,4 @@ test('toggled: a click adds or takes out, Ctrl / Cmd keeps only this value', () 
   assert.deepEqual(toggled(['FR', 'ES'], 'FR'), ['ES']);
   assert.deepEqual(toggled(['FR', 'ES'], 'IT', { only: true }), ['IT']);
   assert.deepEqual(toggled(['IT'], 'IT', { only: true }), []);
-});
-
-test('chart scale: round ticks, from 0 when every value is positive', () => {
-  assert.deepEqual(niceTicks(0, 18000, 4), [0, 5000, 10000, 15000, 20000]);
-  const scale = chartScale([[1200, 3400], [800, null]]);
-  assert.equal(scale.min, 0);
-  assert.ok(scale.max >= 3400);
-  assert.ok(chartScale([[-5, 10]]).min <= -5);
-  assert.deepEqual(chartScale([[]]), { ticks: [0, 1], min: 0, max: 1 });
-});
-
-test('linePaths: a missing value breaks the line', () => {
-  const { line, area } = linePaths([0, 10, null, 5, 10], { width: 100, height: 10, min: 0, max: 10 });
-  assert.equal(line, 'M0,10L25,0M75,5L100,0');
-  assert.equal(area.split('Z').length - 1, 2);
-});
-
-test('axisLabels: the first and last periods, evenly spread', () => {
-  const periods = Array.from({ length: 13 }, (_, i) => `p${i}`);
-  assert.deepEqual(axisLabels(periods, 5).map((one) => one.index), [0, 3, 6, 9, 12]);
-  assert.equal(axisLabels(['a', 'b'], 5).length, 2);
-});
-
-test('view in the address: read with care, written next to the other parameters', () => {
-  const view = decodeView('x.view=dimension&x.dimension=country&x.grain=week&x.compare=yoy&x.exclude=channel&x.sort=ratio:asc');
-  assert.deepEqual(view, { view: 'dimension', dimension: 'country', grain: 'week', compare: 'yoy', exclude: ['channel'], sort: 'ratio:asc' });
-  // Unknown values are dropped
-  assert.deepEqual(decodeView('x.view=admin&x.grain=hour&x.dimension=%3Cscript%3E'), {});
-  // A prefix of <url-state>
-  assert.deepEqual(decodeView('sales.x.view=measure', { prefix: 'sales' }), { view: 'measure' });
-  // Merging keeps the filters of <url-state>, replaces the view
-  assert.equal(mergeView('f.country=FR&x.view=measure', { view: 'dimension', dimension: 'country' }), 'f.country=FR&x.view=dimension&x.dimension=country');
-  assert.equal(mergeView('f.country=FR&x.view=measure', {}), 'f.country=FR');
 });

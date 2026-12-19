@@ -173,7 +173,7 @@ test('user interactions are sent to the Host as FILTER_SET, Host pushes are not 
   dashboard.filters.toggle('region', 'Occitanie', { multi: true });
   const sets = posted.filter((message) => message.type === 'FILTER_SET');
   assert.equal(sets.length, 2);
-  assert.deepEqual(sets[1], { contract: 2, type: 'FILTER_SET', filters: { region: ['Bretagne', 'Occitanie'] }, dateRange: ['2026-01-01', '2026-11-30'], options: {}, target: '*' });
+  assert.deepEqual(sets[1], { contract: 2, type: 'FILTER_SET', filters: { region: ['Bretagne', 'Occitanie'] }, dateRange: ['2026-01-01', '2026-11-30'], options: {}, view: {}, target: '*' });
   receive({ type: 'STATE_SYNC', payload: { filters: {}, theme: { mode: 'dark' } } });
   assert.equal(posted.filter((message) => message.type === 'FILTER_SET').length, 2);
   assert.equal(notifications, 4);

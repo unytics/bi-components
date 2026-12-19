@@ -70,8 +70,9 @@ test('AI SDK: the input of showDashboard is the JSON form, a JSON Schema a model
   assert.ok(!validate({ html: HTML }));
   assert.ok(!validate({ dashboard: [{ tag: 'bar-chart', metric: 'revenue' }] }));
   // Small enough for a tool: no description of the attributes, which the instructions give once
-  // (32000: the attribute variation of score-card, bi-value and data-table took it just past 30000)
-  assert.ok(JSON.stringify(aiSdk.DASHBOARD_TOOL.inputSchema).length < 32000);
+  // (32000: the attribute variation of score-card, bi-value and data-table took it just past 30000; 34000: the
+  // three tags the explorer is made of, and the attributes of the view values, 32,889)
+  assert.ok(JSON.stringify(aiSdk.DASHBOARD_TOOL.inputSchema).length < 34000);
   assert.match(aiSdk.DASHBOARD_TOOL.description, /When it answers with errors, fix them/);
 });
 

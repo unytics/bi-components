@@ -2,7 +2,11 @@
 //
 // A connector (duckdb-wasm.js, iframe-bridge.js, or your own) only provides an
 // "engine" able to run a QuerySpec. This module provides everything else:
-// the filter store, date range, options, variables, theme and subscriptions.
+// the filter store, date range, options, view, variables, theme and subscriptions.
+//
+// The view: named values the viewer chooses by clicking (the measure a key figure selects, the dimension opened),
+// that components read in their attributes as $name (src/view.js). Next to the options, with the same limits, but
+// never part of a query: a change of the view draws again only the components that read it.
 // It never touches the network. url_state.js reads the address of the page; query_spec.js says what a filter is.
 import { readUrlState } from './url_state.js';
 import { isEmptyCondition } from './query_spec.js';
@@ -71,6 +75,7 @@ export function createDashboard(engine, initialState = {}) {
     filters: {},
     dateRange: null,
     options: {},
+    view: {},
     variables: {},
     theme: { mode: doc?.documentElement?.dataset?.theme === 'dark' ? 'dark' : 'light', palette: DEFAULT_PALETTE },
     ...clone(initialState),
@@ -104,6 +109,7 @@ export function createDashboard(engine, initialState = {}) {
       filters: clone(state.filters),
       dateRange: clone(state.dateRange),
       options: clone(state.options),
+      view: clone(state.view),
     });
   }
 
@@ -182,11 +188,25 @@ export function createDashboard(engine, initialState = {}) {
       }
       changed('options');
     },
+    // The view (src/view.js): a value is a text, a number or a boolean; null removes it
+    getView: () => clone(state.view),
+    setView(name, value) {
+      if (same(state.view[name] ?? null, value ?? null)) {
+        return;
+      }
+      if (value === null || value === undefined) {
+        delete state.view[name];
+      }
+      else {
+        state.view[name] = value;
+      }
+      changed('view');
+    },
   };
 
   // State pushed by the connector / the Host (STATE_SYNC). Never echoed back to the Host.
   function sync(payload = {}) {
-    for (const key of ['filters', 'dateRange', 'options', 'variables', 'theme']) {
+    for (const key of ['filters', 'dateRange', 'options', 'view', 'variables', 'theme']) {
       if (payload[key] === undefined) {
         continue;
       }
@@ -367,11 +387,12 @@ function urlStateSettings(element) {
 
 // Lays the selection of an address over the one the dashboard has, filter by filter and option by option:
 // what the address does not have keeps its value (and its `default`, when it comes later).
-export function applyAddress(dashboard, { filters, dateRange, options }) {
+export function applyAddress(dashboard, { filters, dateRange, options, view }) {
   const state = {
     ...(filters ? { filters: { ...dashboard.filters.getAll(), ...filters } } : {}),
     ...(dateRange ? { dateRange } : {}),
     ...(options ? { options: { ...dashboard.filters.getOptions(), ...options } } : {}),
+    ...(view ? { view: { ...dashboard.filters.getView(), ...view } } : {}),
   };
   if (Object.keys(state).length) {
     dashboard.sync(state);

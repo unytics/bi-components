@@ -396,7 +396,7 @@ test('missing-attribute: the groups come from the manifest', () => {
   assert.match(error.message, /needs a "measure" attribute/);
   assert.match(only('<score-card></score-card>').message, /needs a "measure" attribute/);
   assert.match(only('<value-filter type="select"></value-filter>').message, /needs a "dimension" attribute/);
-  assert.match(only('<option-filter type="toggle"></option-filter>').message, /needs a "option" attribute/);
+  assert.match(only('<option-filter type="toggle"></option-filter>').message, /needs one of these attributes: option, variable/);
   assert.deepEqual(codes('<option-filter option="date_granularity" choices="week, month"></option-filter><data-table by="region"></data-table>'), []);
   // Another manifest, another rule: nothing about `measure` is written in the validator
   const manifest = { tags: { 'my-chart': { kind: 'chart', attributes: { kpi: { type: 'measure' }, 'kpi-option': { type: 'text' } }, requires: [['kpi', 'kpi-option']] } } };

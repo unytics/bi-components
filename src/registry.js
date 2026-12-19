@@ -13,17 +13,26 @@
 // A definition:
 // - tag: the name of the element. Outside the library, it starts with a prefix of its own (acme-gauge): the
 //   prefixes of the library (bar-, bi-, source-...) are kept for the tags it may add.
-// - manifest: its entry in the manifest (src/manifest.js): kind (chart, value, table, explore), summary, example,
+// - manifest: its entry in the manifest (src/manifest.js): kind (chart, value, table, explore, filter), summary, example,
 //   requires, attributes. The reference a model reads (componentsReference) and the validator take it from there.
 // - query: how its attributes become a query (src/query_spec.js), the same in the page and in the outputs:
 //   multi (several measures), sort(attrs) (the default order), check(attrs) (throws, for the author, what it cannot
-//   draw: the component and the validator call it), spec(spec, attrs) (what it asks beyond buildQuerySpec).
-// - how it draws, one of three levels:
+//   draw: the component and the validator call it), spec(spec, attrs) (what it asks beyond buildQuerySpec); for the
+//   level html, extras(spec, attrs, state) (other queries, by name, sent with it) and none (no query of its own).
+// - how it draws, one of five levels:
 //   - option(answer, ctx): an ECharts chart. The library loads ECharts, applies the theme, resizes, shows the states,
 //     downloads (CSV, XLSX, PNG), prints, describes the chart to screen readers, and draws the images of the outputs
 //     from the same option. Pure: no DOM, so that it also runs in Node.
 //   - figure: { css, html(figure, ctx) }: a key figure. The library asks the value, its comparison and its trend,
 //     formats them, and gives the definition `figure` to write as HTML.
+//   - html: { css, render(answer, ctx), actions }: HTML of its own from its answer (a leaderboard, a bar of pills).
+//     The library asks the query and the extra queries of `query.extras`, shows the states, and wires the marks the
+//     HTML carries: data-value (a click filters by, as a leaderboard does), data-set (a click writes the view,
+//     src/view.js), data-action (a function of `actions`, given the page). Pure: no DOM.
+//   - compose: { css, template(attrs, ctx) }: the HTML of other tags, from its attributes and the view (a template
+//     such as <measures-explorer>). Drawn again when its attributes, the view, the options or the period change:
+//     the tags kept are updated in place, so that a part keeps its chart and its answer. No query of its own; its
+//     `outputs.verdicts` say what the outputs do with it (its parts are not sent in its place).
 //   - element: a class of custom element (extends BIComponents.Component): everything else.
 // - outputs (optional): what the static outputs (email, Teams, Slack, Google Chat, XLSX, PNG) do with it.
 //   - verdicts(attrs, { pass, simplified, refused }): the verdict per channel (src/outputs/kinds.js)
@@ -39,8 +48,8 @@ const listeners = new Set();
 // The class of a level, from its definition: option (src/components/chart_types.js), figure (score_cards.js)
 const makers = { element: (definition) => definition.element };
 
-const DATA_KINDS = ['chart', 'value', 'table', 'explore'];
-const LEVELS = ['option', 'figure', 'element'];
+const DATA_KINDS = ['chart', 'value', 'table', 'explore', 'filter'];
+const LEVELS = ['option', 'figure', 'html', 'compose', 'element'];
 const TAG = /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/;
 // Kept for the tags the library may add: a definition outside it does not start with them
 const RESERVED = new Set(['bi', 'source', 'output']);
@@ -86,7 +95,13 @@ function checkDefinition(definition, { builtin }) {
   }
   const levels = LEVELS.filter((level) => definition[level] !== undefined);
   if (levels.length !== 1) {
-    throw refuse(`<${tag}> draws with one of option (ECharts), figure (a key figure) or element (a class): it has ${levels.length ? levels.join(' and ') : 'none'}.`);
+    throw refuse(`<${tag}> draws with one of option (ECharts), figure (a key figure), html (HTML of its own), compose (other tags) or element (a class): it has ${levels.length ? levels.join(' and ') : 'none'}.`);
+  }
+  if (definition.html !== undefined && typeof definition.html?.render !== 'function') {
+    throw refuse(`<${tag}>: html is { css, render(answer, ctx), actions }.`);
+  }
+  if (definition.compose !== undefined && typeof definition.compose?.template !== 'function') {
+    throw refuse(`<${tag}>: compose is { css, template(attrs, ctx) }.`);
   }
   if (definition.option !== undefined && typeof definition.option !== 'function') {
     throw refuse(`<${tag}>: option is a function (answer, ctx) -> an ECharts option.`);
@@ -94,13 +109,12 @@ function checkDefinition(definition, { builtin }) {
   if (definition.figure !== undefined && typeof definition.figure?.html !== 'function') {
     throw refuse(`<${tag}>: figure is { css, html(figure, ctx) }.`);
   }
-  // (`element: 'later'`: a definition of the library whose class is given in the browser only, attachElement)
-  if (definition.element !== undefined && typeof definition.element !== 'function' && !(builtin && definition.element === 'later')) {
+  if (definition.element !== undefined && typeof definition.element !== 'function') {
     throw refuse(`<${tag}>: element is a class that extends BIComponents.Component.`);
   }
 }
 
-// The level a definition draws at: 'option', 'figure' or 'element'
+// The level a definition draws at: 'option', 'figure', 'html', 'compose' or 'element'
 export const levelOf = (definition) => LEVELS.find((level) => definition[level] !== undefined);
 
 function add(definition, { builtin }) {
@@ -124,18 +138,6 @@ export function defineBuiltin(definition) {
   return add(definition, { builtin: true });
 }
 
-// The class of a definition of the library defined with `element: 'later'`: given by its module, in the browser
-export function attachElement(tag, element) {
-  const definition = DEFINITIONS.get(tag);
-  if (!definition || definition.element !== 'later') {
-    throw refuse(`<${tag}> has no definition waiting for its element.`);
-  }
-  const entry = Object.freeze({ ...definition, element });
-  DEFINITIONS.set(tag, entry);
-  defineElement(entry);
-  return entry;
-}
-
 export const definitionOf = (tag) => DEFINITIONS.get(tag) || null;
 export const definitions = () => Array.from(DEFINITIONS.values());
 
@@ -148,7 +150,7 @@ export function onDefine(listener) {
 // The custom element of a definition, once its class can be made (in a page only)
 function defineElement(definition) {
   const make = makers[levelOf(definition)];
-  if (!make || definition.element === 'later' || typeof customElements === 'undefined' || customElements.get(definition.tag)) {
+  if (!make || typeof customElements === 'undefined' || customElements.get(definition.tag)) {
     return;
   }
   customElements.define(definition.tag, make(definition));

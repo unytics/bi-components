@@ -113,8 +113,8 @@ const COMPONENTS = Object.fromEntries(TAGS.map((tag) => [componentName(tag), SPE
 export const {
   BarChart, LineChart, AreaChart, PieChart, DoughnutChart,
   ScatterChart, HistogramChart, HeatmapChart, FunnelChart, WaterfallChart,
-  ScoreCard, BiValue, DataTable,
-  PeriodFilter, ValueFilter, OptionFilter, UrlState,
+  ScoreCard, BiValue, DataTable, LeaderboardTable, PeriodTable,
+  PeriodFilter, ValueFilter, OptionFilter, ActiveFilters, UrlState,
   TabGroup, BiRow, BiDashboard, BiMarkdown,
   SourceView,
   BarChartGrid, MeasuresExplorer, TablesList, TableColumns,
@@ -124,7 +124,7 @@ export { SourceApi, SourceCube, SourceSupabase, SourceTable };
 
 // The callbacks of the dashboard of the page (the tags rendered by this app, with <SourceApi> or <SourceTable>):
 // - onChange(state, change): the viewer changed a filter, the period, an option; state is
-//   { filters, dateRange, options, variables, theme } and change.type says what changed;
+//   { filters, dateRange, options, view, variables, theme } and change.type says what changed;
 // - onEvent(event): what happens, to log it (query, query_refused, first_figure...: see Observability);
 // - onReady(dashboard): the dashboard, once per <SourceApi> (window.dashboard: filters.set(), query()...).
 // It renders its children as they are, with no element around them.

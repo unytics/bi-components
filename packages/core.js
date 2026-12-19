@@ -12,8 +12,8 @@
 export const TAGS = [
   'bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart',
   'scatter-chart', 'histogram-chart', 'heatmap-chart', 'funnel-chart', 'waterfall-chart',
-  'score-card', 'bi-value', 'data-table',
-  'period-filter', 'value-filter', 'option-filter', 'url-state',
+  'score-card', 'bi-value', 'data-table', 'leaderboard-table', 'period-table',
+  'period-filter', 'value-filter', 'option-filter', 'active-filters', 'url-state',
   'tab-group', 'bi-row', 'bi-dashboard', 'bi-markdown',
   'source-table', 'source-view', 'source-api', 'source-cube', 'source-supabase',
   'bar-chart-grid', 'measures-explorer', 'tables-list', 'table-columns',
@@ -65,7 +65,7 @@ export function loadComponents() {
   return loading;
 }
 
-// The state of a dashboard, as a Host gets it: { filters, dateRange, options, variables, theme }
+// The state of a dashboard, as a Host gets it: { filters, dateRange, options, view, variables, theme }
 export function dashboardState(dashboard) {
   return {
     filters: dashboard.filters.getAll(),

@@ -43,6 +43,7 @@ The same members in every setup. See [Custom charts and scripts](../guides/custo
 | `filters.clear()` | Removes every dimension filter. |
 | `filters.getDateRange()` / `filters.setDateRange([start, end] \| null)` | The period (`"YYYY-MM-DD"` strings), kept apart from dimension filters. |
 | `filters.getOptions()` / `filters.setOption(key, value)` | Options of the page (`period_comparison_method`, `date_granularity`, or any key of your own). |
+| `filters.getView()` / `filters.setView(name, value)` | [View values](components.md#view-values) of the page: what a component shows (the measure chosen, the table opened, a sort), read by an attribute written `$name` or `$name\|fallback`. Unlike an option, a view value is in no query. `null` removes it; a value `""` leaves out the attribute that reads it. In the address as `v.<name>=<value>`. |
 | `variables` | Read-only values given by the Host, such as `locale`, or `messages`: texts of the [dictionary](theme.md#the-dictionary). |
 | `theme` | `{ mode: "light" \| "dark", palette: string[] }`. |
 | `subscribe(callback)` | `callback({ type })` is called on every change: `filters`, `dateRange`, `options`, `variables`, `theme`, `sourcesReady`, and in a frame `capabilities` (the Host started or stopped accepting downloads or prints). Returns `unsubscribe()`. |
@@ -72,10 +73,10 @@ A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboar
 | Message | Direction | Payload |
 |---|---|---|
 | `BRIDGE_READY` | frame → Host | the bridge is installed, waiting for the state |
-| `STATE_SYNC` | Host → frame | `{ payload: { filters, dateRange, options, variables, theme } }`, with `capabilities` in the payload when the Host accepts downloads or prints: `{ downloads: true, print: true }`, each key only when it is true |
+| `STATE_SYNC` | Host → frame | `{ payload: { filters, dateRange, options, view, variables, theme } }`, with `capabilities` in the payload when the Host accepts downloads or prints: `{ downloads: true, print: true }`, each key only when it is true |
 | `QUERY_REQ` | frame → Host | `{ reqId, spec }`, the query with its own `contract` |
 | `QUERY_RES` | Host → frame | `{ reqId, columns, rows, meta }` or `{ reqId, error }` |
-| `FILTER_SET` | frame → Host | `{ filters, dateRange, options }` after a user interaction |
+| `FILTER_SET` | frame → Host | `{ filters, dateRange, options, view }` after a user interaction (`view`: the view values of [the page](components.md#view-values), `{}` when none) |
 | `DASHBOARD_READY` | frame → Host | initial render done |
 | `RUNTIME_ERROR` | frame → Host | `{ message, line, stack }` from `window.onerror` / unhandled rejections |
 | `DOWNLOAD_REQ` | frame → Host | `{ file: { name, type, content } }`: a file to save. Ignored unless the Host passed `downloads`; nothing is answered. |
@@ -104,7 +105,7 @@ installDashboard(dashboard);
 
 | | |
 |---|---|
-| `createDashboard(engine, initialState)` | A `window.dashboard` whose queries `engine.query(spec, { timeoutMs })` answers with an [answer of the contract](query-contract.md#the-answer), `{ contract: 2, columns, rows, meta }`; `engine.download(file)`, optional, gives the `download` member. It holds the filters, the period, the options, the variables, the theme and the subscriptions, and never touches the network. `initialState`: `{ filters, dateRange, options, variables, theme }`. Returns `{ dashboard, sync, emit }`. |
+| `createDashboard(engine, initialState)` | A `window.dashboard` whose queries `engine.query(spec, { timeoutMs })` answers with an [answer of the contract](query-contract.md#the-answer), `{ contract: 2, columns, rows, meta }`; `engine.download(file)`, optional, gives the `download` member. It holds the filters, the period, the options, the variables, the theme and the subscriptions, and never touches the network. `initialState`: `{ filters, dateRange, options, view, variables, theme }`. Returns `{ dashboard, sync, emit }`. |
 | `installDashboard(dashboard, win, { address })` | Publishes it as `win.dashboard`, reads the selection of a `<url-state>` (unless `address: false`, as in a frame) and the required filters, then dispatches `dashboard-ready`. |
 
 An engine reached another way than DuckDB-WASM, `<source-api>` or a Host: see [Write a connector: a connector in the browser](../guides/write-a-connector.md#a-connector-in-the-browser).

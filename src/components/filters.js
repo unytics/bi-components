@@ -380,7 +380,7 @@ class ChoiceFilter extends FilterElement {
   }
 
   get watched_changes() {
-    return this.option ? ['options'] : ['filters'];
+    return this.variable ? ['view'] : this.option ? ['options'] : ['filters'];
   }
 
   // Values read from the data are read again when the data is reloaded or when the Host changes
@@ -408,18 +408,27 @@ class ChoiceFilter extends FilterElement {
   }
 
   get value() {
+    if (this.variable) {
+      return this.dashboard.filters.getView()[this.variable];
+    }
     return this.option ? this.dashboard.filters.getOptions()[this.option] : this.dashboard.filters.get(this.dimension);
   }
 
   // `default="year"` (an option; "true" / "false" for a toggle) or `default="Web"`, `default="Web, Store"` (a dimension)
   get current_value() {
-    const { option, dimension } = this.drives;
+    const { option, dimension, variable } = this.drives;
+    if (variable) {
+      return this.dashboard.filters.getView()[variable];
+    }
     return option ? this.dashboard.filters.getOptions()[option] : this.dashboard.filters.get(dimension);
   }
 
   set current_value(value) {
-    const { option, dimension } = this.drives;
-    if (option) {
+    const { option, dimension, variable } = this.drives;
+    if (variable) {
+      this.dashboard.filters.setView(variable, value);
+    }
+    else if (option) {
       this.dashboard.filters.setOption(option, value);
     }
     else {
@@ -428,7 +437,7 @@ class ChoiceFilter extends FilterElement {
   }
 
   parse_default(text) {
-    if (this.drives.option) {
+    if (this.drives.option || this.drives.variable) {
       return text === 'true' ? true : text === 'false' ? false : text;
     }
     const values = splitList(text);
@@ -436,7 +445,10 @@ class ChoiceFilter extends FilterElement {
   }
 
   set value(value) {
-    if (this.option) {
+    if (this.variable) {
+      this.dashboard.filters.setView(this.variable, value);
+    }
+    else if (this.option) {
       this.dashboard.filters.setOption(this.option, value);
     }
     else {
@@ -474,9 +486,9 @@ class ChoiceFilter extends FilterElement {
   }
 
   async init() {
-    ({ dimension: this.dimension, option: this.option } = this.drives);
+    ({ dimension: this.dimension, option: this.option, variable: this.variable } = this.drives);
     this.type = this.getAttribute('type') || 'select';
-    const label = this.getAttribute('label') ?? this.dimension ?? this.option;
+    const label = this.getAttribute('label') ?? this.dimension ?? this.option ?? this.variable;
     const id = 'control';
     this.error = undefined;
     this.load_failed = false;
@@ -515,7 +527,7 @@ class ChoiceFilter extends FilterElement {
       else {
         control = `
           <select id="${id}" ${this.hasAttribute('multiple') ? 'multiple' : ''}>
-            ${this.hasAttribute('multiple') ? '' : `<option value="">${escapeHtml(this.msg('filter.all'))}</option>`}
+            ${this.hasAttribute('multiple') || this.variable ? '' : `<option value="">${escapeHtml(this.msg('filter.all'))}</option>`}
             ${choices.map((choice) => `<option value="${choice.index}">${choice.label}</option>`).join('')}
           </select>`;
       }
@@ -538,7 +550,7 @@ class ChoiceFilter extends FilterElement {
         if (button) {
           const value = this.choices[button.dataset.index].value;
           // Options always keep a value; a dimension filter is removed by a second click
-          this.value = this.value === value && !this.option ? null : value;
+          this.value = this.value === value && !this.option && !this.variable ? null : value;
         }
       });
     }
@@ -1009,8 +1021,11 @@ class ValueFilter extends ChoiceFilter {
 // <option-filter option="date_granularity">: a switch for an option of the page
 class OptionFilter extends ChoiceFilter {
 
+  // option="date_granularity": an option of the page; variable="grain": a value of the view (src/view.js), that
+  // attributes read as $grain
   get drives() {
-    return { dimension: null, option: this.getAttribute('option') };
+    const variable = this.getAttribute('variable');
+    return { dimension: null, option: variable ? null : this.getAttribute('option'), variable: variable || null };
   }
 
 }

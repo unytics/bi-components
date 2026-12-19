@@ -91,7 +91,7 @@ test('set / clear / date range / options notify subscribers and the connector', 
   dashboard.filters.set('channel', 'Web');
   dashboard.filters.setDateRange(['2026-01-01', '2026-11-30']);
   dashboard.filters.setOption('show_forecast', true);
-  assert.deepEqual(sent.at(-1), { filters: { channel: 'Web' }, dateRange: ['2026-01-01', '2026-11-30'], options: { show_forecast: true } });
+  assert.deepEqual(sent.at(-1), { filters: { channel: 'Web' }, dateRange: ['2026-01-01', '2026-11-30'], options: { show_forecast: true }, view: {} });
   dashboard.filters.set('channel', null);
   dashboard.filters.clear();
   dashboard.filters.setDateRange(null);

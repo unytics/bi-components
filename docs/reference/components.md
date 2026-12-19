@@ -10,8 +10,8 @@ Every tag, with its attributes. The tags are the same in the three [setups](../g
 |---|---|
 | [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` `<scatter-chart>` `<histogram-chart>` `<heatmap-chart>` `<funnel-chart>` `<waterfall-chart>` |
 | [Key figures](#key-figures) | `<score-card>` `<bi-value>` |
-| [Tables](#tables) | `<data-table>` |
-| [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
+| [Tables](#tables) | `<data-table>` `<leaderboard-table>` `<period-table>` |
+| [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<active-filters>` `<url-state>` |
 | [Text](#text) | `<bi-markdown>` |
 | [Layout](#layout) | `<tab-group>` |
 | [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` |
@@ -602,6 +602,11 @@ With named measures the tags are shorter, and your server computes the compariso
     | `good` | Which variation is green: `up` (default), `down` for a cost or a churn rate, `none` for a neutral badge. |
     | `sparkline` | The measure per `day`, `week`, `month`, `quarter` or `year`, for the selected period. Alone, it follows the option `date_granularity` of the page (`month`). With `table`, on the date column of the card or of its `<source-table>`. |
     | `target` | A number to reach: a thin progress bar and "82% of target" under the value. The bar is green from 100 %. A plain number: `1200000`, not `1,200,000`. Its name after a colon: `target="1200000:Budget"` gives "82% of Budget". |
+    | `compact` | A big value shortened: €190.5K, the whole value in the tooltip. |
+    | `delta` | The change in the unit of the measure before the badge: "+€5,951 +3.2%". |
+    | `sets` | The card becomes a choice: a click writes its measure in the [view value](#view-values) of this name, `sets="measure"`, and the card whose measure it holds is marked. |
+    | `selected` | Marks the card as the one chosen, without a view value. |
+    | `sparkline-compare` | With `sparkline`, `compare` and named measures: the period compared too, dashed behind the line. |
 
     `format` also takes a spreadsheet pattern here: `format="#,##0.0"`.
 
@@ -813,6 +818,45 @@ A pivot table puts the values of a dimension in columns: `breakdown-by`, the sam
 
     When the table is wider than its box, the columns of `by` stay in view while it scrolls sideways.
 
+### Leaderboard
+
+The values of a dimension ranked by a measure, as the [measures explorer](#measures-explorer) shows them: a bar each, the share of the total (for a measure that adds up), and with `compare` the change (Δ) and the change in percent (Δ%). A click on a value filters the page, a second click removes it, Ctrl + click (Cmd + click on a Mac) keeps only this value. Its own filter is left out of its query: the other values stay, greyed, and the selected values beyond the first rows come under a rule.
+
+=== "Result"
+    <leaderboard-table table="orders" measure="sum(revenue) as Revenue" by="country" format="eur" compare="previous"></leaderboard-table>
+
+=== "HTML"
+    ``` html
+    <leaderboard-table table="orders" measure="sum(revenue) as Revenue" by="country" format="eur" compare="previous"></leaderboard-table>
+    ```
+
+??? info "Attributes of a leaderboard"
+    | Attribute | |
+    |---|---|
+    | `measure`, `by` | One measure, one dimension. |
+    | `limit` | The values shown: 7. |
+    | `columns` | Other measures as columns: `columns="orders, avg_order_value"`, 250 values. |
+    | `sort-by` | `sort-by="revenue desc"`, or `share`, `delta`, `ratio`. Written `sort-by="$sort\|revenue desc"`, the headers sort, writing the [view value](#view-values) `sort`. |
+    | `search` | `search="$search"`: a search box above, writing the view value `search`; your engine answers the values that contain it. |
+    | `sets` | A click on the title writes `by` in this view value: `sets="dimension"`. |
+    | `tools` | "Select all" and "Exclude" buttons above the table. |
+
+    In an output, a leaderboard is drawn as bars in Teams, Slack and Google Chat, without its shares and changes.
+
+### Table by period
+
+A measure with a column per period: the total and its change, then with `compare` the period before and the change of each period. With `by`, a row per value of the dimension instead: its first values by the measure, then the selected ones; a click on a row filters the page.
+
+=== "Result"
+    <period-table table="orders" measure="sum(revenue) as Revenue" time="month" by="channel" format="eur"></period-table>
+
+=== "HTML"
+    ``` html
+    <period-table table="orders" measure="sum(revenue) as Revenue" time="month" by="channel" format="eur"></period-table>
+    ```
+
+It takes `measure`, `time`, `by`, `limit` (7 values), `compare`, `format`, and `table`, `where`, `date-column` as every component. The outputs refuse it for now.
+
 ## Filters
 
 Filters apply to the whole page: every component asks again with the new selection.
@@ -944,6 +988,39 @@ With `required`, on a `<value-filter>` or a `<period-filter>`, the components of
 
 How your server reads an option of your own: [Your own parameters](query-contract.md#your-own-parameters).
 
+With `variable` instead of `option`, it writes a [view value](#view-values): `<option-filter variable="grain" choices="week:Week, month:Month" default="week">`.
+
+### Active filters
+
+The filters of the page as pills. A click on the text of a pill turns its values into an exclusion and back ("Exclude Country France"); its cross removes the filter, "Clear filters" removes them all. An exclusion is written as the values kept, so it works with every engine: the dimension must have at most 1,000 values.
+
+``` html
+<active-filters labels="country:Country, channel:Sales channel"></active-filters>
+```
+
+`labels` names the dimensions; `exclude="false"` leaves the pills without the switch; with `table`, the values of an excluded dimension are asked from that table. The outputs refuse it: they say the filters in their own header.
+
+### View values
+
+What a component shows can be a value of the page that the viewer chooses: the measure of a chart, the table opened, a sort. An attribute whose whole value is `$name` reads the view value `name`; `$name|text` reads `text` until the view has one.
+
+=== "Result"
+    <option-filter variable="shown" label="Measure" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue"></option-filter>
+
+    <line-chart table="orders" measure="$shown|sum(revenue) as Revenue" time="month" height="300px"></line-chart>
+
+=== "HTML"
+    ``` html
+    <option-filter variable="shown" label="Measure" choices="revenue:Revenue, orders:Orders" default="revenue"></option-filter>
+    <line-chart measure="$shown|revenue" time="month"></line-chart>
+
+    <!-- A click on a card chooses the measure of the chart -->
+    <score-card measure="revenue" sets="shown"></score-card>
+    <score-card measure="orders" sets="shown"></score-card>
+    ```
+
+A view value is written by `<option-filter variable="...">`, a component with `sets` (a [score card](#score-card), the title of a [leaderboard](#leaderboard)), or a script: `dashboard.filters.setView('shown', 'orders')`. Unlike an option, it is in no query: only the attributes it changes are. A value `""` leaves the attribute out. `$$` starts a value that is a plain `$`: `title="$$100 club"`. With `<url-state>` it goes in the address as `v.shown=orders`, and it crosses a sandbox as the options do.
+
 ### What the viewer chooses to see
 
 A component queries again when one of its attributes changes. On a page written by hand, a `<select>` and a line of script (or Alpine.js) let the viewer choose the measure or the dimension of a chart:
@@ -972,7 +1049,7 @@ A component queries again when one of its attributes changes. On a page written 
     <bar-chart id="split" measure="revenue" by="country"></bar-chart>
     ```
 
-A choice made this way is not part of the selection of the dashboard, as a filter or an option is: `<url-state>` and `writeUrlState` do not keep it in the address, and the Host is not told about it. To keep it in a link, show one chart per measure or per dimension. (`measure-option`, `by-option` and `breakdown-by-option` were removed in 1.8.0.)
+A choice made this way is not part of the selection of the dashboard, as a filter or an option is: `<url-state>` and `writeUrlState` do not keep it in the address, and the Host is not told about it. A [view value](#view-values) is. (`measure-option`, `by-option` and `breakdown-by-option` were removed in 1.8.0.)
 
 ### Selection in the address
 
@@ -992,14 +1069,14 @@ With `<url-state>`, the filters, the period and the options live in the address 
     | `prefix` | For several dashboards in one page: `prefix="sales"` gives `?sales.f.region=North`. |
     | `mode` | `mode="hash"` uses the fragment (`#f.region=North`) instead of the query string, for a site whose server refuses parameters it does not know. |
 
-    - A filter is `f.<dimension>=<value>`, repeated for several values. The period is `from` and `to`. An option is `o.<name>=<value>`.
+    - A filter is `f.<dimension>=<value>`, repeated for several values. The period is `from` and `to`. An option is `o.<name>=<value>`, a [view value](#view-values) `v.<name>=<value>`.
     - A value is a text. A number or a boolean is written `json:2026`, `json:true`. A range or a text search is one parameter: `f.revenue=json:{"between":[100,500]}`, `f.country=json:{"contains":"an"}`.
     - The element shows nothing, and its place in the page does not matter: the dashboard reads the address when it starts, before the filters and the first queries. The address wins over the `default` of a filter. A filter that has a `default` and is not in the address starts from its default: a link cannot say "no filter" for it.
     - Each change rewrites the address in place: no reload, no new entry in the history of the browser. The other parameters of the address are kept.
     - The address holds two dates, not a preset. "Last 30 days" opened a month later shows the dates of the day the link was made, and the period control shows "Custom".
-    - The sort order of a table and other choices made inside one component are not in the address.
+    - The sort order of a table and other choices made inside one component are not in the address, unless they are view values.
 
-    The address is written by anyone. It only sets what a click sets, within limits (100 filters, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.
+    The address is written by anyone. It only sets what a click sets, within limits (100 filters, 100 options, 100 view values, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.
 
     In a [sandbox](embed-dashboard.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there (the validator warns), and the Host uses `readUrlState` and `writeUrlState`. A model writing a sandboxed dashboard is not told about it.
 
@@ -1298,13 +1375,13 @@ Three views:
 
 - **Overview**: the key figures, the chart of the selected measure, the leaderboards. Click a key figure to change the measure of the chart and the leaderboards.
 - **A dimension**: click the name of a leaderboard. Every measure is a column. Sort on any column, search a value, select all the values shown, or exclude them.
-- **A measure**: click "Detail over time". A tall chart, and a table with one column per period. Choose a dimension in "Rows": a row per value, and a line per checked value.
+- **A measure**: click "Detail over time". A tall chart, and a [table by period](#table-by-period). Choose a dimension in "Rows": a row per value, and a line per checked value.
 
-The toolbar switches the comparison on and off, chooses its method and the grain of the charts. With named measures, the methods are the ones your engine declares. With `table`, the explorer asks the same query for the period before, as a [score card](#score-card) does.
+The toolbar shows the period, chooses the comparison ("No comparison" or a method, with the dates compared) and the grain of the charts. With named measures, the methods are the ones your engine declares. With `table`, the explorer asks the same query for the period before, as a [score card](#score-card) does.
 
-A filter shows as a pill above the views. Click its text to switch between "keep these values" and "exclude these values"; the cross removes it. An exclusion is written as the values kept, so it works with every engine: the dimension must have at most 1,000 values, and the rows where it is empty are left out.
+The filters show as [pills](#active-filters) above the views: click a text to switch between "keep these values" and "exclude these values".
 
-With a [`<url-state>`](#selection-in-the-address) on the page, the view, the measure, the dimension, the sort, the comparison and the exclusions go in the address (`x.view=dimension&x.dimension=country`), next to the filters.
+The explorer is made of the components of this page: [score cards](#score-card) with `sets`, a line chart, [leaderboards](#leaderboard), a [table by period](#table-by-period), [active filters](#active-filters), and two option filters, tied by [view values](#view-values). With a [`<url-state>`](#selection-in-the-address) on the page, they go in the address (`v.dimension=country&v.sort=ratio%20asc`), next to the filters: `measure`, `dimension`, `detail`, `rows`, `sort`, `search`, `compare`, `grain` and `exclude`. Two explorers of a page share them.
 
 Below 600 pixels wide, the key figures go two by two, the leaderboards one per row, and the Δ column is hidden (its value is in the tooltip of Δ%).
 

@@ -755,7 +755,7 @@ export class HostBridge {
   // - iframe: the sandboxed <iframe> element
   // - resolveQuery(spec): async, returns { contract, columns, rows, meta }. Gets every query once validated, by its `mode`:
   //   'semantic', 'table' or 'named'. Where the Host's rules go (which names exist, row-level security...)
-  // - state: initial { filters, dateRange, options, variables, theme }
+  // - state: initial { filters, dateRange, options, view, variables, theme }
   // - onStateChange(state), onLog({ direction, message }), onReady(), onRuntimeError(message)
   // - maxPendingQueries: queries of the iframe running at the same time (200); the others are refused
   // - downloads: true to save the files the dashboard asks to download (false: its requests are ignored), or a
@@ -792,7 +792,7 @@ export class HostBridge {
     this.printRequests = new Map();  // reqId -> { resolve, reject, timer }
     this.printSequence = 0;
     this.loadStarted();
-    this.state = { filters: {}, dateRange: null, options: {}, variables: {}, theme: { mode: 'light' }, ...this.state };
+    this.state = { filters: {}, dateRange: null, options: {}, view: {}, variables: {}, theme: { mode: 'light' }, ...this.state };
     this.listener = (event) => this.handleMessage(event);
     this.target?.addEventListener('message', this.listener);
   }
@@ -1090,12 +1090,15 @@ export class HostBridge {
     this.iframe.style.height = `${Math.ceil(Math.min(height, bound))}px`;
   }
 
-  handleFilterSet({ filters, dateRange, options }) {
+  handleFilterSet({ filters, dateRange, options, view }) {
     try {
+      const named = (values) => Object.fromEntries(Object.entries(values || {}).filter(([key, value]) => IDENTIFIER.test(key) && isPrimitive(value)).slice(0, 100));
       const clean = {
         filters: sanitizeFilters(filters) || {},
         dateRange: sanitizeDateRange(dateRange),
-        options: Object.fromEntries(Object.entries(options || {}).filter(([key, value]) => IDENTIFIER.test(key) && isPrimitive(value))),
+        options: named(options),
+        // The view (src/view.js): what the viewer opened, as the options
+        view: named(view),
       };
       Object.assign(this.state, clean);
       this.onStateChange?.(this.state);
@@ -1304,7 +1307,7 @@ const BRIDGE_OPTIONS = [
 //
 //   dashboard.setState({ theme: { mode: 'dark' } });   // pushed to the running dashboard, no reload
 //   dashboard.load(otherHtml);                         // another dashboard: selection reset, late answers dropped
-//   dashboard.state                                    // { filters, dateRange, options, variables, theme }
+//   dashboard.state                                    // { filters, dateRange, options, view, variables, theme }
 //   dashboard.configure({ maxLimit: 500 });             // change a rule of the Host for the next queries
 //   dashboard.print();                                 // with `print: true`: prints a checked copy of the dashboard
 //   dashboard.emit('validation', { ok, errors });     // an event of the application, through onEvent (time, dashboardId)
@@ -1359,10 +1362,10 @@ export function embedDashboard(container, options = {}) {
     state.theme = { ...state.theme, mode: theme };
   }
   const bridge = new HostBridge({ ...bridgeOptions, state, iframe, target: container.ownerDocument.defaultView });
-  // What a new dashboard starts from: the selection given at first (filters, period, options), never what
+  // What a new dashboard starts from: the selection given at first (filters, period, options, view), never what
   // the viewer chose in the previous one. Theme and variables (who is looking) are kept.
-  const { filters, dateRange, options: initialOptions } = bridge.state;
-  const selection = JSON.stringify({ filters, dateRange, options: initialOptions });
+  const { filters, dateRange, options: initialOptions, view } = bridge.state;
+  const selection = JSON.stringify({ filters, dateRange, options: initialOptions, view });
 
   const dashboard = {
     get iframe() {

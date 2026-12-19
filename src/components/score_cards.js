@@ -8,7 +8,7 @@ import { queryOf, setLevelClass } from '../registry.js';
 import './definitions.js';
 import { layoutAttributes } from '../print.js';
 import { previousRange } from '../periods.js';
-import { comparisonMethod, displayName } from '../query_spec.js';
+import { comparisonMethod, displayName, splitList } from '../query_spec.js';
 import { loadLibrary } from './libraries.js';
 
 // Formats: eur | pct | int | dec, a currency (usd, currency:USD), or a spreadsheet pattern such as '#,##0' /
@@ -55,7 +55,15 @@ class ValueElement extends ChartElement {
 
   async formatted_value(result, spec) {
     const measure = spec.measures[0];
-    return format(result.rows[0][measure], this.measure_format(result, measure), localeOf(this));
+    return this.compact_or(result.rows[0][measure], this.measure_format(result, measure));
+  }
+
+  // compact (a <score-card>): a big value shortened (€190.5K), the whole value in the tooltip of the card
+  async compact_or(value, pattern) {
+    if (this.hasAttribute('compact') && this.getAttribute('compact') !== 'false' && typeof value === 'number' && Math.abs(value) >= 10000 && pattern !== 'pct' && (!pattern || isNumberFormat(pattern))) {
+      return this.format_value(value, pattern, { compact: true });
+    }
+    return format(value, pattern, localeOf(this));
   }
 
   async generate_html(result, spec) {
@@ -105,7 +113,9 @@ class KeyFigure extends ValueElement {
       }
     }
     else if (granularity) {
-      extras.trend = { ...spec, dimensions: null, date_granularity: granularity, period_comparison_method: null, sort_by: null, limit: null };
+      // sparkline-compare: the engine gives the period compared too, drawn dashed behind the line
+      const compared = this.hasAttribute('sparkline-compare') && this.getAttribute('sparkline-compare') !== 'false';
+      extras.trend = { ...spec, dimensions: null, date_granularity: granularity, ...(compared ? {} : { period_comparison_method: null }), sort_by: null, limit: null };
     }
     return extras;
   }
@@ -153,8 +163,7 @@ class KeyFigure extends ValueElement {
 
   // The variation against the period of comparison, { value, format } (readVariation), value null when there is
   // none. variation="absolute" (or "ratio") on the tag wins over the column of the measure.
-  read_variation(result, measure) {
-    const attr = this.getAttribute('variation');
+  read_variation(result, measure, attr = this.getAttribute('variation')) {
     if (!result.previous) {
       return readVariation(result.rows[0], result, measure, { attr });
     }
@@ -183,6 +192,23 @@ class KeyFigure extends ValueElement {
     return { value: delta, text, tone, label: label || '', spoken: `${text} ${label || this.msg('scorecard.change')}`, note: note || null };
   }
 
+  with_delta(change, result, measure, pattern) {
+    if (!change || !this.hasAttribute('delta') || this.getAttribute('delta') === 'false' || pattern === 'pct') {
+      return change;
+    }
+    // From the two values, not from a column of change the engine may give as a ratio
+    const row = result.rows[0];
+    const before = result.previous ? result.previous.rows?.[0]?.[measure] : row?.[previousColumn(result, measure)];
+    const absolute = { value: variationBetween(row?.[measure], before, 'absolute'), format: 'absolute' };
+    // (no change: nothing to add to the 0%)
+    if (absolute.value === null || absolute.value === 0) {
+      return change;
+    }
+    const big = Math.abs(absolute.value) >= 10000 && this.hasAttribute('compact');
+    const text = big ? `${absolute.value > 0 ? '+' : ''}${this.format_value(absolute.value, pattern, { compact: true })}` : this.format_variation(absolute, pattern);
+    return { ...change, text: `${text} ${change.text}`, spoken: `${text} ${change.spoken}` };
+  }
+
   // The trend of `sparkline`, or null: the points of its lines, and its first and last values with their period
   async trend_of(result, spec, pattern) {
     const rows = result.trend?.rows;
@@ -191,10 +217,13 @@ class KeyFigure extends ValueElement {
     }
     const measure = spec.measures[0];
     const values = rows.map((row) => (typeof row[measure] === 'number' && Number.isFinite(row[measure]) ? row[measure] : null));
-    const lines = sparklinePoints(values, SPARKLINE_WIDTH, SPARKLINE_HEIGHT);
+    const column = previousColumn(result.trend, measure);
+    const before = column ? rows.map((row) => (typeof row[column] === 'number' && Number.isFinite(row[column]) ? row[column] : null)) : [];
+    const lines = sparklinePoints(values, SPARKLINE_WIDTH, SPARKLINE_HEIGHT, 2, before);
     if (!lines.length) {
       return null;
     }
+    const previous = before.length ? sparklinePoints(before, SPARKLINE_WIDTH, SPARKLINE_HEIGHT, 2, values) : [];
     const time = labelKey(result.trend_spec);
     const describe = async (index) => {
       // (a period that is a number, such as a year, is written as it is: 2026, not 2,026)
@@ -203,7 +232,7 @@ class KeyFigure extends ValueElement {
       return `${period === '—' ? '' : `${period}: `}${await format(values[index], pattern, localeOf(this))}`;
     };
     const title = `${await describe(values.findIndex((value) => value !== null))} → ${await describe(values.findLastIndex((value) => value !== null))}`;
-    return { lines, width: SPARKLINE_WIDTH, height: SPARKLINE_HEIGHT, title };
+    return { lines, previous, width: SPARKLINE_WIDTH, height: SPARKLINE_HEIGHT, title };
   }
 
   // What a key figure shows, for its definition to write (src/components/score_card.js)
@@ -218,8 +247,9 @@ class KeyFigure extends ValueElement {
       raw,
       format: pattern,
       rule: ruleOf(raw, this.format_rules.rules) || null,
-      // Comparison (compare="year"): the variation versus the period compared
-      change: this.change_of(this.read_variation(result, measure), pattern, comparisonNote(result, measure)),
+      // Comparison (compare="year"): the variation versus the period compared; with delta, the change in the unit of
+      // the measure before it (+€5,951 +3.2%)
+      change: this.with_delta(this.change_of(this.read_variation(result, measure), pattern, comparisonNote(result, measure)), result, measure, pattern),
       trend: await this.trend_of(result, spec, pattern),
     };
   }
@@ -244,6 +274,47 @@ export function figureElement(definition) {
       const figure = await this.figure_of(result, spec);
       const ctx = optionContext(result, { spec, attr: (name) => this.getAttribute(name), locale: localeOf(this), lang: this.language });
       this.contentElement.innerHTML = definition.figure.html(figure, ctx);
+      this.update_choice(spec.measures[0]);
+    }
+
+    // sets="measure": a click writes the view value `measure` with the measure of the card (src/view.js); the card
+    // is chosen while the view has it (or with the attribute selected, which a template writes)
+    get follows_view() {
+      return this.hasAttribute('sets');
+    }
+
+    update_choice(measure) {
+      const name = this.getAttribute('sets');
+      if (!name) {
+        // (only a card that was a choice has something to take back)
+        if (this.choosing) {
+          this.removeAttribute('data-selected');
+          this.removeAttribute('role');
+        }
+        return;
+      }
+      const chosen = this.hasAttribute('selected') || String(this.dashboard.filters.getView()[name] ?? '') === measure;
+      this.toggleAttribute('data-selected', chosen);
+      this.setAttribute('role', 'button');
+      this.setAttribute('aria-pressed', String(chosen));
+      if (this.tabIndex < 0) {
+        this.tabIndex = 0;
+      }
+      if (!this.choosing) {
+        this.choosing = (event) => {
+          if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') {
+            return;
+          }
+          event.preventDefault();
+          const sets = this.getAttribute('sets');
+          const own = splitList(this.getAttribute('measure'))[0];
+          if (sets && own) {
+            this.dashboard.filters.setView(sets, own);
+          }
+        };
+        this.addEventListener('click', this.choosing);
+        this.addEventListener('keydown', this.choosing);
+      }
     }
 
   };

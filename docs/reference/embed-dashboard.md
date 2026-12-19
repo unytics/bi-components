@@ -19,7 +19,7 @@ const dashboard = embedDashboard(container, options);
 | `resolveQuery(query)` | **Required.** Gets every query once validated, and answers it: `{ contract, columns, rows, meta }`, or a promise of it. `query.contract` is `2`, and the answer says it too; and `query.mode` is `'semantic'`, `'table'` or `'named'`. Throw for what you do not accept: the message is shown in the component that asked. On an endpoint of yours: `httpResolver(url)`, below. |
 | `html` | The dashboard: a string of HTML. Without it, nothing is shown until `load(html)`. |
 | `json` | The dashboard in its [JSON form](validate.md#the-json-form), in place of `html`. |
-| `state` | `{ filters, dateRange, options, variables, theme }` at start. |
+| `state` | `{ filters, dateRange, options, view, variables, theme }` at start. |
 | `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
 | `resources` | A list of addresses, stylesheets (`.css`), classic scripts (`.js`) and fonts (`.woff2`, `.woff`), every dashboard gets, in this order, before the components. A font is only allowed by the policy of the frame: the `@font-face` of a stylesheet you give loads it. Anything else is refused. |
 | `css` | Your own rules, placed after the stylesheets. |

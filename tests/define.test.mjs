@@ -130,7 +130,7 @@ test('define: what it refuses, with what to write instead', () => {
   assert.throws(() => define({ ...base, tag: 'bar-gauge' }), /starts with "bar-", a prefix of the library.*acme-gauge/);
   assert.throws(() => define({ ...base, tag: 'bi-gauge' }), /prefix of the library/);
   assert.throws(() => define({ ...base, tag: 'data-gauge' }), /prefix of the library/);
-  assert.throws(() => define({ ...base, tag: 'acme-x', manifest: { ...base.manifest, kind: 'filter' } }), /manifest\.kind is one of chart, value, table, explore/);
+  assert.throws(() => define({ ...base, tag: 'acme-x', manifest: { ...base.manifest, kind: 'layout' } }), /manifest\.kind is one of chart, value, table, explore, filter/);
   assert.throws(() => define({ ...base, tag: 'acme-y', figure: { html: () => '' } }), /draws with one of option.*it has option and figure/);
   assert.throws(() => define({ tag: 'acme-z', manifest: base.manifest }), /it has none/);
 });

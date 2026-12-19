@@ -1,6 +1,7 @@
 // Render the outputs of a document from the answers of its plan: (html, answers) -> { files, report, results }.
 // The same function in Node (bin/bi-components.mjs render, the Python executable) and in the browser (the output
 // tabs), with a different drawer of PNG images. It sends nothing: the host delivers.
+import { withViewDefaults } from './view_defaults.js';
 import { parseTree, lineOf } from './tree.js';
 import { readOutputs } from './select.js';
 import { checkOutputs } from './check.js';
@@ -49,7 +50,7 @@ export function checkAnswersFile(answers) {
 // options: { today, timezone, outputs, link, linkHosts, allowErrors, lang, now, png(block, options) }
 export async function renderOutputs(html, answers, options = {}) {
   checkAnswersFile(answers);
-  const root = typeof html === 'string' ? parseTree(html) : html;
+  const root = withViewDefaults(typeof html === 'string' ? parseTree(html) : html);
   const source = typeof html === 'string' ? html : '';
   const timezone = options.timezone || answers.timezone || 'UTC';
   const today = options.today || answers.as_of || todayIn(timezone);

@@ -583,7 +583,7 @@ test('load: another dashboard starts with no filter, keeps theme and variables, 
   assert.deepEqual(changes.slice(-2), [{ region: 'West' }, {}], 'the Host hears of the reset selection');
   assert.match(container.children[0].srcdoc, /second/);
   assert.match(container.children[0].srcdoc, /data-theme=&quot;dark&quot;/);
-  assert.deepEqual(dashboard.state, { filters: {}, dateRange: null, options: {}, variables: { profile: 'hq' }, theme: { mode: 'dark' } });
+  assert.deepEqual(dashboard.state, { filters: {}, dateRange: null, options: {}, view: {}, variables: { profile: 'hq' }, theme: { mode: 'dark' } });
   release[0]();
   await slow;
   assert.deepEqual(sent.filter((message) => message.type === 'QUERY_RES'), []);
@@ -805,7 +805,7 @@ test('downloads: off unless the Host asks, and DOWNLOAD_REQ is then ignored as a
     await receive({ type: 'BRIDGE_READY' });
     assert.equal(sent.length, 1);
     assert.equal(sent[0].payload, bridge.state);
-    assert.deepEqual(Object.keys(sent[0].payload).sort(), ['dateRange', 'filters', 'options', 'theme', 'variables']);
+    assert.deepEqual(Object.keys(sent[0].payload).sort(), ['dateRange', 'filters', 'options', 'theme', 'variables', 'view']);
   }
 });
 
@@ -1084,7 +1084,7 @@ test('downloads: what the frame learns is one fact, that the Host accepts them, 
     assert.equal(JSON.stringify(sent), synced, 'no message to the frame');
     // And the payload says the same for `true` and for a function
     assert.deepEqual(JSON.parse(synced)[0].payload.capabilities, { downloads: true });
-    assert.deepEqual(Object.keys(JSON.parse(synced)[0].payload).sort(), ['capabilities', 'dateRange', 'filters', 'options', 'theme', 'variables']);
+    assert.deepEqual(Object.keys(JSON.parse(synced)[0].payload).sort(), ['capabilities', 'dateRange', 'filters', 'options', 'theme', 'variables', 'view']);
   }
 });
 

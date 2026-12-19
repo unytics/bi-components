@@ -11,6 +11,8 @@ import * as ATTRIBUTES from '../attributes.js';
 import { ChartElement } from './base_chart.js';
 import './chart_types.js';
 import './score_cards.js';
+import './html_element.js';
+import './compose_element.js';
 
 window.BIComponents = Object.assign(window.BIComponents || {}, {
   define,
