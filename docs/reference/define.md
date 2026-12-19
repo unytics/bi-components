@@ -49,6 +49,45 @@ the library is there (at once if it already is), with `window.BIComponents` (`{ 
 In a sandboxed frame, give the file in `resources` of [`embedDashboard`](embed-dashboard.md) (a classic script, which
 runs before `bi-components.js`): the same line works there.
 
+Two more places, for two different authors:
+
+- **In the dashboard itself**, a `<script>` of its HTML, as a model writes one in an artifact when no tag of the
+  library fits. It runs in a page and in the sandboxed frame of `embedDashboard` (its policy allows inline scripts).
+  [Below](#in-a-script-of-the-dashboard): what the validator reads of it.
+- **In a bundle of your own**, for the components a company adds to the library for all its dashboards:
+  `bi-components bundle` builds one script with the core of the library, the components of the library you choose and
+  yours, and its manifest. [A bundle of your own](bundle.md).
+
+## In a script of the dashboard
+
+``` html
+<script>
+(window.BIComponentsReady ||= []).push(({ define, attributes }) => define({
+  tag: 'my-gauge',
+  manifest: { kind: 'chart', summary: 'A measure as a gauge.', example: '<my-gauge measure="nps"></my-gauge>',
+    requires: [['measure']], attributes: { ...attributes.SHAPE_CHART, max: { type: 'integer', description: 'The end.' } } },
+  option: (answer, ctx) => ({ series: [{ type: 'gauge', data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),
+}));
+</script>
+<my-gauge measure="nps" max="100"></my-gauge>
+```
+
+Nothing forbids it: a dashboard is code. The validators, in JavaScript and in Python, never run the script: they read
+the definition as text (`src/inline_definitions.js`, `_inline.py`).
+
+- What is written as a value is read: strings, numbers, booleans, arrays and objects of them, and the attributes of
+  the library (`attributes.SHAPE_CHART`, `...BIComponents.attributes.QUERY`). The tag is then checked as any other:
+  its attributes, `requires`, and what `define` would refuse (a tag of the library, a prefix of the library, a
+  manifest without `summary`, two levels), as `invalid-definition`.
+- `manifest.attributes` computed (a variable, a function, a spread of your own): the tag is known, its attributes are
+  not checked (`unread-definition`, a warning).
+- `define(definition)` with a variable declared earlier as an object (`const gauge = { ... }`) is read; anything else
+  (`define(make())`) is a warning, and its tag an unknown tag.
+
+The reference a model reads ends with this way to write one, and its cost: the outputs made on a server (email,
+Teams, Slack, Google Chat, PNG) do not run the script, and show a table of its data. `componentsReference(manifest,
+{ define: false })` (`define=False` in Python) leaves that part out.
+
 ## The tag
 
 `tag` is the name of a custom element, lower case words joined by `-`. Outside the library it starts with a prefix of
@@ -172,7 +211,9 @@ module (write it again when a definition changes):
 ```
 
 `tags` holds the entries of the reference, `components` what the outputs do with each (`verdicts` has every channel).
-A file of another `contract` is refused, with what to update. Give it as `components=`, a path, its text or the dict:
+A file of another `contract` is refused, with what to update. The manifest of a [bundle of your own](bundle.md) is
+the same file with `builtins`: the components of the library the bundle holds. Give it as `components=`, a path, its
+text or the dict:
 
 ``` python
 Artifact(html).validate(components="acme-components.json")
@@ -184,7 +225,9 @@ Artifact(html).render(engine, rights=None, components=["acme-components.mjs"])  
 ## How the library writes its own
 
 Each component of the library is one module, `src/components/<name>.js`, that registers it and imports only shared
-helpers, never another component; `src/components/index.js` lists them. Its definition is split in files that the
+helpers, never another component; `src/builtins.js` lists them, and `node scripts/builtins.mjs` writes from it the lists
+that import them (`src/components/index.js`, `src/definitions/index.js`, `src/outputs/blocks/index.js`) and one entry
+per tag for a [bundle of your own](bundle.md) (`src/tags/<tag>.js`). Its definition is split in files that the
 bundles load apart, so that the validator, the Host and the outputs carry no drawing code: the declaration
 (`src/definitions/<name>.js`: tag, level, manifest, query, describe, outputs as data), the drawing
 (`drawBuiltin(declaration, { tag, <level> })` in the module of the component, which only the page loads), and the block

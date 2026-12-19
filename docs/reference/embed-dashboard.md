@@ -20,7 +20,8 @@ const dashboard = embedDashboard(container, options);
 | `html` | The dashboard: a string of HTML. Without it, nothing is shown until `load(html)`. |
 | `json` | The dashboard in its [JSON form](validate.md#the-json-form), in place of `html`. |
 | `state` | `{ filters, dateRange, options, view, variables, theme }` at start. |
-| `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
+| `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. A [bundle of your own](bundle.md) is given here. |
+| `bundle` | The manifest of that bundle (`bi-components-<name>.manifest.json`), with `components`: `validate(html)` of the handle knows its components. |
 | `resources` | A list of addresses, stylesheets (`.css`), classic scripts (`.js`) and fonts (`.woff2`, `.woff`), every dashboard gets, in this order, before the components. A font is only allowed by the policy of the frame: the `@font-face` of a stylesheet you give loads it. Anything else is refused. |
 | `css` | Your own rules, placed after the stylesheets. |
 | `images` | A list of places of `https` the frame may show images from, an origin or a folder ending with `/`: `images: ['https://tile.openstreetmap.org/']` for a map on OpenStreetMap tiles. Added to `img-src` of the policy of the frame, nothing else. None by default: each place is a channel out of the frame (an image address can carry data to the logs of its server), see [Images from a place you name](security-controls.md#images-from-a-place-you-name-images). |
@@ -56,6 +57,7 @@ An unknown option is refused, with the list of those that exist.
 | `load(html, state)` | Shows another dashboard in the same iframe, without reloading the Host page. Filters, period and options go back to those given at start; theme and variables are kept, or replaced by `state`. Answers to the previous dashboard never reach the new one. With [`createDuckDBEngine`](#createduckdbenginesettings), call `engine.load(html)` first. |
 | `configure(rules)` | Changes a rule for the next queries, for instance `{ maxLimit: 500 }` or another `resolveQuery`. |
 | `print()` | With the `print` option: prints a checked copy of the dashboard from a frame of the Host. Returns a promise, resolved once the print dialog was asked for. |
+| `validate(html, options)` | [`validateDashboard`](validate.md#validatedashboardhtml-options) as this dashboard is shown: `setup: 'sandbox'`, and the components of `bundle`. |
 | `emit(type, fields)` | An event of your application (the result of `validateDashboard`, a correction) given to `onEvent`, with `time` and `dashboard` added. |
 | `state` | The current state, including what the viewer selected. |
 | `iframe` | The frame of the dashboard shown: each `load` after the first creates a new one. |

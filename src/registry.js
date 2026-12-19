@@ -76,7 +76,8 @@ const DATA_KINDS = ['chart', 'value', 'table', 'explore', 'filter'];
 const LEVELS = ['option', 'figure', 'html', 'compose', 'element'];
 const BLOCKS = ['kpi', 'value', 'table'];
 const TAG = /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/;
-// Kept for the tags the library may add: a definition outside it does not start with them
+// Kept for the tags the library may add: a definition outside it does not start with them, nor with the first word of
+// a component of the library it knows (reservePrefixes: the manifest gives them all)
 const RESERVED = new Set(['bi', 'source', 'output']);
 
 // The first words of the tags of the library (the manifest gives them): bar of bar-chart, data of data-table...
@@ -141,7 +142,8 @@ function checkDefinition(definition, { builtin }) {
   if (!DATA_KINDS.includes(manifest.kind)) {
     throw refuse(`<${tag}>: manifest.kind is one of ${DATA_KINDS.join(', ')}, not "${manifest.kind}".`);
   }
-  if (!manifest.summary || !manifest.example || !manifest.attributes || typeof manifest.attributes !== 'object') {
+  // (the texts of a declaration of the library are left out of the page bundle: bin/strip_texts.mjs)
+  if ((!builtin && (!manifest.summary || !manifest.example)) || !manifest.attributes || typeof manifest.attributes !== 'object') {
     throw refuse(`<${tag}>: manifest needs summary, example and attributes.`);
   }
   const levels = levelsIn(definition);

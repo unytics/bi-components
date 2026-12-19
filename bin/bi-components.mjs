@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The command of BI Components. Seven commands:
 //
-//   bi-components validate <file.html | -> [--components file.mjs] [--setup page|backend|sandbox] [--dictionary file.json | --measures file.json] [--tables file.json] [--date-columns orders=date | file.json] [--capabilities file.json] [--json]
+//   bi-components validate <file.html | -> [--components file.mjs] [--bundle file.manifest.json] [--setup page|backend|sandbox] [--dictionary file.json | --measures file.json] [--tables file.json] [--date-columns orders=date | file.json] [--capabilities file.json] [--json]
 //
 // checks the HTML of a dashboard (src/validate.js) and prints one line per problem, or JSON with --json.
 // Exit code: 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
@@ -22,10 +22,15 @@
 // audits a Supabase project that answers the components with sql/supabase/install.sql (bin/check_supabase.mjs).
 // Exit code: 0 when no check fails, 1 when one does, 2 for a wrong usage.
 //
-//   bi-components reference [--components file.mjs]
+//   bi-components reference [--components file.mjs] [--bundle file.manifest.json]
 //
 // prints the reference of the tags a model reads (componentsReference, src/manifest.js; dist/components-reference.txt),
-// with the components of --components, defined outside the library.
+// with the components of --components, defined outside the library, or those of a bundle of your own (--bundle).
+//
+//   bi-components bundle entry.js -o dist/bi-components-acme.js
+//
+// builds a page bundle of your own, with the components of the library it imports and its own, and its manifest
+// (bin/bundle.mjs, docs/reference/bundle.md). Exit code: 0, 1 when the bundle cannot be built, 2 for a wrong usage.
 //
 //   bi-components manifest --components file.mjs > components.json
 //
@@ -38,7 +43,7 @@
 // Exit code: 0, 1 when an asked output has an error, 2 for a wrong usage.
 import { readFileSync } from 'node:fs';
 import { validateDashboard, SETUPS } from '../src/validate.js';
-import { componentsReference } from '../src/manifest.js';
+import { bundleManifest, componentsReference } from '../src/manifest.js';
 import { measuresDictionary } from '../src/measures.js';
 import { CONTRACT, checkContract } from '../src/capabilities.js';
 import { definitions } from '../src/registry.js';
@@ -48,17 +53,19 @@ import { evalCommand, USAGE as EVAL_USAGE, UsageError as EvalUsageError } from '
 import { checkSupabaseCommand, USAGE as CHECK_SUPABASE_USAGE, UsageError as CheckSupabaseUsageError } from './check_supabase.mjs';
 import { USAGE as RENDER_USAGE, UsageError as RenderUsageError } from './render.mjs';
 import { loadComponents as loadComponentFiles } from './components.mjs';
+import { USAGE as BUNDLE_USAGE, bundleCommand } from './bundle.mjs';
 
 const USAGE = `Usage: bi-components validate <file.html | -> [options]
        bi-components test-engine <url> [options]
        bi-components eval <cases dir> --model <name> (--answers <dir> | --command "..." | --hook file.mjs) [options]
        bi-components check-supabase --db-url <postgres url> [--json]
-       bi-components reference [--components file.mjs]
+       bi-components reference [--components file.mjs] [--bundle file.manifest.json]
        bi-components manifest --components file.mjs
+       bi-components bundle <entry.js> -o <folder>/bi-components-<name>.js
        bi-components render plan <file.html> | bi-components render <file.html> --answers answers.json [options]
 
 bi-components validate --help, bi-components test-engine --help, bi-components eval --help,
-bi-components check-supabase --help, bi-components render --help: the options of each.
+bi-components check-supabase --help, bi-components render --help, bi-components bundle --help: the options of each.
 `;
 
 const VALIDATE_USAGE = `Usage: bi-components validate <file.html | -> [options]
@@ -70,6 +77,9 @@ Options:
   --components file.mjs          Components defined outside the library (BIComponents.define): a module whose default
                                  export is a function ({ define, attributes, Component }) that defines them. Repeat it
                                  for several. Their tags, attributes and checks are then known.
+  --bundle file.manifest.json    The manifest of a bundle of your own (bi-components bundle writes it next to the
+                                 bundle): its components are known, and a component of the library it does not hold
+                                 is an error (not-in-bundle)
   --setup page|backend|sandbox   Where the dashboard runs. With sandbox, what a sandboxed frame refuses is reported.
   --dictionary file.json         { "measures": [...], "dimensions": [...], "attributes": [...] }: the names the server knows
   --measures file.json           A file of measures, in JSON: its names and synonyms are the dictionary.
@@ -84,37 +94,58 @@ Options:
   --json                         Print { ok, errors, warnings } as JSON
 `;
 
-const REFERENCE_USAGE = `Usage: bi-components reference [--components file.mjs]
+const REFERENCE_USAGE = `Usage: bi-components reference [--components file.mjs] [--bundle file.manifest.json]
 
 Prints the reference of the tags a model reads to write a dashboard (dist/components-reference.txt).
 
 Options:
   --components file.mjs          Components defined outside the library, as for validate: their entries are printed
                                  with those of the library. Repeat it for several.
+  --bundle file.manifest.json    The manifest of a bundle of your own: its components, and those of the library it
+                                 holds only
 `;
 
-// --components file.mjs, repeated: the files, and no other option
-function componentFiles(args) {
+// --components file.mjs, repeated, and --bundle file.json for the commands that take it: the files, no other option
+function componentFiles(args, { bundle: takesBundle = false } = {}) {
   const files = [];
+  let bundle = null;
   for (let index = 0; index < args.length; index += 1) {
     const [name, inline] = args[index].split(/=(.*)/s);
-    if (name !== '--components') {
+    if (name !== '--components' && !(takesBundle && name === '--bundle')) {
       throw new UsageError(`Unknown option ${args[index]}`);
     }
     const given = inline ?? args[index += 1];
     if (given === undefined) {
-      throw new UsageError('--components needs a value');
+      throw new UsageError(`${name} needs a value`);
     }
-    files.push(given);
+    if (name === '--bundle') {
+      bundle = readBundleFile(given);
+    }
+    else {
+      files.push(given);
+    }
   }
-  return files;
+  return takesBundle ? { files, bundle } : files;
 }
 
 const libraryVersion = () => JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
+// --bundle file.manifest.json: the manifest of a bundle of your own, checked (src/bundle.js)
+function readBundleFile(file) {
+  const bundle = readJson(file, '--bundle');
+  try {
+    bundleManifest(bundle);
+  }
+  catch (error) {
+    throw new UsageError(`--${error.message}`);
+  }
+  return bundle;
+}
+
 async function reference(args) {
-  await loadComponents(componentFiles(args));
-  process.stdout.write(componentsReference(undefined, { version: libraryVersion() }));
+  const { files, bundle } = componentFiles(args, { bundle: true });
+  await loadComponents(files);
+  process.stdout.write(componentsReference(bundle ? bundleManifest(bundle) : undefined, { version: libraryVersion() }));
   return 0;
 }
 
@@ -206,6 +237,9 @@ function parse(args) {
     }
     else if (name === '--components') {
       options.components.push(value());
+    }
+    else if (name === '--bundle') {
+      options.bundle = readBundleFile(value());
     }
     else if (name === '--setup') {
       options.setup = value();
@@ -430,6 +464,11 @@ async function checkSupabase(args) {
   }
 }
 
+// bundle: its own module (it needs esbuild, from the project that builds the bundle)
+async function bundle(args) {
+  return bundleCommand(args, UsageError);
+}
+
 // render: its own module, loaded when asked (it reads the outputs, and loads ECharts and resvg for images)
 async function render(args) {
   const { renderCommand } = await import('./render.mjs');
@@ -444,7 +483,7 @@ async function render(args) {
   }
 }
 
-const COMMANDS = { validate: [validate, VALIDATE_USAGE], 'test-engine': [testEngineCommand, TEST_ENGINE_USAGE], eval: [evaluate, EVAL_USAGE], 'check-supabase': [checkSupabase, CHECK_SUPABASE_USAGE], reference: [reference, REFERENCE_USAGE], manifest: [manifest, MANIFEST_USAGE], render: [render, RENDER_USAGE] };
+const COMMANDS = { validate: [validate, VALIDATE_USAGE], 'test-engine': [testEngineCommand, TEST_ENGINE_USAGE], eval: [evaluate, EVAL_USAGE], 'check-supabase': [checkSupabase, CHECK_SUPABASE_USAGE], reference: [reference, REFERENCE_USAGE], manifest: [manifest, MANIFEST_USAGE], render: [render, RENDER_USAGE], bundle: [bundle, BUNDLE_USAGE] };
 
 const [command, ...args] = process.argv.slice(2);
 const [run, usage] = COMMANDS[command] || [null, USAGE];

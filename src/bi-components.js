@@ -29,35 +29,6 @@
 //
 // Outside a frame, in a page of its own, it also brings the look of a dashboard: layout.css and the font Inter, from
 // its own folder (page_style.js), unless the page links a layout.css itself.
-import { addPageStyle } from './page_style.js';
-
-const embedded = document.querySelector('meta[name="bi-components"]')?.content === 'embedded';
-if (embedded) {
-  import('./connectors/iframe-bridge.js');
-}
-else {
-  addPageStyle();
-  import('./connectors/http-api.js');
-  import('./connectors/cube.js');
-  import('./connectors/supabase.js');
-  import('./components/source_tables.js');  // <source-table> and <source-view>: DuckDB-WASM, never installed otherwise
-  // No source tag: the connector of Claude in a page of Claude, else a dashboard that says "No data source"
-  import('./connectors/no_source.js').then(({ chooseConnector }) => chooseConnector());
-  import('./components/url_state.js');  // <url-state>: a frame cannot read or write the address of the page
-}
-
-// The components wait for `window.dashboard` (the "dashboard-ready" event): its connector may come after them.
-// BIComponents.define and the classes of the levels (src/registry.js), then the data components of the library, the
-// one list of them (src/components/index.js)
-import './components/defined.js';
+import './core.js';
+// Every data component of the library: the one list of them, src/builtins.js, written as src/components/index.js
 import './components/index.js';
-import './components/filters.js';
-import './components/tabs.js';
-import './components/markdown.js';
-import './components/outputs.js';
-
-// The texts of the interface (src/i18n.js): BIComponents.setMessages('fr', { 'table.search': 'Chercher' }) adds or
-// replaces texts of a language; BIComponents.messages holds the shipped ones (English and French)
-import { MESSAGES, setMessages } from './i18n.js';
-
-window.BIComponents = Object.assign(window.BIComponents || {}, { setMessages, messages: MESSAGES });

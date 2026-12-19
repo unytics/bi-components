@@ -41,8 +41,10 @@
 // - only: 'table', as for an attribute: the tag asks the engine for its tables, which only an engine that takes SQL
 //   expressions answers
 
+import * as ATTRIBUTES from './attributes.js';
 import { valueFormat } from './attributes.js';
 import { definitionOf, definitions, onDefine, reservePrefixes } from './registry.js';
+import { readBundle } from './bundle.js';
 import './definitions/index.js';
 
 const PERIOD_FILTER = {
@@ -299,6 +301,23 @@ const addDefined = (definition) => {
 definitions().forEach(addDefined);
 onDefine(addDefined);
 
+// The attributes the components share (src/attributes.js), as data: a definition written in a script of a dashboard
+// spreads them (...attributes.SHAPE_CHART), and the validators read them from here (bi-components.manifest.json)
+export const SHARED_ATTRIBUTES = Object.fromEntries(Object.entries(ATTRIBUTES).filter(([, value]) => typeof value !== 'function'));
+
+// The manifest of the library for a bundle of your own, or with components of your own (src/bundle.js): the tags of
+// those components, and not the components of the library the bundle does not hold (its `bundle.absent`: the validator
+// says they are not available in this bundle). Throws a TypeError that says what to write again.
+export function bundleManifest(bundle, manifest = MANIFEST) {
+  const { builtins, absent, tags: own, components } = readBundle(bundle);
+  const taken = Object.keys(own).filter((tag) => Object.hasOwn(manifest.tags, tag) && (definitionOf(tag)?.builtin ?? true));
+  if (taken.length) {
+    throw new TypeError(`bundle: <${taken[0]}> is a tag of the library: a component of your own has a prefix of its own (acme-...)`);
+  }
+  const tags = Object.fromEntries(Object.entries(manifest.tags).filter(([tag]) => !absent.includes(tag)));
+  return { ...manifest, tags: { ...tags, ...own }, bundle: { builtins, absent, tags: own, components } };
+}
+
 
 const KINDS = [
   ['chart', 'Charts'],
@@ -315,6 +334,25 @@ const KINDS = [
 const OUTPUTS_INTRO = 'One page, several outputs: the content first, ids on what an output takes, then one output tag per channel at the end of the page. They draw nothing in the dashboard. Filters are frozen at their default. for="xlsx" (or dashboard, email, teams, slack, google_chat, png, an output #id) on any element keeps it to those outputs. In subject, title, text and file-name, {period}, {as_of} and {title} are replaced: never write a figure there.';
 
 const shown = (item) => !item.internal;
+
+// The last group of the reference: a component of your own, defined in a <script> of the dashboard, when no tag fits
+// (src/inline_definitions.js reads it for the validator, the outputs draw a table of its data)
+export const DEFINE_TEXT = [
+  '## Components of your own',
+  '',
+  'When no tag fits, define one in a <script> of the dashboard, then write its tag:',
+  '<script>(window.BIComponentsReady ||= []).push(({ define, attributes }) => define({',
+  "  tag: 'my-gauge',",
+  "  manifest: { kind: 'chart', summary: 'A measure as a gauge.', example: '<my-gauge measure=\"nps\"></my-gauge>', requires: [['measure']],",
+  "    attributes: { ...attributes.SHAPE_CHART, max: { type: 'integer', description: 'The end of the gauge.' } } },",
+  '  query: { multi: false },',
+  "  option: (answer, ctx) => ({ series: [{ type: 'gauge', max: Number(ctx.attr('max')) || 100, data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),",
+  '}));</script>',
+  '- tag: a prefix of your own (my-), never the first word of a tag above.',
+  '- option(answer, ctx) returns an ECharts option, or html: { render(answer, ctx) } returns HTML. answer.rows answers the query of its attributes; ctx.spec.measures, ctx.by, ctx.attr(name), ctx.format(value, format).',
+  '- Write manifest.attributes as values or attributes.*: the validator checks them.',
+  '- The outputs made by the server (email, Teams, Slack, PNG) show its data as a table only: a tag above, when one fits, is drawn there too.',
+].join('\n');
 
 // What an engine takes, from its capabilities (src/capabilities.js): SQL expressions (table="..."), named measures,
 // and sources of the page (an engine that answered its capabilities is connected already). Everything without
@@ -376,7 +414,8 @@ function modesText(engine) {
 // - setup: 'sandbox' for a dashboard in a sandboxed frame (embedDashboard, a Host): no source, no where, and no
 //   <url-state>, as the app keeps the selection in its address (readUrlState, writeUrlState)
 // - version: written in the title
-export function componentsReference(manifest = MANIFEST, { version, capabilities = null, setup, outputs = true } = {}) {
+// - define: false leaves out how to define a component of your own in the dashboard (DEFINE_TEXT)
+export function componentsReference(manifest = MANIFEST, { version, capabilities = null, setup, outputs = true, define = true } = {}) {
   const engine = accepted(capabilities, setup);
   const tags = Object.entries(manifest.tags)
     .filter(([, tag]) => shown(tag) && takes(tag, engine) && (engine.sources || tag.kind !== 'source' || viewsTaken(tag, engine)) && (outputs || tag.kind !== 'output'))
@@ -459,6 +498,9 @@ export function componentsReference(manifest = MANIFEST, { version, capabilities
       }
       lines.push(...Array.from(same, ([other, attributes]) => `- ${attributes.join(', ')}: as <${other}>.`));
     }
+  }
+  if (define) {
+    lines.push('', DEFINE_TEXT);
   }
   return `${lines.join('\n')}\n`;
 }

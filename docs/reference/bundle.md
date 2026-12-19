@@ -1,0 +1,88 @@
+# A bundle of your own: `bi-components bundle`
+
+`dist/bi-components.js` holds every component of the library. A company that writes components for all its
+dashboards, or that uses a few of the library only, builds its own: one classic script with the core of the library
+(the dashboard, the filters, the connectors, the tabs, the outputs, `BIComponents.define`), the components of the
+library it chooses, and its own. Its manifest, written beside it, tells the validator, the reference a model reads, the
+Host and the outputs which components it holds.
+
+![A bundle of your own: the core, the components you choose, yours](../assets/diagrams/page.svg)
+
+!!! warning "May change before 2.0"
+    New in 1.28.0. The entries `bi-components/core` and `bi-components/components/<tag>` may change in a minor version
+    before 2.0: pin the version of the library a bundle is built with.
+
+## Build it
+
+``` js
+// entry.js
+import { define, attributes, Component } from 'bi-components/core';
+import 'bi-components/components/score-card';
+import 'bi-components/components/data-table';
+import 'bi-components/components/line-chart';
+import { storeMap } from './acme-store-map.js';
+
+define(storeMap({ attributes, Component }));
+```
+
+``` bash
+npm install bi-components
+npm install --save-dev esbuild
+npx bi-components bundle entry.js -o public/bi/bi-components-acme.js
+```
+
+`public/bi/` then holds:
+
+| File | |
+|---|---|
+| `bi-components-acme.js` | The bundle, in place of `bi-components.js`. Its name starts with `bi-components`: it finds the files beside it by that name. |
+| `bi-components-acme.manifest.json` | Its manifest: `{ contract, library_version, builtins, tags, components }`, `builtins` the components of the library it holds, `tags` and `components` yours, as [`bi-components manifest`](cli.md#manifest) writes them. |
+| `echarts.js`, `ssf.js`, `bi-components-outputs.js`, `layout.css`, `inter.woff2` | What it loads from its folder. `echarts.js` only when a chart is drawn: a bundle without one never loads it. |
+
+Each component of the library is one entry, `bi-components/components/<tag>`, for the twenty data components
+(`bar-chart`, `score-card`, `data-table`, `measures-explorer`...). The filters, the tabs, the layout tags,
+`<bi-markdown>` and the outputs are in the core. A composition that draws with other tags
+(`<measures-explorer>`, `<bar-chart-grid>`) needs them in the bundle: else `bi-components bundle` fails, and says which
+imports to add. esbuild is a dependency of your project: the library does not install it.
+
+The entry is also read in Node, to write the manifest: a module of components must not use the page when it is
+imported (draw in its level, import a library that needs the page inside it).
+
+## Use it
+
+In a page, load it as `bi-components.js`:
+
+``` html
+<script src="/bi/bi-components-acme.js" defer></script>
+```
+
+In a Host, give its address and its manifest to [`embedDashboard`](embed-dashboard.md), and the manifest to the
+[conversation loop](generative-ai.md):
+
+``` js
+const bundle = await (await fetch('/bi/bi-components-acme.manifest.json')).json();
+const dashboard = embedDashboard(element, { components: '/bi/bi-components-acme.js', bundle, resolveQuery });
+const conversation = createConversation({ model, measures, bundle });   // the reference and the validator of the bundle
+dashboard.validate(html);                                              // validateDashboard, with its components
+```
+
+The validator, the reference and the outputs read the manifest everywhere:
+
+| Where | How |
+|---|---|
+| Command line | `bi-components validate page.html --bundle bi-components-acme.manifest.json`, the same for `reference` and `render`. |
+| JavaScript | `validateDashboard(html, { bundle })`, `componentsReference(bundleManifest(bundle))`, `planOutputs(html, { bundle })` of `bi-components/render`. |
+| Python | `components=` takes the manifest of a bundle as that of `bi-components manifest`: `Artifact(html).validate(components="bi-components-acme.manifest.json")`, `engine.reference(components=...)`, `create_mcp_server(engine, components=...)`. |
+
+A tag of the library the bundle does not hold is an error, `not-in-bundle`: "`<bar-chart>` is not available in this
+bundle: write one of its components (...), or build the bundle again with `import
+'bi-components/components/bar-chart'`." The reference a model reads lists the components of the bundle only, and the
+outputs ask nothing for the others. The manifest carries `contract`: one of another contract, or of none, is refused,
+with what to build again.
+
+## Components of the bundle, components of a dashboard
+
+Both are definitions of [`BIComponents.define`](define.md). A component of the bundle is written once by a developer of
+the company, for every dashboard; one in a `<script>` of a dashboard is written by its author, a model included, for that
+dashboard. A bundle does not forbid the second: the validator reads it as text and checks it, and the outputs made on a
+server show a table of its data.

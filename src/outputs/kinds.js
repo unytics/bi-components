@@ -7,6 +7,7 @@
 // forgotten by the outputs.
 import { definitionOf, definitions } from '../registry.js';
 import { KINDS, channelVerdicts, problemsOf, verdictsOf } from '../verdicts.js';
+import { elements } from './tree.js';
 import '../definitions/index.js';
 
 export const OUTPUT_TAGS = Object.freeze({
@@ -65,24 +66,57 @@ export function isContent(node) {
 
 export const FILTER_TAGS = ['period-filter', 'value-filter', 'option-filter'];
 const DATA_KINDS = ['chart', 'value', 'table', 'explore'];
-// The kind of a data component: its definition says it (src/registry.js)
-const kindOf = (tag) => definitionOf(tag)?.manifest.kind ?? null;
+
+// The components of a document, on its nodes: `definition` is that of a component the registry does not have (one
+// its scripts define, or one of a bundle of your own: src/outputs/scope.js), or null for a component of the library
+// its bundle does not hold (`bundle.absent`; `unavailable` is then true). Every other node takes the definition of the
+// registry. Each entry point of the outputs scopes the tree it reads, once (planOutputs, renderOutputs and
+// checkOutputs take `bundle` and `defined`).
+// - bundle: { absent }, the components of the library the page does not hold (a bundle of your own)
+// - defined: nodes -> Map(tag -> definition), definedBy of src/outputs/scope.js. None in a page, whose registry holds
+//   them (bi-components-outputs.js): a server gives it (src/outputs/index.js, src/validate.js)
+export function scopeDocument(root, { bundle = null, defined = null } = {}) {
+  if (root.scoped) {
+    return root;
+  }
+  const absent = new Set(bundle?.absent || []);
+  const nodes = Array.from(elements(root));
+  const own = defined ? defined(nodes) : new Map();
+  for (const node of nodes) {
+    if (own.has(node.tag)) {
+      node.definition = own.get(node.tag);
+    }
+    else if (absent.has(node.tag)) {
+      node.definition = null;
+      node.unavailable = true;
+    }
+  }
+  root.scoped = true;
+  return root;
+}
+
+// The definition of a node (scopeDocument), or of a tag: that of the registry
+export const definitionAt = (node) => (typeof node === 'string' ? definitionOf(node) : node.definition !== undefined ? node.definition : definitionOf(node.tag));
+
+// The kind of a data component: its definition says it (src/registry.js). Each function below takes a node of a
+// document, or a tag
+const kindOf = (node) => definitionAt(node)?.manifest.kind ?? null;
 // The charts: every tag of kind chart
-export const isChart = (tag) => kindOf(tag) === 'chart';
+export const isChart = (node) => kindOf(node) === 'chart';
 // The components that ask the engine: charts, key figures, tables, explorations
-export const isData = (tag) => DATA_KINDS.includes(kindOf(tag));
+export const isData = (node) => DATA_KINDS.includes(kindOf(node));
 // The block of a component in the outputs: outputs.block of its definition (a function, or 'kpi', 'value', 'table'),
 // else 'kpi' for a key figure, else null (a chart of its option, or a table of its answer)
-export function blockOf(tag) {
-  const definition = definitionOf(tag);
+export function blockOf(node) {
+  const definition = definitionAt(node);
   return definition ? definition.outputs?.block ?? (definition.level === 'figure' ? 'kpi' : null) : null;
 }
 // A key figure (<score-card>, <bi-value>): a block of key figures, or a figure in a text
-export const isFigure = (tag) => ['kpi', 'value'].includes(blockOf(tag));
+export const isFigure = (node) => ['kpi', 'value'].includes(blockOf(node));
 // The shapes of chart that Slack (data_visualization) and Teams (Chart.*) draw themselves
 export const NATIVE_SHAPES = ['bars', 'lines', 'areas', 'pie', 'doughnut', 'bins', 'horizontal-bars'];
-export const shapeOf = (tag) => definitionOf(tag)?.outputs?.shape ?? null;
-const drawsNatively = (tag) => NATIVE_SHAPES.includes(shapeOf(tag));
+export const shapeOf = (node) => definitionAt(node)?.outputs?.shape ?? null;
+const drawsNatively = (node) => NATIVE_SHAPES.includes(shapeOf(node));
 export const isSlackChart = drawsNatively;
 export const isTeamsChart = drawsNatively;
 
@@ -101,29 +135,29 @@ export const LAYOUT_VERDICTS = {
   },
 };
 
-// The entries of each channel of a tag, or null for an element that is not a component (text, layout without a verdict)
-function entriesOf(tag) {
-  const definition = definitionOf(tag);
+// The entries of each channel of a node, or null for an element that is not a component (text, layout without a verdict)
+function entriesOf(node) {
+  const definition = definitionAt(node);
   if (definition) {
     return channelVerdicts(definition);
   }
-  return Object.hasOwn(LAYOUT_VERDICTS, tag) ? LAYOUT_VERDICTS[tag] : null;
+  return Object.hasOwn(LAYOUT_VERDICTS, node.tag) ? LAYOUT_VERDICTS[node.tag] : null;
 }
 
 // The verdict of a component in an output of this kind, { level: pass | simplified | refused, reason }, or null
 export function verdictOf(node, kind) {
-  const entries = entriesOf(node.tag);
+  const entries = entriesOf(node);
   return entries ? verdictsOf(entries, node.attrs || {})[kind] : null;
 }
 
 // What no static output can draw, whatever its channel: [{ attribute, reason }] ({channel} in the reason)
 export function problemsOfNode(node) {
-  return problemsOf(definitionOf(node.tag)?.outputs?.problems, node.attrs || {});
+  return problemsOf(definitionAt(node)?.outputs?.problems, node.attrs || {});
 }
 
 // The components an output draws in place of one (a <bar-chart> per dimension of a <bar-chart-grid>), or null
 export function partsOf(node) {
-  const parts = definitionOf(node.tag)?.outputs?.parts;
+  const parts = definitionAt(node)?.outputs?.parts;
   return parts ? parts(node.attrs || {}) : null;
 }
 

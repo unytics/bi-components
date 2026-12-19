@@ -27,8 +27,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build, transform } from 'esbuild';
-import { MANIFEST, componentsReference } from '../src/manifest.js';
+import { ECHARTS_MODULE, installed, leaveImportsToTheBrowser, pageOptions } from '../bin/bundle.mjs';
+import { DEFINE_TEXT, MANIFEST, SHARED_ATTRIBUTES, componentsReference } from '../src/manifest.js';
 import { componentsData } from '../src/outputs/kinds.js';
+import { BUILTIN_TAGS } from '../src/builtins.js';
+import { stripTextsPlugin } from '../bin/strip_texts.mjs';
 import { wrapperTypes } from './wrapper_types.mjs';
 import { a2uiCatalog } from '../packages/a2ui/index.js';
 import { markdocSchema } from '../packages/markdoc/index.js';
@@ -36,46 +39,10 @@ import { LIBRARIES } from '../src/libraries.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(path.join(ROOT, 'package.json'));
-const JSDELIVR = /^https:\/\/cdn\.jsdelivr\.net\/npm\/((?:@[\w.-]+\/)?[\w.-]+)@(\d+\.\d+\.\d+)(\/.*)$/;
 
-// 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js' -> node_modules/echarts/dist/echarts.esm.min.js
-export function installed(url) {
-  const match = url.match(JSDELIVR);
-  if (!match) {
-    throw new Error(`${url} is not a jsDelivr address with an exact version: it cannot be put in the build`);
-  }
-  const [, name, version, file] = match;
-  const manifest = require.resolve(`${name}/package.json`);
-  const found = JSON.parse(readFileSync(manifest, 'utf8')).version;
-  if (found !== version) {
-    throw new Error(`The code imports ${name}@${version} but ${found} is installed: align package.json and run npm install`);
-  }
-  // "+esm" is the module jsDelivr builds from a package: the package itself is the same thing here
-  return file === '/+esm' ? require.resolve(name) : path.join(path.dirname(manifest), file);
-}
-
-// ECharts, which src/components/echarts.js imports for the modules used without a build, is not in the bundle: an
-// empty module takes its place, and bi-components.js loads dist/echarts.js when the first chart renders.
-const ECHARTS_MODULE = 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js';
-
-const libraries = {
-  name: 'libraries-from-node-modules',
-  setup(build) {
-    build.onResolve({ filter: /^https?:\/\// }, (args) => {
-      // DuckDB-WASM stays on jsDelivr: imported when a page reads a file, never in a frame
-      if (args.path.includes('/@duckdb/')) {
-        return { path: args.path, external: true };
-      }
-      if (args.path === ECHARTS_MODULE) {
-        installed(args.path);  // the version written in the code is the one installed
-        return { path: args.path, namespace: 'loaded-on-demand' };
-      }
-      return { path: installed(args.path) };
-    });
-    // (`init` is what echarts.js looks at: undefined, the library is not here)
-    build.onLoad({ filter: /.*/, namespace: 'loaded-on-demand' }, () => ({ contents: 'export const init = undefined;', loader: 'js' }));
-  },
-};
+// What a page bundle is built with, the same for dist/bi-components.js and a bundle of your own (bin/bundle.mjs): the
+// libraries of jsDelivr from node_modules (ECharts loaded on demand), the texts of the declarations left out
+export { installed, leaveImportsToTheBrowser };
 
 // dist/echarts.js and dist/ssf.js: the files of node_modules at the versions of src/libraries.js. ECharts is its
 // own minified file, with its license; SSF is minified here, and keeps its global `SSF` (a classic script).
@@ -86,26 +53,18 @@ async function writeLibraries(outdir) {
   writeFileSync(path.join(outdir, LIBRARIES.ssf.file), `/*! SSF ${ssfVersion} (C) 2013-present SheetJS | Apache-2.0 | https://github.com/SheetJS/ssf */\n${ssf.code}`);
 }
 
-// An import() of an address known only when the code runs (DuckDB-WASM, from jsDelivr) is for the browser. A bundler
-// of an application that bundles bi-components.js (webpack: Docusaurus, Next.js) would otherwise take it for one of
-// its own modules, and replace it with one that fails ("Cannot find module"). esbuild drops the comments that tell
-// bundlers so when it minifies: they are put back here, in the built file.
-const LEAVE_TO_THE_BROWSER = '/* webpackIgnore: true */ /* @vite-ignore */ ';
-export function leaveImportsToTheBrowser(code) {
-  return code.replace(/\bimport\((?=\s*[A-Za-z_$][\w$]*\s*\))/g, `import(${LEAVE_TO_THE_BROWSER}`);
-}
-
 const version = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 const banner = (what) => `/*! BI Components ${version} (${what}) | MIT | https://github.com/unytics/bi-components */`;
 const common = { bundle: true, minify: true, target: 'es2020', legalComments: 'inline', logLevel: 'warning', absWorkingDir: ROOT };
 
 export async function buildAll(outdir = path.join(ROOT, 'dist')) {
+  installed(ECHARTS_MODULE);  // the version of ECharts written in the code is the one installed (loaded on demand)
   await build({
     ...common,
+    ...pageOptions,
+    logLevel: common.logLevel,
     entryPoints: ['src/bi-components.js'],
     outfile: path.join(outdir, 'bi-components.js'),
-    format: 'iife',
-    plugins: [libraries],
     banner: { js: banner('the components; they load echarts.js (Apache ECharts, Apache-2.0) and ssf.js (SSF, Apache-2.0) from the same folder') },
   });
   const components = path.join(outdir, 'bi-components.js');
@@ -142,6 +101,8 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
     entryPoints: ['src/bi-components-outputs.js'],
     outfile: path.join(outdir, LIBRARIES.outputs.file),
     format: 'iife',
+    // What the outputs do with each component, without the texts a model reads (they draw, and say nothing of them)
+    plugins: [...(common.plugins || []), stripTextsPlugin(ROOT, { keepOutputs: true })],
     banner: { js: banner('the tabs of the outputs of a page: email, Teams, Slack, Google Chat, Excel, PNG; loaded by bi-components.js') },
   });
   const duckdbEngine = path.join(outdir, 'bi-components-duckdb.js');
@@ -149,7 +110,7 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   // For models and tools: the tags and attributes as data, and as a short text for a system prompt.
   // (.txt, not .md: the site publishes dist/, and mkdocs would take a Markdown file for one of its pages)
   // (components: what the outputs do with each component, for the Python package: src/outputs/kinds.js)
-  writeFileSync(path.join(outdir, 'bi-components.manifest.json'), `${JSON.stringify({ name: 'bi-components', version, ...MANIFEST, components: componentsData() }, null, 2)}\n`);
+  writeFileSync(path.join(outdir, 'bi-components.manifest.json'), `${JSON.stringify({ name: 'bi-components', version, ...MANIFEST, components: componentsData(), attributes: SHARED_ATTRIBUTES, builtins: BUILTIN_TAGS, define: DEFINE_TEXT }, null, 2)}\n`);
   writeFileSync(path.join(outdir, 'components-reference.txt'), componentsReference(MANIFEST, { version }));
   // The attributes of the tags for the types of the React and Vue wrappers (packages/), kept in the repository
   writeFileSync(path.join(ROOT, 'packages', 'attributes.d.ts'), wrapperTypes(MANIFEST));

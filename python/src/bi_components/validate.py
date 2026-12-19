@@ -53,6 +53,7 @@ from .errors import ViewError
 from .views import _check_view, extract_views, _view_problems
 from ._view import resolve_attributes, view_reference
 from ._components import with_components
+from ._inline import inline_definitions, scripts_of
 
 __all__ = ["static_dir"]
 
@@ -725,6 +726,39 @@ def _validate_dashboard(
             elif len([word for word in entry["draw"] if word in cells]) > 1:
                 error("invalid-value", at, tag_name, attribute, f'"{entry["column"]}" has two cell formats in {attribute}: one per column, among {", ".join(cells)}.')
 
+    # The components the scripts of the page define (_inline.py): tags of the manifest from here on, with what define
+    # would refuse. The outputs draw a table of their data (INLINE_VERDICTS of outputs/_kinds.py)
+    from .outputs._kinds import INLINE_VERDICTS
+
+    def line_at(offset: int) -> int:
+        return 1 + text.count("\n", 0, max(offset, 0))
+
+    library_tags = [*the_manifest["tags"], *((the_manifest.get("bundle") or {}).get("absent") or [])]
+    inline = inline_definitions(scripts_of(text), attributes=the_manifest.get("attributes") or {}, tags=library_tags)
+    defined_tags = dict(the_manifest["tags"])
+    defined_components = dict(the_manifest.get("components") or {})
+    for definition in inline["definitions"]:
+        tag_name, at, problems = definition["tag"], line_at(definition["offset"]), definition["problems"]
+        for problem in problems:
+            error("invalid-definition", at, tag_name, None, problem)
+        if problems:
+            continue
+        if tag_name in defined_tags:
+            error("invalid-definition", at, tag_name, None, f"BIComponents.define refuses <{tag_name}>: it is defined twice in the page.")
+            continue
+        read = definition["manifest"]
+        defined_tags[tag_name] = {
+            "kind": read["kind"], "summary": read["summary"], "example": read["example"], "requires": read["requires"] if read["requires"] is not None else [],
+            "attributes": read["attributes"] or {}, "inline": True, **({} if read["attributes"] is not None else {"unread": True}),
+        }
+        defined_components[tag_name] = {"level": "element", "verdicts": INLINE_VERDICTS, "shape": None, "block": None, "parts": False, "problems": []}
+        if read["attributes"] is None:
+            warning("unread-definition", at, tag_name, None, f"<{tag_name}> is defined in a script of the page, but its manifest.attributes are not written as values (objects of {{ type, description }}, or attributes.* of the library): its attributes are not checked.")
+    for offset in inline["unread"]:
+        warning("unread-definition", line_at(offset), None, None, "A script of the page calls define() with a definition not written as an object with tag: '...': the tags it defines are not known here.")
+    the_manifest = {**the_manifest, "tags": defined_tags, "components": defined_components}
+    absent = (the_manifest.get("bundle") or {}).get("absent") or []
+
     tag_names = list(the_manifest["tags"])
     current_tags = [name for name in tag_names if _shown(the_manifest["tags"][name])]
     raw_text = tuple(name for name in tag_names if the_manifest["tags"][name].get("content") == "sql")
@@ -1000,6 +1034,11 @@ def _validate_dashboard(
             error("renamed", line, name, None, _old_tag(name))
             unknown_tags += 1
             continue
+        if tag is None and name in absent:
+            held = ", ".join(f"<{current}>" for current in current_tags if the_manifest["tags"][current]["kind"] in DATA_KINDS)
+            error("not-in-bundle", line, name, None, f"<{name}> is not available in this bundle: write one of its components ({held}), or build the bundle again with import 'bi-components/components/{name}'.")
+            unknown_tags += 1
+            continue
         if tag is None:
             suggestion = _closest(name, current_tags)
             hint = f"If you meant a component: <{suggestion}>." if suggestion else f"The components are: {', '.join(f'<{current}>' for current in current_tags)}."
@@ -1014,6 +1053,9 @@ def _validate_dashboard(
             unless = ", unless the engine takes views (views in its capabilities)" if tag.get("sandbox") == "engine" else ""
             error("not-allowed-in-sandbox", line, name, None, f"<{name}> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host{unless}. Remove it.")
         # <url-state>: the frame cannot read or write the address of the page. The app keeps the selection there.
+        # A component defined in a script whose attributes were not read: they are its own, not checked
+        if tag.get("unread"):
+            continue
         if sandbox and tag.get("sandbox") == "ignored":
             warning("ignored-in-sandbox", line, name, None, f"<{name}> has no effect in a sandboxed dashboard: the app keeps the selection in the address (readUrlState and writeUrlState). Remove it.")
 
@@ -1233,6 +1275,8 @@ def _validate_dashboard(
         tree = parse_tree(text)
         _with_view_defaults(tree)
         for problem in check_outputs(tree, the_manifest):
+            if problem["code"] == "not-in-bundle":
+                continue  # said once, where the tag is
             report(errors if problem["level"] == "error" else warnings, problem["code"], line_of(text, problem["offset"]), problem["tag"], problem.get("attribute"), problem["message"])
             if problem.get("output"):
                 (errors if problem["level"] == "error" else warnings)[-1]["output"] = problem["output"]

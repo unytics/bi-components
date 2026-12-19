@@ -128,6 +128,7 @@ const fixed = await conversation.ask(correctionMessage(shown));
 | `system` | Replace the whole system prompt. |
 | `maxCorrections` | 2. |
 | `setup` | What the validator checks: `'sandbox'` by default, the dashboard runs in `embedDashboard`. The reference in the prompt leaves out what that frame refuses or ignores. |
+| `bundle` | The manifest of the [bundle of your own](bundle.md) the frames load: the reference in the prompt lists its components only, and the validator knows them. |
 | `strictWarnings` | The warnings treated as problems: `MODEL_WARNINGS`, `['unknown-tag', 'unknown-attribute', 'markdown-figure']`. |
 | `validate` | Another validator: `(html) => ({ errors, warnings })`. |
 | `onEvent` | The events of the loop, below. |

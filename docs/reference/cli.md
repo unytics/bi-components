@@ -10,6 +10,7 @@ Every command of the npm package and of the Python package, with its options. No
 | [`bi-components check-supabase`](#check-supabase) | Audits a Supabase project that answers the components. |
 | [`bi-components render`](#render) | Renders the outputs of a dashboard: email, Teams, Slack, Google Chat, Excel, PNG. |
 | [`bi-components manifest`](#manifest) | Writes what the Python package reads of components of your own. |
+| [`bi-components bundle`](#bundle) | Builds a bundle of your own: the core, the components of the library you choose, yours. |
 | [`python -m bi_components measures`](#python-measures) | Checks a file of measures, and writes it as JSON or as text for a model. |
 | [`python -m bi_components render`](#python-render) | `bi-components render`, from the Python package. |
 | [`python -m bi_components chat`](#python-chat) | Serves the chat kit on your data. |
@@ -33,6 +34,7 @@ Checks a dashboard as [`validateDashboard`](validate.md#validatedashboardhtml-op
 | `--date-columns orders=date,returns=day` | The date column of the tables the page does not declare (`dateColumns`), or a JSON file `{ "table": "column" }` for a date column written with a comma. |
 | `--capabilities file.json` | The [capabilities](query-contract.md#capabilities) of the engine (its answer to `{ "contract": 2, "mode": "capabilities" }`, refused if it is of another contract, or what it holds): its modes, comparisons and params are checked, and its dictionary and tables are used when `--dictionary`, `--measures` and `--tables` are not given. |
 | `--components file.mjs` | A module whose default export, `({ define, attributes, Component }) => ...`, defines [components of your own](define.md): their tags and attributes are checked as those of the library. `bi-components reference --components file.mjs` prints the reference a model reads, with them. |
+| `--bundle file.manifest.json` | The manifest of a [bundle of your own](bundle.md): its components are known, and a component of the library it does not hold is an error (`not-in-bundle`). `bi-components reference --bundle` prints the reference of its components. |
 | `--json` | Print `{ ok, errors, warnings }` as JSON, instead of one line per problem. |
 
 ``` bash
@@ -161,6 +163,7 @@ Renders the [outputs](outputs.md) a document declares, in three steps. It sends 
 | `--json` | Print `{ ok, report, files }` (files base64-encoded) instead of writing files. |
 | `--stdin` | Read one request `{ "command": "plan" \| "render", "html", "answers", "options" }` on the standard input, and write one JSON result. |
 | `--components file.mjs` | A module that defines [components of your own](define.md), loaded before the plan or the render (repeat it). |
+| `--bundle file.json` | The manifest of a [bundle of your own](bundle.md): a component of the library it does not hold is asked nothing and drawn nowhere. |
 
 ``` bash
 npx bi-components render plan page.html --today 2026-12-14 --timezone Europe/Paris > plan.json
@@ -198,6 +201,18 @@ bi-components manifest --components file.mjs [--components other.mjs]
 ```
 
 Prints, as JSON, the components a module defines (those of the library left out): `{ contract, library_version, tags, components }`, `tags` their entries of the manifest, `components` what the outputs do with each. Save it next to the module: the validator, the reference and the outputs of the Python package read it (`components=`, [Components of your own](define.md#the-validator-and-the-reference)), with no Node. Write it again when a definition changes, or for another `contract`.
+
+## `bi-components bundle` { #bundle }
+
+``` text
+bi-components bundle <entry.js> -o <folder>/bi-components-<name>.js
+```
+
+Builds a page bundle of your own from an entry that imports `bi-components/core`, the components of the library it
+holds (`bi-components/components/<tag>`) and its own, and writes its manifest beside it,
+`bi-components-<name>.manifest.json`, with the files it loads from its folder. Needs `esbuild` in your project. See
+[A bundle of your own](bundle.md). Exit code: 1 when the bundle cannot be built (a composition without the components
+it draws with, a tag that is not one of the library), with what to import.
 
 ## `python -m bi_components render` { #python-render }
 

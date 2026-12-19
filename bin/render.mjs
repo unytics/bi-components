@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { planOutputs, renderOutputs, handleRequest } from '../src/outputs/index.js';
 import { loadComponents } from './components.mjs';
+import { readBundle } from '../src/bundle.js';
 
 export class UsageError extends Error {}
 
@@ -39,6 +40,8 @@ Options:
   --stdin                Read one request { "command": "plan" | "render", "html", "answers", "options" } on stdin
   --components file.mjs  Components defined outside the library (BIComponents.define), as for validate: their
                          queries, verdicts and drawings (an image of their option or svg). Repeat it for several.
+  --bundle file.json     The manifest of a bundle of your own (bi-components bundle): a component of the library it
+                         does not hold is not drawn, its own are drawn as tables unless --components loads them.
 
 Exit code: 0, 1 when an asked output has an error, 2 for a wrong usage.
 `;
@@ -49,6 +52,19 @@ function readText(file) {
   }
   catch (error) {
     throw new UsageError(`Cannot read ${file === '-' ? 'the standard input' : file}: ${error.message}`);
+  }
+}
+
+// --bundle file.json: the manifest of a bundle of your own, checked (src/bundle.js)
+function readBundleFile(file) {
+  if (!file) {
+    return undefined;
+  }
+  try {
+    return readBundle(JSON.parse(readText(file)));
+  }
+  catch (error) {
+    throw new UsageError(`--bundle ${file}: ${error.message}`);
   }
 }
 
@@ -73,6 +89,10 @@ function parse(args) {
     }
     else if (arg === '--components') {
       options.components.push(value(index, arg));
+      index += 1;
+    }
+    else if (arg === '--bundle') {
+      options.bundle = value(index, arg);
       index += 1;
     }
     else if (arg === '--link-host') {
@@ -113,7 +133,7 @@ export async function renderCommand(args) {
     throw new UsageError(files.length ? 'One document at a time' : 'Which document? A file, or - for the standard input');
   }
   const html = readText(files[0]);
-  const common = { today: options.today, timezone: options.timezone, outputs: options.outputs.length ? options.outputs : undefined };
+  const common = { today: options.today, timezone: options.timezone, outputs: options.outputs.length ? options.outputs : undefined, bundle: readBundleFile(options.bundle) };
   if (options.today && !/^\d{4}-\d{2}-\d{2}$/.test(options.today)) {
     throw new UsageError(`--today is a day, YYYY-MM-DD: got "${options.today}"`);
   }

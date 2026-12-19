@@ -2,7 +2,9 @@
 
     bi-components manifest --components components/index.js > components.json
 
-writes what the package reads of them (docs/reference/define.md):
+writes what the package reads of them (docs/reference/define.md), and `bi-components bundle entry.js -o
+bi-components-acme.js` the same file next to a bundle of your own, with `builtins`: the components of the library the
+bundle holds, every one when it is not written (docs/reference/bundle.md):
 
     {"contract": 2, "library_version": "1.27.0",
      "tags": {"acme-gauge": {"kind", "summary", "example", "requires", "attributes"}},
@@ -46,6 +48,9 @@ def read_components(source: Any) -> dict:
             f"components=: the file has {found}, this version of bi_components reads contract {CONTRACT}. "
             "Write it again with the version of BI Components this package carries: bi-components manifest --components file.mjs > components.json"
         )
+    builtins = data.get("builtins")
+    if builtins is not None and not (isinstance(builtins, list) and all(isinstance(tag, str) for tag in builtins)):
+        raise ValueError("components=: builtins is the list of the components of the library the bundle holds")
     tags, components = data.get("tags"), data.get("components")
     if not isinstance(tags, dict) or not isinstance(components, dict) or set(tags) != set(components):
         raise ValueError("components=: the file needs \"tags\" and \"components\", with the same tags: write it with bi-components manifest --components file.mjs")
@@ -64,8 +69,16 @@ def with_components(manifest: dict, components: Any = None) -> dict:
     taken = [tag for tag in data["tags"] if tag in manifest["tags"]]
     if taken:
         raise ValueError(f"components=: <{taken[0]}> is a tag of the library: a component of a page has a prefix of its own (acme-...)")
+    library = manifest.get("builtins") or []
+    builtins = data.get("builtins")
+    builtins = library if builtins is None else builtins
+    unknown = [tag for tag in builtins if tag not in library]
+    if unknown:
+        raise ValueError(f"components=: builtins is the list of the components of the library the bundle holds, among {', '.join(library)}: not {unknown[0]}")
+    absent = [tag for tag in library if tag not in builtins]
     return {
         **manifest,
-        "tags": {**manifest["tags"], **data["tags"]},
+        "tags": {**{tag: entry for tag, entry in manifest["tags"].items() if tag not in absent}, **data["tags"]},
         "components": {**manifest.get("components", {}), **data["components"]},
+        "bundle": {"builtins": list(builtins), "absent": absent},
     }

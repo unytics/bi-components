@@ -1,7 +1,7 @@
 // Value formatting helpers shared by the components. Pure functions (browser + Node).
 import { answerColumn, labelKey, previousColumn, variationColumn, variationFormat } from './answer.js';
 import { displayName } from './query_spec.js';
-import { MESSAGES, msg } from './i18n.js';
+import { MESSAGES, msg } from './i18n_core.js';
 
 // Numbers follow `variables.locale`, else the language of the page (<html lang>), else English. A component
 // gives its own (the language of the element: i18n.js, localeOf) with the `locale` option.

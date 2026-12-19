@@ -10,9 +10,9 @@ import { presetRange } from '../periods.js';
 import { previousQuery } from '../definitions/figures.js';
 import { parseTree, elements } from './tree.js';
 import { readOutputs, selection, selected } from './select.js';
-import { FILTER_TAGS, isData, partsOf, verdictOf } from './kinds.js';
+import { FILTER_TAGS, definitionAt, isData, partsOf, scopeDocument, verdictOf } from './kinds.js';
 import { queryKey } from './key.js';
-import { definitionOf, queryOf } from '../registry.js';
+import { queryOf } from '../registry.js';
 import '../definitions/index.js';
 import { todayIn } from './text.js';
 
@@ -94,7 +94,7 @@ export function frozenState(root, { today }) {
 // definition (outputs.queries: the totals of a <data-table totals>, the period compared of a key figure with table),
 // or one per part (outputs.parts: a <bar-chart> per dimension of a <bar-chart-grid>), each with its tag and attributes.
 export function componentQueries(node, state) {
-  const definition = definitionOf(node.tag);
+  const definition = definitionAt(node);
   if (!definition) {
     return [];
   }
@@ -139,13 +139,15 @@ export function askedOutputs(outputs, asked) {
 // The data components an output takes, in document order
 export function outputComponents(root, output) {
   const { nodes } = selection(root, output);
-  return Array.from(selected(nodes, output)).filter((node) => isData(node.tag) && verdictOf(node, output.kind)?.level !== 'refused');
+  return Array.from(selected(nodes, output)).filter((node) => isData(node) && verdictOf(node, output.kind)?.level !== 'refused');
 }
 
 // The plan of a document: { as_of, today, timezone, state, selection, queries, outputs }. Each query says its
 // contract, as every query: its key changes with it.
-export function planOutputs(html, { today, timezone = 'UTC', outputs: asked } = {}) {
-  const root = withViewDefaults(typeof html === 'string' ? parseTree(html) : html);
+// bundle, defined: the components of a bundle of your own, and of the scripts of the document (scopeDocument
+// of kinds.js): a component of the library the bundle does not hold is asked nothing
+export function planOutputs(html, { today, timezone = 'UTC', outputs: asked, bundle = null, defined = null } = {}) {
+  const root = scopeDocument(withViewDefaults(typeof html === 'string' ? parseTree(html) : html), { bundle, defined });
   const day = today || todayIn(timezone);
   if (!DATE.test(day)) {
     throw new Error(`today is a day, YYYY-MM-DD: got "${day}"`);

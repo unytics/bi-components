@@ -15,7 +15,7 @@
 // The Python package does the same (bi_components.prompt): the cases of tests/fixtures/conversation.json
 // run in both languages. Pure: no DOM.
 import { validateDashboard } from './validate.js';
-import { MANIFEST, componentsReference } from './manifest.js';
+import { MANIFEST, bundleManifest, componentsReference } from './manifest.js';
 import { measuresDictionary, measuresText } from './measures.js';
 import { emitEvent, clock, since } from './events.js';
 
@@ -125,6 +125,8 @@ function newId() {
 // - measures | capabilities | dictionary: the names the model may use, for the prompt and the validator. With
 //   capabilities, the reference in the prompt leaves out what the engine refuses (table and SQL for named measures only)
 // - instructions: replace DEFAULT_INSTRUCTIONS; system: replace the whole system prompt
+// - bundle: the manifest of a bundle of your own (bi-components bundle), the one the frames load: the reference in the
+//   prompt has its components only, and the validator knows them
 // - setup: what the validator checks ('sandbox' by default: the dashboard runs in embedDashboard). The reference in
 //   the prompt leaves out what that frame refuses or ignores (sources, where, <url-state>)
 // - maxCorrections: how many times the problems go back to the model (2)
@@ -134,7 +136,7 @@ function newId() {
 // - id: names the conversation in the events; each answer is `${id}-${turn}`
 export function createConversation(options = {}) {
   const {
-    model, measures, capabilities, dictionary, instructions, setup = 'sandbox', maxCorrections = 2,
+    model, measures, capabilities, dictionary, instructions, setup = 'sandbox', maxCorrections = 2, bundle = null,
     strictWarnings = MODEL_WARNINGS, validate, onEvent, history = [],
   } = options;
   if (typeof model !== 'function') {
@@ -145,12 +147,13 @@ export function createConversation(options = {}) {
   }
   const system = options.system ?? systemPrompt({
     instructions,
-    reference: componentsReference(MANIFEST, { capabilities, setup }),
+    reference: componentsReference(bundle ? bundleManifest(bundle) : MANIFEST, { capabilities, setup }),
     dictionary: dictionaryText({ measures, capabilities, dictionary }),
   });
   const check = validate ?? ((html) => validateDashboard(html, {
     setup,
     figures: true,
+    ...(bundle ? { bundle } : {}),
     ...(measures ? { dictionary: measuresDictionary(measures) } : dictionary ? { dictionary } : {}),
     ...(capabilities ? { capabilities } : {}),
   }));

@@ -1,8 +1,9 @@
-// The data components of the library in the page: one module each, which registers its component (its declaration of
-// src/definitions/ and its drawing, src/registry.js) and imports shared modules only, never another component. This
-// list is the one place that names them: bi-components.js imports it. A page, or a bundle of its own, may import some
-// of these modules only: each needs the core (src/bi-components.js without this list), and a component made of others
-// (requires of its declaration: <measures-explorer>, <bar-chart-grid>) needs theirs too.
+// Written by `node scripts/builtins.mjs` from src/builtins.js: change the list there, not this file.
+//
+// Every data component of the library in the page: one module each, which registers its component (its declaration
+// of src/definitions/ and its drawing, src/registry.js) and imports shared modules only, never another component.
+// dist/bi-components.js imports this list; a bundle of your own imports some of them (src/tags/<tag>.js) after
+// bi-components/core.
 import './bar_chart.js';
 import './line_chart.js';
 import './area_chart.js';

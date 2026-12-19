@@ -6892,6 +6892,226 @@
    ]
   },
   {
+   "name": "a component defined in a script of the page: its tag and its attributes are checked",
+   "html": "<script>\n(window.BIComponentsReady ||= []).push(({ define, attributes }) => define({\n  tag: 'my-gauge',\n  manifest: { kind: 'chart', summary: 'A measure as a gauge.', example: '<my-gauge measure=\"nps\"></my-gauge>', requires: [['measure']],\n    attributes: { ...attributes.SHAPE_CHART, max: { type: 'integer', description: 'The end of the gauge.' } } },\n  query: { multi: false },\n  option: (answer, ctx) => ({ series: [{ type: 'gauge', max: Number(ctx.attr('max')) || 100, data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),\n}));\n</script>\n<my-gauge measure=\"nps\" max=\"80\"></my-gauge>\n<my-gauge measure=\"nps\" maxi=\"80\" height=\"tall\"></my-gauge>\n<my-gauge max=\"80\"></my-gauge>\n",
+   "options": {
+    "setup": "sandbox"
+   },
+   "errors": [
+    {
+     "code": "missing-attribute",
+     "line": 12,
+     "tag": "my-gauge",
+     "attribute": "measure",
+     "message": "<my-gauge> needs a \"measure\" attribute. As in <my-gauge measure=\"nps\"></my-gauge>"
+    }
+   ],
+   "warnings": [
+    {
+     "code": "unknown-attribute",
+     "line": 11,
+     "tag": "my-gauge",
+     "attribute": "maxi",
+     "message": "<my-gauge> has no \"maxi\" attribute: it is ignored. Did you mean \"max\"?"
+    }
+   ]
+  },
+  {
+   "name": "a component defined in a script: what define refuses",
+   "html": "<script>\nconst api = window.BIComponents;\nBIComponents.define({ tag: 'bar-gauge', manifest: { kind: 'chart', summary: 's', example: '<bar-gauge></bar-gauge>', attributes: {} }, option: () => ({}) });\nBIComponents.define({ tag: 'score-card', manifest: { kind: 'value', summary: 's', example: 'e', attributes: {} }, html: { render: () => '' } });\ndefine({ tag: 'acme-list', manifest: { kind: 'list', summary: 's', attributes: {} }, html: { render: () => '' }, option: () => ({}) });\ndefine({ tag: 'acme_bad', manifest: { kind: 'table', summary: 's', example: 'e', attributes: {} }, html: { render: () => '' } });\ndefine({ tag: 'acme-twice', manifest: { kind: 'table', summary: 's', example: 'e', attributes: {} }, html: { render: () => '' } });\ndefine({ tag: 'acme-twice', manifest: { kind: 'table', summary: 's', example: 'e', attributes: {} }, html: { render: () => '' } });\n</script>\n<acme-twice></acme-twice>\n",
+   "options": {},
+   "errors": [
+    {
+     "code": "invalid-definition",
+     "line": 3,
+     "tag": "bar-gauge",
+     "message": "BIComponents.define refuses <bar-gauge>: it starts with \"bar-\", a prefix of the library, which may add a tag of that name: start it with a prefix of your own, such as acme-gauge."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 4,
+     "tag": "score-card",
+     "message": "BIComponents.define refuses <score-card>: it is a tag of the library. Name yours with a prefix of your own, such as acme-."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 5,
+     "tag": "acme-list",
+     "message": "BIComponents.define refuses <acme-list>: manifest.kind is one of chart, value, table, explore, filter, not \"list\"."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 5,
+     "tag": "acme-list",
+     "message": "BIComponents.define refuses <acme-list>: manifest needs example."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 5,
+     "tag": "acme-list",
+     "message": "BIComponents.define refuses <acme-list>: it draws with one of option (ECharts), figure (a key figure), html (HTML of its own), compose (other tags) or element (a class): it has option and html."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 6,
+     "tag": "acme_bad",
+     "message": "BIComponents.define refuses the tag \"acme_bad\": it is not the name of a custom element, lower case words joined by \"-\", such as acme-gauge."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 8,
+     "tag": "acme-twice",
+     "message": "BIComponents.define refuses <acme-twice>: it is defined twice in the page."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "a component defined in a script that cannot be read: its tag is known, its attributes are not checked",
+   "html": "<script type=\"module\">\nconst { define, attributes } = window.BIComponents;\nconst common = makeAttributes();\ndefine({ tag: 'acme-map', manifest: { kind: 'chart', summary: `A map of ${'the'} stores.`, example: '<acme-map></acme-map>', attributes: { ...common, zoom: { type: 'integer', description: 'The zoom.' } } }, element: class extends BIComponents.Component {} });\nconst definition = { tag: 'acme-' + 'dots' };\ndefine(definition);\ndefine(makeDefinition());\ncustomElements.define('x-clock', class extends HTMLElement {});\n</script>\n<acme-map measure=\"stores\" anything=\"1\"></acme-map>\n<acme-dots></acme-dots>\n<x-clock></x-clock>\n",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "unread-definition",
+     "line": 4,
+     "tag": "acme-map",
+     "message": "<acme-map> is defined in a script of the page, but its manifest.attributes are not written as values (objects of { type, description }, or attributes.* of the library): its attributes are not checked."
+    },
+    {
+     "code": "unread-definition",
+     "line": 6,
+     "message": "A script of the page calls define() with a definition not written as an object with tag: '...': the tags it defines are not known here."
+    },
+    {
+     "code": "unread-definition",
+     "line": 7,
+     "message": "A script of the page calls define() with a definition not written as an object with tag: '...': the tags it defines are not known here."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 11,
+     "tag": "acme-dots",
+     "message": "<acme-dots> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>, <leaderboard-table>, <period-table>, <active-filters>, <acme-map>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 12,
+     "tag": "x-clock",
+     "message": "<x-clock> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>, <leaderboard-table>, <period-table>, <active-filters>, <acme-map>."
+    }
+   ]
+  },
+  {
+   "name": "a definition read from a variable, with the attributes of the library",
+   "html": "<script>\n// define({ tag: 'acme-commented' })\nconst bars = {\n  tag: \"acme-bars\",\n  manifest: { kind: 'table', summary: 'Bars \\u2014 in HTML', example: '<acme-bars measure=\"revenue\" by=\"country\"></acme-bars>', requires: attributes.MEASURE_REQUIRED,\n    attributes: { table: attributes.table, measure: BIComponents.attributes.measures, by: window.BIComponents.attributes.by, 'bar-color': { type: 'text', description: 'A colour, {x}.' } } },\n  html: { render(answer, ctx) { return answer.rows.map((row) => `<div>${row.x}</div>`).join('/'); } },\n};\nBIComponents.define(bars);\n</script>\n<acme-bars measure=\"revenue\" by=\"country\" bar-colour=\"red\"></acme-bars>\n<acme-bars by=\"country\"></acme-bars>\n<acme-commented></acme-commented>\n",
+   "options": {},
+   "errors": [
+    {
+     "code": "missing-attribute",
+     "line": 12,
+     "tag": "acme-bars",
+     "attribute": "measure",
+     "message": "<acme-bars> needs a \"measure\" attribute. As in <acme-bars measure=\"revenue\" by=\"country\"></acme-bars>"
+    }
+   ],
+   "warnings": [
+    {
+     "code": "unknown-attribute",
+     "line": 11,
+     "tag": "acme-bars",
+     "attribute": "bar-colour",
+     "message": "<acme-bars> has no \"bar-colour\" attribute: it is ignored. Did you mean \"bar-color\"?"
+    },
+    {
+     "code": "unknown-tag",
+     "line": 13,
+     "tag": "acme-commented",
+     "message": "<acme-commented> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>, <leaderboard-table>, <period-table>, <active-filters>, <acme-bars>."
+    }
+   ]
+  },
+  {
+   "name": "a bundle of your own: a component of the library it does not hold, and one of its own",
+   "html": "<score-card measure=\"revenue\"></score-card>\n<bar-chart measure=\"revenue\" by=\"country\"></bar-chart>\n<acme-store-map measure=\"revenue\" zoom=\"3\" colour=\"red\"></acme-store-map>\n<period-filter default=\"ytd\"></period-filter>\n<output-email include=\"bar-chart, score-card\"></output-email>\n<output-slack></output-slack>\n",
+   "options": {
+    "bundle": {
+     "contract": 2,
+     "library_version": "1.28.0",
+     "builtins": [
+      "score-card",
+      "data-table"
+     ],
+     "tags": {
+      "acme-store-map": {
+       "kind": "chart",
+       "summary": "The stores on a map.",
+       "example": "<acme-store-map measure=\"revenue\"></acme-store-map>",
+       "requires": [
+        [
+         "measure"
+        ]
+       ],
+       "attributes": {
+        "measure": {
+         "type": "measure",
+         "description": "What to compute."
+        },
+        "zoom": {
+         "type": "integer",
+         "description": "The zoom."
+        }
+       }
+      }
+     },
+     "components": {
+      "acme-store-map": {
+       "level": "html",
+       "verdicts": {
+        "email": {
+         "simplified": "is a table of its data in {channel}"
+        },
+        "teams": {
+         "simplified": "is a table of its data in {channel}"
+        },
+        "slack": {
+         "simplified": "is a table of its data in {channel}"
+        },
+        "google_chat": {
+         "simplified": "is a table of its data in {channel}"
+        },
+        "xlsx": "pass",
+        "png": {
+         "refused": "is not a chart"
+        }
+       },
+       "shape": null,
+       "block": null,
+       "parts": false,
+       "problems": []
+      }
+     }
+    }
+   },
+   "errors": [
+    {
+     "code": "not-in-bundle",
+     "line": 2,
+     "tag": "bar-chart",
+     "message": "<bar-chart> is not available in this bundle: write one of its components (<score-card>, <data-table>, <acme-store-map>), or build the bundle again with import 'bi-components/components/bar-chart'."
+    }
+   ],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 3,
+     "tag": "acme-store-map",
+     "message": "<acme-store-map> is a table of its data in Slack.",
+     "output": "slack"
+    }
+   ]
+  },
+  {
    "name": "manifest: <bar-chart>",
    "html": "<bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>",
    "options": {},
@@ -7879,6 +8099,25 @@
    "options": {},
    "errors": [],
    "warnings": []
+  },
+  {
+   "file": "docs/examples/custom-bundle/index.html",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "unknown-tag",
+     "line": 11,
+     "tag": "example-bar",
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>, <leaderboard-table>, <period-table>, <active-filters>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 39,
+     "tag": "my-target-bars",
+     "message": "<my-target-bars> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>, <leaderboard-table>, <period-table>, <active-filters>."
+    }
+   ]
   },
   {
    "file": "docs/examples/custom-components/embed-dashboard.html",

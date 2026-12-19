@@ -10,16 +10,15 @@ import { parseSelectors } from './selector.js';
 import { readOutputs, selection, selected, forElements, parseFor, blockedBy } from './select.js';
 import {
   OUTPUT_TAGS, KINDS, FILE_KINDS, ONE_PER_DOCUMENT, KIND_LABELS, LIMITS, FILTER_TAGS, LAYOUT_VERDICTS, isChart, isData, isSlackChart, isTeamsChart,
-  blockOf, problemsOfNode, verdictOf, componentName, outputName,
+  blockOf, definitionAt, problemsOfNode, scopeDocument, verdictOf, componentName, outputName,
 } from './kinds.js';
-import { definitionOf } from '../registry.js';
 
 export const PLACEHOLDERS = ['period', 'as_of', 'title'];
 const TEMPLATE_ATTRIBUTES = ['subject', 'title', 'text', 'file-name', 'preheader'];
 const PLACES = new Set(['#root', 'html', 'body', 'bi-dashboard']);
 // The layout tags with a verdict: not a component of a card
 const LAYOUT_TAGS = Object.keys(LAYOUT_VERDICTS);
-const hasParts = (tag) => Boolean(definitionOf(tag)?.outputs?.parts);
+const hasParts = (node) => Boolean(definitionAt(node)?.outputs?.parts);
 const CHANNEL = { email: 'the email', teams: 'Teams', slack: 'Slack', google_chat: 'Google Chat', xlsx: 'the Excel file', png: 'the PNG files' };
 
 function editDistance(a, b) {
@@ -79,7 +78,9 @@ const isTimeZone = (zone) => {
 
 const isHttpsLink = (value) => /^https:\/\/[^\s/@]+(\/[^\s]*)?$/i.test(String(value ?? '').trim());
 
-export function checkOutputs(root) {
+// bundle, defined: the components of a bundle of your own, and of the scripts of the document (scopeDocument)
+export function checkOutputs(root, { bundle = null, defined = null } = {}) {
+  scopeDocument(root, { bundle, defined });
   const problems = [];
   const outputs = readOutputs(root);
   const add = (level, code, node, message, { attribute, output } = {}) => {
@@ -225,6 +226,10 @@ export function checkOutputs(root) {
     let teamsCharts = 0;
     let components = 0;
     for (const node of selected(nodes, output)) {
+      if (node.unavailable) {
+        add('error', 'not-in-bundle', node, `${componentName(node)} is not available in this bundle: no output draws it.`, { output: name });
+        continue;
+      }
       const verdict = verdictOf(node, kind);
       if (!verdict) {
         continue;
@@ -241,24 +246,24 @@ export function checkOutputs(root) {
         add('warning', 'output-simplified', node, `${componentName(node)} ${verdict.reason}.`, { output: name });
       }
       // A chart, or a component drawn as charts (its parts)
-      if (isChart(node.tag) || hasParts(node.tag)) {
+      if (isChart(node) || hasParts(node)) {
         charts += 1;
       }
       // A component of the card: not a layout, not a figure in a text
-      if (isData(node.tag) ? blockOf(node.tag) !== 'value' : !LAYOUT_TAGS.includes(node.tag)) {
+      if (isData(node) ? blockOf(node) !== 'value' : !LAYOUT_TAGS.includes(node.tag)) {
         components += 1;
       }
       // What no static output can draw (outputs.problems of its definition)
       for (const problem of problemsOfNode(node)) {
         add('error', 'output-refused', node, `${componentName(node)} ${problem.reason.replaceAll('{channel}', channel)}.`, { attribute: problem.attribute, output: name });
       }
-      if (kind === 'slack' && isSlackChart(node.tag)) {
+      if (kind === 'slack' && isSlackChart(node)) {
         slackCharts += 1;
         if (slackCharts > LIMITS.slackCharts) {
           add('error', 'output-limit', node, `${componentName(node)}: Slack shows ${LIMITS.slackCharts} charts per message. Take this one out of include of <${tag}>: its link "Open the dashboard" leads to it.`, { output: name });
         }
       }
-      if (kind === 'teams' && isTeamsChart(node.tag)) {
+      if (kind === 'teams' && isTeamsChart(node)) {
         teamsCharts += 1;
       }
     }

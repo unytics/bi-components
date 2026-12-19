@@ -20,7 +20,7 @@ import { MAX_CELL_TEXT, MAX_COLUMNS, MAX_ROWS, toXlsx } from '../xlsx.js';
 import { toEml } from '../outputs/mime.js';
 import { sanitizeSnapshot } from '../snapshot.js';
 import { LIBRARIES, LIBRARY_FILES } from '../libraries.js';
-import { msg } from '../i18n.js';
+import { msg } from '../i18n_core.js';
 import { clock, describeQuery, emitEvent, since } from '../events.js';
 import { extractSourceTables, extractViews } from '../views.js';
 import { withoutPageTags } from '../page_tags.js';

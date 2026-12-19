@@ -1,4 +1,5 @@
-// The text alternative of a chart, read by screen readers: what it shows, made from its answer. Pure function
+// The text alternative of a chart, read by screen readers: what it shows, made from its answer (the name of the chart
+// from the definition of its tag, registered by whoever draws it: the page, the outputs). Pure function
 // (browser + Node), in the language of the chart (i18n.js).
 //
 //   describeChart({ tag: 'bar-chart', measures: [{ key: 'revenue', label: 'Revenue', format: 'eur' }],
@@ -10,7 +11,6 @@
 import { formatValue } from './format.js';
 import { msg } from './i18n.js';
 import { definitionOf } from './registry.js';
-import './definitions/index.js';
 
 // At most this many measures are described: a chart with more says how many points it has, and the first ones
 const MAX_MEASURES = 3;

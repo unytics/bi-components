@@ -23,6 +23,8 @@
   "exports": {
     ".": "./dist/bi-components-host.js",
     "./components": "./dist/bi-components.js",
+    "./core": "./src/core.js",
+    "./components/*": "./src/tags/*.js",
     "./manifest": "./src/manifest.js",
     "./validate": "./src/validate.js",
     "./render": "./src/outputs/index.js",
@@ -74,9 +76,13 @@
     "zod": ">=4",
     "@json-render/core": ">=0.23",
     "@json-render/react": ">=0.23",
-    "@markdoc/markdoc": ">=0.7"
+    "@markdoc/markdoc": ">=0.7",
+    "esbuild": ">=0.20"
   },
   "peerDependenciesMeta": {
+    "esbuild": {
+      "optional": true
+    },
     "react": {
       "optional": true
     },

@@ -105,6 +105,7 @@ nav:
       - "Host library: embedDashboard, engines": reference/embed-dashboard.md
       - Validator and JSON form: reference/validate.md
       - "Components of your own: BIComponents.define": reference/define.md
+      - "A bundle of your own: bi-components bundle": reference/bundle.md
       - Prompt, conversation loop, chat kit: reference/generative-ai.md
       - React, Vue, Svelte: reference/frameworks.md
       - Generative UI catalogs: reference/generative-ui-catalogs.md

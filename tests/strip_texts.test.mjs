@@ -1,0 +1,38 @@
+// The texts of the declarations, left out of a page bundle (bin/strip_texts.mjs): what a model and the validator read
+// stays in the manifest, the reference, the validator and the Host; the page draws without them.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { stripTexts } from '../bin/strip_texts.mjs';
+import { pageOptions } from '../bin/bundle.mjs';
+import { barChart as declared } from '../src/definitions/series_charts.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('stripTexts: the texts become empty, what the outputs read undefined; the rest, strings and comments, as written', () => {
+  const source = [
+    "const a = { summary: 'A chart.', example: `<bar-chart ${'x'}>`, kind: 'chart', // summary: kept",
+    "  description: 'what, \\'it\\' is' + more, outputs: { verdicts: { email: 'pass' } }, mistakes: ['metric'],",
+    "  attributes: { title: { type: 'text', description: \"The title, {not: a key}\" } }, text: 'summary: kept', re: /summary: [}]/ };",
+  ].join('\n');
+  assert.equal(stripTexts(source), [
+    "const a = { summary: '', example: '', kind: 'chart', // summary: kept",
+    "  description: '', outputs: void 0, mistakes: void 0,",
+    "  attributes: { title: { type: 'text', description: '' } }, text: 'summary: kept', re: /summary: [}]/ };",
+  ].join('\n'));
+  // The outputs keep what they do with each component (dist/bi-components-outputs.js)
+  assert.match(stripTexts(source, { keepOutputs: true }), /summary: '', .*outputs: \{ verdicts: \{ email: 'pass' \} \}, mistakes: \['metric'\]/s);
+});
+
+test('stripTexts: the page bundle draws without the texts of the declarations, the modules keep them', async () => {
+  const built = await build({ ...pageOptions, entryPoints: [path.join(ROOT, 'src/bi-components.js')], write: false, absWorkingDir: ROOT });
+  const text = built.outputFiles[0].text;
+  assert.ok(declared.manifest.summary.length > 20);
+  assert.equal(text.includes(declared.manifest.summary), false);
+  assert.equal(text.includes(declared.manifest.attributes.by.description), false);
+  assert.equal(text.includes(declared.manifest.attributes.title.description), false);
+  // The tags and their attributes are still there: the page reads them
+  assert.ok(text.includes('"bar-chart"') || text.includes("'bar-chart'"));
+});

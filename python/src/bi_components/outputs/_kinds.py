@@ -71,6 +71,15 @@ _DATA_KINDS = ("chart", "value", "table", "explore")
 # The names of the channels in a verdict ({channel}, src/verdicts.js)
 CHANNEL_NAMES = {"email": "the email", "teams": "Teams", "slack": "Slack", "google_chat": "Google Chat", "xlsx": "the file", "png": "the image"}
 
+# A component a document defines in its own <script> (_inline.py): the outputs draw a table of its data, never an
+# image (tableOnly of src/outputs/kinds.js)
+_INLINE = "is defined in a script of the page"
+INLINE_VERDICTS = {
+    **{kind: {"simplified": f"{_INLINE}: {{channel}} shows a table of its data"} for kind in KINDS if kind not in ("xlsx", "png")},
+    "xlsx": "pass",
+    "png": {"refused": f"{_INLINE}: <output-png> draws the charts of the library and of the components it loads"},
+}
+
 # What the outputs do with each component is data: "components" of the manifest (bi-components.manifest.json, from
 # the definitions of src/definitions/ and src/outputs/kinds.js), with those of a page (_components.py). Nothing here
 # names a tag of the library.

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { describeChart } from '../src/describe.js';
+// The name of a chart comes from its definition: the page registers those it draws, here every declaration
+import '../src/definitions/index.js';
 import { columnLabel } from '../src/format.js';
 
 const plain = (text) => text.replace(/[  ]/g, ' ');

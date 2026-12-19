@@ -8,7 +8,8 @@
 //
 // Pure module (no DOM, no network): it runs in the browser and in Node. It reads text and runs nothing: the
 // code of <script> blocks is not checked. Every rule about a tag or an attribute comes from src/manifest.js.
-import { MANIFEST } from './manifest.js';
+import { MANIFEST, SHARED_ATTRIBUTES, bundleManifest } from './manifest.js';
+import { inlineDefinitions, scriptsOf } from './inline_definitions.js';
 import { decodeEntities } from './entities.js';
 import { viewReference } from './view.js';
 import { withViewDefaults } from './outputs/view_defaults.js';
@@ -25,6 +26,7 @@ import { chartQuery, checkChartAttributes } from './components/chart_shapes.js';
 import { extractViews, viewProblems } from './views.js';
 import { isPageTag } from './page_tags.js';
 import { checkOutputs } from './outputs/check.js';
+import { definedBy } from './outputs/scope.js';
 import { parseTree } from './outputs/tree.js';
 import { checkMarkdown } from './markdown_check.js';
 import { variationError } from './answer.js';
@@ -332,10 +334,16 @@ function suggestAttribute(name, tag) {
 //   With `views` in them, a sandboxed dashboard may hold <source-view>: their names and their shape are checked
 //   here, their SQL by the server (bi_components.views).
 // - manifest: another manifest than the one of the library (a test, a fork)
+// - bundle: the manifest of a bundle of your own (bi-components bundle), or of components of your own (bi-components
+//   manifest --components): their tags are known, and a component of the library the bundle does not hold is an error
+//   (not-in-bundle)
+// The components the page defines in its own <script> (BIComponents.define) are read without running it
+// (src/inline_definitions.js): their tags and their attributes are checked as those of the library.
 // - figures: true warns of a figure typed in the text of a <bi-markdown> (markdown-figure): for a page a model wrote,
 //   whose figures must come from the engine. A page written by hand is not warned.
 // Returns { ok, errors, warnings }: lists of { code, line, tag, attribute, message }, `ok` when no error.
-export function validateDashboard(html, { setup, dictionary, tables, dateColumns, capabilities, frozenOnly = false, figures = false, manifest = MANIFEST } = {}) {
+export function validateDashboard(html, { setup, dictionary, tables, dateColumns, capabilities, frozenOnly = false, figures = false, manifest: given = MANIFEST, bundle = null } = {}) {
+  let manifest = bundle === null || bundle === undefined ? given : bundleManifest(bundle, given);
   if (setup !== undefined && setup !== null && !SETUPS.includes(setup)) {
     throw new Error(`Unknown setup "${setup}": ${oneOf(SETUPS)}`);
   }
@@ -475,6 +483,31 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
     }
   };
 
+  // The components the scripts of the page define: tags of the manifest from here on, with what define would refuse
+  const inline = inlineDefinitions(scriptsOf(text), { attributes: SHARED_ATTRIBUTES, tags: [...Object.keys(manifest.tags), ...(manifest.bundle?.absent || [])] });
+  const definedTags = { ...manifest.tags };
+  for (const definition of inline.definitions) {
+    const { tag, offset, problems } = definition;
+    for (const problem of problems) {
+      error('invalid-definition', offset, tag, null, problem);
+    }
+    if (problems.length) {
+      continue;
+    }
+    if (Object.hasOwn(definedTags, tag)) {
+      error('invalid-definition', offset, tag, null, `BIComponents.define refuses <${tag}>: it is defined twice in the page.`);
+      continue;
+    }
+    const { kind, summary, example, requires, attributes } = definition.manifest;
+    definedTags[tag] = { kind, summary, example, requires: requires || [], attributes: attributes || {}, inline: true, ...(attributes ? {} : { unread: true }) };
+    if (!attributes) {
+      warning('unread-definition', offset, tag, null, `<${tag}> is defined in a script of the page, but its manifest.attributes are not written as values (objects of { type, description }, or attributes.* of the library): its attributes are not checked.`);
+    }
+  }
+  for (const offset of inline.unread) {
+    warning('unread-definition', offset, null, null, 'A script of the page calls define() with a definition not written as an object with tag: \'...\': the tags it defines are not known here.');
+  }
+  manifest = { ...manifest, tags: definedTags };
   const tagNames = Object.keys(manifest.tags);
   const currentTags = tagNames.filter((name) => shown(manifest.tags[name]));
   const rawText = tagNames.filter((name) => manifest.tags[name].content === 'sql');
@@ -547,6 +580,11 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       unknownTags += 1;
       continue;
     }
+    if (!tag && manifest.bundle?.absent.includes(name)) {
+      error('not-in-bundle', offset, name, null, `<${name}> is not available in this bundle: write one of its components (${currentTags.filter((current) => DATA_KINDS.includes(manifest.tags[current].kind)).map((current) => `<${current}>`).join(', ')}), or build the bundle again with import 'bi-components/components/${name}'.`);
+      unknownTags += 1;
+      continue;
+    }
     if (!tag) {
       const suggestion = closest(name, currentTags);
       warning('unknown-tag', offset, name, null, `<${name}> is not a component: it is left as your own custom element. ${suggestion ? `If you meant a component: <${suggestion}>.` : `The components are: ${currentTags.map((current) => `<${current}>`).join(', ')}.`}`);
@@ -561,6 +599,10 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       error('not-allowed-in-sandbox', offset, name, null, `<${name}> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host${unless}. Remove it.`);
     }
     // <url-state>: the frame cannot read or write the address of the page. The app keeps the selection there.
+    // A component defined in a script whose attributes were not read: they are its own, not checked
+    if (tag.unread) {
+      continue;
+    }
     if (sandbox && tag.sandbox === 'ignored') {
       warning('ignored-in-sandbox', offset, name, null, `<${name}> has no effect in a sandboxed dashboard: the app keeps the selection in the address (readUrlState and writeUrlState). Remove it.`);
     }
@@ -1016,7 +1058,10 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
 
   // The outputs (src/outputs/check.js): where their tags are, what they take, what each channel refuses or simplifies
   if (outputTags || /\sfor\s*=/i.test(text)) {
-    for (const problem of checkOutputs(withViewDefaults(parseTree(text)))) {
+    for (const problem of checkOutputs(withViewDefaults(parseTree(text)), { bundle: manifest.bundle, defined: definedBy(manifest.bundle, () => inline) })) {
+      if (problem.code === 'not-in-bundle') {
+        continue;  // said once, where the tag is
+      }
       const entry = { code: problem.code, line: lineOf(problem.offset), ...(problem.tag ? { tag: problem.tag } : {}), ...(problem.attribute ? { attribute: problem.attribute } : {}), message: problem.message, ...(problem.output ? { output: problem.output } : {}) };
       (problem.level === 'error' ? errors : warnings).push(entry);
     }

@@ -41,7 +41,7 @@ Every tag, API, command and setting. Open a piece of the map, or find it below b
 <div class="ref-row" markdown>
 **JavaScript**: the script to load, from a CDN or npm, and what a page, a Host and a model call in the browser.
 
-[From a CDN](install.md#from-a-cdn){ .ref-main } [With npm](install.md#with-npm) [Versions](install.md#versions) [Upgrading](install.md#upgrading) [Host library](embed-dashboard.md){ .ref-main } [window.dashboard and frames](window-dashboard.md) [Validator](validate.md) [Components of your own](define.md) [Prompt and chat kit](generative-ai.md) [React, Vue, Svelte](frameworks.md) [Generative UI catalogs](generative-ui-catalogs.md)
+[From a CDN](install.md#from-a-cdn){ .ref-main } [With npm](install.md#with-npm) [Versions](install.md#versions) [Upgrading](install.md#upgrading) [Host library](embed-dashboard.md){ .ref-main } [window.dashboard and frames](window-dashboard.md) [Validator](validate.md) [Components of your own](define.md) [A bundle of your own](bundle.md) [Prompt and chat kit](generative-ai.md) [React, Vue, Svelte](frameworks.md) [Generative UI catalogs](generative-ui-catalogs.md)
 </div>
 </div>
 

@@ -18,7 +18,7 @@ from bi_components.validate import _built_file, _scan_html  # noqa: E402
 
 ROOT = HERE.parents[1]
 FIXTURE = json.loads((ROOT / "tests" / "fixtures" / "validate_dashboard.json").read_text(encoding="utf-8"))
-NAMES = {"dateColumns": "date_columns", "frozenOnly": "frozen_only"}  # the options in JavaScript -> in Python
+NAMES = {"dateColumns": "date_columns", "frozenOnly": "frozen_only", "bundle": "components"}  # the options in JavaScript -> in Python
 
 
 def built() -> bool:

@@ -7,13 +7,25 @@
 //
 // handleRequest is the JSON protocol of `bi-components render --stdin` and of the executable of the Python package:
 // one request in, one result out, files base64-encoded.
-import { planOutputs } from './plan.js';
-import { renderOutputs } from './render.js';
-import { checkOutputs } from './check.js';
+import { planOutputs as plan } from './plan.js';
+import { renderOutputs as render } from './render.js';
+import { checkOutputs as check } from './check.js';
 import { parseTree } from './tree.js';
 import { base64 } from './mime.js';
+import { definedBy } from './scope.js';
+import { readBundle } from '../bundle.js';
 
-export { planOutputs, renderOutputs, checkOutputs, parseTree };
+// On a server, the components a document defines in its own <script> are read without running it: the outputs draw
+// a table of their data (src/outputs/kinds.js). `bundle`: the manifest of a bundle of your own (bi-components
+// bundle), checked
+const scoped = (options = {}) => {
+  const bundle = options.bundle === undefined || options.bundle === null || Array.isArray(options.bundle.absent) ? options.bundle ?? null : readBundle(options.bundle);
+  return { ...options, bundle, defined: definedBy(bundle) };
+};
+export const planOutputs = (html, options) => plan(html, scoped(options));
+export const renderOutputs = (html, answers, options) => render(html, answers, scoped(options));
+export const checkOutputs = (root, options) => check(root, scoped(options));
+export { parseTree };
 export { checkAnswersFile } from './render.js';
 export { toEml } from './mime.js';
 export { KINDS, LIMITS, DEFAULT_ROWS, verdictTable } from './kinds.js';

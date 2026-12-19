@@ -149,13 +149,15 @@ def _modes_text(engine: dict) -> str:
 
 
 def _components_reference(manifest: dict | None = None, *, capabilities: dict | None = None, setup: str | None = None, version: str | None = None, outputs: bool = True,
-                          components: Any = None) -> str:
+                          components: Any = None, define: bool = True) -> str:
     """`Engine.reference`: the reference of the tags for the prompt of a model, as `componentsReference` writes it. With `capabilities`
     (what the engine answers to `{"mode": "capabilities"}`), it leaves out what the engine refuses: with named
     measures only, no table, where, date-column, bins, sources, <tables-list> or <table-columns>. With
     `setup="sandbox"`, what a sandboxed frame refuses or ignores: sources, where, <url-state>. With
     `outputs=False`, without the output tags (<output-email>...). With `components` (the file of `bi-components manifest
-    --components`, _components.py), the components a page defines outside the library too."""
+    --components`, or the manifest of a bundle of your own: _components.py), the components a page defines outside the
+    library too, and only the components of the library the bundle holds. With `define=False`, without how to define a
+    component of your own in a <script> of the dashboard (`define` of the manifest: DEFINE_TEXT of src/manifest.js)."""
     manifest = with_components(manifest if manifest is not None else _load_manifest(), components)
     engine = _accepted(capabilities, setup)
     shown = lambda item: not item.get("internal")  # noqa: E731
@@ -231,6 +233,8 @@ def _components_reference(manifest: dict | None = None, *, capabilities: dict | 
                     described[line] = name
                     lines.append(line)
             lines += [f"- {', '.join(attributes)}: as <{other}>." for other, attributes in same.items()]
+    if define:
+        lines += ["", manifest.get("define") or _load_manifest()["define"]]
     return "\n".join(lines) + "\n"
 
 

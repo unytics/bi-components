@@ -96,5 +96,30 @@ class ComponentsFileTest(unittest.TestCase):
         self.assertNotIn("my-choropleth-map", _components_reference())
 
 
+class BundleManifestTest(unittest.TestCase):
+    """The manifest of a bundle of your own (`bi-components bundle`): the file above with `builtins`, the components of
+    the library it holds. The validator and the reference know those only."""
+
+    BUNDLE = {"contract": CONTRACT, "library_version": "1.28.0", "builtins": ["score-card"], "tags": {}, "components": {}}
+
+    def test_the_validator_says_what_the_bundle_does_not_hold(self):
+        report = Artifact(PAGE.format(body='<score-card measure="revenue"></score-card>\n<bar-chart measure="revenue" by="country"></bar-chart>')).validate(components=self.BUNDLE)
+        self.assertEqual([(item["code"], item["tag"]) for item in report["errors"]], [("not-in-bundle", "bar-chart")])
+        self.assertIn("import 'bi-components/components/bar-chart'", report["errors"][0]["message"])
+
+    def test_the_reference_lists_its_components_only(self):
+        from bi_components.prompt import _components_reference
+
+        reference = _components_reference(components=self.BUNDLE)
+        self.assertIn("\n<score-card>: ", reference)
+        self.assertNotIn("\n<bar-chart>: ", reference)
+        self.assertIn("## Components of your own", reference)
+        self.assertNotIn("## Components of your own", _components_reference(define=False))
+
+    def test_a_component_the_library_does_not_have_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "builtins is the list of the components of the library the bundle holds"):
+            with_components(_load_manifest(), {**self.BUNDLE, "builtins": ["gauge-chart"]})
+
+
 if __name__ == "__main__":
     unittest.main()

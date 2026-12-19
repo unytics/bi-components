@@ -1608,8 +1608,10 @@ await check('score card with source-api: the queries of every card leave in one 
   step('one request');
   assert.equal(requests.length, 1);
   const specs = Object.values(requests[0].queries);
-  // plain: 1, semantic: 2 (the engine compares), table: 3, budget: 1, churn: 1, failing: 2, flaky: 2
-  assert.equal(specs.length, 12);
+  // plain and budget: 1 (the same query), semantic: 2 (the engine compares), table: 3, churn: 1, failing: 2, flaky: 2.
+  // Every query is on the period of the page: none from a card drawn before <period-filter> gave it
+  assert.equal(specs.length, 11);
+  assert.ok(specs.every((spec) => spec.date_range), JSON.stringify(specs));
   const table = specs.filter((spec) => spec.table === 'sales');
   assert.equal(specs.filter((spec) => spec.mode === 'table').length, 5);
   assert.deepEqual(table.map((spec) => [spec.date_range.join(' '), spec.dimensions.join(), spec.date_granularity ?? '']).sort(), [
@@ -6418,6 +6420,61 @@ await check('custom components · in a sandboxed frame: the components as a reso
   await frame.locator('my-choropleth-map').locator('path[data-value="\\"Spain\\""]').click();
   await settle(frame);
   assert.match(await scoreText(frame), /€30,021/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// ---- A bundle of your own (docs/examples/custom-bundle, built by npm run build:examples) ----
+// The core, three components of the library and one of docs/examples/custom-components: each reaches its ready state,
+// a click on a row of the bars of your own filters the page, and no chart in it: echarts.js is never asked.
+await check('custom bundle · a page of its own: its components ready, a click filters the page, no echarts.js', async () => {
+  const asked = [];
+  const page = await open(context, `${url}/docs/examples/custom-bundle/index.html`, { before: (opened) => opened.on('request', (request) => asked.push(request.url())) });
+  await settle(page);
+  const shown = await states(page);
+  for (const tag of ['score-card', 'leaderboard-table', 'data-table', 'my-target-bars']) {
+    assert.ok(shown.includes(`${tag}:ready`), `${tag}: ${shown.join(' ')}`);
+  }
+  assert.match(await scoreText(page), /€190,466/);
+  assert.ok(asked.some((address) => address.endsWith('/docs/examples/custom-bundle/build/bi-components-custom.js')), asked.join(' '));
+  assert.deepEqual(asked.filter((address) => /echarts/.test(address)), []);
+  assert.deepEqual(asked.filter((address) => address.endsWith('/dist/bi-components.js')), []);
+
+  step('a click on Spain, in the bars of your own');
+  await page.locator('my-target-bars').locator('[data-value="\\"Spain\\""] .name').click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => JSON.stringify(window.dashboard.filters.getAll())), '{"country":"Spain"}');
+  assert.match(await scoreText(page), /€30,021/);
+  assert.deepEqual(asked.filter((address) => /echarts/.test(address)), []);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// ---- Components defined in a script of the dashboard (BIComponents.define in a <script>) ----
+// As a model writes them in an artifact when no tag fits: in a sandboxed frame, the gauge of the reference (DEFINE_TEXT)
+// and bars in HTML draw, a click on a bar filters the dashboard, and the validator of the Host knows both tags.
+await check('inline definitions · components defined in a script of a sandboxed dashboard: drawn, they filter, the validator knows them', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/inline_define_host.html`);
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  const shown = await states(frame);
+  for (const tag of ['score-card', 'my-gauge', 'my-channel-bars']) {
+    assert.ok(shown.includes(`${tag}:ready`), `${tag}: ${shown.join(' ')}`);
+  }
+  assert.equal(await frame.evaluate(() => window.bic.find('my-gauge').chart.getOption().series[0].data[0].value), 3416);
+  assert.equal(await frame.evaluate(() => window.bic.find('my-channel-bars').shadowRoot.querySelectorAll('[data-value]').length), 2);
+  const validation = await page.evaluate(() => window.validation);
+  assert.deepEqual([validation.ok, validation.errors, validation.warnings], [true, [], []]);
+  // The handle of embedDashboard validates as the Host shows it: <my-channel-bars> without by is an error
+  const handle = await page.evaluate(() => window.handleValidation);
+  assert.deepEqual(handle.errors.map((problem) => `${problem.code} ${problem.tag} ${problem.attribute}`), ['missing-attribute my-channel-bars by']);
+
+  step('a click on Web, in the bars of the dashboard');
+  await frame.locator('my-channel-bars').locator('[data-value="\\"Web\\""]').click();
+  await settle(frame);
+  assert.equal(await frame.evaluate(() => JSON.stringify(window.dashboard.filters.getAll())), '{"channel":"Web"}');
+  assert.equal(await frame.evaluate(() => window.bic.find('my-gauge').chart.getOption().series[0].data[0].value), 1173);
+  assert.match(await scoreText(frame), /1,173/);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

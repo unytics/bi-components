@@ -94,6 +94,8 @@ def check_outputs(root: Node, manifest: dict | None = None) -> list[dict]:
         manifest = _load_manifest()
     problems: list[dict] = []
     outputs = read_outputs(root)
+    # The components of the library a bundle of your own does not hold (_components.py)
+    absent = set((manifest.get("bundle") or {}).get("absent") or [])
 
     def add(level: str, code: str, node: Node | None, message: str, attribute: str | None = None, output: str | None = None) -> None:
         problem = {"level": level, "code": code, "offset": node.offset if node is not None else 0, "tag": node.tag if node is not None else None}
@@ -206,6 +208,9 @@ def check_outputs(root: Node, manifest: dict | None = None) -> list[dict]:
         named = {id(node) for node in chosen["nodes"]}
         charts = slack_charts = teams_charts = components = 0
         for node in selected(chosen["nodes"], output):
+            if node.tag in absent:
+                add("error", "not-in-bundle", node, f"{component_name(node)} is not available in this bundle: no output draws it.", output=name)
+                continue
             verdict = verdict_of(node, kind, manifest)
             if not verdict:
                 continue
