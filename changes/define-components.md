@@ -1,12 +1,14 @@
 A prototype: a component of the library is a definition, one object that says its attributes, its query, what it draws
 and what the outputs do with it. `<funnel-chart>`, `<heatmap-chart>`, `<score-card>` and `<measures-explorer>` are
-written this way (`src/components/funnel_chart.js`...), and a page can add its own. `<measures-explorer>` is now a
+written this way (`src/components/funnel-chart/`...), and a page can add its own. `<measures-explorer>` is now a
 composition of components of the page, tied by view values, with no class of its own.
 
 ### Added
 
 - `BIComponents.define({ tag, manifest, query, option | figure | element, outputs })`: a component of your own, with a
-  tag of your own prefix (`acme-gauge`). It draws an ECharts option (`option(answer, ctx)`), a key figure
+  tag of your own prefix (`acme-gauge`). What it cannot draw is data, `query.check`, a list of rules
+  (`{ if: { measure: 'count>1', by: 'written' }, code: 'several-measures', message: '...' }`) that the page, the
+  validator and the validator of the Python package read the same; the components of the library write theirs so. It draws an ECharts option (`option(answer, ctx)`), a key figure
   (`figure: { css, html(figure, ctx) }`) or an element of its own (`element`, a class that extends
   `BIComponents.Component`). Its attributes are checked as those of the library, it is in the manifest and the
   reference, and the outputs write it: a table of its answer in a message, an image of its option in an email and a
@@ -104,4 +106,9 @@ not change. A Host that compares the keys of the state, or rebuilds `FILTER_SET`
 of an older version drops it: the view values of a sandboxed frame then do not survive a reload by the Host. A name of
 the view is a word, or a scope and a word (`sales.measure`): a Host that checks the names of `view` as those of
 `options` (`\w{1,100}`) drops the values of a composed component.
+
+From this version, a key of another version is never dropped without a word: the frame does not read a `STATE_SYNC`
+with a key it does not know, and reports it to the Host as a runtime error; the Host refuses such a `FILTER_SET` the
+same way, and `setState({ layout })` or a `state` option with another key throws. The message names the keys
+(`STATE_SYNC has "layout", which this version of BI Components does not read: ... Load the same version in both.`).
 

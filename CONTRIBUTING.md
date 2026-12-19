@@ -66,6 +66,29 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 | `evals/` | The public set of [evaluations](https://unytics.io/bi-components/guides/evals/): 50 questions on the sample data, the recorded answers and their results |
 | `tests/` | Unit tests (`*.test.mjs`), the cases shared with the Python package (`fixtures/`) and browser tests (`e2e/`) |
 
+### Add a component to the library
+
+A data component of the library is one folder, `src/components/<tag>/`, written by hand ([How the library writes its
+own](https://unytics.io/bi-components/reference/define/#how-the-library-writes-its-own)). What else to touch, in the
+same pull request:
+
+| File | What | Checked by |
+|---|---|---|
+| `src/components/<tag>/declaration.js` | tag, level, manifest, query (`check` as rules), describe, outputs | `tests/components_folders.test.mjs`, `tests/manifest.test.mjs` |
+| `src/components/<tag>/index.js` | `drawBuiltin(declaration, { tag, <level> })`, shared helpers only | `tests/components_folders.test.mjs` |
+| `src/components/<tag>/outputs.js` (optional) | `drawOutputs(declaration, { tag, block })`, when the channels draw it themselves | `tests/outputs.test.mjs` |
+| `src/components/declarations.js`, `src/components/index.js` | one line each, its place in the list: the order of the manifest, of the reference and of the table of the outputs | `tests/components_folders.test.mjs` |
+| `src/outputs/blocks.js` | one line, with `outputs.js` | `tests/outputs.test.mjs` |
+| `src/i18n.js` | its texts, in English and in French | `tests/i18n.test.mjs` |
+| `packages/core.js` (`TAGS`), `packages/react/index.js` and `index.d.ts`, `packages/vue/index.js` and `index.d.ts` | its wrapper | `tests/wrappers.test.mjs` |
+| `python/src/bi_components/_attributes.py` (`chart_query`) | only when its `query.spec` changes the query: the same in Python | `tests/fixtures/validate_dashboard.json` |
+| `docs/reference/components.md`, `docs/reference/outputs.md` (the table is `verdictTable()` of `src/outputs/kinds.js`) | its page and its verdicts | `tests/manifest.test.mjs`, `tests/outputs.test.mjs` |
+| `tests/fixtures/validate_dashboard.json` | a case of its checks: `node scripts/validate-fixture.mjs` | `python/tests/test_validate.py` |
+| `tests/e2e/run.mjs` | it drawn in a browser | `npm run test:e2e` |
+
+`npm run build` writes the rest from the manifest: `dist/`, `packages/attributes.d.ts`, the A2UI catalog and the
+Markdoc schema. `tests/manifest.test.mjs` may then ask a larger `REFERENCE_BUDGET` (below, The grammar).
+
 ## Guidelines
 
 - Vanilla ES modules, no build step, no new runtime dependency without discussion.

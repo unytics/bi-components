@@ -1,9 +1,9 @@
 Every data component of the library is now a definition, as a component of your own is (`BIComponents.define`):
-`<bar-chart>`, `<data-table>`, `<histogram-chart>`, `<bi-value>` and the others, one module each
-(`src/components/<name>.js`), listed once (`src/components/index.js`). What the library kept as lists of tags (the
+`<bar-chart>`, `<data-table>`, `<histogram-chart>`, `<bi-value>` and the others, one folder each
+(`src/components/<tag>/`), listed once (`src/components/index.js`). What the library kept as lists of tags (the
 cards of `layout.css` and `chat.css`, the names of the charts read by screen readers, what the outputs and the
 validator of the Python package do with each tag) comes from the definitions. The validator, the outputs and the Host
-load the declarations only (`src/definitions/`), not what draws: `bi-components-outputs.js` and
+load the declarations only (`declaration.js` of each folder), not what draws: `bi-components-outputs.js` and
 `bi-components-host.js` are smaller.
 
 ### Added
@@ -36,17 +36,17 @@ by `define`, with a message that shows the data to write.
 is one not written; a list, all of them. `{ drops: ['reference'] }` says "drops reference in Slack" when `reference`
 is written. `{channel}` in a reason is the name of the channel. docs/reference/define.md says the whole form.
 
-### Changed: the modules of the components, one per tag
+### Changed: the modules of the components, one folder per tag
 
 The modules a page loads without `bi-components.js` (a connector of your own, a test) changed: each tag has its own,
 and `src/components/index.js` loads them all.
 
 | Before | After |
 |---|---|
-| `src/components/echarts.js` (the charts), `src/components/chart_types.js` | `src/components/bar_chart.js`, `line_chart.js`... or `src/components/index.js` |
-| `src/components/score_cards.js` (`<score-card>`, `<bi-value>`) | `src/components/score_card.js`, `src/components/bi_value.js` |
-| `src/components/datatable.js` (`<data-table>`, `<tables-list>`, `<table-columns>`) | `src/components/data_table.js`, `tables_list.js`, `table_columns.js` |
-| `src/components/measures_explorer_definition.js` | `src/components/measures_explorer.js` |
+| `src/components/echarts.js` (the charts), `src/components/chart_types.js` | `src/components/bar-chart/index.js`, `line-chart/index.js`... or `src/components/index.js` |
+| `src/components/score_cards.js` (`<score-card>`, `<bi-value>`) | `src/components/score-card/index.js`, `src/components/bi-value/index.js` |
+| `src/components/datatable.js` (`<data-table>`, `<tables-list>`, `<table-columns>`) | `src/components/data-table/index.js`, `tables-list/index.js`, `table-columns/index.js` |
+| `src/components/measures_explorer_definition.js` | `src/components/measures-explorer/index.js` |
 
 `echarts.js`, `score_cards.js` and `datatable.js` still exist, as the shared code of those modules: loaded alone, they
 define no tag.

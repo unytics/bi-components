@@ -24,6 +24,10 @@ test('stripTexts: the texts become empty, what the outputs read undefined; the r
   ].join('\n'));
   // The outputs keep what they do with each component (dist/bi-components-outputs.js)
   assert.match(stripTexts(source, { keepOutputs: true }), /summary: '', .*outputs: \{ verdicts: \{ email: 'pass' \} \}, mistakes: \['metric'\]/s);
+  // ... and leave out the rules of query.check, which the page keeps (its components show them)
+  const query = "const q = { query: { multi: true, check: [{ if: { by: 'count>1' }, code: 'invalid-value', message: 'One.' }] } };";
+  assert.equal(stripTexts(query, { keepOutputs: true }), 'const q = { query: { multi: true, check: void 0 } };');
+  assert.equal(stripTexts(query), query);
 });
 
 test('stripTexts: the page bundle draws without the texts of the declarations, the modules keep them', async () => {

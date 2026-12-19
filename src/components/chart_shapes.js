@@ -6,7 +6,8 @@
 
 import { displayName, isCondition, splitAlias, splitList } from '../query_spec.js';
 import { labelKey } from '../answer.js';
-import { checkDefined, specOf } from '../registry.js';
+import { definitionOf, specOf } from '../registry.js';
+import { checkRules } from '../checks.js';
 
 
 const present = (value) => value !== undefined && value !== null;
@@ -15,7 +16,7 @@ const isNumber = (value) => typeof value === 'number' ? Number.isFinite(value) :
 
 // The checks of a tag (its query.check, src/registry.js) and what it asks beyond buildQuerySpec (its query.spec): those
 // of src/components/<tag>/declaration.js, for the tests and the validator
-export const checkChartAttributes = (tag, attrs = {}) => checkDefined(tag, attrs);
+export const checkChartAttributes = (tag, attrs = {}) => checkRules(definitionOf(tag)?.query?.check, attrs);
 export const chartQuery = (tag, spec, attrs = {}) => specOf(tag, spec, attrs);
 
 export const SCATTER_LIMIT = 2000;

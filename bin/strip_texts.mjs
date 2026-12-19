@@ -22,10 +22,10 @@ export const strippedModules = (root) => new RegExp(`^${escape(path.resolve(root
 
 const IDENTIFIER = /[A-Za-z_$][\w$]*/y;
 
-// The outputs (dist/bi-components-outputs.js) keep what they do with each component, and leave out the texts only
-// (stripTextsPlugin(root, { keepOutputs: true }))
+// The outputs (dist/bi-components-outputs.js) keep what they do with each component, and leave out the texts and the
+// rules of query.check, which only the page and the validators run (stripTextsPlugin(root, { keepOutputs: true }))
 export function stripTexts(source, { keepOutputs = false } = {}) {
-  const dropped = keepOutputs ? new Set() : DROPPED;
+  const dropped = keepOutputs ? new Set(['check']) : DROPPED;
   let out = '';
   let previous = '';
   let i = 0;

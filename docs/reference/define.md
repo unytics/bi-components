@@ -8,9 +8,14 @@ this way: every data component, from `<bar-chart>` to `<measures-explorer>`. The
 [Components of your own](../examples/code/custom-components.md) has five: two maps of d3-geo, a map on
 OpenStreetMap tiles, a beeswarm of Observable Plot, bars in plain HTML.
 
-!!! warning "May change before 2.0"
-    This API is new in 1.26.0 and may change in a minor version before 2.0, as the rest of the library: the section of
-    each version in the changelog says what to change. Pin the version of the library a component is written for.
+!!! warning "What may change before 2.0"
+    Until 2.0 a minor version may change this API, as the rest of the library: the section of each version in the
+    changelog says what to change. Pin the version of the library a component is written for. Two parts are meant to
+    stay as they are, and to change only with a new major version from 2.0: the data of a definition (`tag`,
+    `manifest`, the data of `query`: `multi`, `breakdownLimit`, `check`), the levels `option` and `html`, and the
+    names of `ctx` marked stable below. The rest is experimental, and more likely to change: the levels `figure`,
+    `compose` and `element`, `BIComponents.Component`, the functions of `query` (`sort`, `spec`, `extras`),
+    `outputs`, and the other names of `ctx`.
 
 ``` js
 BIComponents.define({
@@ -22,7 +27,10 @@ BIComponents.define({
     requires: [['measure']],
     attributes: { ...BIComponents.attributes.SHAPE_CHART, max: { type: 'integer', description: 'The end of the gauge.' } },
   },
-  query: { multi: false },
+  query: {
+    multi: false,
+    check: [{ if: { max: 'not number>0' }, code: 'invalid-value', message: '<acme-gauge>: max is a number above 0: max="100".' }],
+  },
   option: (answer, ctx) => ({
     series: [{ type: 'gauge', max: Number(ctx.attr('max')) || 100, data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }],
   }),
@@ -51,42 +59,48 @@ runs before `bi-components.js`): the same line works there.
 
 Two more places, for two different authors:
 
-- **In the dashboard itself**, a `<script>` of its HTML, as a model writes one in an artifact when no tag of the
-  library fits. It runs in a page and in the sandboxed frame of `embedDashboard` (its policy allows inline scripts).
-  [Below](#in-a-script-of-the-dashboard): what the validator reads of it.
+- **In the dashboard itself**, as a model writes one in an artifact when no tag of the library fits: its data in a
+  block of JSON, what draws it in a script. It runs in a page and in the sandboxed frame of `embedDashboard` (its
+  policy allows inline scripts). [Below](#in-the-dashboard-itself).
 - **In a bundle of your own**, for the components a company adds to the library for all its dashboards:
   `bi-components bundle` builds one script with the core of the library, the components of the library you choose and
   yours, and its manifest. [A bundle of your own](bundle.md).
 
-## In a script of the dashboard
+## In the dashboard itself
 
 ``` html
+<script type="application/json" data-bi-definition>
+{ "tag": "my-gauge",
+  "manifest": { "kind": "chart", "summary": "A measure as a gauge.", "example": "<my-gauge measure=\"nps\"></my-gauge>",
+                "requires": [["measure"]],
+                "attributes": ["SHAPE_CHART", { "max": { "type": "integer", "description": "The end of the gauge." } }] },
+  "query": { "multi": false } }
+</script>
 <script>
-(window.BIComponentsReady ||= []).push(({ define, attributes }) => define({
+(window.BIComponentsReady ||= []).push(({ define }) => define({
   tag: 'my-gauge',
-  manifest: { kind: 'chart', summary: 'A measure as a gauge.', example: '<my-gauge measure="nps"></my-gauge>',
-    requires: [['measure']], attributes: { ...attributes.SHAPE_CHART, max: { type: 'integer', description: 'The end.' } } },
   option: (answer, ctx) => ({ series: [{ type: 'gauge', data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),
 }));
 </script>
 <my-gauge measure="nps" max="100"></my-gauge>
 ```
 
-Nothing forbids it: a dashboard is code. The validators, in JavaScript and in Python, never run the script: they read
-the definition as text (`src/inline_definitions.js`, `_inline.py`).
+The block, `<script type="application/json" data-bi-definition>`, holds the data of the definition: `tag`, `manifest`
+and the data of `query` (`multi`, `breakdownLimit`, `check`). `manifest.attributes` is an object, or a list of the
+names of the groups of `BIComponents.attributes` (`SHAPE_QUERY`, `SHAPE_CHART`, `QUERY`...) and of objects, merged in
+order. The script gives the same `tag` and the rest: what draws it, the functions of `query`, `describe`, `outputs`.
+The page joins the two by their tag; `define()` refuses a `manifest`, or a key of `query`, written in both.
 
-- What is written as a value is read: strings, numbers, booleans, arrays and objects of them, and the attributes of
-  the library (`attributes.SHAPE_CHART`, `...BIComponents.attributes.QUERY`). The tag is then checked as any other:
-  its attributes, `requires`, and what `define` would refuse (a tag of the library, a prefix of the library, a
-  manifest without `summary`, two levels), as `invalid-definition`.
-- `manifest.attributes` computed (a variable, a function, a spread of your own): the tag is known, its attributes are
-  not checked (`unread-definition`, a warning).
-- `define(definition)` with a variable declared earlier as an object (`const gauge = { ... }`) is read; anything else
-  (`define(make())`) is a warning, and its tag an unknown tag.
+The validators, in JavaScript and in Python, read the block only, as JSON, and never run the script: the tag is then
+checked as any other (its attributes, `requires`, `query.check`), and what `define` would refuse (a tag or a prefix
+of the library, a manifest without `summary`, a rule of `check` written wrong) is an `invalid-definition` error. A
+script that defines a component with its `manifest` written in the code is refused (`invalid-definition`), with the
+form to write instead: the validators would not read it. The outputs made on a server (email, Teams, Slack, Google
+Chat, PNG) do not run the script either, and show a table of its data.
 
-The reference a model reads ends with this way to write one, and its cost: the outputs made on a server (email,
-Teams, Slack, Google Chat, PNG) do not run the script, and show a table of its data. `componentsReference(manifest,
-{ define: false })` (`define=False` in Python) leaves that part out.
+The [reference a model reads](generative-ai.md) does not teach this by default: a Host that shows such dashboards adds
+it with `componentsReference(manifest, { define: true })`, `engine.reference(define=True)` in Python, or
+`bi-components reference --define`.
 
 ## The tag
 
@@ -109,20 +123,50 @@ How its attributes become a query, the same in the page and in the outputs:
 
 - `multi`: several measures (`true`, or a function of the attributes);
 - `sort(attrs)`: the default order, `{ sort_by, sort_ascending }`;
-- `check(attrs)`: throws what it cannot draw: the page shows the message, the validator reports it;
+- `check`: what it cannot draw, as data, a list of rules (below): the page shows the message of the first broken,
+  the validators (JavaScript and Python) report it, with its `code`;
 - `spec(spec, attrs)`: the query, changed (a dimension more, a limit);
 - for the level `html`: `extras(spec, attrs, state)`, other queries by name, sent with it (`answer.extras[name]`,
   `null` for one that failed), and `none: true` for a component with no query of its own.
+
+`multi` (a boolean), `breakdownLimit` and `check` are data, written in the block of a dashboard; `sort`, `spec`,
+`extras` and a `multi` of the attributes are functions, written in the script.
+
+### `query.check`
+
+``` js
+check: [
+  { if: { measure: 'count>1', by: 'written' }, code: 'several-measures', message: '<acme-funnel> with by takes one measure.' },
+  { if: [{ bins: 'not integer' }, { bins: 'number<2' }], code: 'invalid-value', message: '<acme-hist>: bins is a whole number, 2 or more.' },
+  { if: { scheme: 'not matches ^(blues|reds)$', 'scheme-file': 'absent' }, code: 'invalid-value', message: '<acme-map>: scheme "{scheme}" is not blues or reds.' },
+]
+```
+
+A rule is broken when its `if` holds: an object holds when each of its attributes passes its tests (one test, or a
+list of them, all passing), a list of objects when one of them does. The first rule broken is reported: its `code`
+(`invalid-value`, `several-measures`, `missing-attribute`...) and its `message`, in which `{name}` of an attribute the
+rule tests is its first value as written. The tests of an attribute:
+
+| Test | Passes when |
+|---|---|
+| `written`, `absent` | the attribute is there (any value, even `""`), or not |
+| `count>1`, `count=0`, `count!=2` | the number of its values, separated by commas (absent: 0), compares so |
+| `number>0`, `number<=500` | it is a number, and compares so |
+| `integer` | it is a whole number |
+| `matches <pattern>` | its value matches the regular expression (no flags: JavaScript and Python read it the same) |
+| `not <test>` | the test does not pass |
+
+The operators are `=`, `!=`, `<`, `<=`, `>` and `>=`. A rule written wrong is refused by `define`, with what to write.
 
 ## How it draws: one of five levels
 
 | Level | You write | The library does |
 |---|---|---|
-| `option(answer, ctx)` | An ECharts option, pure (no DOM) | Loads ECharts, its theme, resizing, states, downloads (CSV, XLSX, PNG), print, the text for screen readers, and the image of the outputs from the same option |
-| `figure: { css, html(figure, ctx) }` | The HTML of a key figure | Asks the value, its comparison and its trend, formats them: `figure` is `{ measure, title, value, raw, format, rule, change, trend }` |
-| `html: { css, render(answer, ctx), actions }` | HTML from the answer, pure | Asks the query and its extras, shows the states, wires the marks of the HTML (below) |
-| `compose: { css, template(attrs, ctx), scope }` and `requires` | The HTML of other tags, and the list of those tags (`requires: ['score-card', 'line-chart']`) | Lays it over what is shown when the attributes, the view, the filters or the period change: the tags that stay keep their chart and their answer. No query of its own. A tag of `requires` the page has not defined stops it, with a message that names it |
-| `element` | A class that extends `BIComponents.Component` | Asks the query and shows the states; the class writes `generate_html(answer, spec)` in `this.contentElement` and keeps what it built (a map of Leaflet) |
+| `option(answer, ctx)` (stable) | An ECharts option, pure (no DOM) | Loads ECharts, its theme, resizing, states, downloads (CSV, XLSX, PNG), print, the text for screen readers, and the image of the outputs from the same option |
+| `figure: { css, html(figure, ctx) }` (experimental) | The HTML of a key figure | Asks the value, its comparison and its trend, formats them: `figure` is `{ measure, title, value, raw, format, rule, change, trend }` |
+| `html: { css, render(answer, ctx), actions }` (stable) | HTML from the answer, pure | Asks the query and its extras, shows the states, wires the marks of the HTML (below) |
+| `compose: { css, template(attrs, ctx), scope }` and `requires` (experimental) | The HTML of other tags, and the list of those tags (`requires: ['score-card', 'line-chart']`) | Lays it over what is shown when the attributes, the view, the filters or the period change: the tags that stay keep their chart and their answer. No query of its own. A tag of `requires` the page has not defined stops it, with a message that names it |
+| `element` (experimental) | A class that extends `BIComponents.Component` | Asks the query and shows the states; the class writes `generate_html(answer, spec)` in `this.contentElement` and keeps what it built (a map of Leaflet) |
 
 The marks of the level `html` (and of a template of `compose`):
 
@@ -138,14 +182,16 @@ click filters the page) and `this.stateOf(value)` (`{ checked, excluded }`).
 
 ## `ctx`
 
+The names marked stable are the ones to rely on; the others may change before 2.0.
+
 | Name | What |
 |---|---|
-| `spec`, `by` | The query asked, the first dimension of `by` |
-| `attr(name)` | An attribute as written, `null` when absent |
-| `label(column)`, `formatOf(column)` | The name of a column for people, its format (`format` of the tag, else the answer's) |
-| `format(value, format, { compact })` | A value as text, in the locale of the component |
-| `msg(key, params)`, `escape(text)` | A text of the [dictionary](theme.md#the-dictionary), text for HTML |
-| `selection`, `selectable(values, { index })` | The values of `by` selected; for `option`, a click on a mark filters on it |
+| `spec`, `by` (stable) | The query asked, the first dimension of `by` |
+| `attr(name)` (stable) | An attribute as written, `null` when absent |
+| `label(column)`, `formatOf(column)` (stable) | The name of a column for people, its format (`format` of the tag, else the answer's) |
+| `format(value, format, { compact })` (stable) | A value as text, in the locale of the component |
+| `msg(key, params)`, `escape(text)` (stable) | A text of the [dictionary](theme.md#the-dictionary), text for HTML |
+| `selection`, `selectable(values, { index })` (stable) | The values of `by` selected; for `option`, a click on a mark filters on it |
 | `selectionOf(dimension)`, `legend(values, dimension)` | Level `option`: the values of another dimension selected; a click on an item of the legend filters on it instead of hiding its series |
 | `colors`, `color(written, fallback)`, `fade(color, alpha)`, `mix(t, from, to)`, `printing` | The colours of the theme, a colour of an attribute (`var(--name)` read from the page, the fallback in an image), and whether it is drawn for paper or an image |
 | `width`, `locale`, `send(type, detail)` | Level `option`: the width of the chart in pixels (600 in an image), the locale of its values, an event from the element |
@@ -224,12 +270,10 @@ Artifact(html).render(engine, rights=None, components=["acme-components.mjs"])  
 
 ## How the library writes its own
 
-Each component of the library is one module, `src/components/<name>.js`, that registers it and imports only shared
-helpers, never another component; `src/builtins.js` lists them, and `node scripts/builtins.mjs` writes from it the lists
-that import them (`src/components/index.js`, `src/definitions/index.js`, `src/outputs/blocks/index.js`) and one entry
-per tag for a [bundle of your own](bundle.md) (`src/tags/<tag>.js`). Its definition is split in files that the
-bundles load apart, so that the validator, the Host and the outputs carry no drawing code: the declaration
-(`src/definitions/<name>.js`: tag, level, manifest, query, describe, outputs as data), the drawing
-(`drawBuiltin(declaration, { tag, <level> })` in the module of the component, which only the page loads), and the block
-of the outputs (`drawOutputs(declaration, { tag, block })` in `src/outputs/blocks/<name>.js`). A file of your own stays
-one object.
+Each data component of the library is one folder, `src/components/<tag>/`, written by hand: `declaration.js` (tag,
+level, manifest, query, describe, outputs as data), `index.js` (`drawBuiltin(declaration, { tag, <level> })`: what
+draws it, which only the page loads) and, for some, `outputs.js` (`drawOutputs(declaration, { tag, block })`: the
+block of the outputs, which only the outputs load). So the validator, the Host and the outputs carry no drawing code. A
+folder imports shared helpers only, never another component; `src/components/declarations.js` and
+`src/components/index.js` list them, and `bi-components/tags/<tag>` is its `index.js`, for a
+[bundle of your own](bundle.md). A file of your own stays one object.

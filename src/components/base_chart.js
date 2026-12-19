@@ -15,6 +15,8 @@ import { MESSAGES_EVENT, languageOf, localeOf, msg } from '../i18n.js';
 import { layoutAttributes, watchPrint, unwatchPrint } from '../print.js';
 import { RenderGuard, attributesOf, watchAttributes } from './render_guard.js';
 import { readsView, resolveValue } from '../view.js';
+import { definitionOf } from '../registry.js';
+import { checkRules } from '../checks.js';
 
 
 // Resolves with `window.dashboard` as soon as a connector has installed it.
@@ -261,7 +263,8 @@ class ChartElement extends HTMLElement {
     return px || value || fallback;
   }
 
-  // What the attributes get wrong, that the component can tell without a schema: see MISNAMED
+  // What the attributes get wrong, that the component can tell without a schema (see MISNAMED), and what its
+  // definition cannot draw (query.check, src/checks.js): an error shown in the component, before any query
   check_attributes() {
     for (const [name, meant] of Object.entries(MISNAMED)) {
       if (this.hasAttribute(name)) {
@@ -272,6 +275,7 @@ class ChartElement extends HTMLElement {
         }
       }
     }
+    checkRules(definitionOf(this.localName)?.query?.check, this.attributes_map);
   }
 
   // The value of the first attribute present among names: this.attr('sort-by')

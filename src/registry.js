@@ -65,9 +65,17 @@
 //
 // No DOM needed: in the browser, the module of each level gives its class (setLevelClass), and each definition becomes
 // a custom element as soon as the class of its level and its drawing are known, in any order.
+//
+// One registry per realm, this module: a page has one (bi-components.js), the tabs of the outputs another
+// (bi-components-outputs.js, which defines again what the page defined), a Node process one. What is defined stays
+// defined: so nothing that reads a document defines into it. The validators and the outputs made on a server read the
+// components a document defines (its <script type="application/json" data-bi-definition>) into a map of their own,
+// for that document (src/validate.js, src/outputs/scope.js); only the library, a bundle of your own and the modules
+// of `--components` (defined once per command) are added here. A registry passed as an argument to every reader
+// (validator, manifest, outputs, describe) would allow two sets of components in one process: no use needs it yet.
 import { buildQuerySpec } from './query_spec.js';
 import { verdictsProblem } from './verdicts.js';
-import { checkProblem, checkRules } from './checks.js';
+import { checkProblem } from './checks.js';
 
 const DEFINITIONS = new Map();
 const listeners = new Set();
@@ -283,13 +291,10 @@ export function takesSeveral(definition, attrs = {}) {
 
 // The query of a component of this definition, from its attributes as written and the state of the page (the
 // filters, the period, the options): the same in the page (chartElement, figureElement) and in the outputs
-// (src/outputs/plan.js). Throws what the definition cannot draw.
-// (check: false in the plan of the outputs, which reports the problems of a document elsewhere)
-export function queryOf(definition, attrs, state = {}, { check = true } = {}) {
+// (src/outputs/plan.js). What the definition cannot draw (query.check) is checked before, by the page
+// (check_attributes of src/components/base_chart.js) and the validator (src/checks.js), never by the outputs.
+export function queryOf(definition, attrs, state = {}) {
   const query = definition.query || {};
-  if (check) {
-    checkRules(query.check, attrs);
-  }
   const spec = buildQuerySpec(attrs, state, {
     multi: takesSeveral(definition, attrs),
     defaultSort: query.sort?.(attrs) || {},
@@ -304,9 +309,4 @@ export function queryOf(definition, attrs, state = {}, { check = true } = {}) {
 export function specOf(tag, spec, attrs) {
   const query = DEFINITIONS.get(tag)?.query;
   return query?.spec ? query.spec(spec, attrs) : spec;
-}
-
-// The checks of a definition, for the validator: throws an Error (with a `code`) for what the tag cannot draw
-export function checkDefined(tag, attrs) {
-  checkRules(DEFINITIONS.get(tag)?.query?.check, attrs);
 }

@@ -47,7 +47,7 @@ import { MANIFEST, componentsReference } from 'bi-components/manifest';
 const reference = componentsReference(MANIFEST, { capabilities, setup: 'sandbox' });
 ```
 
-`componentsReference(manifest = MANIFEST, { version, capabilities, setup, outputs = true })` writes the text of `components-reference.txt`. `MANIFEST` is the data of `bi-components.manifest.json`: every tag, its attributes, their types and values. Both from `bi-components/manifest` (`src/manifest.js`).
+`componentsReference(manifest = MANIFEST, { version, capabilities, setup, outputs = true, define = false })` writes the text of `components-reference.txt`; `define: true` ends it with how a dashboard [defines a component of its own](define.md#in-the-dashboard-itself) when no tag fits (`engine.reference(define=True)`, `bi-components reference --define`), for a Host that shows such dashboards. `MANIFEST` is the data of `bi-components.manifest.json`: every tag, its attributes, their types and values. Both from `bi-components/manifest` (`src/manifest.js`).
 
 For an engine of named measures, it leaves out `table`, `where`, `date-column`, `bins`, the sources, `<tables-list>` and `<table-columns>`: about 2,400 characters. With `setup: 'sandbox'`, it leaves out what a sandboxed frame refuses or ignores: the sources, `where` and `<url-state>` (the app keeps the selection in its address). In Python: `engine.reference(setup="sandbox")`. The conversation loop, the MCP server and the evaluations do it for you.
 

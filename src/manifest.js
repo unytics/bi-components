@@ -402,7 +402,8 @@ function modesText(engine) {
 //   <url-state>, as the app keeps the selection in its address (readUrlState, writeUrlState)
 // - version: written in the title
 // - define: true adds how to define a component of your own in the dashboard (DEFINE_TEXT), for a Host that shows
-//   such dashboards: off by default, since a model then writes code the validators do not read
+//   such dashboards: off by default, since a model then writes code that no validator runs, and that the outputs made
+//   on a server show as a table
 export function componentsReference(manifest = MANIFEST, { version, capabilities = null, setup, outputs = true, define = false } = {}) {
   const engine = accepted(capabilities, setup);
   const tags = Object.entries(manifest.tags)

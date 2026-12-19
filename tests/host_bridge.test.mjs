@@ -1062,7 +1062,8 @@ test('downloads: nothing the frame sends can turn the option on, or reach the Ho
   assert.equal(bridge.acceptsDownloads(), false);
   assert.equal(bridge.downloads, undefined);
   assert.deepEqual(bridge.downloadTimes, []);
-  assert.deepEqual(errors, []);
+  // A FILTER_SET with keys the Host does not read is refused, and said
+  assert.deepEqual(errors.map((error) => error.message), ['Rejected FILTER_SET: FILTER_SET has "capabilities", "downloads", which this version of BI Components does not read: the Host and the dashboard frame load different versions of it. Load the same version in both.']);
   // Every STATE_SYNC the Host sent is its state and nothing else
   assert.ok(sent.length >= 1);
   for (const message of sent) {
@@ -1929,4 +1930,16 @@ test('a time series: no dimension, attribute or measure alias named date', () =>
 test('timeColumn of contract 1 is refused, with what to do instead', () => {
   const page = fakePage();
   assert.throws(() => embed(page.container, { html: 'x', resolveQuery: async () => ({ rows: [] }), timeColumn: 'mois' }), /embedDashboard has no "timeColumn" option: the periods of a time series are always in the column "date"/);
+});
+
+test('state keys: the Host and the frame refuse a key of another version, naming it, with no new contract', async () => {
+  const errors = [];
+  const { bridge, receive } = setup({ onRuntimeError: (error) => errors.push(error) });
+  await receive({ type: 'FILTER_SET', filters: { region: ['West'] }, dateRange: null, options: {}, view: {}, layout: 'wide' });
+  assert.deepEqual(bridge.state.filters, {});
+  assert.match(errors[0].message, /^Rejected FILTER_SET: FILTER_SET has "layout", which this version of BI Components does not read/);
+  await receive({ type: 'FILTER_SET', filters: { region: ['West'] }, dateRange: null, options: {}, view: { tab: 'b' } });
+  assert.deepEqual(bridge.state.filters, { region: ['West'] });
+  assert.deepEqual(bridge.state.view, { tab: 'b' });
+  assert.throws(() => bridge.setState({ layout: 'wide' }), /The state of a dashboard has filters, dateRange, options, view, variables, theme, not layout\./);
 });

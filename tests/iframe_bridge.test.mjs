@@ -365,3 +365,22 @@ test('open: offered only when the Host says it takes links, and sent as OPEN_REQ
   assert.equal(typeof dashboard.download, 'function');
   assert.deepEqual(changes, ['capabilities', 'capabilities']);
 });
+
+test('a STATE_SYNC with a key of another version is not read, and the frame says so to the Host', () => {
+  const { dashboard, posted, receive } = setup();
+  const errors = [];
+  const original = console.error;
+  console.error = (message) => errors.push(message);
+  try {
+    receive({ type: 'STATE_SYNC', payload: { filters: { region: ['West'] }, variables: { admin: true }, layout: 'wide' } });
+  }
+  finally {
+    console.error = original;
+  }
+  assert.equal(dashboard.variables.admin, undefined);
+  const message = 'STATE_SYNC has "layout", which this version of BI Components does not read: the Host and the dashboard frame load different versions of it. Load the same version in both.';
+  assert.deepEqual(errors, [message]);
+  assert.deepEqual(posted.filter((one) => one.type === 'RUNTIME_ERROR').map((one) => one.message), [message]);
+  receive({ type: 'STATE_SYNC', payload: { variables: { admin: true }, view: { tab: 'b' }, capabilities: { later: true } } });
+  assert.equal(dashboard.variables.admin, true);
+});

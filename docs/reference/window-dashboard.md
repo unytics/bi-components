@@ -65,6 +65,9 @@ The page dispatches `dashboard-ready` on `document` each time a connector instal
 | `setMessages(lang, texts)` | Adds or replaces texts of the interface for a language: `BIComponents.setMessages('fr', { 'table.search': 'Chercher' })`. See [the dictionary](theme.md#the-dictionary). |
 | `messages` | The shipped texts, by language (`en`, `fr`): `BIComponents.messages.en['table.search']`. |
 | `librariesFolder(folder)` | The folder `echarts.js` and `ssf.js` are loaded from, set before the first chart; with no argument, the folder in use (`null` for jsDelivr). See [Where `echarts.js` and `ssf.js` come from](install.md#where-echartsjs-and-ssfjs-come-from). |
+| `define(definition)`, `attributes`, `Component` | Defines a component of your own, the attributes the components share, the base class of the level `element`: see [Components of your own](define.md). |
+| `definitions()`, `onDefine(listener)` | The components the page defined itself (`define`, a bundle of your own), each as it was written, and a listener of those defined later. Not the components of the library. |
+| `builtins()` | The tags of the components of the library the page holds: all of them, or those of a [bundle of your own](bundle.md). |
 
 ## Messages between a frame and its Host
 
@@ -85,6 +88,7 @@ A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboar
 | `SIZE` | frame → Host | `{ height }`: the height of the content, in pixels, when it changes. Ignored unless the Host passed `autoHeight`. |
 
 - **Another contract**: the Host answers a query of a frame of another contract, or of none, with an error, and reports the first `BRIDGE_READY` as a runtime error: `The dashboard frame speaks contract 1, this Host speaks contract 2: load the same version of BI Components in both.` The frame fails a `QUERY_RES` of another contract and ignores the other messages. An answer of `resolveQuery` of another contract is refused too.
+- **A key of another version**: the keys of `STATE_SYNC` and `FILTER_SET` are the ones above, no others. The frame does not read a `STATE_SYNC` with another key and reports it to the Host as a runtime error; the Host refuses such a `FILTER_SET` the same way, and `setState` or the `state` option with another key throws. The message names the keys: `STATE_SYNC has "layout", which this version of BI Components does not read: the Host and the dashboard frame load different versions of it. Load the same version in both.` A key added to them later is never ignored without a word, so adding one needs no new contract.
 - **Batching**: queries for named measures without dimensions (score cards) that are identical apart from their measures, issued within 4 ms, travel as one `QUERY_REQ` with all their measures. Each caller gets back its own measure.
 - **Timeouts and replacement**: a request times out after 30 s by default; a new query of a component replaces its previous one, whose late answer is ignored.
 - **No flicker**: theme or filter changes are pushed with `STATE_SYNC`; the frame is never reloaded.

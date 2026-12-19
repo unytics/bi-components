@@ -104,7 +104,7 @@ export function componentQueries(node, state) {
     return parts.map((part) => ({ role: part.role, spec: componentQueries({ tag: part.tag, attrs: part.attrs }, state)[0].spec, tag: part.tag, attrs: part.attrs }));
   }
   // A component written as a definition (src/registry.js): its query, as in the page
-  const spec = queryOf(definition, attrs, state, { check: false });
+  const spec = queryOf(definition, attrs, state);
   // A key figure asks the period compared beside it, with table and compare
   const others = definition.outputs?.queries ?? (definition.level === 'figure' ? previousQuery : null);
   const more = others ? others(spec, attrs, state) : {};

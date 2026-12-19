@@ -95,12 +95,17 @@ function defineInPage(definition) {
   return define({ ...definition, manifest: manifest && { ...manifest, attributes: blockAttributes(manifest.attributes, ATTRIBUTES) }, query: { ...block.query, ...code } });
 }
 
+// A definition as it was written: its entry in the registry without what the library adds (level, builtin)
+const written = ({ level: _level, builtin: _builtin, ...definition }) => definition;
+
 window.BIComponents = Object.assign(window.BIComponents || {}, {
   define: defineInPage,
-  // The definitions known, and a listener of those added: the tabs of the outputs (bi-components-outputs.js, a bundle
-  // of its own) draw the components a page defined
-  definitions,
-  onDefine,
+  // The components the page defined (BIComponents.define, a bundle of its own), as written, and a listener of those
+  // defined later: the tabs of the outputs (bi-components-outputs.js, a bundle of its own) define them again
+  definitions: () => definitions().filter((definition) => !definition.builtin).map(written),
+  onDefine: (listener) => onDefine((definition) => !definition.builtin && listener(written(definition))),
+  // The tags of the components of the library the page holds (all, or those of a bundle of its own)
+  builtins: () => definitions().filter((definition) => definition.builtin).map((definition) => definition.tag),
   Component,
   // The attributes the components share, to build the attributes of a definition from
   attributes: ATTRIBUTES,
