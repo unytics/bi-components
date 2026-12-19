@@ -27,16 +27,18 @@ import { withoutPageTags } from '../page_tags.js';
 import { FONT_FILE, fontCss } from '../page_style.js';
 import { CONTRACT, checkQueryContract, showContract } from '../capabilities.js';
 import { DATE as DATE_COLUMN, checkDateName } from '../answer.js';
+import { isViewName } from '../view.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
-// ('https://cdn.jsdelivr.net/npm/bi-components@1.25.0/dist/bi-components.js': that file only).
-export function buildCsp({ scripts = [], styles = [], fonts = [] } = {}) {
+// ('https://cdn.jsdelivr.net/npm/bi-components@1.25.0/dist/bi-components.js': that file only); `images` the places
+// it may show images from, as origins or folders ('https://tile.openstreetmap.org/': the tiles of a map).
+export function buildCsp({ scripts = [], styles = [], fonts = [], images = [] } = {}) {
   return [
     "default-src 'none'",
     ["script-src 'unsafe-inline'", ...scripts].join(' '),  // inline scripts + the files named
     ["style-src 'unsafe-inline'", ...styles].join(' '),
-    'img-src data: blob:',
+    ['img-src data: blob:', ...images].join(' '),
     ['font-src data:', ...fonts].join(' '),
     "connect-src 'none'",   // no fetch / XHR / WebSocket / EventSource / beacon
     "form-action 'none'",
@@ -755,7 +757,7 @@ export class HostBridge {
   // - iframe: the sandboxed <iframe> element
   // - resolveQuery(spec): async, returns { contract, columns, rows, meta }. Gets every query once validated, by its `mode`:
   //   'semantic', 'table' or 'named'. Where the Host's rules go (which names exist, row-level security...)
-  // - state: initial { filters, dateRange, options, variables, theme }
+  // - state: initial { filters, dateRange, options, view, variables, theme }
   // - onStateChange(state), onLog({ direction, message }), onReady(), onRuntimeError(message)
   // - maxPendingQueries: queries of the iframe running at the same time (200); the others are refused
   // - downloads: true to save the files the dashboard asks to download (false: its requests are ignored), or a
@@ -792,7 +794,7 @@ export class HostBridge {
     this.printRequests = new Map();  // reqId -> { resolve, reject, timer }
     this.printSequence = 0;
     this.loadStarted();
-    this.state = { filters: {}, dateRange: null, options: {}, variables: {}, theme: { mode: 'light' }, ...this.state };
+    this.state = { filters: {}, dateRange: null, options: {}, view: {}, variables: {}, theme: { mode: 'light' }, ...this.state };
     this.listener = (event) => this.handleMessage(event);
     this.target?.addEventListener('message', this.listener);
   }
@@ -1090,12 +1092,15 @@ export class HostBridge {
     this.iframe.style.height = `${Math.ceil(Math.min(height, bound))}px`;
   }
 
-  handleFilterSet({ filters, dateRange, options }) {
+  handleFilterSet({ filters, dateRange, options, view }) {
     try {
+      const named = (values, valid = (key) => IDENTIFIER.test(key)) => Object.fromEntries(Object.entries(values || {}).filter(([key, value]) => valid(key) && isPrimitive(value)).slice(0, 100));
       const clean = {
         filters: sanitizeFilters(filters) || {},
         dateRange: sanitizeDateRange(dateRange),
-        options: Object.fromEntries(Object.entries(options || {}).filter(([key, value]) => IDENTIFIER.test(key) && isPrimitive(value))),
+        options: named(options),
+        // The view (src/view.js): what the viewer opened, as the options
+        view: named(view, isViewName),
       };
       Object.assign(this.state, clean);
       this.onStateChange?.(this.state);
@@ -1120,6 +1125,29 @@ function fileSource(url) {
     fail(`The iframe cannot be allowed to load ${url}: give the address of one file, without ";", "," or "'"`);
   }
   return origin + pathname;
+}
+
+// The places the iframe may show images from (`images` of embedDashboard): an origin or a folder of https, as a CSP
+// source ('https://tile.openstreetmap.org/'). Every image is a request the dashboard makes: its address can carry
+// data out to the logs of that server. So the Host names each place, narrowly; none by default.
+export function imageSources(images = []) {
+  if (!Array.isArray(images) || images.some((image) => typeof image !== 'string')) {
+    fail(`images must be a list of addresses, got ${JSON.stringify(images)}`);
+  }
+  return images.map((image) => {
+    let url;
+    try {
+      url = new URL(image);
+    }
+    catch {
+      fail(`images: ${image} is not an address: give an origin or a folder, such as https://tile.openstreetmap.org/`);
+    }
+    const { protocol, origin, pathname, search, hash, username, password } = url;
+    if (protocol !== 'https:' || search || hash || username || password || /[;,'*\s]/.test(image) || !(image === origin || pathname.endsWith('/'))) {
+      fail(`images: the frame cannot be allowed to show images from ${image}: give an origin or a folder of https, ending with "/" (https://tile.openstreetmap.org/), without "*", ";", "," or "'"`);
+    }
+    return image === origin ? origin : origin + pathname;
+  });
 }
 
 // First script of the iframe. Defense in depth for what a CSP <meta> does not cover:
@@ -1230,7 +1258,7 @@ export function fontFile(components) {
   return new URL(FONT_FILE, components).href;
 }
 
-const SRCDOC_OPTIONS = ['body', 'components', 'resources', 'css', 'theme', 'lang', 'base', 'outputs'];
+const SRCDOC_OPTIONS = ['body', 'components', 'resources', 'images', 'css', 'theme', 'lang', 'base', 'outputs'];
 
 // The libraries bi-components.js loads from its own folder when a component needs them (src/libraries.js):
 // echarts.js, ssf.js. The frame may load them, there and nowhere else.
@@ -1261,7 +1289,7 @@ export function buildSrcdoc(options = {}) {
   }
   allowed.scripts.push(fileSource(components), ...libraries.map(fileSource));
   head.push({ type: 'script', src: components, defer: true, cors: false });
-  const csp = buildCsp(allowed);
+  const csp = buildCsp({ ...allowed, images: imageSources(options.images) });
   const { body, css, theme, lang, outputs } = options;
   return [
     '<!doctype html>',
@@ -1290,7 +1318,7 @@ export function buildSrcdoc(options = {}) {
 // embedDashboard: the one function a Host calls
 // ---------------------------------------------------------------------------
 
-const DOCUMENT_OPTIONS = ['components', 'html', 'resources', 'css', 'theme', 'lang', 'title', 'base', 'layout', 'outputs'];
+const DOCUMENT_OPTIONS = ['components', 'html', 'resources', 'images', 'css', 'theme', 'lang', 'title', 'base', 'layout', 'outputs'];
 const BRIDGE_OPTIONS = [
   'resolveQuery', 'state', 'valuesMeasure',
   'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
@@ -1304,7 +1332,7 @@ const BRIDGE_OPTIONS = [
 //
 //   dashboard.setState({ theme: { mode: 'dark' } });   // pushed to the running dashboard, no reload
 //   dashboard.load(otherHtml);                         // another dashboard: selection reset, late answers dropped
-//   dashboard.state                                    // { filters, dateRange, options, variables, theme }
+//   dashboard.state                                    // { filters, dateRange, options, view, variables, theme }
 //   dashboard.configure({ maxLimit: 500 });             // change a rule of the Host for the next queries
 //   dashboard.print();                                 // with `print: true`: prints a checked copy of the dashboard
 //   dashboard.emit('validation', { ok, errors });     // an event of the application, through onEvent (time, dashboardId)
@@ -1322,7 +1350,7 @@ export function embedDashboard(container, options = {}) {
   if (typeof options.resolveQuery !== 'function') {
     fail('embedDashboard needs resolveQuery(spec), which returns { contract, columns, rows, meta }');
   }
-  const { components, html, resources = [], css: hostCss = '', theme, lang = 'en', base, layout = true, outputs = true, ...bridgeOptions } = options;
+  const { components, html, resources = [], images: imageOption = [], css: hostCss = '', theme, lang = 'en', base, layout = true, outputs = true, ...bridgeOptions } = options;
   if (typeof outputs !== 'boolean' && outputs !== 'always' && outputs !== 'preview') {
     fail('outputs must be true (the default: a page with two output tags or more shows their tabs), \'always\' (the tabs for one output too), \'preview\' (the tabs for one output too, the messages first and open: a playground) or false (the dashboard only)');
   }
@@ -1334,6 +1362,7 @@ export function embedDashboard(container, options = {}) {
   // Checked now, not when the first dashboard is shown, and resolved once: a page whose address changes
   // (a route of a single-page app) still gives every dashboard the same files.
   const script = componentsFile(components, base);
+  const images = imageSources(imageOption);
   // layout.css and Inter first: in the layer "bic", below any rule of the Host whatever the order; first, all the same.
   // The font is only allowed (a font is not linked): the @font-face of `css` loads it
   const { head } = frameResources([...(layout ? [layoutFile(script), fontFile(script)] : []), ...resources], base);
@@ -1359,10 +1388,10 @@ export function embedDashboard(container, options = {}) {
     state.theme = { ...state.theme, mode: theme };
   }
   const bridge = new HostBridge({ ...bridgeOptions, state, iframe, target: container.ownerDocument.defaultView });
-  // What a new dashboard starts from: the selection given at first (filters, period, options), never what
+  // What a new dashboard starts from: the selection given at first (filters, period, options, view), never what
   // the viewer chose in the previous one. Theme and variables (who is looking) are kept.
-  const { filters, dateRange, options: initialOptions } = bridge.state;
-  const selection = JSON.stringify({ filters, dateRange, options: initialOptions });
+  const { filters, dateRange, options: initialOptions, view } = bridge.state;
+  const selection = JSON.stringify({ filters, dateRange, options: initialOptions, view });
 
   const dashboard = {
     get iframe() {
@@ -1437,7 +1466,7 @@ export function embedDashboard(container, options = {}) {
         iframe = next;
         bridge.iframe = next;
       }
-      iframe.srcdoc = buildSrcdoc({ body, components: script, resources: files, css, lang, theme: bridge.state.theme?.mode, outputs });
+      iframe.srcdoc = buildSrcdoc({ body, components: script, resources: files, images, css, lang, theme: bridge.state.theme?.mode, outputs });
       bridge.onStateChange?.(bridge.state);  // the selection was reset
     },
     destroy() {

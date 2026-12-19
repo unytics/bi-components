@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Components of your own, in a sandboxed frame · BI Components</title>
+  <link rel="stylesheet" href="../../../dist/layout.css">
+</head>
+<body>
+  <example-bar setup="Sandbox" engine="DuckDB-WASM" readme="https://github.com/unytics/bi-components/blob/main/docs/examples/custom-components/README.md" source="https://github.com/unytics/bi-components/tree/main/docs/examples/custom-components" examples="../">
+    <h1>Components of your own, in a sandboxed frame</h1>
+    <p>
+      The same components in <code>embedDashboard</code>: the dashboard runs in a frame with no network. The Host gives it the components of this folder (<code>resources</code>), and the tiles of OpenStreetMap (<code>images</code>), and nothing else.
+      <br><a href="./">The same components in a page of their own</a> · <a href="../">All examples</a>
+    </p>
+  </example-bar>
+
+  <div id="sandbox"></div>
+
+  <script type="module">
+    import { embedDashboard, createDuckDBEngine } from '../../../dist/bi-components-host.js';  // built by `npm run build`
+
+    const html = await (await fetch('embed-dashboard.html')).text();
+    // DuckDB-WASM in this page: the frame never sees the file, only the answers to its queries
+    const engine = createDuckDBEngine();
+    engine.load(html, { base: new URL('embed-dashboard.html', location.href).href });
+    window.embedded = embedDashboard(document.getElementById('sandbox'), {
+      html,
+      title: 'Components of your own',
+      autoHeight: true,
+      resolveQuery: engine.resolveQuery,
+      // One classic script with the components of this folder (build.mjs): each frame may load that file
+      resources: ['build/frame-components.js'],
+      // The tiles of the map: the one place, besides those files, the frame may request. An image address can carry
+      // data to the logs of that server: name a place you trust, narrowly (docs/reference/security-controls.md)
+      images: ['https://tile.openstreetmap.org/'],
+    });
+  </script>
+
+  <script src="../example-bar.js?v=ace7c6ae8a" defer></script>
+</body>
+</html>

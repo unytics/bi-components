@@ -254,6 +254,17 @@ One tag that explores every measure of a file of measures, by every dimension.
 </div>
 </div>
 
+<div class="ex-card" markdown>
+[![Components of your own](../assets/examples/custom-components.jpg#only-light){ loading=lazy }![Components of your own](../assets/examples/custom-components-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/custom-components/)
+<div class="ex-card__body" markdown>
+**Components of your own** <span class="ex-card__tag">1 · A</span>
+
+Five components written outside the library with BIComponents.define: two maps, a map on OpenStreetMap tiles, a beeswarm, bars against targets.
+
+[Open live](https://unytics.io/bi-components/examples/custom-components/){ .md-button .md-button--primary } [How it is built](../examples/code/custom-components.md){ .md-button }
+</div>
+</div>
+
 </div>
 
 ## In a conversation
@@ -1052,6 +1063,128 @@ npm ci && npm run build && npm run serve      # http://localhost:8000/docs/examp
 ## Swap a piece
 
 - **Your server**: replace `<source-table>` by `<source-api>`; the explorer asks the same names.
+
+---
+
+Page: Components of your own · 1 · A
+Address: https://unytics.io/bi-components/examples/code/custom-components/
+
+# Components of your own
+
+The API to write a component (`BIComponents.define`, its levels, `ctx`, `outputs`) may change before 2.0: pin the
+version of the library a component is written for.
+
+Five components written outside the library, in this folder, with its public API only (`BIComponents.define`,
+`BIComponents.attributes`, `BIComponents.Component`). They sit next to the components of the library, share the filters
+of the page, and a click on a country filters the page as a click on a bar does (Ctrl / Cmd + click keeps only it).
+
+| Tag | What it draws | Drawn with | Level of `define` | In the outputs |
+|---|---|---|---|---|
+| `<my-choropleth-map>` | The countries of Europe coloured by a measure | SVG, projected by d3-geo | `html` | Its own image (`outputs.svg`) in an email and a PNG; bars in Slack and Teams |
+| `<my-bubble-map>` | A circle per country (or per place, with `lat` and `lon`), sized by a measure, coloured by a second | SVG, d3-geo | `html` | A table of its values; no PNG |
+| `<my-tile-map>` | The countries coloured by a measure, over the tiles of OpenStreetMap, to pan and zoom | Leaflet | `element` | A table of its values; no PNG |
+| `<my-beeswarm>` | One dot per day and country: the spread of a measure, the median marked | Observable Plot | `html` | Bars of the median of each country |
+| `<my-target-bars>` | Each country against its target, as a progress bar | HTML and CSS | `html` | Bars of the share of each target |
+
+![The static setup: the page holds the components, DuckDB-WASM answers in the browser](https://unytics.io/bi-components/assets/diagrams/static.svg)
+
+## Run it
+
+From the root of the repository:
+
+```bash
+npm ci && npm run build && npm run build:examples
+npx http-server -p 8000 --cors    # a server that sends Access-Control-Allow-Origin, for embed.html
+```
+
+- `index.html`: the components in a page of their own (http://localhost:8000/docs/examples/custom-components/).
+- `embed.html`: the same in a sandboxed frame of `embedDashboard` (`embed-dashboard.html` is the dashboard it shows).
+
+The maps work without tiles: the shapes are in `vendor/europe.js`. Only `<my-tile-map>` asks tiles, of
+`tile.openstreetmap.org` (`tiles="none"`: none).
+
+## How a component is written
+
+Each file of `components/` returns a definition from what the library gives (`{ attributes, Component }`), so that the
+same file runs in the page and in Node (the tests, `bi-components validate`):
+
+```js
+// components/target_bars.js (shortened)
+export default ({ attributes }) => ({
+  tag: 'my-target-bars',
+  manifest: {                       // what the reference a model reads and the validator know of it
+    kind: 'table',
+    summary: 'Each value of by against its target...',
+    example: '<my-target-bars measure="revenue" by="country" targets="France:120000, *:60000"></my-target-bars>',
+    requires: [['measure'], ['by'], ['targets']],
+    attributes: { ...attributes.SHAPE_QUERY, targets: { type: 'text', description: '...' } },
+  },
+  query: { check(attrs) { /* throws what it cannot draw: the page and the validator say it */ } },
+  html: {
+    css: '...',
+    // HTML from the answer; data-value on a row: a click filters the page on it
+    render: (answer, ctx) => answer.rows.map((row) => `<div data-value='${JSON.stringify(row.country)}'>...</div>`).join(''),
+  },
+  outputs: { shape: 'horizontal-bars', block: (answer, ctx) => ({ categories: [...], series: [...] }), verdicts: ... },
+});
+```
+
+The page loads the library and the components, in any order: a function pushed to `window.BIComponentsReady` runs
+once the library is there (at once if it already is), given `window.BIComponents`:
+
+```html
+<script src="../../../dist/bi-components.js" defer></script>
+<script type="module">
+  import defineAll from './components/index.js';
+  (window.BIComponentsReady ||= []).push(defineAll);
+</script>
+```
+
+Three levels of `define` are used here: `html` (HTML or SVG from the answer: the maps, the beeswarm, the bars),
+`element` (a class that keeps its map of Leaflet from one answer to the next) and `outputs.svg` (the image of the map in
+an email and a PNG, drawn in Node). Every level, `ctx` and `outputs`: [Components of your own](../../reference/define.md).
+
+## The AI agent and the validator
+
+```bash
+npx bi-components reference --components docs/examples/custom-components/components/index.js   # what a model reads
+npx bi-components validate page.html --components docs/examples/custom-components/components/index.js
+```
+
+```text
+page.html:1  error  invalid-value  <my-tile-map>: tiles is an https address with {z}, {x} and {y}, or "none": tiles="https://tile.openstreetmap.org/{z}/{x}/{y}.png".
+page.html:2  warning  unknown-attribute  <my-choropleth-map> has no "fitt" attribute: it is ignored. Did you mean "fit"?
+```
+
+## In a sandboxed frame
+
+`embed.html` shows the dashboard in `embedDashboard`. A frame has no network: the Host gives it what it may load.
+
+![The sandbox setup: the dashboard in a frame without network, the Host answers its queries](https://unytics.io/bi-components/assets/diagrams/sandbox.svg)
+
+- `resources: ['build/frame-components.js']`: the components, bundled as one classic script by `build.mjs` (a frame
+  loads classic scripts only, each named by its policy). A resource runs before `bi-components.js`: `frame.js`
+  pushes its components to `window.BIComponentsReady`, which the library defines when it loads.
+- `images: ['https://tile.openstreetmap.org/']`: the tiles. Each place given is a channel out of the frame (an image
+  address can carry data to the logs of its server): name only a server you trust, see
+  [the security controls](../../reference/security-controls.md).
+
+The tiles of `tile.openstreetmap.org` are for light use: their
+[usage policy](https://operations.osmfoundation.org/policies/tiles/) asks for the attribution on the map (Leaflet
+shows it) and forbids heavy use. For real traffic, use a tile provider or a server of your own.
+
+## Third parties (`vendor/`)
+
+| File | What | Licence | Size (gzip) |
+|---|---|---|---|
+| `d3-geo.js` | d3-geo 3.1.2 and d3-array, the projection of the maps | ISC | 15 KB |
+| `europe.js` | The countries of Europe, Natural Earth 1:50m via world-atlas 2.0.2 (`make-europe.mjs`) | Public domain / ISC | 59 KB |
+| `plot.js` | Observable Plot 0.6.19 (`plot`, `dot`, `dodgeY`, `tickX`...) and the modules of D3 it needs | ISC (d3-ease: BSD-3-Clause) | 96 KB |
+| `leaflet.js`, `leaflet-css.js` | Leaflet 1.9.4 | BSD-2-Clause | 46 KB |
+
+The texts of the licences: `vendor/LICENSES.txt`. The bundles were made with esbuild from the npm packages:
+`export * from 'd3-geo'` (minified, ESM); `export { plot, dot, dodgeY, ruleX, ruleY, text, tickX } from
+'@observablehq/plot'`; Leaflet's `dist/leaflet-src.esm.js` minified, its `leaflet.css` as a string.
 
 ---
 
@@ -4639,6 +4772,8 @@ When no component fits, write the chart yourself. A script gets the same two thi
 - **`window.dashboard`**: runs queries, holds the filters, the period and the theme;
 - **ECharts**: [Apache ECharts](https://echarts.apache.org/), with a theme named `app` that follows the colors of the page. `await BIComponents.echarts()` gives it.
 
+To make it a tag that a model writes, the validator checks and the outputs send: [Components of your own](../reference/define.md).
+
 ## A chart of your own
 
 ``` html
@@ -5509,7 +5644,7 @@ Every tag, API, command and setting. Open a piece of the map, or find it below b
 <div class="ref-row" markdown>
 **JavaScript**: the script to load, from a CDN or npm, and what a page, a Host and a model call in the browser.
 
-[From a CDN](install.md#from-a-cdn){ .ref-main } [With npm](install.md#with-npm) [Versions](install.md#versions) [Upgrading](install.md#upgrading) [Host library](embed-dashboard.md){ .ref-main } [window.dashboard and frames](window-dashboard.md) [Validator](validate.md) [Prompt and chat kit](generative-ai.md) [React, Vue, Svelte](frameworks.md) [Generative UI catalogs](generative-ui-catalogs.md)
+[From a CDN](install.md#from-a-cdn){ .ref-main } [With npm](install.md#with-npm) [Versions](install.md#versions) [Upgrading](install.md#upgrading) [Host library](embed-dashboard.md){ .ref-main } [window.dashboard and frames](window-dashboard.md) [Validator](validate.md) [Components of your own](define.md) [Prompt and chat kit](generative-ai.md) [React, Vue, Svelte](frameworks.md) [Generative UI catalogs](generative-ui-catalogs.md)
 </div>
 </div>
 
@@ -5954,6 +6089,7 @@ Checks a dashboard as [`validateDashboard`](validate.md#validatedashboardhtml-op
 | `--tables file.json` | `{ "table": ["column", ...] }`: the tables and columns of the SQL expressions. |
 | `--date-columns orders=date,returns=day` | The date column of the tables the page does not declare (`dateColumns`), or a JSON file `{ "table": "column" }` for a date column written with a comma. |
 | `--capabilities file.json` | The [capabilities](query-contract.md#capabilities) of the engine (its answer to `{ "contract": 2, "mode": "capabilities" }`, refused if it is of another contract, or what it holds): its modes, comparisons and params are checked, and its dictionary and tables are used when `--dictionary`, `--measures` and `--tables` are not given. |
+| `--components file.mjs` | A module whose default export, `({ define, attributes, Component }) => ...`, defines [components of your own](define.md): their tags and attributes are checked as those of the library. `bi-components reference --components file.mjs` prints the reference a model reads, with them. |
 | `--json` | Print `{ ok, errors, warnings }` as JSON, instead of one line per problem. |
 
 ``` bash
@@ -6475,6 +6611,18 @@ Serve the files from your own domain (the `components` option for `bi-components
 
 To give every dashboard a small stylesheet without another request, put its text in `css`.
 
+### Images from a place you name: `images`
+
+By default the frame shows images from `data:` and `blob:` only. A map on tiles (OpenStreetMap, a tile server of your own) needs more: `images: ['https://tile.openstreetmap.org/']` adds that place to `img-src`, and nothing else (`connect-src` stays `'none'`).
+
+This opens an outbound channel, and it is your decision: the frame chooses the address of every image it asks, so a dashboard can write data in a path (`https://tile.openstreetmap.org/12/2/<data>.png`) that reaches the logs of that server, at the rate of the requests. It is the same leak as the query string of an allowed file, but wider: a folder allows every address under it. So:
+
+- **Off by default**, and never opened by a dashboard: only the Host gives `images`.
+- **As narrow as possible**: an origin or a folder of `https`, ending with `/`. No `*`, no `http:`, no query string; `embedDashboard` refuses anything else when it starts.
+- **A server you trust with what its logs may receive.** Your own tile server (or a proxy of yours in front of a provider) keeps those logs with you; a public one sends them to a third party, with the address of the viewer.
+
+The tiles of `tile.openstreetmap.org` are for light use: their [usage policy](https://operations.osmfoundation.org/policies/tiles/) asks for the attribution (© OpenStreetMap contributors) on the map and forbids heavy use. For real traffic, use a tile provider or a server of your own, and name that one in `images`.
+
 ## Report a vulnerability
 
 Found a way out of the sandbox? See [SECURITY.md](https://github.com/unytics/bi-components/blob/main/SECURITY.md).
@@ -6496,8 +6644,8 @@ Every tag, with its attributes. The tags are the same in the three [setups](../g
 |---|---|
 | [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` `<scatter-chart>` `<histogram-chart>` `<heatmap-chart>` `<funnel-chart>` `<waterfall-chart>` |
 | [Key figures](#key-figures) | `<score-card>` `<bi-value>` |
-| [Tables](#tables) | `<data-table>` |
-| [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
+| [Tables](#tables) | `<data-table>` `<leaderboard-table>` `<period-table>` |
+| [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<active-filters>` `<url-state>` |
 | [Text](#text) | `<bi-markdown>` |
 | [Layout](#layout) | `<tab-group>` |
 | [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` |
@@ -7088,6 +7236,11 @@ With named measures the tags are shorter, and your server computes the compariso
     | `good` | Which variation is green: `up` (default), `down` for a cost or a churn rate, `none` for a neutral badge. |
     | `sparkline` | The measure per `day`, `week`, `month`, `quarter` or `year`, for the selected period. Alone, it follows the option `date_granularity` of the page (`month`). With `table`, on the date column of the card or of its `<source-table>`. |
     | `target` | A number to reach: a thin progress bar and "82% of target" under the value. The bar is green from 100 %. A plain number: `1200000`, not `1,200,000`. Its name after a colon: `target="1200000:Budget"` gives "82% of Budget". |
+    | `compact` | A big value shortened: €190.5K, the whole value in the tooltip. |
+    | `delta` | The change in the unit of the measure before the badge: "+€5,951 +3.2%". |
+    | `sets` | The card becomes a choice: a click writes its measure in the [view value](#view-values) of this name, `sets="measure"`, and the card whose measure it holds is marked. |
+    | `selected` | Marks the card as the one chosen, without a view value. |
+    | `sparkline-compare` | With `sparkline`, `compare` and named measures: the period compared too, dashed behind the line. |
 
     `format` also takes a spreadsheet pattern here: `format="#,##0.0"`.
 
@@ -7299,6 +7452,45 @@ A pivot table puts the values of a dimension in columns: `breakdown-by`, the sam
 
     When the table is wider than its box, the columns of `by` stay in view while it scrolls sideways.
 
+### Leaderboard
+
+The values of a dimension ranked by a measure, as the [measures explorer](#measures-explorer) shows them: a bar each, the share of the total (for a measure that adds up), and with `compare` the change (Δ) and the change in percent (Δ%). A click on a value filters the page, a second click removes it, Ctrl + click (Cmd + click on a Mac) keeps only this value. Its own filter is left out of its query: the other values stay, greyed, and the selected values beyond the first rows come under a rule.
+
+=== "Result"
+    <leaderboard-table table="orders" measure="sum(revenue) as Revenue" by="country" format="eur" compare="previous"></leaderboard-table>
+
+=== "HTML"
+    ``` html
+    <leaderboard-table table="orders" measure="sum(revenue) as Revenue" by="country" format="eur" compare="previous"></leaderboard-table>
+    ```
+
+??? info "Attributes of a leaderboard"
+    | Attribute | |
+    |---|---|
+    | `measure`, `by` | One measure, one dimension. |
+    | `limit` | The values shown: 7. |
+    | `columns` | Other measures as columns: `columns="orders, avg_order_value"`, 250 values. |
+    | `sort-by` | `sort-by="revenue desc"`, or `share`, `delta`, `ratio`. Written `sort-by="$sort\|revenue desc"`, the headers sort, writing the [view value](#view-values) `sort`. |
+    | `search` | `search="$search"`: a search box above, writing the view value `search`; your engine answers the values that contain it. |
+    | `sets` | A click on the title writes `by` in this view value: `sets="dimension"`. |
+    | `tools` | "Select all" and "Exclude" buttons above the table. |
+
+    In an output, a leaderboard is drawn as bars in Teams, Slack and Google Chat, without its shares and changes.
+
+### Table by period
+
+A measure with a column per period: the total and its change, then with `compare` the period before and the change of each period. With `by`, a row per value of the dimension instead: its first values by the measure, then the selected ones; a click on a row filters the page.
+
+=== "Result"
+    <period-table table="orders" measure="sum(revenue) as Revenue" time="month" by="channel" format="eur"></period-table>
+
+=== "HTML"
+    ``` html
+    <period-table table="orders" measure="sum(revenue) as Revenue" time="month" by="channel" format="eur"></period-table>
+    ```
+
+It takes `measure`, `time`, `by`, `limit` (7 values), `compare`, `format`, and `table`, `where`, `date-column` as every component. The outputs refuse it for now.
+
 ## Filters
 
 Filters apply to the whole page: every component asks again with the new selection.
@@ -7430,6 +7622,39 @@ With `required`, on a `<value-filter>` or a `<period-filter>`, the components of
 
 How your server reads an option of your own: [Your own parameters](query-contract.md#your-own-parameters).
 
+With `variable` instead of `option`, it writes a [view value](#view-values): `<option-filter variable="grain" choices="week:Week, month:Month" default="week">`. Its `default` is what it shows until the viewer picks a value, never written in the view: the attributes that read it give the same fallback, `time="$grain|week"`.
+
+### Active filters
+
+The filters of the page as pills. A click on the text of a pill turns its values into an exclusion and back ("Exclude Country France"); its cross removes the filter, "Clear filters" removes them all. An exclusion is written as the values kept, so it works with every engine: the dimension must have at most 1,000 values.
+
+``` html
+<active-filters labels="country:Country, channel:Sales channel"></active-filters>
+```
+
+`labels` names the dimensions; `exclude="false"` leaves the pills without the switch; with `table`, the values of an excluded dimension are asked from that table. The outputs refuse it: they say the filters in their own header.
+
+### View values
+
+What a component shows can be a value of the page that the viewer chooses: the measure of a chart, the table opened, a sort. An attribute whose whole value is `$name` reads the view value `name`; `$name|text` reads `text` until the view has one.
+
+=== "Result"
+    <option-filter variable="shown" label="Measure" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue"></option-filter>
+
+    <line-chart table="orders" measure="$shown|sum(revenue) as Revenue" time="month" height="300px"></line-chart>
+
+=== "HTML"
+    ``` html
+    <option-filter variable="shown" label="Measure" choices="revenue:Revenue, orders:Orders" default="revenue"></option-filter>
+    <line-chart measure="$shown|revenue" time="month"></line-chart>
+
+    <!-- A click on a card chooses the measure of the chart -->
+    <score-card measure="revenue" sets="shown"></score-card>
+    <score-card measure="orders" sets="shown"></score-card>
+    ```
+
+A view value is written by `<option-filter variable="...">`, a component with `sets` (a [score card](#score-card), the title of a [leaderboard](#leaderboard)), or a script: `dashboard.filters.setView('shown', 'orders')`. Unlike an option, it is in no query: only the attributes it changes are. A value `""` leaves the attribute out. `$$` starts a value that is a plain `$`: `title="$$100 club"`. With `<url-state>` it goes in the address as `v.shown=orders`, and it crosses a sandbox as the options do. A composed component, such as the [measures explorer](#measures-explorer), has view values of its own: [Components of your own](define.md#view-values-of-a-composition).
+
 ### What the viewer chooses to see
 
 A component queries again when one of its attributes changes. On a page written by hand, a `<select>` and a line of script (or Alpine.js) let the viewer choose the measure or the dimension of a chart:
@@ -7458,7 +7683,7 @@ A component queries again when one of its attributes changes. On a page written 
     <bar-chart id="split" measure="revenue" by="country"></bar-chart>
     ```
 
-A choice made this way is not part of the selection of the dashboard, as a filter or an option is: `<url-state>` and `writeUrlState` do not keep it in the address, and the Host is not told about it. To keep it in a link, show one chart per measure or per dimension. (`measure-option`, `by-option` and `breakdown-by-option` were removed in 1.8.0.)
+A choice made this way is not part of the selection of the dashboard, as a filter or an option is: `<url-state>` and `writeUrlState` do not keep it in the address, and the Host is not told about it. A [view value](#view-values) is. (`measure-option`, `by-option` and `breakdown-by-option` were removed in 1.8.0.)
 
 ### Selection in the address
 
@@ -7478,14 +7703,14 @@ With `<url-state>`, the filters, the period and the options live in the address 
     | `prefix` | For several dashboards in one page: `prefix="sales"` gives `?sales.f.region=North`. |
     | `mode` | `mode="hash"` uses the fragment (`#f.region=North`) instead of the query string, for a site whose server refuses parameters it does not know. |
 
-    - A filter is `f.<dimension>=<value>`, repeated for several values. The period is `from` and `to`. An option is `o.<name>=<value>`.
+    - A filter is `f.<dimension>=<value>`, repeated for several values. The period is `from` and `to`. An option is `o.<name>=<value>`, a [view value](#view-values) `v.<name>=<value>`.
     - A value is a text. A number or a boolean is written `json:2026`, `json:true`. A range or a text search is one parameter: `f.revenue=json:{"between":[100,500]}`, `f.country=json:{"contains":"an"}`.
     - The element shows nothing, and its place in the page does not matter: the dashboard reads the address when it starts, before the filters and the first queries. The address wins over the `default` of a filter. A filter that has a `default` and is not in the address starts from its default: a link cannot say "no filter" for it.
     - Each change rewrites the address in place: no reload, no new entry in the history of the browser. The other parameters of the address are kept.
     - The address holds two dates, not a preset. "Last 30 days" opened a month later shows the dates of the day the link was made, and the period control shows "Custom".
-    - The sort order of a table and other choices made inside one component are not in the address.
+    - The sort order of a table and other choices made inside one component are not in the address, unless they are view values.
 
-    The address is written by anyone. It only sets what a click sets, within limits (100 filters, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.
+    The address is written by anyone. It only sets what a click sets, within limits (100 filters, 100 options, 100 view values, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.
 
     In a [sandbox](embed-dashboard.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there (the validator warns), and the Host uses `readUrlState` and `writeUrlState`. A model writing a sandboxed dashboard is not told about it.
 
@@ -7784,13 +8009,13 @@ Three views:
 
 - **Overview**: the key figures, the chart of the selected measure, the leaderboards. Click a key figure to change the measure of the chart and the leaderboards.
 - **A dimension**: click the name of a leaderboard. Every measure is a column. Sort on any column, search a value, select all the values shown, or exclude them.
-- **A measure**: click "Detail over time". A tall chart, and a table with one column per period. Choose a dimension in "Rows": a row per value, and a line per checked value.
+- **A measure**: click "Detail over time". A tall chart, and a [table by period](#table-by-period). Choose a dimension in "Rows": a row per value, and a line per checked value.
 
-The toolbar switches the comparison on and off, chooses its method and the grain of the charts. With named measures, the methods are the ones your engine declares. With `table`, the explorer asks the same query for the period before, as a [score card](#score-card) does.
+The toolbar shows the period, chooses the comparison ("No comparison" or a method, with the dates compared) and the grain of the charts. Until the viewer picks a grain, it follows the period. With named measures, the methods are the ones your engine declares. With `table`, the explorer asks the same query for the period before, as a [score card](#score-card) does; its chart then draws no line for the period compared (a chart compares with an engine of named measures only), the key figures, the leaderboards and the table by period do.
 
-A filter shows as a pill above the views. Click its text to switch between "keep these values" and "exclude these values"; the cross removes it. An exclusion is written as the values kept, so it works with every engine: the dimension must have at most 1,000 values, and the rows where it is empty are left out.
+The filters show as [pills](#active-filters) above the views: click a text to switch between "keep these values" and "exclude these values".
 
-With a [`<url-state>`](#selection-in-the-address) on the page, the view, the measure, the dimension, the sort, the comparison and the exclusions go in the address (`x.view=dimension&x.dimension=country`), next to the filters.
+The explorer is made of the components of this page: [score cards](#score-card) with `sets`, a line chart, [leaderboards](#leaderboard), a [table by period](#table-by-period), [active filters](#active-filters), and two option filters, tied by [view values](#view-values). These values are its own: named after its `id`, else its tag (`measures-explorer`, then `measures-explorer-2`...), so two explorers of a page are independent. With a [`<url-state>`](#selection-in-the-address) on the page, they go in the address next to the filters, `v.<id>.<name>`: `v.sales.dimension=country&v.sales.sort=ratio%20asc` for `<measures-explorer id="sales">`, with `measure`, `dimension`, `detail`, `rows`, `sort`, `search`, `compare` and `grain`. The dimensions in exclude mode are the page's: `v.exclude=country`. The keys of 1.25 (`x.measure`...) are refused, with a warning in the console that says what to write.
 
 Below 600 pixels wide, the key figures go two by two, the leaderboards one per row, and the Δ column is hidden (its value is in the tooltip of Δ%).
 
@@ -8089,6 +8314,9 @@ Their attributes, `for` included: [Attributes of the output tags](components.md#
 | `<bi-value>` | yes | yes | yes | yes | yes | no |
 | `<bi-markdown>` | yes | yes | yes | yes | simplified | no |
 | `<data-table>` | yes | yes | yes | simplified | yes | no |
+| `<leaderboard-table>` | yes | simplified | simplified | simplified | yes | yes |
+| `<period-table>` | no | no | no | no | no | no |
+| `<active-filters>` | no | no | no | no | no | no |
 | `<bar-chart-grid>` | yes | no | no | no | yes | yes |
 | `<measures-explorer>` | no | no | no | no | no | no |
 | `<tables-list>` | no | no | no | no | no | no |
@@ -8703,6 +8931,7 @@ The same members in every setup. See [Custom charts and scripts](../guides/custo
 | `filters.clear()` | Removes every dimension filter. |
 | `filters.getDateRange()` / `filters.setDateRange([start, end] \| null)` | The period (`"YYYY-MM-DD"` strings), kept apart from dimension filters. |
 | `filters.getOptions()` / `filters.setOption(key, value)` | Options of the page (`period_comparison_method`, `date_granularity`, or any key of your own). |
+| `filters.getView()` / `filters.setView(name, value)` | [View values](components.md#view-values) of the page: what a component shows (the measure chosen, the table opened, a sort), read by an attribute written `$name` or `$name\|fallback`. Unlike an option, a view value is in no query. `null` removes it; a value `""` leaves out the attribute that reads it. In the address as `v.<name>=<value>`. |
 | `variables` | Read-only values given by the Host, such as `locale`, or `messages`: texts of the [dictionary](theme.md#the-dictionary). |
 | `theme` | `{ mode: "light" \| "dark", palette: string[] }`. |
 | `subscribe(callback)` | `callback({ type })` is called on every change: `filters`, `dateRange`, `options`, `variables`, `theme`, `sourcesReady`, and in a frame `capabilities` (the Host started or stopped accepting downloads or prints). Returns `unsubscribe()`. |
@@ -8732,10 +8961,10 @@ A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboar
 | Message | Direction | Payload |
 |---|---|---|
 | `BRIDGE_READY` | frame → Host | the bridge is installed, waiting for the state |
-| `STATE_SYNC` | Host → frame | `{ payload: { filters, dateRange, options, variables, theme } }`, with `capabilities` in the payload when the Host accepts downloads or prints: `{ downloads: true, print: true }`, each key only when it is true |
+| `STATE_SYNC` | Host → frame | `{ payload: { filters, dateRange, options, view, variables, theme } }`, with `capabilities` in the payload when the Host accepts downloads or prints: `{ downloads: true, print: true }`, each key only when it is true |
 | `QUERY_REQ` | frame → Host | `{ reqId, spec }`, the query with its own `contract` |
 | `QUERY_RES` | Host → frame | `{ reqId, columns, rows, meta }` or `{ reqId, error }` |
-| `FILTER_SET` | frame → Host | `{ filters, dateRange, options }` after a user interaction |
+| `FILTER_SET` | frame → Host | `{ filters, dateRange, options, view }` after a user interaction (`view`: the view values of [the page](components.md#view-values), `{}` when none) |
 | `DASHBOARD_READY` | frame → Host | initial render done |
 | `RUNTIME_ERROR` | frame → Host | `{ message, line, stack }` from `window.onerror` / unhandled rejections |
 | `DOWNLOAD_REQ` | frame → Host | `{ file: { name, type, content } }`: a file to save. Ignored unless the Host passed `downloads`; nothing is answered. |
@@ -8764,7 +8993,7 @@ installDashboard(dashboard);
 
 | | |
 |---|---|
-| `createDashboard(engine, initialState)` | A `window.dashboard` whose queries `engine.query(spec, { timeoutMs })` answers with an [answer of the contract](query-contract.md#the-answer), `{ contract: 2, columns, rows, meta }`; `engine.download(file)`, optional, gives the `download` member. It holds the filters, the period, the options, the variables, the theme and the subscriptions, and never touches the network. `initialState`: `{ filters, dateRange, options, variables, theme }`. Returns `{ dashboard, sync, emit }`. |
+| `createDashboard(engine, initialState)` | A `window.dashboard` whose queries `engine.query(spec, { timeoutMs })` answers with an [answer of the contract](query-contract.md#the-answer), `{ contract: 2, columns, rows, meta }`; `engine.download(file)`, optional, gives the `download` member. It holds the filters, the period, the options, the variables, the theme and the subscriptions, and never touches the network. `initialState`: `{ filters, dateRange, options, view, variables, theme }`. Returns `{ dashboard, sync, emit }`. |
 | `installDashboard(dashboard, win, { address })` | Publishes it as `win.dashboard`, reads the selection of a `<url-state>` (unless `address: false`, as in a frame) and the required filters, then dispatches `dashboard-ready`. |
 
 An engine reached another way than DuckDB-WASM, `<source-api>` or a Host: see [Write a connector: a connector in the browser](../guides/write-a-connector.md#a-connector-in-the-browser).
@@ -8799,10 +9028,11 @@ const dashboard = embedDashboard(container, options);
 | `resolveQuery(query)` | **Required.** Gets every query once validated, and answers it: `{ contract, columns, rows, meta }`, or a promise of it. `query.contract` is `2`, and the answer says it too; and `query.mode` is `'semantic'`, `'table'` or `'named'`. Throw for what you do not accept: the message is shown in the component that asked. On an endpoint of yours: `httpResolver(url)`, below. |
 | `html` | The dashboard: a string of HTML. Without it, nothing is shown until `load(html)`. |
 | `json` | The dashboard in its [JSON form](validate.md#the-json-form), in place of `html`. |
-| `state` | `{ filters, dateRange, options, variables, theme }` at start. |
+| `state` | `{ filters, dateRange, options, view, variables, theme }` at start. |
 | `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
 | `resources` | A list of addresses, stylesheets (`.css`), classic scripts (`.js`) and fonts (`.woff2`, `.woff`), every dashboard gets, in this order, before the components. A font is only allowed by the policy of the frame: the `@font-face` of a stylesheet you give loads it. Anything else is refused. |
 | `css` | Your own rules, placed after the stylesheets. |
+| `images` | A list of places of `https` the frame may show images from, an origin or a folder ending with `/`: `images: ['https://tile.openstreetmap.org/']` for a map on OpenStreetMap tiles. Added to `img-src` of the policy of the frame, nothing else. None by default: each place is a channel out of the frame (an image address can carry data to the logs of its server), see [Images from a place you name](security-controls.md#images-from-a-place-you-name-images). |
 | `layout` | `true` (the default): each frame loads `layout.css`, next to `bi-components.js`, before `resources`. `false`: your own stylesheet lays out the page. See [Layout](theme.md#layout). |
 | `theme` | `'light'` or `'dark'` at start. |
 | `lang` | The language of the document (`'en'`): the texts of the components, numbers and dates. See [language](theme.md#language). |
@@ -9315,6 +9545,155 @@ An agent built on A2UI or json-render places components from a catalog instead: 
 
 ---
 
+Page: Components of your own: BIComponents.define
+Address: https://unytics.io/bi-components/reference/define/
+
+# Components of your own: `BIComponents.define`
+
+A component of your own is one object, a definition: its tag, its attributes, its query, how it draws and what the
+outputs do with it. It sits next to the components of the library: it shares the filters and the period of the page, a
+click on one of its values filters the page, the validator checks its attributes, the [reference a model
+reads](generative-ai.md) lists it, and the [outputs](outputs.md) send it. Several components of the library are written
+this way (`<funnel-chart>`, `<heatmap-chart>`, `<score-card>`, `<measures-explorer>`). The example
+[Components of your own](../examples/code/custom-components.md) has five: two maps of d3-geo, a map on
+OpenStreetMap tiles, a beeswarm of Observable Plot, bars in plain HTML.
+
+!!! warning "May change before 2.0"
+    This API is new in 1.26.0 and may change in a minor version before 2.0, as the rest of the library: the section of
+    each version in the changelog says what to change. Pin the version of the library a component is written for.
+
+``` js
+BIComponents.define({
+  tag: 'acme-gauge',
+  manifest: {
+    kind: 'chart',
+    summary: 'A measure against its maximum, as a gauge.',
+    example: '<acme-gauge measure="nps" max="100"></acme-gauge>',
+    requires: [['measure']],
+    attributes: { ...BIComponents.attributes.SHAPE_CHART, max: { type: 'integer', description: 'The end of the gauge.' } },
+  },
+  query: { multi: false },
+  option: (answer, ctx) => ({
+    series: [{ type: 'gauge', max: Number(ctx.attr('max')) || 100, data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }],
+  }),
+});
+```
+
+## Load it
+
+A file of components can load before or after the library: a function pushed to `window.BIComponentsReady` runs once
+the library is there (at once if it already is), with `window.BIComponents` (`{ define, attributes, Component }`).
+
+``` html
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.26.0/dist/bi-components.js" defer></script>
+<script src="acme-components.js" defer></script>
+```
+
+``` js
+// acme-components.js
+(window.BIComponentsReady ||= []).push(({ define, attributes, Component }) => {
+  define({ tag: 'acme-gauge', /* ... */ });
+});
+```
+
+In a sandboxed frame, give the file in `resources` of [`embedDashboard`](embed-dashboard.md) (a classic script, which
+runs before `bi-components.js`): the same line works there.
+
+## The tag
+
+`tag` is the name of a custom element, lower case words joined by `-`. Outside the library it starts with a prefix of
+your own (`acme-gauge`): the first words of the tags of the library (`bar-`, `score-`, `source-`, `bi-`...) are kept for
+the tags it may add, and `define` refuses them with a message that says so. A tag is defined once.
+
+## `manifest`
+
+| Key | What |
+|---|---|
+| `kind` | `chart`, `value`, `table`, `explore` or `filter`: how the outputs and the validator treat it |
+| `summary`, `example` | What it shows, in one sentence, and one tag: what a model reads |
+| `requires` | Groups of attributes, one of each group required: `[['measure'], ['by']]` |
+| `attributes` | `{ name: { type, description, values... } }`, as those of the library. `BIComponents.attributes` holds the ones they share: `SHAPE_QUERY` (table, measure, by, sort-by, limit, format, title, where, date-column), `SHAPE_CHART` (and height), `QUERY` (and time, compare), and each alone (`measures`, `format`, `compare`...) |
+
+## `query`
+
+How its attributes become a query, the same in the page and in the outputs:
+
+- `multi`: several measures (`true`, or a function of the attributes);
+- `sort(attrs)`: the default order, `{ sort_by, sort_ascending }`;
+- `check(attrs)`: throws what it cannot draw: the page shows the message, the validator reports it;
+- `spec(spec, attrs)`: the query, changed (a dimension more, a limit);
+- for the level `html`: `extras(spec, attrs, state)`, other queries by name, sent with it (`answer.extras[name]`,
+  `null` for one that failed), and `none: true` for a component with no query of its own.
+
+## How it draws: one of five levels
+
+| Level | You write | The library does |
+|---|---|---|
+| `option(answer, ctx)` | An ECharts option, pure (no DOM) | Loads ECharts, its theme, resizing, states, downloads (CSV, XLSX, PNG), print, the text for screen readers, and the image of the outputs from the same option |
+| `figure: { css, html(figure, ctx) }` | The HTML of a key figure | Asks the value, its comparison and its trend, formats them: `figure` is `{ measure, title, value, raw, format, rule, change, trend }` |
+| `html: { css, render(answer, ctx), actions }` | HTML from the answer, pure | Asks the query and its extras, shows the states, wires the marks of the HTML (below) |
+| `compose: { css, template(attrs, ctx), scope }` | The HTML of other tags | Lays it over what is shown when the attributes, the view, the filters or the period change: the tags that stay keep their chart and their answer. No query of its own |
+| `element` | A class that extends `BIComponents.Component` | Asks the query and shows the states; the class writes `generate_html(answer, spec)` in `this.contentElement` and keeps what it built (a map of Leaflet) |
+
+The marks of the level `html` (and of a template of `compose`):
+
+- `data-value="<JSON of a value>"` (and `data-dimension`, else the first of `by`): a click filters the page, Ctrl /
+  Cmd + click keeps only that value; Enter or Space on a focused row too;
+- `data-set="name" data-to="value"`: a click writes a [view value](components.md#view-values), without `data-to` it
+  removes it; on a `<select>` or an `<input>`, its value;
+- `data-action="name"`: a click calls `actions[name]({ data, event }, page)`, `page` being
+  `{ dashboard, filters, view, query, selection }`.
+
+In the class of the level `element`: `this.context(answer, spec)` (the `ctx` below), `this.select(value, event)` (a
+click filters the page) and `this.stateOf(value)` (`{ checked, excluded }`).
+
+## `ctx`
+
+| Name | What |
+|---|---|
+| `spec`, `by` | The query asked, the first dimension of `by` |
+| `attr(name)` | An attribute as written, `null` when absent |
+| `label(column)`, `formatOf(column)` | The name of a column for people, its format (`format` of the tag, else the answer's) |
+| `format(value, format, { compact })` | A value as text, in the locale of the component |
+| `msg(key, params)`, `escape(text)` | A text of the [dictionary](theme.md#the-dictionary), text for HTML |
+| `selection`, `selectable(values, { index })` | The values of `by` selected; for `option`, a click on a mark filters on it |
+| `colors`, `fade(color, alpha)`, `mix(t, from, to)`, `printing` | The colours of the theme, and whether it is drawn for paper or an image |
+| `extras`, `view`, `filters`, `dateRange`, `rowState(dimension, value)`, `numberFormat`, `variationText`, `variableOf(attribute)` | Level `html`: the extra answers, the state of the page, and the helpers of the leaderboards |
+| `view`, `page`, `scope`, `options`, `filters`, `dateRange`, `capabilities()` | Level `compose`: its own view values, those of the page, and the capabilities of the engine |
+
+## View values of a composition
+
+The view values a template reads and writes (`$measure|revenue`, `data-set`, `sets`, `<option-filter variable>`) are
+its own: kept in the view of the page as `<scope>.<name>`, the scope being the `id` of the element, else its tag
+(`measures-explorer`, then `measures-explorer-2`... in the order of the page). Two explorers of one page do not share
+their measure, and the address says `v.sales.measure=orders` for `<measures-explorer id="sales">`. `ctx.view` holds
+them without the scope, `ctx.page` the whole view. `compose.scope: 'page'` keeps the names of the template in the view
+of the page, to share them with other components. The attributes of the element itself are read with the view of the
+page, as those of any component: `<measures-explorer measure="$measures|revenue, orders">`.
+
+## `outputs`
+
+What the [outputs](outputs.md) (email, Teams, Slack, Google Chat, XLSX, PNG) do with it. Without it, a chart (level
+`option`) is an image of its option in an email and a PNG, and every component a table of its answer in a message.
+
+- `verdicts(attrs, { pass, simplified, refused })`: the verdict per channel, `{ email, teams, slack, google_chat, xlsx, png }`;
+- `shape` and `block(answer, ctx)`: what the channels draw themselves (`'horizontal-bars'`: `{ categories, series }`);
+- `svg(answer, ctx, { width, height })`: the text of an `<svg>`, its image in the email and the PNG, for a component
+  that does not draw with ECharts. Pure: it runs in Node.
+
+## The validator and the reference
+
+``` bash
+npx bi-components validate page.html --components acme-components.mjs
+npx bi-components reference --components acme-components.mjs
+```
+
+The module's default export is `({ define, attributes, Component }) => ...`, the function the page pushes to
+`BIComponentsReady`. The validator of the Python package knows the components of the library only: a page with tags of
+your own is checked with the command line for now.
+
+---
+
 Page: Prompt, conversation loop, chat kit
 Address: https://unytics.io/bi-components/reference/generative-ai/
 
@@ -9591,7 +9970,7 @@ There is one component per tag, named after it: `<bar-chart>` is `BarChart`, `<s
 |---|---|
 | `SourceApi` | `headers`: an object, or a function called for each request. A new function at each render never asks again. |
 | `SourceTable` | `data`: records from the state of your app, instead of `url`. A new list loads the table again. |
-| `Dashboard` | The callbacks of the dashboard of the page: `onChange(state, change)` (a filter, the period, an option changed: `state` is `{ filters, dateRange, options, variables, theme }`), `onEvent(event)` ([observability](evals.md#observability)), `onReady(dashboard)` (`window.dashboard`). In Vue, `@change`, `@event`, `@ready`. It adds no element to the page. |
+| `Dashboard` | The callbacks of the dashboard of the page: `onChange(state, change)` (a filter, the period, an option changed: `state` is `{ filters, dateRange, options, view, variables, theme }`), `onEvent(event)` ([observability](evals.md#observability)), `onReady(dashboard)` (`window.dashboard`). In Vue, `@change`, `@event`, `@ready`. It adds no element to the page. |
 | `SandboxedDashboard` | A dashboard written by someone else: the options of `embedDashboard` as props. See [below](#a-sandboxed-dashboard-in-a-component). |
 | Every component | `className` (React) or `class`, `style`, `ref` (the element), and the events of the DOM (`onClick`). |
 

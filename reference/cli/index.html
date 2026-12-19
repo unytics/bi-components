@@ -657,6 +657,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/custom-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components of your own · 1 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -3417,6 +3445,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../define/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components of your own: BIComponents.define
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../generative-ai/" class="md-nav__link">
         
   
@@ -4761,6 +4817,10 @@
 <tr>
 <td><code>--capabilities file.json</code></td>
 <td>The <a href="../query-contract/#capabilities">capabilities</a> of the engine (its answer to <code>{ "contract": 2, "mode": "capabilities" }</code>, refused if it is of another contract, or what it holds): its modes, comparisons and params are checked, and its dictionary and tables are used when <code>--dictionary</code>, <code>--measures</code> and <code>--tables</code> are not given.</td>
+</tr>
+<tr>
+<td><code>--components file.mjs</code></td>
+<td>A module whose default export, <code>({ define, attributes, Component }) =&gt; ...</code>, defines <a href="../define/">components of your own</a>: their tags and attributes are checked as those of the library. <code>bi-components reference --components file.mjs</code> prints the reference a model reads, with them.</td>
 </tr>
 <tr>
 <td><code>--json</code></td>

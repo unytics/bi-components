@@ -86,7 +86,7 @@
   <script>window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init()</script>
   
 
-    <meta name="bi-components-libraries" content="../../assets/bi-components/696191e06682/">
+    <meta name="bi-components-libraries" content="../../assets/bi-components/021bcd539358/">
 </head>
   
   
@@ -645,6 +645,34 @@
     
   
     Measures explorer · 1 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/custom-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components of your own · 1 · A
   
 
     
@@ -3610,6 +3638,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../define/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components of your own: BIComponents.define
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../generative-ai/" class="md-nav__link">
         
   
@@ -4816,11 +4872,11 @@
 </tr>
 <tr>
 <td><a href="#tables">Tables</a></td>
-<td><code>&lt;data-table&gt;</code></td>
+<td><code>&lt;data-table&gt;</code> <code>&lt;leaderboard-table&gt;</code> <code>&lt;period-table&gt;</code></td>
 </tr>
 <tr>
 <td><a href="#filters">Filters</a></td>
-<td><code>&lt;period-filter&gt;</code> <code>&lt;value-filter&gt;</code> <code>&lt;option-filter&gt;</code> <code>&lt;url-state&gt;</code></td>
+<td><code>&lt;period-filter&gt;</code> <code>&lt;value-filter&gt;</code> <code>&lt;option-filter&gt;</code> <code>&lt;active-filters&gt;</code> <code>&lt;url-state&gt;</code></td>
 </tr>
 <tr>
 <td><a href="#text">Text</a></td>
@@ -5474,6 +5530,26 @@
 <td><code>target</code></td>
 <td>A number to reach: a thin progress bar and "82% of target" under the value. The bar is green from 100 %. A plain number: <code>1200000</code>, not <code>1,200,000</code>. Its name after a colon: <code>target="1200000:Budget"</code> gives "82% of Budget".</td>
 </tr>
+<tr>
+<td><code>compact</code></td>
+<td>A big value shortened: €190.5K, the whole value in the tooltip.</td>
+</tr>
+<tr>
+<td><code>delta</code></td>
+<td>The change in the unit of the measure before the badge: "+€5,951 +3.2%".</td>
+</tr>
+<tr>
+<td><code>sets</code></td>
+<td>The card becomes a choice: a click writes its measure in the <a href="#view-values">view value</a> of this name, <code>sets="measure"</code>, and the card whose measure it holds is marked.</td>
+</tr>
+<tr>
+<td><code>selected</code></td>
+<td>Marks the card as the one chosen, without a view value.</td>
+</tr>
+<tr>
+<td><code>sparkline-compare</code></td>
+<td>With <code>sparkline</code>, <code>compare</code> and named measures: the period compared too, dashed behind the line.</td>
+</tr>
 </tbody>
 </table>
 <p><code>format</code> also takes a spreadsheet pattern here: <code>format="#,##0.0"</code>.</p>
@@ -5798,11 +5874,80 @@ the average order moved by <span class="p">&lt;</span><span class="nt">bi-value<
 </table>
 <p>When the table is wider than its box, the columns of <code>by</code> stay in view while it scrolls sideways.</p>
 </details>
+<h3 id="leaderboard">Leaderboard<a class="headerlink" href="#leaderboard" title="Permanent link">¶</a></h3>
+<p>The values of a dimension ranked by a measure, as the <a href="#measures-explorer">measures explorer</a> shows them: a bar each, the share of the total (for a measure that adds up), and with <code>compare</code> the change (Δ) and the change in percent (Δ%). A click on a value filters the page, a second click removes it, Ctrl + click (Cmd + click on a Mac) keeps only this value. Its own filter is left out of its query: the other values stay, greyed, and the selected values beyond the first rows come under a rule.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="28:2"><input checked="checked" id="__tabbed_28_1" name="__tabbed_28" type="radio" /><input id="__tabbed_28_2" name="__tabbed_28" type="radio" /><div class="tabbed-labels"><label for="__tabbed_28_1">Result</label><label for="__tabbed_28_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><leaderboard-table table="orders" measure="sum(revenue) as Revenue" by="country" format="eur" compare="previous"></leaderboard-table></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">leaderboard-table</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"previous"</span><span class="p">&gt;&lt;/</span><span class="nt">leaderboard-table</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<details class="info">
+<summary>Attributes of a leaderboard</summary>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>measure</code>, <code>by</code></td>
+<td>One measure, one dimension.</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>The values shown: 7.</td>
+</tr>
+<tr>
+<td><code>columns</code></td>
+<td>Other measures as columns: <code>columns="orders, avg_order_value"</code>, 250 values.</td>
+</tr>
+<tr>
+<td><code>sort-by</code></td>
+<td><code>sort-by="revenue desc"</code>, or <code>share</code>, <code>delta</code>, <code>ratio</code>. Written <code>sort-by="$sort\|revenue desc"</code>, the headers sort, writing the <a href="#view-values">view value</a> <code>sort</code>.</td>
+</tr>
+<tr>
+<td><code>search</code></td>
+<td><code>search="$search"</code>: a search box above, writing the view value <code>search</code>; your engine answers the values that contain it.</td>
+</tr>
+<tr>
+<td><code>sets</code></td>
+<td>A click on the title writes <code>by</code> in this view value: <code>sets="dimension"</code>.</td>
+</tr>
+<tr>
+<td><code>tools</code></td>
+<td>"Select all" and "Exclude" buttons above the table.</td>
+</tr>
+</tbody>
+</table>
+<p>In an output, a leaderboard is drawn as bars in Teams, Slack and Google Chat, without its shares and changes.</p>
+</details>
+<h3 id="table-by-period">Table by period<a class="headerlink" href="#table-by-period" title="Permanent link">¶</a></h3>
+<p>A measure with a column per period: the total and its change, then with <code>compare</code> the period before and the change of each period. With <code>by</code>, a row per value of the dimension instead: its first values by the measure, then the selected ones; a click on a row filters the page.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="29:2"><input checked="checked" id="__tabbed_29_1" name="__tabbed_29" type="radio" /><input id="__tabbed_29_2" name="__tabbed_29" type="radio" /><div class="tabbed-labels"><label for="__tabbed_29_1">Result</label><label for="__tabbed_29_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><period-table table="orders" measure="sum(revenue) as Revenue" time="month" by="channel" format="eur"></period-table></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">period-table</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue"</span> <span class="na">time</span><span class="o">=</span><span class="s">"month"</span> <span class="na">by</span><span class="o">=</span><span class="s">"channel"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">period-table</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>It takes <code>measure</code>, <code>time</code>, <code>by</code>, <code>limit</code> (7 values), <code>compare</code>, <code>format</code>, and <code>table</code>, <code>where</code>, <code>date-column</code> as every component. The outputs refuse it for now.</p>
 <h2 id="filters">Filters<a class="headerlink" href="#filters" title="Permanent link">¶</a></h2>
 <p>Filters apply to the whole page: every component asks again with the new selection.</p>
 <h3 id="period">Period<a class="headerlink" href="#period" title="Permanent link">¶</a></h3>
 <p>Quick presets and two dates. It applies to the tables that declare a <code>date-column</code>, or is sent to your server.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="28:2"><input checked="checked" id="__tabbed_28_1" name="__tabbed_28" type="radio" /><input id="__tabbed_28_2" name="__tabbed_28" type="radio" /><div class="tabbed-labels"><label for="__tabbed_28_1">Result</label><label for="__tabbed_28_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="30:2"><input checked="checked" id="__tabbed_30_1" name="__tabbed_30" type="radio" /><input id="__tabbed_30_2" name="__tabbed_30" type="radio" /><div class="tabbed-labels"><label for="__tabbed_30_1">Result</label><label for="__tabbed_30_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><period-filter presets="all, last_month, this_quarter, last_quarter, ytd, last_year, 90d" max="2026-11-30"></period-filter></p>
@@ -5879,7 +6024,7 @@ the average order moved by <span class="p">&lt;</span><span class="nt">bi-value<
 </details>
 <h3 id="dimension-filter">Dimension filter<a class="headerlink" href="#dimension-filter" title="Permanent link">¶</a></h3>
 <p><code>&lt;value-filter&gt;</code> filters one dimension: buttons (<code>type="segmented"</code>), a list (<code>type="select"</code>, with <code>multiple</code> for several values) or a checkbox (<code>type="toggle"</code>); a number between two bounds (<code>type="range"</code>) or a text the values contain (<code>type="text"</code>). A long list takes <code>searchable</code>, and a list can follow another filter with <code>depends-on</code>.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="29:2"><input checked="checked" id="__tabbed_29_1" name="__tabbed_29" type="radio" /><input id="__tabbed_29_2" name="__tabbed_29" type="radio" /><div class="tabbed-labels"><label for="__tabbed_29_1">Result</label><label for="__tabbed_29_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="31:2"><input checked="checked" id="__tabbed_31_1" name="__tabbed_31" type="radio" /><input id="__tabbed_31_2" name="__tabbed_31" type="radio" /><div class="tabbed-labels"><label for="__tabbed_31_1">Result</label><label for="__tabbed_31_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><value-filter dimension="channel" type="segmented" choices="Web:Online, Store:In store, Marketplace" label="Channel"></value-filter></p>
@@ -5897,7 +6042,7 @@ the average order moved by <span class="p">&lt;</span><span class="nt">bi-value<
 </div>
 </div>
 <p><code>searchable</code> replaces the list by a search field: type a few letters (case and accents do not matter), move with the arrows, choose with Enter, close with Escape. With <code>multiple</code>, the chosen values are chips, removed by a click or by Backspace. The list draws the first 200 matches. <code>depends-on="country"</code> reads the values with the filters on <code>country</code> (a list of cities in the selected countries), and again when they change; a selected value that is no longer offered is removed. <code>depends-on="*"</code> follows every other filter and the period.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="30:2"><input checked="checked" id="__tabbed_30_1" name="__tabbed_30" type="radio" /><input id="__tabbed_30_2" name="__tabbed_30" type="radio" /><div class="tabbed-labels"><label for="__tabbed_30_1">Result</label><label for="__tabbed_30_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="32:2"><input checked="checked" id="__tabbed_32_1" name="__tabbed_32" type="radio" /><input id="__tabbed_32_2" name="__tabbed_32" type="radio" /><div class="tabbed-labels"><label for="__tabbed_32_1">Result</label><label for="__tabbed_32_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><value-filter dimension="country" type="select" table="orders" label="Country" searchable></value-filter></p>
@@ -5976,7 +6121,7 @@ the average order moved by <span class="p">&lt;</span><span class="nt">bi-value<
 </table>
 </details>
 <p><code>type="range"</code> filters the rows from one value to another, both included: two sliders and the two values. Moving an end back to its bound removes that side of the condition, so the rows with no value come back. <code>type="text"</code> keeps the values that contain the text, whatever the case, after you stop typing. Both send a condition rather than a value: <code>{"between": [10, 100]}</code> (<code>null</code> for an open end) and <code>{"contains": "dup"}</code>. A server receives them in its filters: see <a href="../query-contract/#what-your-server-must-check">What your server must check</a>.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="31:2"><input checked="checked" id="__tabbed_31_1" name="__tabbed_31" type="radio" /><input id="__tabbed_31_2" name="__tabbed_31" type="radio" /><div class="tabbed-labels"><label for="__tabbed_31_1">Result</label><label for="__tabbed_31_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="33:2"><input checked="checked" id="__tabbed_33_1" name="__tabbed_33" type="radio" /><input id="__tabbed_33_2" name="__tabbed_33" type="radio" /><div class="tabbed-labels"><label for="__tabbed_33_1">Result</label><label for="__tabbed_33_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><value-filter dimension="revenue" type="range" table="orders" step="10" format="eur" label="Revenue of the order"></value-filter></p>
@@ -6011,9 +6156,35 @@ the average order moved by <span class="p">&lt;</span><span class="nt">bi-value<
 <span class="p">&lt;</span><span class="nt">option-filter</span> <span class="na">option</span><span class="o">=</span><span class="s">"exclude_discounts"</span> <span class="na">type</span><span class="o">=</span><span class="s">"toggle"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Exclude discounted orders"</span><span class="p">&gt;&lt;/</span><span class="nt">option-filter</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>How your server reads an option of your own: <a href="../query-contract/#your-own-parameters">Your own parameters</a>.</p>
+<p>With <code>variable</code> instead of <code>option</code>, it writes a <a href="#view-values">view value</a>: <code>&lt;option-filter variable="grain" choices="week:Week, month:Month" default="week"&gt;</code>. Its <code>default</code> is what it shows until the viewer picks a value, never written in the view: the attributes that read it give the same fallback, <code>time="$grain|week"</code>.</p>
+<h3 id="active-filters">Active filters<a class="headerlink" href="#active-filters" title="Permanent link">¶</a></h3>
+<p>The filters of the page as pills. A click on the text of a pill turns its values into an exclusion and back ("Exclude Country France"); its cross removes the filter, "Clear filters" removes them all. An exclusion is written as the values kept, so it works with every engine: the dimension must have at most 1,000 values.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">active-filters</span> <span class="na">labels</span><span class="o">=</span><span class="s">"country:Country, channel:Sales channel"</span><span class="p">&gt;&lt;/</span><span class="nt">active-filters</span><span class="p">&gt;</span>
+</code></pre></div>
+<p><code>labels</code> names the dimensions; <code>exclude="false"</code> leaves the pills without the switch; with <code>table</code>, the values of an excluded dimension are asked from that table. The outputs refuse it: they say the filters in their own header.</p>
+<h3 id="view-values">View values<a class="headerlink" href="#view-values" title="Permanent link">¶</a></h3>
+<p>What a component shows can be a value of the page that the viewer chooses: the measure of a chart, the table opened, a sort. An attribute whose whole value is <code>$name</code> reads the view value <code>name</code>; <code>$name|text</code> reads <code>text</code> until the view has one.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="34:2"><input checked="checked" id="__tabbed_34_1" name="__tabbed_34" type="radio" /><input id="__tabbed_34_2" name="__tabbed_34" type="radio" /><div class="tabbed-labels"><label for="__tabbed_34_1">Result</label><label for="__tabbed_34_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><option-filter variable="shown" label="Measure" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue"></option-filter></p>
+<p><line-chart table="orders" measure="$shown|sum(revenue) as Revenue" time="month" height="300px"></line-chart></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">option-filter</span> <span class="na">variable</span><span class="o">=</span><span class="s">"shown"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Measure"</span> <span class="na">choices</span><span class="o">=</span><span class="s">"revenue:Revenue, orders:Orders"</span> <span class="na">default</span><span class="o">=</span><span class="s">"revenue"</span><span class="p">&gt;&lt;/</span><span class="nt">option-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"$shown|revenue"</span> <span class="na">time</span><span class="o">=</span><span class="s">"month"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
+
+<span class="cm">&lt;!-- A click on a card chooses the measure of the chart --&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">sets</span><span class="o">=</span><span class="s">"shown"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">sets</span><span class="o">=</span><span class="s">"shown"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>A view value is written by <code>&lt;option-filter variable="..."&gt;</code>, a component with <code>sets</code> (a <a href="#score-card">score card</a>, the title of a <a href="#leaderboard">leaderboard</a>), or a script: <code>dashboard.filters.setView('shown', 'orders')</code>. Unlike an option, it is in no query: only the attributes it changes are. A value <code>""</code> leaves the attribute out. <code>$$</code> starts a value that is a plain <code>$</code>: <code>title="$$100 club"</code>. With <code>&lt;url-state&gt;</code> it goes in the address as <code>v.shown=orders</code>, and it crosses a sandbox as the options do. A composed component, such as the <a href="#measures-explorer">measures explorer</a>, has view values of its own: <a href="../define/#view-values-of-a-composition">Components of your own</a>.</p>
 <h3 id="what-the-viewer-chooses-to-see">What the viewer chooses to see<a class="headerlink" href="#what-the-viewer-chooses-to-see" title="Permanent link">¶</a></h3>
 <p>A component queries again when one of its attributes changes. On a page written by hand, a <code>&lt;select&gt;</code> and a line of script (or Alpine.js) let the viewer choose the measure or the dimension of a chart:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="32:2"><input checked="checked" id="__tabbed_32_1" name="__tabbed_32" type="radio" /><input id="__tabbed_32_2" name="__tabbed_32" type="radio" /><div class="tabbed-labels"><label for="__tabbed_32_1">Result</label><label for="__tabbed_32_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="35:2"><input checked="checked" id="__tabbed_35_1" name="__tabbed_35" type="radio" /><input id="__tabbed_35_2" name="__tabbed_35" type="radio" /><div class="tabbed-labels"><label for="__tabbed_35_1">Result</label><label for="__tabbed_35_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><select onchange="document.querySelector('#chosen-measure').setAttribute('measure', this.value)">
@@ -6039,7 +6210,7 @@ the average order moved by <span class="p">&lt;</span><span class="nt">bi-value<
 </div>
 </div>
 </div>
-<p>A choice made this way is not part of the selection of the dashboard, as a filter or an option is: <code>&lt;url-state&gt;</code> and <code>writeUrlState</code> do not keep it in the address, and the Host is not told about it. To keep it in a link, show one chart per measure or per dimension. (<code>measure-option</code>, <code>by-option</code> and <code>breakdown-by-option</code> were removed in 1.8.0.)</p>
+<p>A choice made this way is not part of the selection of the dashboard, as a filter or an option is: <code>&lt;url-state&gt;</code> and <code>writeUrlState</code> do not keep it in the address, and the Host is not told about it. A <a href="#view-values">view value</a> is. (<code>measure-option</code>, <code>by-option</code> and <code>breakdown-by-option</code> were removed in 1.8.0.)</p>
 <h3 id="selection-in-the-address">Selection in the address<a class="headerlink" href="#selection-in-the-address" title="Permanent link">¶</a></h3>
 <p>With <code>&lt;url-state&gt;</code>, the filters, the period and the options live in the address of the page. A viewer filters, copies the address and sends it: the link opens the same view. A reload keeps the view too. It changes the address, so it is not live on this page.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">url-state</span><span class="p">&gt;&lt;/</span><span class="nt">url-state</span><span class="p">&gt;</span>
@@ -6067,14 +6238,14 @@ the average order moved by <span class="p">&lt;</span><span class="nt">bi-value<
 </tbody>
 </table>
 <ul>
-<li>A filter is <code>f.&lt;dimension&gt;=&lt;value&gt;</code>, repeated for several values. The period is <code>from</code> and <code>to</code>. An option is <code>o.&lt;name&gt;=&lt;value&gt;</code>.</li>
+<li>A filter is <code>f.&lt;dimension&gt;=&lt;value&gt;</code>, repeated for several values. The period is <code>from</code> and <code>to</code>. An option is <code>o.&lt;name&gt;=&lt;value&gt;</code>, a <a href="#view-values">view value</a> <code>v.&lt;name&gt;=&lt;value&gt;</code>.</li>
 <li>A value is a text. A number or a boolean is written <code>json:2026</code>, <code>json:true</code>. A range or a text search is one parameter: <code>f.revenue=json:{"between":[100,500]}</code>, <code>f.country=json:{"contains":"an"}</code>.</li>
 <li>The element shows nothing, and its place in the page does not matter: the dashboard reads the address when it starts, before the filters and the first queries. The address wins over the <code>default</code> of a filter. A filter that has a <code>default</code> and is not in the address starts from its default: a link cannot say "no filter" for it.</li>
 <li>Each change rewrites the address in place: no reload, no new entry in the history of the browser. The other parameters of the address are kept.</li>
 <li>The address holds two dates, not a preset. "Last 30 days" opened a month later shows the dates of the day the link was made, and the period control shows "Custom".</li>
-<li>The sort order of a table and other choices made inside one component are not in the address.</li>
+<li>The sort order of a table and other choices made inside one component are not in the address, unless they are view values.</li>
 </ul>
-<p>The address is written by anyone. It only sets what a click sets, within limits (100 filters, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.</p>
+<p>The address is written by anyone. It only sets what a click sets, within limits (100 filters, 100 options, 100 view values, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.</p>
 <p>In a <a href="../embed-dashboard/#the-selection-in-the-address">sandbox</a> the frame cannot read the address: the tag does nothing there (the validator warns), and the Host uses <code>readUrlState</code> and <code>writeUrlState</code>. A model writing a sandboxed dashboard is not told about it.</p>
 </details>
 <h2 id="text">Text<a class="headerlink" href="#text" title="Permanent link">¶</a></h2>
@@ -6475,7 +6646,7 @@ Revenue reached **<span class="p">&lt;</span><span class="nt">bi-value</span> <s
 <h3 id="measures-explorer">Measures explorer<a class="headerlink" href="#measures-explorer" title="Permanent link">¶</a></h3>
 <p>Every measure by every dimension, in one tag. On the left, a key figure per measure, with its change and a small line. In the middle, the selected measure over time. Below, a leaderboard per dimension: the value, its share of the total, its change (Δ) and its change in percent (Δ%).</p>
 <p>A click on a value filters the whole page; a second click removes it. Ctrl + click (Cmd + click on a Mac) keeps only this value. A leaderboard ignores the filter on its own dimension, so its other values stay visible, greyed.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="33:2"><input checked="checked" id="__tabbed_33_1" name="__tabbed_33" type="radio" /><input id="__tabbed_33_2" name="__tabbed_33" type="radio" /><div class="tabbed-labels"><label for="__tabbed_33_1">Result</label><label for="__tabbed_33_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="36:2"><input checked="checked" id="__tabbed_36_1" name="__tabbed_36" type="radio" /><input id="__tabbed_36_2" name="__tabbed_36" type="radio" /><div class="tabbed-labels"><label for="__tabbed_36_1">Result</label><label for="__tabbed_36_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><period-filter presets="all,90d,365d,ytd" max="2026-11-30" default="90d"></period-filter></p>
@@ -6509,11 +6680,11 @@ Revenue reached **<span class="p">&lt;</span><span class="nt">bi-value</span> <s
 <ul>
 <li><strong>Overview</strong>: the key figures, the chart of the selected measure, the leaderboards. Click a key figure to change the measure of the chart and the leaderboards.</li>
 <li><strong>A dimension</strong>: click the name of a leaderboard. Every measure is a column. Sort on any column, search a value, select all the values shown, or exclude them.</li>
-<li><strong>A measure</strong>: click "Detail over time". A tall chart, and a table with one column per period. Choose a dimension in "Rows": a row per value, and a line per checked value.</li>
+<li><strong>A measure</strong>: click "Detail over time". A tall chart, and a <a href="#table-by-period">table by period</a>. Choose a dimension in "Rows": a row per value, and a line per checked value.</li>
 </ul>
-<p>The toolbar switches the comparison on and off, chooses its method and the grain of the charts. With named measures, the methods are the ones your engine declares. With <code>table</code>, the explorer asks the same query for the period before, as a <a href="#score-card">score card</a> does.</p>
-<p>A filter shows as a pill above the views. Click its text to switch between "keep these values" and "exclude these values"; the cross removes it. An exclusion is written as the values kept, so it works with every engine: the dimension must have at most 1,000 values, and the rows where it is empty are left out.</p>
-<p>With a <a href="#selection-in-the-address"><code>&lt;url-state&gt;</code></a> on the page, the view, the measure, the dimension, the sort, the comparison and the exclusions go in the address (<code>x.view=dimension&amp;x.dimension=country</code>), next to the filters.</p>
+<p>The toolbar shows the period, chooses the comparison ("No comparison" or a method, with the dates compared) and the grain of the charts. Until the viewer picks a grain, it follows the period. With named measures, the methods are the ones your engine declares. With <code>table</code>, the explorer asks the same query for the period before, as a <a href="#score-card">score card</a> does; its chart then draws no line for the period compared (a chart compares with an engine of named measures only), the key figures, the leaderboards and the table by period do.</p>
+<p>The filters show as <a href="#active-filters">pills</a> above the views: click a text to switch between "keep these values" and "exclude these values".</p>
+<p>The explorer is made of the components of this page: <a href="#score-card">score cards</a> with <code>sets</code>, a line chart, <a href="#leaderboard">leaderboards</a>, a <a href="#table-by-period">table by period</a>, <a href="#active-filters">active filters</a>, and two option filters, tied by <a href="#view-values">view values</a>. These values are its own: named after its <code>id</code>, else its tag (<code>measures-explorer</code>, then <code>measures-explorer-2</code>...), so two explorers of a page are independent. With a <a href="#selection-in-the-address"><code>&lt;url-state&gt;</code></a> on the page, they go in the address next to the filters, <code>v.&lt;id&gt;.&lt;name&gt;</code>: <code>v.sales.dimension=country&amp;v.sales.sort=ratio%20asc</code> for <code>&lt;measures-explorer id="sales"&gt;</code>, with <code>measure</code>, <code>dimension</code>, <code>detail</code>, <code>rows</code>, <code>sort</code>, <code>search</code>, <code>compare</code> and <code>grain</code>. The dimensions in exclude mode are the page's: <code>v.exclude=country</code>. The keys of 1.25 (<code>x.measure</code>...) are refused, with a warning in the console that says what to write.</p>
 <p>Below 600 pixels wide, the key figures go two by two, the leaderboards one per row, and the Δ column is hidden (its value is in the tooltip of Δ%).</p>
 <details class="info">
 <summary>Attributes of a measures explorer</summary>
@@ -6560,7 +6731,7 @@ Revenue reached **<span class="p">&lt;</span><span class="nt">bi-value</span> <s
 </details>
 <h3 id="bar-chart-grid">Bar chart grid<a class="headerlink" href="#bar-chart-grid" title="Permanent link">¶</a></h3>
 <p>One small chart per dimension, all filtering each other. Without <code>by</code>, every text column of the table gets its chart. <code>time</code> adds line charts above the bars, one per grain: <code>time="month"</code>, or <code>time="week, month"</code>. With SQL expressions, on the date column of the grid or of its <code>&lt;source-table&gt;</code>.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="34:2"><input checked="checked" id="__tabbed_34_1" name="__tabbed_34" type="radio" /><input id="__tabbed_34_2" name="__tabbed_34" type="radio" /><div class="tabbed-labels"><label for="__tabbed_34_1">Result</label><label for="__tabbed_34_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="37:2"><input checked="checked" id="__tabbed_37_1" name="__tabbed_37" type="radio" /><input id="__tabbed_37_2" name="__tabbed_37" type="radio" /><div class="tabbed-labels"><label for="__tabbed_37_1">Result</label><label for="__tabbed_37_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><bar-chart-grid
@@ -6588,7 +6759,7 @@ Revenue reached **<span class="p">&lt;</span><span class="nt">bi-value</span> <s
 <p>With SQL expressions, each chart shows shares of the total, and the tool at its top right breaks the other charts down by its dimension.</p>
 <h3 id="tables-and-columns">Tables and columns<a class="headerlink" href="#tables-and-columns" title="Permanent link">¶</a></h3>
 <p>In a static page, <code>&lt;tables-list&gt;</code> lists the tables of the page and <code>&lt;table-columns&gt;</code> the columns of one:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="35:2"><input checked="checked" id="__tabbed_35_1" name="__tabbed_35" type="radio" /><input id="__tabbed_35_2" name="__tabbed_35" type="radio" /><div class="tabbed-labels"><label for="__tabbed_35_1">Result</label><label for="__tabbed_35_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="38:2"><input checked="checked" id="__tabbed_38_1" name="__tabbed_38" type="radio" /><input id="__tabbed_38_2" name="__tabbed_38" type="radio" /><div class="tabbed-labels"><label for="__tabbed_38_1">Result</label><label for="__tabbed_38_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><tables-list></tables-list></p>
@@ -6816,7 +6987,7 @@ Revenue reached **<span class="p">&lt;</span><span class="nt">bi-value</span> <s
 </details>
 <h3 id="download">Download<a class="headerlink" href="#download" title="Permanent link">¶</a></h3>
 <p><code>download</code> adds a small button at the top right of a chart, a key figure or a table, shown when the pointer is over it. <code>download</code> alone offers every format the component has; <code>download="csv"</code> that one only, <code>download="csv, xlsx"</code> those two.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="36:2"><input checked="checked" id="__tabbed_36_1" name="__tabbed_36" type="radio" /><input id="__tabbed_36_2" name="__tabbed_36" type="radio" /><div class="tabbed-labels"><label for="__tabbed_36_1">Result</label><label for="__tabbed_36_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="39:2"><input checked="checked" id="__tabbed_39_1" name="__tabbed_39" type="radio" /><input id="__tabbed_39_2" name="__tabbed_39" type="radio" /><div class="tabbed-labels"><label for="__tabbed_39_1">Result</label><label for="__tabbed_39_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="grid" markdown>
@@ -6894,7 +7065,7 @@ Revenue reached **<span class="p">&lt;</span><span class="nt">bi-value</span> <s
 <p><code>page.pdf()</code> prints as <code>Ctrl</code> + <code>P</code> does: see above. The PDF holds what the token may see.</p>
 <h2 id="language">Language<a class="headerlink" href="#language" title="Permanent link">¶</a></h2>
 <p>The components speak the language of the page, or of the element around them: <code>lang="fr"</code> on a <code>&lt;div&gt;</code> puts this part of the page in French. Numbers, dates and currencies follow.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="37:2"><input checked="checked" id="__tabbed_37_1" name="__tabbed_37" type="radio" /><input id="__tabbed_37_2" name="__tabbed_37" type="radio" /><div class="tabbed-labels"><label for="__tabbed_37_1">Result</label><label for="__tabbed_37_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="40:2"><input checked="checked" id="__tabbed_40_1" name="__tabbed_40" type="radio" /><input id="__tabbed_40_2" name="__tabbed_40" type="radio" /><div class="tabbed-labels"><label for="__tabbed_40_1">Result</label><label for="__tabbed_40_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div lang="fr" class="grid" markdown>
@@ -6928,7 +7099,7 @@ Revenue reached **<span class="p">&lt;</span><span class="nt">bi-value</span> <s
 <li><strong>It is read by screen readers</strong>: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See <a href="../theme/#accessibility">Accessibility</a>.</li>
 </ul>
 <p>When no component fits, write the chart yourself: <a href="../../guides/custom-charts/">Custom charts and scripts</a>.</p>
-<script type="module" src="../../assets/bi-components/696191e06682/bi-components.js"></script>
+<script type="module" src="../../assets/bi-components/021bcd539358/bi-components.js"></script>
 
 
 

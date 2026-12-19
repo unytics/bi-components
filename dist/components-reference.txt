@@ -28,6 +28,7 @@ Without table, measure and by are names the server knows. With table="...", they
 - colors: A color per series, by measure, value of breakdown-by or slice: colors="Web:#2563eb, Store:#f59e0b"; or the palette of the chart: colors="#2563eb, #f59e0b". #rgb, #rrggbb, a CSS color name or var(--name).
 - annotations: Texts on the label axis: a line at a date or a label, a band over a range: annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch".
 - tooltip: Measures shown in the tooltip, not drawn: tooltip="orders, avg_basket". Not with breakdown-by.
+- compare (year | month | previous): The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column.
 - variation (ratio | absolute): How the change reads: ratio (+6.7%, default), or absolute, in the unit of the measure: +2.0 pts for a pct, +3 for a count.
 - max-height: The height from which the table scrolls, under a fixed header.
 - param-*: Anything else the server understands: param-scope="like_for_like" travels as params.scope in the query.
@@ -88,18 +89,22 @@ Shared attributes: as <scatter-chart>.
 
 <score-card measure="revenue" compare="year" compare-label="vs last year" sparkline="month" target="1200000:Budget"></score-card>
 <score-card>: A key figure with its title and, on demand, its variation, its trend and its progress to a target.
-Shared attributes: table, measure, by, sort-by, limit, format, where, date-column, download, title, variation.
-- compare (year | month | previous): The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column.
+Shared attributes: table, measure, by, sort-by, limit, format, where, date-column, download, title, compare, variation.
 - compare-label: A short text after the change: compare-label="vs last year".
 - good (up | down | none): Which change is good news, in green: up (default), down for a cost or a churn rate, none for no colour.
 - sparkline (day | week | month | quarter | year): A small line under the value, per grain as time (without a value: the date_granularity option, else month).
 - target: A number to reach, and its name after a colon: target="1200000:Budget". A progress bar and "82% of Budget" under the value.
+- compact: A big value shortened, €190.5K for €190,466 (from 10,000), with a named format.
+- sparkline-compare: With sparkline, compare and named measures: the period compared too, dashed behind the line.
+- delta: With compare: the change in the unit of the measure before its ratio, +€5,951 +3.2%.
+- sets: A view value a click writes with the measure of the card: sets="measure", read elsewhere as measure="$measure". The card is tinted while it is the one chosen.
+- selected: With sets: the card is the one chosen, whatever the view says (a template writes it on its default).
 
 <bi-value measure="revenue" format="eur" compare="year" compare-label="vs last year"></bi-value>
 <bi-value>: A figure in a sentence: in <bi-markdown>, a <p>, a <li>, a heading or a cell. The value, its change, or both.
-Shared attributes: table, measure, format, where, date-column, variation.
+Shared attributes: table, measure, format, where, date-column, compare, variation.
 - show (value | change | both | previous): What it writes: the value (default), the change (+4.2% then compare-label), both (default with compare: "€851,204 (+4.2% vs last year)"), or the value of the period compared.
-- compare, compare-label, good: as <score-card>.
+- compare-label, good: as <score-card>.
 
 ## Tables
 
@@ -116,6 +121,24 @@ Shared attributes: table, measure, sort-by, limit, format, title, where, date-co
 - page-size: The rows loaded are shown by pages of this size, with previous and next buttons.
 - sparkline (day | week | month | quarter | year): The grain of the sparkline columns of format, as time (without a value: the date_granularity option, else month).
 - link: A link per row: link="https://shop.example.com/stores/{store}". Each {column} is the value of the row; the first column named shows it. http, https or relative only. In a sandboxed dashboard, only if the Host allows the address.
+
+<leaderboard-table measure="revenue" by="country" compare="previous" limit="7"></leaderboard-table>
+<leaderboard-table>: The values of a dimension ranked by a measure: a bar each, the share of the total, the change against the period compared. A click filters the page, Ctrl / Cmd + click keeps only that value.
+Shared attributes: table, measure, compare, format, title, where, date-column.
+- by: The dimension ranked. Its own filter is left out of the query: every value stays, the selected ones checked.
+- columns: Other measures as columns, after the change: columns="orders, avg_order_value".
+- limit: The values shown (7); the selected values beyond them are added under a rule.
+- sort-by: The order: sort-by="revenue desc" (the measure, biggest first). sort-by="$sort|revenue desc" makes the headers sort, writing the view value sort.
+- search: search="$search": a search box that writes the view value search; the engine answers the values that contain it.
+- sets: A view value the title writes with by when clicked: sets="dimension".
+- tools: Select all and Exclude buttons above the table.
+
+<period-table measure="revenue" time="month" compare="previous" by="country"></period-table>
+<period-table>: A measure by period, a column per period: the total and its change, then the period before and the change, or a row per value of a dimension (a click filters the page).
+Shared attributes: as <leaderboard-table>.
+- time (day | week | month | quarter | year): The period of a column: day, week, month (by default), quarter or year.
+- by: A row per value of this dimension, its first values by the measure, then the selected ones. A click on a row filters the page.
+- limit: The values of by shown (7).
 
 ## Filters
 
@@ -147,6 +170,7 @@ Shared attributes: format.
 <option-filter option="date_granularity" type="segmented" choices="week:Week, month:Month"></option-filter>
 <option-filter>: A switch for an option of the page: the time of the charts, the comparison, or a business option the server reads.
 - option: The option: date_granularity (what time and sparkline follow), period_comparison_method (what compare follows: year, month, previous), or a name the server reads.
+- variable: Instead of option, a value of the view that attributes read as $name: variable="grain" for time="$grain|week". It is never sent to the server.
 - type (select | segmented | toggle): A list (default), buttons or a checkbox.
 - choices: The values to offer: choices="week, month", or with labels choices="week:Week, month:Month". A toggle needs none: it gives true or false.
 - default: The value at start: default="month", default="true" for a toggle.
@@ -156,6 +180,11 @@ Shared attributes: format.
 <url-state>: A page of your own: keeps the filters, the period and the options in the address, so a view can be shared as a link. Renders nothing.
 - prefix: For several dashboards in one page: prefix="sales" gives ?sales.f.region=North.
 - mode (query | hash): query (default: ?f.region=North) or hash (#f.region=North), for a server that refuses parameters it does not know.
+
+<active-filters labels="country:Country, channel:Sales channel"></active-filters>
+<active-filters>: The filters of the page as pills: a click on a pill turns its values into an exclusion and back, its cross removes it, Clear filters removes them all.
+- labels: The names of the dimensions: labels="country:Country, channel:Sales channel". Without, from their names.
+- exclude: A click on a pill turns its values into an exclusion and back (on by default; exclude="false" for none).
 
 ## Layout
 

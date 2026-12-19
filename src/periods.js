@@ -123,3 +123,39 @@ export function presetRange(preset, today) {
       return undefined;
   }
 }
+
+// The labels of a time axis whose points are periods of one grain (day, week, month, quarter, year): at most `count`
+// of them, evenly spread among the points, so that they never crowd ("Jul 6 8" for weeks, where the ticks of the axis
+// fall between the points). Returns [{ day, text }]: "Jul 6", "Jul 2026" (a month, the year on the first and on
+// January), "Q3 2026", "2026"; the year is added to a day when it changes. null for another grain.
+export function timeAxisLabels(days, grain, { count = 6, locale = 'en' } = {}) {
+  if (!['day', 'week', 'month', 'quarter', 'year'].includes(grain) || !days.length) {
+    return null;
+  }
+  const sorted = Array.from(new Set(days.map((day) => String(day).slice(0, 10)))).sort();
+  const step = Math.max(1, Math.ceil(sorted.length / Math.max(1, count)));
+  const chosen = sorted.filter((_, index) => index % step === 0);
+  const format = (options) => {
+    try {
+      return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' });
+    }
+    catch {
+      return new Intl.DateTimeFormat('en', { ...options, timeZone: 'UTC' });
+    }
+  };
+  const dayMonth = format({ month: 'short', day: 'numeric' });
+  const dayMonthYear = format({ month: 'short', day: 'numeric', year: 'numeric' });
+  const month = format({ month: 'short' });
+  const monthYear = format({ month: 'short', year: 'numeric' });
+  let year = null;
+  return chosen.map((day) => {
+    const date = new Date(`${day}T00:00:00Z`);
+    const newYear = date.getUTCFullYear() !== year;
+    year = date.getUTCFullYear();
+    const text = grain === 'year' ? String(year)
+      : grain === 'quarter' ? `Q${Math.floor(date.getUTCMonth() / 3) + 1} ${year}`
+        : grain === 'month' ? (newYear ? monthYear : month).format(date)
+          : (newYear && day !== chosen[0] ? dayMonthYear : dayMonth).format(date);
+    return { day, text };
+  });
+}

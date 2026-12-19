@@ -72,6 +72,10 @@ function chartElement(block, lang, locale) {
   const axis = unit ? { yAxisTitle: plainText(main.length === 1 && main[0].name ? `${main[0].name} (${unit})` : unit, 60) } : {};
   const xs = axisLabels(block.categories, block.days);
   const points = (series) => xs.map((x, index) => ({ x, y: amount(series.values[index]) }));
+  // The shape of a definition (src/registry.js): horizontal bars of the first series (<funnel-chart>)
+  if (block.shape === 'horizontal-bars') {
+    return { type: 'Chart.HorizontalBar', ...base, color: colorOf(0), data: points(block.series[0]) };
+  }
   switch (block.tag) {
     case 'bar-chart':
     case 'histogram-chart': {
@@ -86,8 +90,6 @@ function chartElement(block, lang, locale) {
       }
       return { type: block.horizontal ? 'Chart.HorizontalBar' : 'Chart.VerticalBar', ...base, ...axis, color: colorOf(0), data: points(main[0] || { values: [] }) };
     }
-    case 'funnel-chart':
-      return { type: 'Chart.HorizontalBar', ...base, color: colorOf(0), data: points(block.series[0]) };
     case 'line-chart':
     case 'area-chart':
       return { type: 'Chart.Line', ...base, ...axis, data: block.series.map((series, at) => ({ legend: label(series.name), color: colorOf(at), values: points(series) })) };

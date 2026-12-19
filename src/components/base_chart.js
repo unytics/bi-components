@@ -14,6 +14,7 @@ import { escapeHtml, formatValue, formatVariation, parseFormat, parseFormats, sl
 import { MESSAGES_EVENT, languageOf, localeOf, msg } from '../i18n.js';
 import { layoutAttributes, watchPrint, unwatchPrint } from '../print.js';
 import { RenderGuard, attributesOf, watchAttributes } from './render_guard.js';
+import { readsView, resolveValue } from '../view.js';
 
 
 // Resolves with `window.dashboard` as soon as a connector has installed it.
@@ -161,6 +162,22 @@ function firstRenderDone() {
 
 class ChartElement extends HTMLElement {
 
+  // An attribute is read through the view of the page (src/view.js): measure="$measure|revenue" is "revenue" until
+  // a click sets the view value `measure`. Everything a component reads goes through these three.
+  getAttribute(name) {
+    const written = super.getAttribute(name);
+    return written === null ? null : resolveValue(written, this.dashboard?.filters?.getView?.());
+  }
+
+  hasAttribute(name) {
+    return this.getAttribute(name) !== null;
+  }
+
+  // Does an attribute read the view?
+  get reads_view() {
+    return readsView(Object.fromEntries(Array.from(this.attributes).map((attribute) => [attribute.name, attribute.value])));
+  }
+
   // Several measures (`measure="a, b"`): accepted by tables, and by bar, line and area charts.
   get multi_measures() {
     return false;
@@ -289,6 +306,8 @@ class ChartElement extends HTMLElement {
 
   connectedCallback() {
     if (!this.shadowRoot) {
+      // A data component, whatever its tag (one defined outside the library too): layout.css puts it in a card
+      this.toggleAttribute('data-component', true);
       this.uid = ++uid;
       this.render_token = 0;
       this.guard = new RenderGuard();
@@ -354,16 +373,21 @@ class ChartElement extends HTMLElement {
     this.overlayElement = this.shadowRoot.querySelector('.bic-overlay');
   }
 
-  // The attributes, as { name: value }
+  // The attributes, as { name: value }, read through the view of the page
   get attributes_map() {
-    return Object.fromEntries(Array.from(this.attributes).map((attribute) => [attribute.name, attribute.value]));
+    return Object.fromEntries(Array.from(this.attributes).map((attribute) => [attribute.name, this.getAttribute(attribute.name)]).filter(([, value]) => value !== null));
+  }
+
+  // The state of the page a query is built with: its filters, its period, its options
+  query_state() {
+    const filters = this.dashboard?.filters;
+    // Frozen figures take no filter of the page: their query never changes with them
+    return !filters ? {} : this.frozen ? { filters: {}, dateRange: null, options: filters.getOptions() } : { filters: filters.getAll(), dateRange: filters.getDateRange(), options: filters.getOptions() };
   }
 
   build_spec() {
     const attrs = this.attributes_map;
-    const filters = this.dashboard?.filters;
-    // Frozen figures take no filter of the page: their query never changes with them
-    const state = !filters ? {} : this.frozen ? { filters: {}, dateRange: null, options: filters.getOptions() } : { filters: filters.getAll(), dateRange: filters.getDateRange(), options: filters.getOptions() };
+    const state = this.query_state();
     return buildQuerySpec(attrs, state, { multi: this.multi_measures, defaultSort: this.default_sort, defaultBreakdownLimit: this.default_breakdown_limit, excludeBreakdownFilter: Boolean(this.exclude_breakdown_filter) });
   }
 
@@ -382,6 +406,10 @@ class ChartElement extends HTMLElement {
   on_change(change) {
     if (change.type === 'theme') {
       return this.on_theme_change();
+    }
+    // The view changes only the components whose attributes read it
+    if (change.type === 'view' && !this.reads_view && !this.follows_view) {
+      return;
     }
     // variables.messages and variables.locale change the texts; other variables only the answers
     const { messages, locale } = this.dashboard?.variables || {};

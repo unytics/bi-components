@@ -657,6 +657,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/custom-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components of your own · 1 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -3532,6 +3560,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../define/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components of your own: BIComponents.define
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../generative-ai/" class="md-nav__link">
         
   
@@ -4732,6 +4788,10 @@
 <td>Options of the page (<code>period_comparison_method</code>, <code>date_granularity</code>, or any key of your own).</td>
 </tr>
 <tr>
+<td><code>filters.getView()</code> / <code>filters.setView(name, value)</code></td>
+<td><a href="../components/#view-values">View values</a> of the page: what a component shows (the measure chosen, the table opened, a sort), read by an attribute written <code>$name</code> or <code>$name\|fallback</code>. Unlike an option, a view value is in no query. <code>null</code> removes it; a value <code>""</code> leaves out the attribute that reads it. In the address as <code>v.&lt;name&gt;=&lt;value&gt;</code>.</td>
+</tr>
+<tr>
 <td><code>variables</code></td>
 <td>Read-only values given by the Host, such as <code>locale</code>, or <code>messages</code>: texts of the <a href="../theme/#the-dictionary">dictionary</a>.</td>
 </tr>
@@ -4813,7 +4873,7 @@
 <tr>
 <td><code>STATE_SYNC</code></td>
 <td>Host → frame</td>
-<td><code>{ payload: { filters, dateRange, options, variables, theme } }</code>, with <code>capabilities</code> in the payload when the Host accepts downloads or prints: <code>{ downloads: true, print: true }</code>, each key only when it is true</td>
+<td><code>{ payload: { filters, dateRange, options, view, variables, theme } }</code>, with <code>capabilities</code> in the payload when the Host accepts downloads or prints: <code>{ downloads: true, print: true }</code>, each key only when it is true</td>
 </tr>
 <tr>
 <td><code>QUERY_REQ</code></td>
@@ -4828,7 +4888,7 @@
 <tr>
 <td><code>FILTER_SET</code></td>
 <td>frame → Host</td>
-<td><code>{ filters, dateRange, options }</code> after a user interaction</td>
+<td><code>{ filters, dateRange, options, view }</code> after a user interaction (<code>view</code>: the view values of <a href="../components/#view-values">the page</a>, <code>{}</code> when none)</td>
 </tr>
 <tr>
 <td><code>DASHBOARD_READY</code></td>
@@ -4888,7 +4948,7 @@
 <tbody>
 <tr>
 <td><code>createDashboard(engine, initialState)</code></td>
-<td>A <code>window.dashboard</code> whose queries <code>engine.query(spec, { timeoutMs })</code> answers with an <a href="../query-contract/#the-answer">answer of the contract</a>, <code>{ contract: 2, columns, rows, meta }</code>; <code>engine.download(file)</code>, optional, gives the <code>download</code> member. It holds the filters, the period, the options, the variables, the theme and the subscriptions, and never touches the network. <code>initialState</code>: <code>{ filters, dateRange, options, variables, theme }</code>. Returns <code>{ dashboard, sync, emit }</code>.</td>
+<td>A <code>window.dashboard</code> whose queries <code>engine.query(spec, { timeoutMs })</code> answers with an <a href="../query-contract/#the-answer">answer of the contract</a>, <code>{ contract: 2, columns, rows, meta }</code>; <code>engine.download(file)</code>, optional, gives the <code>download</code> member. It holds the filters, the period, the options, the variables, the theme and the subscriptions, and never touches the network. <code>initialState</code>: <code>{ filters, dateRange, options, view, variables, theme }</code>. Returns <code>{ dashboard, sync, emit }</code>.</td>
 </tr>
 <tr>
 <td><code>installDashboard(dashboard, win, { address })</code></td>

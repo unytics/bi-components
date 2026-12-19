@@ -5,7 +5,7 @@
 //
 // - a filter is `f.<dimension>=<value>`, repeated for a list of values;
 // - the period is `from` and `to`, both YYYY-MM-DD;
-// - an option is `o.<name>=<value>`;
+// - an option is `o.<name>=<value>`, a value of the view (src/view.js) `v.<name>=<value>`, with the same limits;
 // - a value is a string, unless it starts with `json:`: a number, a boolean, or a string that itself starts
 //   with `json:`, written as JSON (`f.year=json:2026`);
 // - a filter that is a condition is one parameter, as JSON: `f.amount=json:{"between":[10,100]}`,
@@ -21,6 +21,7 @@
 // server with <source-api>). The address never gives a viewer more than a click would.
 
 import { isCondition } from './query_spec.js';
+import { isViewName } from './view.js';
 
 // The limits of sanitizeFilters and handleFilterSet in connectors/host-bridge.js: what the address sets is
 // what a Host would accept from a dashboard.
@@ -65,18 +66,18 @@ function decodeValue(text, { conditions = false } = {}) {
 
 const keys = (prefix) => {
   const start = prefix ? `${prefix}.` : '';
-  return { filter: `${start}f.`, option: `${start}o.`, from: `${start}from`, to: `${start}to` };
+  return { filter: `${start}f.`, option: `${start}o.`, view: `${start}v.`, from: `${start}from`, to: `${start}to` };
 };
 
 // Is this parameter one of ours (with this prefix)?
-function owns(name, { filter, option, from, to }) {
-  return name === from || name === to || name.startsWith(filter) || name.startsWith(option);
+function owns(name, { filter, option, view, from, to }) {
+  return name === from || name === to || name.startsWith(filter) || name.startsWith(option) || name.startsWith(view);
 }
 
 
-// { filters, dateRange, options } -> URLSearchParams. What cannot be written (an object, a value the
+// { filters, dateRange, options, view } -> URLSearchParams. What cannot be written (an object, a value the
 // decoding would refuse) is left out.
-export function encodeState({ filters, dateRange, options } = {}, { prefix = '' } = {}) {
+export function encodeState({ filters, dateRange, options, view } = {}, { prefix = '' } = {}) {
   const key = keys(prefix);
   const params = new URLSearchParams();
   for (const [dimension, value] of Object.entries(filters || {})) {
@@ -93,16 +94,19 @@ export function encodeState({ filters, dateRange, options } = {}, { prefix = '' 
     params.set(key.from, dateRange[0]);
     params.set(key.to, dateRange[1]);
   }
-  for (const [name, value] of Object.entries(options || {})) {
-    if (OPTION_NAME.test(name) && name !== '__proto__' && isValue(value)) {
-      params.set(key.option + name, encodeValue(value));
+  for (const [kind, values] of [['option', options], ['view', view]]) {
+    const valid = kind === 'view' ? isViewName : (name) => OPTION_NAME.test(name);
+    for (const [name, value] of Object.entries(values || {})) {
+      if (valid(name) && name !== '__proto__' && isValue(value)) {
+        params.set(key[kind] + name, encodeValue(value));
+      }
     }
   }
   return params;
 }
 
 
-// URLSearchParams (or a query string) -> { filters, dateRange, options }, always the three keys. What does
+// URLSearchParams (or a query string) -> { filters, dateRange, options, view }, always the four keys. What does
 // not fit is dropped silently, as a whole: a filter with one value too long, or with too many values, is not
 // applied with the values that fit (it would show another selection than the one of the link), and an
 // address with more filters than a dashboard has sets no filter at all.
@@ -112,10 +116,12 @@ export function decodeState(searchParams, { prefix = '' } = {}) {
   // Maps, then Object.fromEntries: a name such as "constructor" is a key like any other
   const filters = new Map();
   const options = new Map();
+  const view = new Map();
   const refused = new Set();  // filters with a value that does not fit
   let dates = {};
   let tooManyFilters = false;
   let tooManyOptions = false;
+  let tooManyViews = false;
   // One pass, and a constant amount of work for each parameter: 5,000 parameters take no time
   for (const [name, text] of params || []) {
     if (name === key.from || name === key.to) {
@@ -151,12 +157,22 @@ export function decodeState(searchParams, { prefix = '' } = {}) {
       options.set(option, value);
       tooManyOptions = options.size > MAX_OPTIONS;
     }
+    else if (name.startsWith(key.view)) {
+      const one = name.slice(key.view.length);
+      const value = isViewName(one) && one !== '__proto__' && !view.has(one) ? decodeValue(text) : undefined;
+      if (tooManyViews || value === undefined) {
+        continue;
+      }
+      view.set(one, value);
+      tooManyViews = view.size > MAX_OPTIONS;
+    }
   }
   const valid = typeof dates.from === 'string' && typeof dates.to === 'string' && DATE.test(dates.from) && DATE.test(dates.to);
   return {
     filters: tooManyFilters ? {} : Object.fromEntries(Array.from(filters).map(([dimension, values]) => [dimension, values.length === 1 ? values[0] : values])),
     dateRange: valid ? [dates.from, dates.to] : null,
     options: tooManyOptions ? {} : Object.fromEntries(options),
+    view: tooManyViews ? {} : Object.fromEntries(view),
   };
 }
 
@@ -181,6 +197,31 @@ export function mergeState(query, state, { prefix = '' } = {}) {
 
 const part = (mode) => (mode === 'hash' ? 'hash' : 'search');
 
+// The keys `x.<name>` <measures-explorer> wrote in the address before 1.26.0: refused, with what to write instead (its
+// values are now those of the view, `v.<scope>.<name>`, src/view.js). [] when the address has none.
+const EXPLORER_KEYS = ['view', 'measure', 'dimension', 'rows', 'sort', 'compare', 'grain', 'exclude', 'search'];
+
+export function staleExplorerKeys(searchParams, { prefix = '' } = {}) {
+  const params = typeof searchParams === 'string' ? new URLSearchParams(searchParams) : searchParams;
+  const start = `${prefix ? `${prefix}.` : ''}x.`;
+  const view = `${prefix ? `${prefix}.` : ''}v.`;
+  const stale = [];
+  for (const [name, value] of params || []) {
+    const key = name.startsWith(start) ? name.slice(start.length) : null;
+    if (!EXPLORER_KEYS.includes(key) || stale.length >= 10) {
+      continue;
+    }
+    const instead = key === 'exclude' ? `${view}exclude=${value}`
+      : key === 'view' ? (value === 'measure' ? `${view}measures-explorer.detail=measure` : `nothing (${view}measures-explorer.dimension=... opens a dimension)`)
+        : key === 'sort' ? `${view}measures-explorer.sort=${value.replace(':', ' ')}`
+          : `${view}measures-explorer.${key}=${value}`;
+    stale.push(`${name}=${value}: write ${instead}`);
+  }
+  return stale;
+}
+
+const warned = new Set();
+
 // For a Host: the selection written in the address of the page, as `state` of embedDashboard. Only the keys
 // the address has: `{}` for an address without any.
 //   embedDashboard(container, { html, resolveQuery, state: readUrlState(), onStateChange: writeUrlState });
@@ -188,11 +229,17 @@ const part = (mode) => (mode === 'hash' ? 'hash' : 'search');
 export function readUrlState({ prefix = '', mode, window: win = globalThis.window } = {}) {
   // ("&": URLSearchParams would drop a second "?", which writeUrlState keeps as part of a name)
   const params = new URLSearchParams(`&${String(win?.location?.[part(mode)] || '').slice(1)}`);
-  const { filters, dateRange, options } = decodeState(params, { prefix });
+  const { filters, dateRange, options, view } = decodeState(params, { prefix });
+  const stale = staleExplorerKeys(params, { prefix });
+  if (stale.length && !warned.has(stale.join())) {
+    warned.add(stale.join());
+    console.warn(`The address has keys of <measures-explorer> that it no longer reads (before 1.26.0): ${stale.join('; ')}. With an id, the explorer reads v.<id>.<name>.`);
+  }
   return {
     ...(Object.keys(filters).length ? { filters } : {}),
     ...(dateRange ? { dateRange } : {}),
     ...(Object.keys(options).length ? { options } : {}),
+    ...(Object.keys(view).length ? { view } : {}),
   };
 }
 
@@ -204,10 +251,10 @@ export function writeUrlState(state, { prefix = '', mode, window: win = globalTh
   if (!location || !history) {
     return;
   }
-  const { filters, dateRange, options } = state || {};
+  const { filters, dateRange, options, view } = state || {};
   const which = part(mode);
   const before = String(location[which] || '');
-  const merged = mergeState(before.slice(1), { filters, dateRange, options }, { prefix });
+  const merged = mergeState(before.slice(1), { filters, dateRange, options, view }, { prefix });
   const after = merged ? (which === 'hash' ? '#' : '?') + merged : '';
   if (after === before) {
     return;

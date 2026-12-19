@@ -9,7 +9,7 @@ import { elements } from './tree.js';
 import { parseSelectors } from './selector.js';
 import { readOutputs, selection, selected, forElements, parseFor, blockedBy } from './select.js';
 import {
-  OUTPUT_TAGS, KINDS, FILE_KINDS, ONE_PER_DOCUMENT, KIND_LABELS, LIMITS, FILTER_TAGS, CHART_TAGS, SLACK_CHARTS, TEAMS_CHARTS,
+  OUTPUT_TAGS, KINDS, FILE_KINDS, ONE_PER_DOCUMENT, KIND_LABELS, LIMITS, FILTER_TAGS, isChart, isSlackChart, isTeamsChart,
   verdictOf, componentName, outputName,
 } from './kinds.js';
 
@@ -236,7 +236,7 @@ export function checkOutputs(root) {
       if (verdict.level === 'simplified') {
         add('warning', 'output-simplified', node, `${componentName(node)} ${verdict.reason}.`, { output: name });
       }
-      if (CHART_TAGS.includes(node.tag) || node.tag === 'bar-chart-grid') {
+      if (isChart(node.tag) || node.tag === 'bar-chart-grid') {
         charts += 1;
       }
       if (!['tab-group', 'bi-value', 'bi-markdown'].includes(node.tag)) {
@@ -248,13 +248,13 @@ export function checkOutputs(root) {
       if (node.tag === 'bar-chart-grid' && !(node.attrs.by || '').trim()) {
         add('error', 'output-refused', node, `${componentName(node)} needs by in ${channel}: the dimensions of its charts.`, { attribute: 'by', output: name });
       }
-      if (kind === 'slack' && SLACK_CHARTS.includes(node.tag)) {
+      if (kind === 'slack' && isSlackChart(node.tag)) {
         slackCharts += 1;
         if (slackCharts > LIMITS.slackCharts) {
           add('error', 'output-limit', node, `${componentName(node)}: Slack shows ${LIMITS.slackCharts} charts per message. Take this one out of include of <${tag}>: its link "Open the dashboard" leads to it.`, { output: name });
         }
       }
-      if (kind === 'teams' && TEAMS_CHARTS.includes(node.tag)) {
+      if (kind === 'teams' && isTeamsChart(node.tag)) {
         teamsCharts += 1;
       }
     }

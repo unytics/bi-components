@@ -1291,6 +1291,26 @@
         "target": {
           "type": "text",
           "description": "A number to reach, and its name after a colon: target=\"1200000:Budget\". A progress bar and \"82% of Budget\" under the value."
+        },
+        "compact": {
+          "type": "boolean",
+          "description": "A big value shortened, €190.5K for €190,466 (from 10,000), with a named format."
+        },
+        "sparkline-compare": {
+          "type": "boolean",
+          "description": "With sparkline, compare and named measures: the period compared too, dashed behind the line."
+        },
+        "delta": {
+          "type": "boolean",
+          "description": "With compare: the change in the unit of the measure before its ratio, +€5,951 +3.2%."
+        },
+        "sets": {
+          "type": "text",
+          "description": "A view value a click writes with the measure of the card: sets=\"measure\", read elsewhere as measure=\"$measure\". The card is tinted while it is the one chosen."
+        },
+        "selected": {
+          "type": "boolean",
+          "description": "With sets: the card is the one chosen, whatever the view says (a template writes it on its default)."
         }
       }
     },
@@ -1673,13 +1693,18 @@
       "example": "<option-filter option=\"date_granularity\" type=\"segmented\" choices=\"week:Week, month:Month\"></option-filter>",
       "requires": [
         [
-          "option"
+          "option",
+          "variable"
         ]
       ],
       "attributes": {
         "option": {
           "type": "text",
           "description": "The option: date_granularity (what time and sparkline follow), period_comparison_method (what compare follows: year, month, previous), or a name the server reads."
+        },
+        "variable": {
+          "type": "text",
+          "description": "Instead of option, a value of the view that attributes read as $name: variable=\"grain\" for time=\"$grain|week\". It is never sent to the server."
         },
         "type": {
           "type": "enum",
@@ -2381,6 +2406,198 @@
         "width": {
           "type": "integer",
           "description": "The width of the image in pixels, 300 to 2000 (1200)."
+        }
+      }
+    },
+    "leaderboard-table": {
+      "kind": "table",
+      "summary": "The values of a dimension ranked by a measure: a bar each, the share of the total, the change against the period compared. A click filters the page, Ctrl / Cmd + click keeps only that value.",
+      "example": "<leaderboard-table measure=\"revenue\" by=\"country\" compare=\"previous\" limit=\"7\"></leaderboard-table>",
+      "requires": [
+        [
+          "measure"
+        ],
+        [
+          "by"
+        ]
+      ],
+      "attributes": {
+        "table": {
+          "type": "table",
+          "description": "The table to query: measure and by are then SQL, computed by the database."
+        },
+        "measure": {
+          "type": "measure",
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
+        },
+        "by": {
+          "type": "dimension",
+          "description": "The dimension ranked. Its own filter is left out of the query: every value stays, the selected ones checked."
+        },
+        "columns": {
+          "type": "measures",
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
+          "description": "Other measures as columns, after the change: columns=\"orders, avg_order_value\"."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "The values shown (7); the selected values beyond them are added under a rule."
+        },
+        "compare": {
+          "type": "enum",
+          "values": [
+            "year",
+            "month",
+            "previous"
+          ],
+          "open": true,
+          "description": "The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column."
+        },
+        "sort-by": {
+          "type": "text",
+          "description": "The order: sort-by=\"revenue desc\" (the measure, biggest first). sort-by=\"$sort|revenue desc\" makes the headers sort, writing the view value sort."
+        },
+        "search": {
+          "type": "text",
+          "description": "search=\"$search\": a search box that writes the view value search; the engine answers the values that contain it."
+        },
+        "sets": {
+          "type": "text",
+          "description": "A view value the title writes with by when clicked: sets=\"dimension\"."
+        },
+        "tools": {
+          "type": "boolean",
+          "description": "Select all and Exclude buttons above the table."
+        },
+        "format": {
+          "type": "formats",
+          "values": [
+            "eur",
+            "pct",
+            "int",
+            "dec"
+          ],
+          "draws": [],
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+        },
+        "title": {
+          "type": "text",
+          "description": "A title above the component."
+        },
+        "where": {
+          "type": "sql",
+          "only": "table",
+          "sandbox": "refused",
+          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
+        },
+        "date-column": {
+          "type": "sql",
+          "only": "table",
+          "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        }
+      }
+    },
+    "period-table": {
+      "kind": "table",
+      "summary": "A measure by period, a column per period: the total and its change, then the period before and the change, or a row per value of a dimension (a click filters the page).",
+      "example": "<period-table measure=\"revenue\" time=\"month\" compare=\"previous\" by=\"country\"></period-table>",
+      "requires": [
+        [
+          "measure"
+        ]
+      ],
+      "attributes": {
+        "table": {
+          "type": "table",
+          "description": "The table to query: measure and by are then SQL, computed by the database."
+        },
+        "measure": {
+          "type": "measure",
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
+        },
+        "time": {
+          "type": "enum",
+          "values": [
+            "day",
+            "week",
+            "month",
+            "quarter",
+            "year"
+          ],
+          "description": "The period of a column: day, week, month (by default), quarter or year."
+        },
+        "by": {
+          "type": "dimension",
+          "description": "A row per value of this dimension, its first values by the measure, then the selected ones. A click on a row filters the page."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "The values of by shown (7)."
+        },
+        "compare": {
+          "type": "enum",
+          "values": [
+            "year",
+            "month",
+            "previous"
+          ],
+          "open": true,
+          "description": "The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column."
+        },
+        "format": {
+          "type": "formats",
+          "values": [
+            "eur",
+            "pct",
+            "int",
+            "dec"
+          ],
+          "draws": [],
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+        },
+        "title": {
+          "type": "text",
+          "description": "A title above the component."
+        },
+        "where": {
+          "type": "sql",
+          "only": "table",
+          "sandbox": "refused",
+          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
+        },
+        "date-column": {
+          "type": "sql",
+          "only": "table",
+          "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        }
+      }
+    },
+    "active-filters": {
+      "kind": "filter",
+      "summary": "The filters of the page as pills: a click on a pill turns its values into an exclusion and back, its cross removes it, Clear filters removes them all.",
+      "example": "<active-filters labels=\"country:Country, channel:Sales channel\"></active-filters>",
+      "attributes": {
+        "labels": {
+          "type": "text",
+          "description": "The names of the dimensions: labels=\"country:Country, channel:Sales channel\". Without, from their names."
+        },
+        "exclude": {
+          "type": "boolean",
+          "description": "A click on a pill turns its values into an exclusion and back (on by default; exclude=\"false\" for none)."
         }
       }
     }

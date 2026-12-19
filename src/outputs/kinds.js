@@ -1,6 +1,11 @@
 // The outputs of a document, as data: the six tags, what each channel does with each component (the table of
 // docs/reference/outputs.md, which tests/outputs.test.mjs compares with this one), the limits of each channel.
 // Pure module: browser, Node; python/src/bi_components/outputs/_check.py holds the same verdicts.
+//
+// A component written as a definition (src/registry.js) brings its own verdicts and its shape; the lists of tags
+// below are read from the manifest and the definitions, so that a component cannot be forgotten by the outputs.
+import { definitionOf, definitions, levelOf } from '../registry.js';
+import '../components/definitions.js';
 
 export const OUTPUT_TAGS = Object.freeze({
   'output-email': 'email',
@@ -57,11 +62,27 @@ export function isContent(node) {
 }
 
 export const FILTER_TAGS = ['period-filter', 'value-filter', 'option-filter'];
-export const CHART_TAGS = ['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart', 'scatter-chart', 'histogram-chart', 'heatmap-chart', 'funnel-chart', 'waterfall-chart'];
-export const DATA_TAGS = [...CHART_TAGS, 'bar-chart-grid', 'score-card', 'bi-value', 'data-table'];
-// The charts Slack draws itself (data_visualization) and Teams (Chart.*)
-export const SLACK_CHARTS = ['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart', 'histogram-chart', 'funnel-chart'];
-export const TEAMS_CHARTS = ['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart', 'histogram-chart', 'funnel-chart'];
+const DATA_KINDS = ['chart', 'value', 'table', 'explore'];
+// The kind of the data components of the library not written as definitions yet: the definitions say their own
+const LIBRARY_KINDS = {
+  'bar-chart': 'chart', 'line-chart': 'chart', 'area-chart': 'chart', 'pie-chart': 'chart', 'doughnut-chart': 'chart',
+  'scatter-chart': 'chart', 'histogram-chart': 'chart', 'waterfall-chart': 'chart',
+  'bi-value': 'value', 'data-table': 'table', 'bar-chart-grid': 'explore', 'tables-list': 'explore', 'table-columns': 'explore',
+};
+const kindOf = (tag) => definitionOf(tag)?.manifest.kind ?? (Object.hasOwn(LIBRARY_KINDS, tag) ? LIBRARY_KINDS[tag] : null);
+// The charts: every tag of kind chart of the manifest, those of the definitions included
+export const isChart = (tag) => kindOf(tag) === 'chart';
+// The components that ask the engine: charts, key figures, tables, explorations
+export const isData = (tag) => DATA_KINDS.includes(kindOf(tag));
+// A key figure (<score-card>, <bi-value>): a block of key figures in the outputs
+export const isFigure = (tag) => tag === 'bi-value' || (definitionOf(tag) ? levelOf(definitionOf(tag)) === 'figure' : false);
+// The charts Slack draws itself (data_visualization) and Teams (Chart.*): those of the library, and the definitions
+// whose shape they draw
+const NATIVE_SHAPES = { slack: ['horizontal-bars'], teams: ['horizontal-bars'] };
+const NATIVE = ['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart', 'histogram-chart'];
+const drawsNatively = (channel) => (tag) => NATIVE.includes(tag) || NATIVE_SHAPES[channel].includes(definitionOf(tag)?.outputs?.shape);
+export const isSlackChart = drawsNatively('slack');
+export const isTeamsChart = drawsNatively('teams');
 
 const has = (attrs, name) => Object.hasOwn(attrs, name) && attrs[name] !== 'false';
 const pass = { level: 'pass' };
@@ -112,32 +133,17 @@ const TABLE = {
   'pie-chart': () => ({ ...ALL_FILES, teams: pass, slack: pass, google_chat: simplified('is drawn as text bars of shares in Google Chat') }),
   'doughnut-chart': () => ({ ...ALL_FILES, teams: pass, slack: simplified('is drawn as a pie in Slack'), google_chat: simplified('is drawn as text bars of shares in Google Chat') }),
   'scatter-chart': () => ({ ...ALL_FILES, teams: CANNOT('Teams', 'a data-table'), slack: CANNOT('Slack', 'a data-table'), google_chat: CANNOT('Google Chat', 'a data-table') }),
-  'heatmap-chart': () => ({ ...ALL_FILES, teams: CANNOT('Teams', 'a data-table'), slack: CANNOT('Slack', 'a data-table'), google_chat: CANNOT('Google Chat', 'a data-table') }),
   'histogram-chart': () => ({
     ...ALL_FILES,
     teams: simplified('is drawn as vertical bars in Teams, its bins as categories'),
     slack: simplified('is drawn as bars in Slack, its bins as categories (20 at most)'),
     google_chat: textBars,
   }),
-  'funnel-chart': () => ({
-    ...ALL_FILES,
-    teams: simplified('is drawn as horizontal bars of its steps in Teams'),
-    slack: simplified('is drawn as bars of its steps in Slack'),
-    google_chat: simplified('is drawn as text bars with shares in Google Chat'),
-  }),
   'waterfall-chart': () => ({
     ...ALL_FILES,
     teams: simplified('is written as a table of its steps in Teams'),
     slack: simplified('is written as a table of its steps in Slack'),
     google_chat: simplified('is written as a grid of its steps in Google Chat'),
-  }),
-  'score-card': (attrs) => ({
-    email: simplified(has(attrs, 'sparkline') ? 'loses its sparkline in the email' : null),
-    teams: simplified(has(attrs, 'sparkline') ? 'loses its sparkline in Teams' : null),
-    slack: simplified(has(attrs, 'sparkline') ? 'loses its sparkline in Slack' : null),
-    google_chat: simplified(has(attrs, 'sparkline') ? 'loses its sparkline in Google Chat' : null),
-    xlsx: pass,
-    png: refused('is not a chart: <output-png> draws charts only'),
   }),
   'bi-value': () => ({ email: pass, teams: pass, slack: pass, google_chat: pass, xlsx: pass, png: refused('is not a chart: <output-png> draws charts only') }),
   // Commentary: its text in every message, its values only in the file
@@ -164,7 +170,6 @@ const TABLE = {
     slack: CANNOT('Slack', 'a bar-chart per dimension'),
     google_chat: CANNOT('Google Chat', 'a bar-chart per dimension'),
   }),
-  'measures-explorer': () => Object.fromEntries(KINDS.map((kind) => [kind, refused('is an exploration of the live page: a static output cannot draw it')])),
   'tables-list': () => Object.fromEntries(KINDS.map((kind) => [kind, refused('describes the tables of the page: a static output cannot draw it')])),
   'table-columns': () => Object.fromEntries(KINDS.map((kind) => [kind, refused('describes the tables of the page: a static output cannot draw it')])),
   'tab-group': () => ({
@@ -174,17 +179,43 @@ const TABLE = {
   }),
 };
 
+const CHANNELS = { teams: 'Teams', slack: 'Slack', google_chat: 'Google Chat' };
+const VERDICTS = { pass, simplified, refused };
+
+// The verdicts of a definition: its own, else those of its level. A chart of ECharts (or a definition that draws its
+// own SVG, outputs.svg) is an image in the email and the PNG, a table of its answer in a message; a key figure is one everywhere but in a PNG; an element of
+// its own is drawn by the live page only.
+function definedVerdicts(definition, attrs) {
+  if (definition.outputs?.verdicts) {
+    return definition.outputs.verdicts(attrs, VERDICTS);
+  }
+  const level = levelOf(definition);
+  if (level === 'option' || typeof definition.outputs?.svg === 'function') {
+    return { ...ALL_FILES, ...Object.fromEntries(Object.entries(CHANNELS).map(([kind, name]) => [kind, simplified(`is written as a table of its data in ${name}`)])) };
+  }
+  if (level === 'figure') {
+    return { email: pass, teams: pass, slack: pass, google_chat: pass, xlsx: pass, png: refused('is not a chart: <output-png> draws charts only') };
+  }
+  return Object.fromEntries(KINDS.map((kind) => [kind, refused('is drawn by the live page only: a static output cannot draw it')]));
+}
+
+const entryOf = (tag) => {
+  const definition = definitionOf(tag);
+  return definition ? (attrs) => definedVerdicts(definition, attrs) : TABLE[tag];
+};
+
 // The verdict of a component in an output of this kind, or null for an element that is not a component (text,
 // layout without a verdict)
 export function verdictOf(node, kind) {
-  const entry = TABLE[node.tag];
+  const entry = entryOf(node.tag);
   return entry ? entry(node.attrs || {})[kind] : null;
 }
 
 // The table as data, for the reference and its test: tag -> kind -> level (with every attribute that simplifies
-// left out)
+// left out). The tags of the table, then those of the definitions.
 export function verdictTable() {
-  return Object.fromEntries(Object.entries(TABLE).map(([tag, entry]) => [tag, Object.fromEntries(KINDS.map((kind) => [kind, entry({})[kind].level]))]));
+  const tags = [...Object.keys(TABLE), ...definitions().map((definition) => definition.tag)];
+  return Object.fromEntries(tags.map((tag) => [tag, Object.fromEntries(KINDS.map((kind) => [kind, entryOf(tag)({})[kind].level]))]));
 }
 
 // The name of a component in a message: <bar-chart id="countries">, or <bar-chart>

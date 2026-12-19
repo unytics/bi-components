@@ -657,6 +657,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/custom-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components of your own · 1 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -3417,6 +3445,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../define/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components of your own: BIComponents.define
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../generative-ai/" class="md-nav__link">
         
   
@@ -5193,6 +5249,15 @@
 </ul>
 <p>Serve the files from your own domain (the <code>components</code> option for <code>bi-components.js</code>, with its folder) to keep third parties out: nobody outside your application then knows a dashboard was opened. Only list files served as they are: an address whose answer depends on its query string must not be given to the frame.</p>
 <p>To give every dashboard a small stylesheet without another request, put its text in <code>css</code>.</p>
+<h3 id="images-from-a-place-you-name-images">Images from a place you name: <code>images</code><a class="headerlink" href="#images-from-a-place-you-name-images" title="Permanent link">¶</a></h3>
+<p>By default the frame shows images from <code>data:</code> and <code>blob:</code> only. A map on tiles (OpenStreetMap, a tile server of your own) needs more: <code>images: ['https://tile.openstreetmap.org/']</code> adds that place to <code>img-src</code>, and nothing else (<code>connect-src</code> stays <code>'none'</code>).</p>
+<p>This opens an outbound channel, and it is your decision: the frame chooses the address of every image it asks, so a dashboard can write data in a path (<code>https://tile.openstreetmap.org/12/2/&lt;data&gt;.png</code>) that reaches the logs of that server, at the rate of the requests. It is the same leak as the query string of an allowed file, but wider: a folder allows every address under it. So:</p>
+<ul>
+<li><strong>Off by default</strong>, and never opened by a dashboard: only the Host gives <code>images</code>.</li>
+<li><strong>As narrow as possible</strong>: an origin or a folder of <code>https</code>, ending with <code>/</code>. No <code>*</code>, no <code>http:</code>, no query string; <code>embedDashboard</code> refuses anything else when it starts.</li>
+<li><strong>A server you trust with what its logs may receive.</strong> Your own tile server (or a proxy of yours in front of a provider) keeps those logs with you; a public one sends them to a third party, with the address of the viewer.</li>
+</ul>
+<p>The tiles of <code>tile.openstreetmap.org</code> are for light use: their <a href="https://operations.osmfoundation.org/policies/tiles/">usage policy</a> asks for the attribution (© OpenStreetMap contributors) on the map and forbids heavy use. For real traffic, use a tile provider or a server of your own, and name that one in <code>images</code>.</p>
 <h2 id="report-a-vulnerability">Report a vulnerability<a class="headerlink" href="#report-a-vulnerability" title="Permanent link">¶</a></h2>
 <p>Found a way out of the sandbox? See <a href="https://github.com/unytics/bi-components/blob/main/SECURITY.md">SECURITY.md</a>.</p>
 

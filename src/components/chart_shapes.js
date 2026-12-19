@@ -5,10 +5,11 @@
 // dashboard before any query. The component and the validator (src/validate.js) call the same function.
 
 import { displayName, isCondition, splitAlias, splitList } from '../query_spec.js';
+import { checkDefined, definitionOf } from '../registry.js';
 
 
 // An error of the author, with the code the validator reports it under
-function refuse(code, message) {
+export function refuse(code, message) {
   const error = new Error(message);
   error.code = code;
   return error;
@@ -44,21 +45,6 @@ const CHECKS = {
       throw refuse('missing-attribute', '<histogram-chart> without table needs a measure: measure="orders".');
     }
   },
-  'heatmap-chart'({ by, time }) {
-    const dimensions = splitList(by).length;
-    if (dimensions && (dimensions > 2 || (dimensions === 2) === present(time))) {
-      throw refuse('invalid-value', '<heatmap-chart> takes two dimensions, by="weekday, hour", or one dimension and time: by="store" time="month".');
-    }
-  },
-  'funnel-chart'({ measure, by }) {
-    const measures = splitList(measure).length;
-    if (measures && splitList(by).length && measures > 1) {
-      throw refuse('several-measures', '<funnel-chart> with by takes one measure: by="step" measure="users". Without by, each measure is a step: measure="visits, carts, orders".');
-    }
-    if (measures === 1 && !splitList(by).length) {
-      throw refuse('several-measures', '<funnel-chart> without by takes a measure per step: measure="visits, carts, orders". With one measure, add by="step".');
-    }
-  },
   'waterfall-chart'({ measure, by }) {
     const measures = splitList(measure).length;
     if (measures && splitList(by).length && measures > 1) {
@@ -70,8 +56,12 @@ const CHECKS = {
   },
 };
 
-// Throws an Error (with a `code`) for what the tag cannot draw. Tags without checks pass.
+// Throws an Error (with a `code`) for what the tag cannot draw. Tags without checks pass. A tag defined by a
+// definition (src/registry.js) has its own checks.
 export function checkChartAttributes(tag, attrs = {}) {
+  if (definitionOf(tag)) {
+    return checkDefined(tag, attrs);
+  }
   CHECKS[tag]?.(attrs);
 }
 
@@ -87,6 +77,10 @@ export const HISTOGRAM_BINS = 20;
 
 // - spec: what buildQuerySpec gives for the attributes; attrs: the attributes as written
 export function chartQuery(tag, spec, attrs = {}) {
+  const definition = definitionOf(tag);
+  if (definition) {
+    return definition.query?.spec ? definition.query.spec(spec, attrs) : spec;
+  }
   if (tag === 'scatter-chart') {
     // X, Y, then the size; the color describes `by`, as the attributes of a <data-table>
     const size = (attrs.size || '').trim();
@@ -99,12 +93,9 @@ export function chartQuery(tag, spec, attrs = {}) {
       limit: spec.limit ?? SCATTER_LIMIT,
     };
   }
-  if (tag === 'funnel-chart' || tag === 'waterfall-chart') {
+  if (tag === 'waterfall-chart') {
     // With by, one measure; without, one row holding every step
     return splitList(attrs.by).length ? { ...spec, measures: spec.measures.slice(0, 1) } : spec;
-  }
-  if (tag === 'heatmap-chart') {
-    return { ...spec, measures: spec.measures.slice(0, 1) };
   }
   if (tag === 'histogram-chart') {
     // One dimension, cut into bins by the engine (`bins` of the query), and one measure: count(*) with table.

@@ -9,6 +9,8 @@
 // Pure module (no DOM, no network): it runs in the browser and in Node. It reads text and runs nothing: the
 // code of <script> blocks is not checked. Every rule about a tag or an attribute comes from src/manifest.js.
 import { MANIFEST } from './manifest.js';
+import { viewReference } from './view.js';
+import { withViewDefaults } from './outputs/view_defaults.js';
 import { RULE_LEVELS, WIDTH_UNITS, currencyProblem, isNumberFormat, parseFormat, splitRules } from './format.js';
 import { isStateResult } from './state_results.js';
 import { isSafeLink, linkNames, pickColumns } from './components/table_helpers.js';
@@ -591,6 +593,17 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
         present.add(known.get(attribute.name).name);
       }
     }
+    // An attribute that reads the view (src/view.js), $name or $name|fallback: checked with its fallback, else not at
+    // all (its value is chosen in the page); it counts as written
+    for (const [attribute, value] of Object.entries(attrs)) {
+      const reference = viewReference(value);
+      if (reference && reference.fallback !== null) {
+        attrs[attribute] = reference.fallback;
+      }
+      else if (reference) {
+        delete attrs[attribute];
+      }
+    }
     const hasTable = Boolean(tag.attributes.table && (attrs.table || '').trim());
     if (DATA_KINDS.includes(tag.kind)) {
       if (hasTable && isStateResult(attrs.table)) {
@@ -1015,7 +1028,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
 
   // The outputs (src/outputs/check.js): where their tags are, what they take, what each channel refuses or simplifies
   if (outputTags || /\sfor\s*=/i.test(text)) {
-    for (const problem of checkOutputs(parseTree(text))) {
+    for (const problem of checkOutputs(withViewDefaults(parseTree(text)))) {
       const entry = { code: problem.code, line: lineOf(problem.offset), ...(problem.tag ? { tag: problem.tag } : {}), ...(problem.attribute ? { attribute: problem.attribute } : {}), message: problem.message, ...(problem.output ? { output: problem.output } : {}) };
       (problem.level === 'error' ? errors : warnings).push(entry);
     }

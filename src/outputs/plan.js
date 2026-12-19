@@ -4,14 +4,17 @@
 //
 //   const plan = planOutputs(html, { today: '2026-12-14', timezone: 'Europe/Paris', outputs: ['email'] });
 //   // { as_of, today, timezone, state, selection, queries: [{ key, spec, components }], outputs }
+import { withViewDefaults } from './view_defaults.js';
 import { buildQuerySpec, splitList, comparisonMethod } from '../query_spec.js';
 import { presetRange, previousRange } from '../periods.js';
 import { chartQuery } from '../components/chart_shapes.js';
 import { totalsSpec } from '../components/table_helpers.js';
 import { parseTree, elements } from './tree.js';
 import { readOutputs, selection, selected } from './select.js';
-import { CHART_TAGS, DATA_TAGS, FILTER_TAGS, verdictOf } from './kinds.js';
+import { FILTER_TAGS, isChart, isData, isFigure, verdictOf } from './kinds.js';
 import { queryKey } from './key.js';
+import { definitionOf, queryOf } from '../registry.js';
+import '../components/definitions.js';
 import { todayIn } from './text.js';
 
 const OPTIONS_OF_THE_PAGE = ['date_granularity', 'period_comparison_method'];
@@ -101,10 +104,7 @@ const QUERY_SETTINGS = {
   'doughnut-chart': (attrs) => ({ multi: false, defaultSort: { sort_by: attrs.by || null, sort_ascending: true }, excludeBreakdownFilter: true }),
   'scatter-chart': (attrs) => ({ multi: true, defaultSort: { sort_by: firstMeasure(attrs), sort_ascending: false }, excludeBreakdownFilter: true }),
   'histogram-chart': (attrs) => ({ multi: false, defaultSort: { sort_by: attrs.by || null, sort_ascending: true }, excludeBreakdownFilter: true }),
-  'heatmap-chart': (attrs) => ({ multi: false, defaultSort: { sort_by: firstBy(attrs), sort_ascending: true }, excludeBreakdownFilter: true }),
-  'funnel-chart': (attrs) => ({ multi: true, defaultSort: { sort_by: firstMeasure(attrs), sort_ascending: false }, excludeBreakdownFilter: true }),
   'waterfall-chart': (attrs) => ({ multi: true, defaultSort: { sort_by: firstBy(attrs), sort_ascending: true }, excludeBreakdownFilter: true }),
-  'score-card': () => ({ multi: false }),
   'bi-value': () => ({ multi: false }),
   'data-table': () => ({ multi: true, defaultBreakdownLimit: 12 }),
 };
@@ -126,11 +126,13 @@ export function componentQueries(node, state) {
       return { role: `by:${dimension}`, spec: componentQueries({ tag: 'bar-chart', attrs: chart }, state)[0].spec, attrs: chart };
     });
   }
-  const settings = QUERY_SETTINGS[node.tag]?.(attrs);
-  if (!settings) {
+  // A component written as a definition (src/registry.js): its query, as in the page
+  const definition = definitionOf(node.tag);
+  const settings = !definition && QUERY_SETTINGS[node.tag]?.(attrs);
+  if (!definition && !settings) {
     return [];
   }
-  let spec = buildQuerySpec(attrs, state, {
+  let spec = definition ? queryOf(definition, attrs, state, { check: false }) : buildQuerySpec(attrs, state, {
     multi: settings.multi,
     defaultSort: settings.defaultSort || {},
     excludeBreakdownFilter: Boolean(settings.excludeBreakdownFilter),
@@ -140,7 +142,7 @@ export function componentQueries(node, state) {
     const tooltip = splitList(attrs.tooltip);
     spec = { ...spec, measures: [...spec.measures, ...tooltip.filter((measure, k) => !spec.measures.includes(measure) && tooltip.indexOf(measure) === k)] };
   }
-  else if (CHART_TAGS.includes(node.tag)) {
+  else if (!definition && isChart(node.tag)) {
     spec = chartQuery(node.tag, spec, attrs);
   }
   const queries = [{ role: 'main', spec }];
@@ -150,7 +152,7 @@ export function componentQueries(node, state) {
       queries.push({ role: 'totals', spec: totals });
     }
   }
-  if ((node.tag === 'score-card' || node.tag === 'bi-value') && spec.mode === 'table' && present(attrs, 'compare')) {
+  if (isFigure(node.tag) && spec.mode === 'table' && present(attrs, 'compare')) {
     let method = null;
     try {
       method = comparisonMethod(attrs.compare, state.options?.period_comparison_method);
@@ -194,13 +196,13 @@ export function askedOutputs(outputs, asked) {
 // The data components an output takes, in document order
 export function outputComponents(root, output) {
   const { nodes } = selection(root, output);
-  return Array.from(selected(nodes, output)).filter((node) => DATA_TAGS.includes(node.tag) && verdictOf(node, output.kind)?.level !== 'refused');
+  return Array.from(selected(nodes, output)).filter((node) => isData(node.tag) && verdictOf(node, output.kind)?.level !== 'refused');
 }
 
 // The plan of a document: { as_of, today, timezone, state, selection, queries, outputs }. Each query says its
 // contract, as every query: its key changes with it.
 export function planOutputs(html, { today, timezone = 'UTC', outputs: asked } = {}) {
-  const root = typeof html === 'string' ? parseTree(html) : html;
+  const root = withViewDefaults(typeof html === 'string' ? parseTree(html) : html);
   const day = today || todayIn(timezone);
   if (!DATE.test(day)) {
     throw new Error(`today is a day, YYYY-MM-DD: got "${day}"`);

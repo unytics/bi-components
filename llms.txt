@@ -17,6 +17,7 @@
 - [Sales dashboard · 1 · A](https://unytics.io/bi-components/examples/code/sales-dashboard/)
 - [Sales dashboard · 2 · A](https://unytics.io/bi-components/examples/code/sales-dashboard-sandbox/)
 - [Measures explorer · 1 · A](https://unytics.io/bi-components/examples/code/measures-explorer/)
+- [Components of your own · 1 · A](https://unytics.io/bi-components/examples/code/custom-components/)
 
 ## Examples · In a conversation · Your own chat
 
@@ -121,6 +122,7 @@
 - [window.dashboard and frames](https://unytics.io/bi-components/reference/window-dashboard/)
 - [Host library: embedDashboard, engines](https://unytics.io/bi-components/reference/embed-dashboard/)
 - [Validator and JSON form](https://unytics.io/bi-components/reference/validate/)
+- [Components of your own: BIComponents.define](https://unytics.io/bi-components/reference/define/)
 - [Prompt, conversation loop, chat kit](https://unytics.io/bi-components/reference/generative-ai/)
 - [React, Vue, Svelte](https://unytics.io/bi-components/reference/frameworks/)
 - [Generative UI catalogs](https://unytics.io/bi-components/reference/generative-ui-catalogs/)

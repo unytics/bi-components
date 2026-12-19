@@ -7,7 +7,7 @@
 //
 // Fonts: Inter 4 (SIL Open Font License 1.1, fonts/LICENSE.txt), subset to Latin, punctuation, currency and arrows
 // with fontTools (pyftsubset, kern and tnum kept, no hinting).
-import { chartOption, chartSize } from './chart_option.js';
+import { chartOption, chartSize, definedSvg, imageScale } from './chart_option.js';
 
 // The drawer of Node (png_node.js), imported when first needed: never part of a bundle for the browser
 const NODE_PLATFORM = './png_node.js';
@@ -20,9 +20,15 @@ async function defaultPlatform() {
   return nodePlatform();
 }
 
-// The SVG of a chart, by ECharts' server side rendering; the instance is disposed at once
+// The SVG of a chart, by ECharts' server side rendering (the instance is disposed at once), or the one of its definition
 export function chartSvg(echarts, block, { width, height, locale, title }) {
-  const chart = echarts.init(null, null, { renderer: 'svg', ssr: true, width, height });
+  // A definition that draws its own SVG: without ECharts
+  const own = definedSvg(block, { width, height, locale });
+  if (own !== null) {
+    return own;
+  }
+  const scale = imageScale(block);
+  const chart = echarts.init(null, null, { renderer: 'svg', ssr: true, width: Math.round(width * scale), height: Math.round(height * scale) });
   try {
     chart.setOption(chartOption(block, { width, height, locale, title }));
     return chart.renderToSVGString();

@@ -3,9 +3,12 @@ import { sparklinePoints } from './sparkline.js';
 import { isNumberFormat, localizeDigits, readVariation, ruleOf, splitRules, variationBetween } from '../format.js';
 import { answerColumn, comparisonNote, formatOf, labelKey, previousColumn, variationFormat } from '../answer.js';
 import { localeOf } from '../i18n.js';
+import { optionContext } from '../definition_context.js';
+import { queryOf, setLevelClass } from '../registry.js';
+import './definitions.js';
 import { layoutAttributes } from '../print.js';
 import { previousRange } from '../periods.js';
-import { comparisonMethod, displayName } from '../query_spec.js';
+import { comparisonMethod, displayName, splitList } from '../query_spec.js';
 import { loadLibrary } from './libraries.js';
 
 // Formats: eur | pct | int | dec, a currency (usd, currency:USD), or a spreadsheet pattern such as '#,##0' /
@@ -52,7 +55,15 @@ class ValueElement extends ChartElement {
 
   async formatted_value(result, spec) {
     const measure = spec.measures[0];
-    return format(result.rows[0][measure], this.measure_format(result, measure), localeOf(this));
+    return this.compact_or(result.rows[0][measure], this.measure_format(result, measure));
+  }
+
+  // compact (a <score-card>): a big value shortened (€190.5K), the whole value in the tooltip of the card
+  async compact_or(value, pattern) {
+    if (this.hasAttribute('compact') && this.getAttribute('compact') !== 'false' && typeof value === 'number' && Math.abs(value) >= 10000 && pattern !== 'pct' && (!pattern || isNumberFormat(pattern))) {
+      return this.format_value(value, pattern, { compact: true });
+    }
+    return format(value, pattern, localeOf(this));
   }
 
   async generate_html(result, spec) {
@@ -78,38 +89,9 @@ const SPARKLINE_WIDTH = 120;
 const SPARKLINE_HEIGHT = 28;
 
 
-class ScoreCard extends ValueElement {
-
-  // Left-aligned, as a column of figures: the label, the figure (tabular, never cut), its change and its trend
-  get css() {
-    return `
-      /* (a container: the figure gets smaller in a narrow card, rather than cut. Never wider than its cell:
-         three cards side by side on a phone stay in their columns rather than run into each other) */
-      :host { display: block; container-type: inline-size; min-width: min(8em, 100%); }
-      .container { text-align: left; }
-      p { margin: 0; }
-      .title { font-size: .8125em; font-weight: 500; line-height: 1.35; color: var(--bic-muted, inherit); }
-      .value { font-size: 2em; font-weight: 600; line-height: 1.15; letter-spacing: -.01em; margin-top: .15rem; white-space: pre-line; }
-      .value code { font: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
-      @container (width < 14em) { .value { font-size: 1.5em; } }
-      /* Narrower: the figure follows the width of the card (about 6em for "€1,121,103"), and wraps as a last resort */
-      @container (width < 10em) { .value { font-size: clamp(.9em, 15cqi, 1.25em); } .value code { white-space: normal; overflow-wrap: anywhere; } }
-      .delta-row { margin-top: .3rem; font-size: .8125em; line-height: 1.35; }
-      .delta { display: inline-block; padding: 0 .35em; border-radius: calc(var(--bic-radius, .25rem) * .75); font-weight: 600; white-space: nowrap; }
-      .delta.good { color: var(--bic-success, #0b7a3e); background: color-mix(in srgb, var(--bic-success, #0b7a3e) 12%, transparent); }
-      .delta.bad { color: var(--bic-error, #c62a1f); background: color-mix(in srgb, var(--bic-error, #c62a1f) 12%, transparent); }
-      .delta.neutral { background: color-mix(in srgb, currentColor 8%, transparent); }
-      .delta-label, .target-text { color: var(--bic-muted, inherit); }
-      .sparkline { display: block; margin: .5rem 0 0; width: 100%; max-width: 100%; height: 28px; overflow: visible; }
-      .sparkline polyline { fill: none; stroke: var(--bic-primary, #0e7490); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-      .target { margin: .6rem 0 0; }
-      .target-bar { height: 4px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 10%, transparent); }
-      .target-fill { height: 100%; border-radius: 2px; background: var(--bic-primary, #0e7490); }
-      .target.reached .target-fill { background: var(--bic-success, #0b7a3e); }
-      .target-text { margin-top: .3rem; font-size: .8125em; }
-      ${RULE_CSS}
-    `;
-  }
+// What a key figure of a definition (src/registry.js, level figure: <score-card>) and a <bi-value> share: the
+// queries of the value, of the period compared and of the trend, and what the card writes, as `figure`
+class KeyFigure extends ValueElement {
 
   // The queries a card sends besides the one of its value:
   // - previous: with `table` and `compare`, the same query on the period of comparison. (With named
@@ -131,7 +113,9 @@ class ScoreCard extends ValueElement {
       }
     }
     else if (granularity) {
-      extras.trend = { ...spec, dimensions: null, date_granularity: granularity, period_comparison_method: null, sort_by: null, limit: null };
+      // sparkline-compare: the engine gives the period compared too, drawn dashed behind the line
+      const compared = this.hasAttribute('sparkline-compare') && this.getAttribute('sparkline-compare') !== 'false';
+      extras.trend = { ...spec, dimensions: null, date_granularity: granularity, ...(compared ? {} : { period_comparison_method: null }), sort_by: null, limit: null };
     }
     return extras;
   }
@@ -179,8 +163,7 @@ class ScoreCard extends ValueElement {
 
   // The variation against the period of comparison, { value, format } (readVariation), value null when there is
   // none. variation="absolute" (or "ratio") on the tag wins over the column of the measure.
-  read_variation(result, measure) {
-    const attr = this.getAttribute('variation');
+  read_variation(result, measure, attr = this.getAttribute('variation')) {
     if (!result.previous) {
       return readVariation(result.rows[0], result, measure, { attr });
     }
@@ -194,37 +177,58 @@ class ScoreCard extends ValueElement {
     return { value: variationBetween(result.rows[0][measure], result.previous.rows?.[0]?.[measure], format), format };
   }
 
-  // `note`: what the engine says of the comparison (comparisonNote), shown only on hover (title) and given to screen
-  // readers as the description of the badge; nothing more is written on the card.
-  badge_html(variation, measureFormat, note = null) {
+  // The change against the period compared, or null: its text, its tone (good="down": a cost or a churn rate, where
+  // a decrease is the good news; good="none": no judgement), what a screen reader says ("+4.2% compared with the
+  // previous period") and what the engine says of the comparison (`note`, comparisonNote)
+  change_of(variation, measureFormat, note = null) {
     const delta = variation.value;
     if (delta === null) {
-      return '';
+      return null;
     }
-    // good="down": a cost or a churn rate, where a decrease is the good news. good="none": no judgement.
     const good = this.getAttribute('good');
-    const tone = good === 'none' ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
     const label = this.getAttribute('compare-label');
-    // Read as a whole by a screen reader: "+4.2% compared with the previous period" (the badge alone says "+4.2%")
-    const text = this.format_variation(variation, measureFormat);
-    const spoken = `${text} ${label || this.msg('scorecard.change')}`;
-    const noted = note ? escapeHtml(note) : '';
-    return `<p class="delta-row"${noted ? ` title="${noted}"` : ''}><span class="delta ${delta < 0 ? 'down' : 'up'} ${tone}" role="img" aria-label="${escapeHtml(spoken)}"${noted ? ` aria-description="${noted}"` : ''}>${escapeHtml(text)}</span>${label ? ` <span class="delta-label" aria-hidden="true">${escapeHtml(label)}</span>` : ''}</p>`;
+    const written = this.format_variation(variation, measureFormat);
+    // A change too small to be written ("0%", "-0.0%") is no change: said so, never in the colour of a fall
+    if (!/[1-9]/.test(written)) {
+      const text = this.msg('explorer.no_change');
+      return { value: 0, text, tone: 'neutral', label: label || '', spoken: `${text} ${label || this.msg('scorecard.change')}`, note: note || null, none: true };
+    }
+    const tone = good === 'none' ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
+    return { value: delta, text: written, tone, label: label || '', spoken: `${written} ${label || this.msg('scorecard.change')}`, note: note || null };
   }
 
-  // An inline SVG: a card stays light, without ECharts.
-  async sparkline_html(result, spec, pattern) {
+  with_delta(change, result, measure, pattern) {
+    if (!change || change.none || !this.hasAttribute('delta') || this.getAttribute('delta') === 'false' || pattern === 'pct') {
+      return change;
+    }
+    // From the two values, not from a column of change the engine may give as a ratio
+    const row = result.rows[0];
+    const before = result.previous ? result.previous.rows?.[0]?.[measure] : row?.[previousColumn(result, measure)];
+    const absolute = { value: variationBetween(row?.[measure], before, 'absolute'), format: 'absolute' };
+    // (no change: nothing to add to the 0%)
+    if (absolute.value === null || absolute.value === 0) {
+      return change;
+    }
+    const big = Math.abs(absolute.value) >= 10000 && this.hasAttribute('compact');
+    const text = big ? `${absolute.value > 0 ? '+' : ''}${this.format_value(absolute.value, pattern, { compact: true })}` : this.format_variation(absolute, pattern);
+    return { ...change, text: `${text} ${change.text}`, spoken: `${text} ${change.spoken}` };
+  }
+
+  // The trend of `sparkline`, or null: the points of its lines, and its first and last values with their period
+  async trend_of(result, spec, pattern) {
     const rows = result.trend?.rows;
     if (!rows) {
-      return '';
+      return null;
     }
     const measure = spec.measures[0];
     const values = rows.map((row) => (typeof row[measure] === 'number' && Number.isFinite(row[measure]) ? row[measure] : null));
-    const lines = sparklinePoints(values, SPARKLINE_WIDTH, SPARKLINE_HEIGHT);
+    const column = previousColumn(result.trend, measure);
+    const before = column ? rows.map((row) => (typeof row[column] === 'number' && Number.isFinite(row[column]) ? row[column] : null)) : [];
+    const lines = sparklinePoints(values, SPARKLINE_WIDTH, SPARKLINE_HEIGHT, 2, before);
     if (!lines.length) {
-      return '';
+      return null;
     }
-    // First and last values, with their period: for screen readers and the tooltip
+    const previous = before.length ? sparklinePoints(before, SPARKLINE_WIDTH, SPARKLINE_HEIGHT, 2, values) : [];
     const time = labelKey(result.trend_spec);
     const describe = async (index) => {
       // (a period that is a number, such as a year, is written as it is: 2026, not 2,026)
@@ -232,67 +236,99 @@ class ScoreCard extends ValueElement {
       const period = typeof at === 'number' ? String(at) : this.format_value(at).replace(/T00:00:00(\.000)?Z?$/, '');
       return `${period === '—' ? '' : `${period}: `}${await format(values[index], pattern, localeOf(this))}`;
     };
-    const title = escapeHtml(`${await describe(values.findIndex((value) => value !== null))} → ${await describe(values.findLastIndex((value) => value !== null))}`);
-    return `
-      <svg class="sparkline" part="sparkline" viewBox="0 0 ${SPARKLINE_WIDTH} ${SPARKLINE_HEIGHT}" preserveAspectRatio="none" width="${SPARKLINE_WIDTH}" height="${SPARKLINE_HEIGHT}" role="img" aria-label="${title}">
-        <title>${title}</title>
-        ${lines.map((points) => `<polyline points="${points}"></polyline>`).join('')}
-      </svg>
-    `;
+    const title = `${await describe(values.findIndex((value) => value !== null))} → ${await describe(values.findLastIndex((value) => value !== null))}`;
+    return { lines, previous, width: SPARKLINE_WIDTH, height: SPARKLINE_HEIGHT, title };
   }
 
-  // target="1200000": a thin progress bar and "82% of target". target="1200000:Budget": "82% of Budget".
-  // The bar is full and green from 100 %.
-  target_html(value) {
-    // A number as a whole: "1,200,000" or "1.2M" draws nothing, rather than the progress to 1
-    const written = this.getAttribute('target') || '';
-    const colon = written.indexOf(':');
-    const raw = (colon === -1 ? written : written.slice(0, colon)).trim();
-    const label = colon === -1 ? '' : written.slice(colon + 1).trim();
-    const target = raw ? Number(raw) : NaN;
-    if (!Number.isFinite(target) || target <= 0 || typeof value !== 'number' || !Number.isFinite(value)) {
-      return '';
-    }
-    const percent = Math.round((value / target) * 100);
-    const filled = Math.max(0, Math.min(100, percent));
-    const share = this.format_value(percent / 100, 'pct');
-    const text = label ? this.msg('scorecard.target_named', { share, label }) : this.msg('scorecard.target', { share });
-    return `
-      <div class="target${value >= target ? ' reached' : ''}">
-        <div class="target-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${filled}" aria-label="${escapeHtml(text)}">
-          <div class="target-fill" style="width: ${value >= target ? 100 : Math.min(filled, 99)}%"></div>
-        </div>
-        <p class="target-text">${escapeHtml(text)}</p>
-      </div>
-    `;
-  }
-
-  async generate_html(result, spec) {
+  // What a key figure shows, for its definition to write (src/components/score_card.js)
+  async figure_of(result, spec) {
     const measure = spec.measures[0];
-    const title = this.getAttribute('title') || answerColumn(result, measure)?.label || titleify(displayName(measure));
-    const value = await this.formatted_value(result, spec);
     const pattern = this.measure_format(result, measure);
-    // Comparison (compare="year"): colored badge with the variation versus the comparison period
-    const badge = this.badge_html(this.read_variation(result, measure), pattern, comparisonNote(result, measure));
-    const sparkline = await this.sparkline_html(result, spec, pattern);
-    const level = this.rule_class(result, spec);
-    this.contentElement.innerHTML = `
-      <div class="container" part="card" role="group" aria-labelledby="bic-card-title">
-        <p class="title" part="label" id="bic-card-title">${escapeHtml(title)}</p>
-        <p class="value" part="value"><code${level ? ` class="${level}"` : ''}>${escapeHtml(value)}</code></p>
-        ${badge}
-        ${sparkline}
-        ${this.target_html(result.rows[0][measure])}
-      </div>
-    `;
+    const raw = result.rows[0][measure];
+    return {
+      measure,
+      title: this.getAttribute('title') || answerColumn(result, measure)?.label || titleify(displayName(measure)),
+      value: await this.formatted_value(result, spec),
+      raw,
+      format: pattern,
+      rule: ruleOf(raw, this.format_rules.rules) || null,
+      // Comparison (compare="year"): the variation versus the period compared; with delta, the change in the unit of
+      // the measure before it (+€5,951 +3.2%)
+      change: this.with_delta(this.change_of(this.read_variation(result, measure), pattern, comparisonNote(result, measure)), result, measure, pattern),
+      trend: await this.trend_of(result, spec, pattern),
+    };
   }
 
+}
+
+// The element of a definition of level figure: the library asks and computes, the definition writes
+export function figureElement(definition) {
+  return class DefinedFigure extends KeyFigure {
+
+    get css() {
+      return `${definition.figure.css || ''}\n${RULE_CSS}`;
+    }
+
+    // The query of the definition; one row with table, as every value
+    build_spec() {
+      const spec = queryOf(definition, this.attributes_map, this.query_state());
+      return spec.mode === 'table' ? { ...spec, limit: 1 } : spec;
+    }
+
+    async generate_html(result, spec) {
+      const figure = await this.figure_of(result, spec);
+      const ctx = optionContext(result, { spec, attr: (name) => this.getAttribute(name), locale: localeOf(this), lang: this.language });
+      this.contentElement.innerHTML = definition.figure.html(figure, ctx);
+      this.update_choice(spec.measures[0]);
+    }
+
+    // sets="measure": a click writes the view value `measure` with the measure of the card (src/view.js); the card
+    // is chosen while the view has it (or with the attribute selected, which a template writes)
+    get follows_view() {
+      return this.hasAttribute('sets');
+    }
+
+    update_choice(measure) {
+      const name = this.getAttribute('sets');
+      if (!name) {
+        // (only a card that was a choice has something to take back)
+        if (this.choosing) {
+          this.removeAttribute('data-selected');
+          this.removeAttribute('role');
+        }
+        return;
+      }
+      const chosen = this.hasAttribute('selected') || String(this.dashboard.filters.getView()[name] ?? '') === measure;
+      this.toggleAttribute('data-selected', chosen);
+      this.setAttribute('role', 'button');
+      this.setAttribute('aria-pressed', String(chosen));
+      if (this.tabIndex < 0) {
+        this.tabIndex = 0;
+      }
+      if (!this.choosing) {
+        this.choosing = (event) => {
+          if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') {
+            return;
+          }
+          event.preventDefault();
+          const sets = this.getAttribute('sets');
+          const own = splitList(this.getAttribute('measure'))[0];
+          if (sets && own) {
+            this.dashboard.filters.setView(sets, own);
+          }
+        };
+        this.addEventListener('click', this.choosing);
+        this.addEventListener('keydown', this.choosing);
+      }
+    }
+
+  };
 }
 
 // <bi-value>: one figure in a sentence, of <bi-markdown> or of any text of the page. The value, its change against the
 // period of comparison (a sign and a percentage, no arrow: the sign is text, never a colour alone), or both, as
 // `show` says. Inline: no title, no overlay, no skeleton; each state is a short text, and words for screen readers.
-class BiValue extends ScoreCard {
+class BiValue extends KeyFigure {
 
   get css() {
     return `
@@ -402,8 +438,10 @@ class BiValue extends ScoreCard {
       return element;
     };
     const change = () => {
-      const tone = good === 'none' || delta === 0 ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
-      return [span('change', `bic-change ${tone}`, this.format_variation(variation, pattern), { noted: true }), ...(label ? [` ${label}`] : [])];
+      const text = this.format_variation(variation, pattern);
+      // (a change too small to be written, "0%", is not in the colour of a rise or a fall)
+      const tone = good === 'none' || !/[1-9]/.test(text) ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
+      return [span('change', `bic-change ${tone}`, text, { noted: true }), ...(label ? [` ${label}`] : [])];
     };
     let nodes;
     if (show === 'previous') {
@@ -436,5 +474,5 @@ class BiValue extends ScoreCard {
 
 }
 
-customElements.define('score-card', ScoreCard);
 customElements.define('bi-value', BiValue);
+setLevelClass('figure', figureElement);
