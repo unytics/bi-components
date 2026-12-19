@@ -6156,10 +6156,11 @@ await check('explorer · measure focus: a tall chart, a table by period, rows by
 });
 
 await check('explorer · two in one page: each its own view, the grain follows the period, the keys of 1.25 refused', async () => {
-  const page = await open(context, `${url}/tests/e2e/pages/measures_explorer_two.html?x.measure=orders&x.view=measure`);
+  // The warnings are listened to before the page loads: a reload would cancel the start of DuckDB-WASM (WebKit)
   const warnings = [];
-  page.on('console', (message) => message.type() === 'warning' && warnings.push(message.text()));
-  await page.reload();
+  const page = await open(context, `${url}/tests/e2e/pages/measures_explorer_two.html?x.measure=orders&x.view=measure`, {
+    before: (page) => page.on('console', (message) => message.type() === 'warning' && warnings.push(message.text())),
+  });
   await settle(page);
   // An address of 1.25 is refused, with what to write instead
   assert.ok(warnings.some((one) => /x\.measure=orders: write v\.measures-explorer\.measure=orders/.test(one) && /x\.view=measure: write v\.measures-explorer\.detail=measure/.test(one)), warnings.join('\n'));

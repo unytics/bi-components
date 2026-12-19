@@ -178,7 +178,8 @@ const COUNT_RENDERS = () => {
 };
 
 // Opens a page and records everything that goes wrong in it (console errors, exceptions, failed requests).
-export async function open(context, url) {
+// `before(page)`: listeners to set before the page loads (what it prints while loading)
+export async function open(context, url, { before } = {}) {
   const page = await context.newPage();
   page.problems = [];
   page.on('console', (message) => {
@@ -188,6 +189,7 @@ export async function open(context, url) {
   });
   page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
   page.on('requestfailed', (request) => page.problems.push(`request failed: ${request.url().slice(0, 120)} (${request.failure()?.errorText})`));
+  await before?.(page);
   await page.goto(url);
   return page;
 }
