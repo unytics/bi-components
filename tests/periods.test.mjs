@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_PRESETS, PRESETS as NAMED, isPeriodDefault, isPreset, presetRange, previousRange } from '../src/periods.js';
+import { DEFAULT_PRESETS, PRESETS as NAMED, isPeriodDefault, isPreset, presetRange, previousRange, timeAxisLabels } from '../src/periods.js';
 
 test('yoy: both dates one year earlier', () => {
   assert.deepEqual(previousRange(['2026-06-01', '2026-11-29'], 'yoy'), ['2025-06-01', '2025-11-29']);
@@ -158,4 +158,18 @@ test('one list of presets: each name has a period and a label in each language; 
   for (const text of ['lastmonth', 'previous_month', '0d', '', '2026-02-30, 2026-03-01', '2026-06-01', '2026-06-01, 2026-07-01, 2026-08-01', 'last_month,']) {
     assert.equal(isPeriodDefault(text), false, text);
   }
+});
+
+test('timeAxisLabels: a few periods of the grain, on their own points, never crowded', () => {
+  const weeks = Array.from({ length: 14 }, (_, index) => new Date(Date.UTC(2026, 5, 29 + 7 * index)).toISOString().slice(0, 10));
+  const labels = timeAxisLabels(weeks, 'week', { count: 7 });
+  assert.deepEqual(labels.map((label) => label.text), ['Jun 29', 'Jul 13', 'Jul 27', 'Aug 10', 'Aug 24', 'Sep 7', 'Sep 21']);
+  assert.ok(labels.every(({ day }) => weeks.includes(day)));
+  // The year when it changes; a month with its year on the first and on January
+  assert.deepEqual(timeAxisLabels(['2025-12-22', '2025-12-29', '2026-01-05'], 'week').map((label) => label.text), ['Dec 22', 'Dec 29', 'Jan 5, 2026']);
+  assert.deepEqual(timeAxisLabels(['2025-11-01', '2025-12-01', '2026-01-01'], 'month').map((label) => label.text), ['Nov 2025', 'Dec', 'Jan 2026']);
+  assert.deepEqual(timeAxisLabels(['2026-07-01', '2026-10-01'], 'quarter').map((label) => label.text), ['Q3 2026', 'Q4 2026']);
+  assert.deepEqual(timeAxisLabels(['2025-01-01', '2026-01-01'], 'year').map((label) => label.text), ['2025', '2026']);
+  assert.equal(timeAxisLabels(weeks, null), null);
+  assert.equal(timeAxisLabels([], 'week'), null);
 });

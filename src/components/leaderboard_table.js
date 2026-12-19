@@ -91,7 +91,8 @@ function number(ctx, value, format, { full = false, sign = false } = {}) {
   return sign && value > 0 ? `+${text}` : text;
 }
 const ratio = (ctx, value) => (isNumber(value) ? ctx.variationText({ value: Math.round(value * 1000) / 1000 || 0, format: 'ratio' }) : '—');
-const tone = (delta) => (isNumber(delta) && delta > 0 ? 'up' : isNumber(delta) && delta < 0 ? 'down' : '');
+// The colour of a change: none for a change too small to be written ("0", "0%"), as a key figure says "no change"
+const tone = (delta, text) => (!/[1-9]/.test(text) ? '' : isNumber(delta) && delta > 0 ? 'up' : isNumber(delta) && delta < 0 ? 'down' : '');
 
 export default {
   tag: 'leaderboard-table',
@@ -227,8 +228,8 @@ export default {
             <td class="lb-num" title="${ctx.escape(number(ctx, one.measure, format, { full: true }))}">${ctx.escape(number(ctx, one.measure, format))}</td>
             ${additive ? `<td class="lb-num lb-muted">${isNumber(one.share) ? ctx.escape(ctx.numberFormat(one.share, 'pct')) : '—'}</td>` : ''}
             ${method ? `
-              <td class="lb-num lb-change ${tone(one.delta)}" title="${ctx.escape(ctx.msg('explorer.previous_value', { value: number(ctx, one.previous, format, { full: true }) }))}">${ctx.escape(number(ctx, one.delta, format, { sign: true }))}</td>
-              <td class="lb-num ${tone(one.delta)}">${ctx.escape(ratio(ctx, one.ratio))}</td>` : ''}
+              <td class="lb-num lb-change ${tone(one.delta, number(ctx, one.delta, format, { sign: true }))}" title="${ctx.escape(ctx.msg('explorer.previous_value', { value: number(ctx, one.previous, format, { full: true }) }))}">${ctx.escape(number(ctx, one.delta, format, { sign: true }))}</td>
+              <td class="lb-num ${tone(one.delta, ratio(ctx, one.ratio))}">${ctx.escape(ratio(ctx, one.ratio))}</td>` : ''}
             ${columns.map((name) => `<td class="lb-num">${ctx.escape(number(ctx, row[name], ctx.formatOf(name)))}</td>`).join('')}
           </tr>
         `;

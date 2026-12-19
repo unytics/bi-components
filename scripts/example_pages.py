@@ -54,6 +54,8 @@ PAGES = {
                                                  "The sales dashboard: score cards, charts, a table and filters"),
     "examples/code/measures-explorer.md": ("1 · A", "examples/measures-explorer.jpg", LIVE + "measures-explorer/",
                                           "The measures explorer: every measure, by every dimension"),
+    "examples/code/custom-components.md": ("1 · A", "examples/custom-components.jpg", LIVE + "custom-components/",
+                                           "Components of your own: maps, a map on OpenStreetMap tiles, a beeswarm, bars"),
     "examples/code/ai-sdk.md": ("2 · B", "examples/ai-sdk.jpg", LIVE + "ai-sdk/live",
                                 "A chat on the Vercel AI SDK, a dashboard in its answer"),
     "examples/code/open-webui.md": ("2 · B", "open-webui.png", SOURCE + "open-webui",

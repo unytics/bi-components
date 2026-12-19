@@ -14,6 +14,8 @@ import { axisBounds, axisTitle, buildSeries, echartsLocale as localeFor, checkSe
 import { drawPanels, panelsCss } from './panels.js';
 import { describeChart } from '../describe.js';
 import { localeOf } from '../i18n.js';
+import { timeAxisLabels } from '../periods.js';
+import { dayOf } from './explorer_model.js';
 
 
 // ---------------------------------------------------------------------------
@@ -813,12 +815,23 @@ class Chart extends ChartElement {
         data: bands,
       } : undefined;
     }
+    // The periods of a grain (time="week") are labelled on their own points, a few of them, as "Jul 6" or "Q3 2026":
+    // the ticks ECharts chooses fall between weekly points, crowded ("Jul 6 8")
+    const period_labels = is_time ? timeAxisLabels(labels.map((label) => dayOf(label)).filter(Boolean), spec?.date_granularity, {
+      count: Math.max(2, Math.floor((this.clientWidth || 600) / 90)),
+      locale: localeOf(this),
+    }) : null;
+    const period_text = new Map((period_labels || []).map(({ day, text }) => [Date.parse(`${day}T00:00:00Z`), text]));
     const label_axis = {
       type: is_time ? 'time' : 'category',
       data: is_time ? undefined : labels,
       // A time axis writes a label at each month and at days between them: on a narrow chart they would overlap.
       // Never `axisLabel: undefined`: ECharts takes it as the whole setting and draws no label on the axis.
       ...(is_time ? { axisLabel: { hideOverlap: true } } : {}),
+      ...(period_labels ? {
+        axisLabel: { hideOverlap: true, customValues: [...period_text.keys()], formatter: (value) => period_text.get(value) ?? '' },
+        axisTick: { customValues: [...period_text.keys()] },
+      } : {}),
       // (the dates of a time series need no title: the time column is named by the engine, not by the author)
       name: is_time && !has_by ? undefined : axisTitle(label_key, labels_of_columns),
       nameLocation: 'middle',

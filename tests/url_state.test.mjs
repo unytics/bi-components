@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { encodeState, decodeState, mergeState, readUrlState, writeUrlState } from '../src/url_state.js';
+import { encodeState, decodeState, mergeState, readUrlState, staleExplorerKeys, writeUrlState } from '../src/url_state.js';
 import { sanitizeFilters, sanitizeDateRange } from '../src/connectors/host-bridge.js';
 
 const EMPTY = { filters: {}, dateRange: null, options: {}, view: {} };
@@ -337,4 +337,35 @@ test('the view: v.<name>, as the options, never a filter', () => {
   assert.deepEqual(decodeState(params), state);
   assert.deepEqual(decodeState('v.__proto__=x&v.not+a+name=1&v.ok=json:2'), { filters: {}, dateRange: null, options: {}, view: { ok: 2 } });
   assert.equal(mergeState('v.measure=revenue&other=1', { view: { measure: 'orders' } }), 'other=1&v.measure=orders');
+});
+
+test('the view: the values of a composed component, v.<scope>.<name>; the keys x.* of 1.25 refused, with what to write', () => {
+  const state = { filters: {}, dateRange: null, options: {}, view: { 'sales.measure': 'orders', 'measures-explorer-2.sort': 'ratio asc', exclude: 'country' } };
+  const params = encodeState(state);
+  assert.match(params.toString(), /v\.sales\.measure=orders&v\.measures-explorer-2\.sort=ratio\+asc&v\.exclude=country/);
+  assert.deepEqual(decodeState(params), state);
+  // One scope at most, and a name after it
+  assert.deepEqual(decodeState('v.a.b.c=1&v.sales.=1&v..x=1&v.-a.x=1').view, {});
+  assert.deepEqual(staleExplorerKeys('x.view=measure&x.measure=orders&x.sort=ratio:asc&x.exclude=channel&f.country=France'), [
+    'x.view=measure: write v.measures-explorer.detail=measure',
+    'x.measure=orders: write v.measures-explorer.measure=orders',
+    'x.sort=ratio:asc: write v.measures-explorer.sort=ratio asc',
+    'x.exclude=channel: write v.exclude=channel',
+  ]);
+  assert.deepEqual(staleExplorerKeys('sales.x.grain=week', { prefix: 'sales' }), ['sales.x.grain=week: write sales.v.measures-explorer.grain=week']);
+  assert.deepEqual(staleExplorerKeys('x.other=1&v.measure=orders'), []);
+  // readUrlState says so in the console, once, and reads the rest
+  const warnings = [];
+  const warn = console.warn;
+  console.warn = (message) => warnings.push(message);
+  try {
+    const window = { location: { search: '?x.measure=orders&f.country=France', hash: '' } };
+    assert.deepEqual(readUrlState({ window }), { filters: { country: 'France' } });
+    readUrlState({ window });
+  }
+  finally {
+    console.warn = warn;
+  }
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /x\.measure=orders: write v\.measures-explorer\.measure=orders/);
 });

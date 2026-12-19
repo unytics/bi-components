@@ -5,6 +5,8 @@ When no component fits, write the chart yourself. A script gets the same two thi
 - **`window.dashboard`**: runs queries, holds the filters, the period and the theme;
 - **ECharts**: [Apache ECharts](https://echarts.apache.org/), with a theme named `app` that follows the colors of the page. `await BIComponents.echarts()` gives it.
 
+To make it a tag that a model writes, the validator checks and the outputs send: [Components of your own](../reference/define.md).
+
 ## A chart of your own
 
 ``` html

@@ -1,5 +1,8 @@
 # Components of your own
 
+The API to write a component (`BIComponents.define`, its levels, `ctx`, `outputs`) may change before 2.0: pin the
+version of the library a component is written for.
+
 Five components written outside the library, in this folder, with its public API only (`BIComponents.define`,
 `BIComponents.attributes`, `BIComponents.Component`). They sit next to the components of the library, share the filters
 of the page, and a click on a country filters the page as a click on a bar does (Ctrl / Cmd + click keeps only it).
@@ -55,27 +58,20 @@ export default ({ attributes }) => ({
 });
 ```
 
-The page loads the library, then defines them:
+The page loads the library and the components, in any order: a function pushed to `window.BIComponentsReady` runs
+once the library is there (at once if it already is), given `window.BIComponents`:
 
 ```html
 <script src="../../../dist/bi-components.js" defer></script>
 <script type="module">
   import defineAll from './components/index.js';
-  defineAll(window.BIComponents);
+  (window.BIComponentsReady ||= []).push(defineAll);
 </script>
 ```
 
-Three levels are used here:
-
-- `html`: `render(answer, ctx)` writes HTML (or SVG) from the answer, again at each answer and each change of the
-  selection. The library asks the query, shows the states, and wires `data-value` (a click filters the page). The
-  maps, the beeswarm and the target bars.
-- `element`: a class that extends `BIComponents.Component`, for what must live from one answer to the next: the map of
-  Leaflet keeps its zoom and its tiles. The library still asks the query of the definition and shows the states;
-  `this.select(value, event)` filters the page, `this.stateOf(value)` says whether a value is selected.
-- `outputs.svg(answer, ctx, { width, height })`: the image of `<my-choropleth-map>` in an email and a PNG, the same map
-  drawn in Node. Without it, a component of level `html` is a table of its answer in the outputs, or what its
-  `outputs.block` gives (bars that Slack and Teams draw themselves).
+Three levels of `define` are used here: `html` (HTML or SVG from the answer: the maps, the beeswarm, the bars),
+`element` (a class that keeps its map of Leaflet from one answer to the next) and `outputs.svg` (the image of the map in
+an email and a PNG, drawn in Node). Every level, `ctx` and `outputs`: [Components of your own](../../reference/define.md).
 
 ## The AI agent and the validator
 
@@ -97,7 +93,7 @@ page.html:2  warning  unknown-attribute  <my-choropleth-map> has no "fitt" attri
 
 - `resources: ['build/frame-components.js']`: the components, bundled as one classic script by `build.mjs` (a frame
   loads classic scripts only, each named by its policy). A resource runs before `bi-components.js`: `frame.js`
-  defines the components once the document is parsed.
+  pushes its components to `window.BIComponentsReady`, which the library defines when it loads.
 - `images: ['https://tile.openstreetmap.org/']`: the tiles. Each place given is a channel out of the frame (an image
   address can carry data to the logs of its server): name only a server you trust, see
   [the security controls](../../reference/security-controls.md).

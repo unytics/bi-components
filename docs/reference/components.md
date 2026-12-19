@@ -988,7 +988,7 @@ With `required`, on a `<value-filter>` or a `<period-filter>`, the components of
 
 How your server reads an option of your own: [Your own parameters](query-contract.md#your-own-parameters).
 
-With `variable` instead of `option`, it writes a [view value](#view-values): `<option-filter variable="grain" choices="week:Week, month:Month" default="week">`.
+With `variable` instead of `option`, it writes a [view value](#view-values): `<option-filter variable="grain" choices="week:Week, month:Month" default="week">`. Its `default` is what it shows until the viewer picks a value, never written in the view: the attributes that read it give the same fallback, `time="$grain|week"`.
 
 ### Active filters
 
@@ -1019,7 +1019,7 @@ What a component shows can be a value of the page that the viewer chooses: the m
     <score-card measure="orders" sets="shown"></score-card>
     ```
 
-A view value is written by `<option-filter variable="...">`, a component with `sets` (a [score card](#score-card), the title of a [leaderboard](#leaderboard)), or a script: `dashboard.filters.setView('shown', 'orders')`. Unlike an option, it is in no query: only the attributes it changes are. A value `""` leaves the attribute out. `$$` starts a value that is a plain `$`: `title="$$100 club"`. With `<url-state>` it goes in the address as `v.shown=orders`, and it crosses a sandbox as the options do.
+A view value is written by `<option-filter variable="...">`, a component with `sets` (a [score card](#score-card), the title of a [leaderboard](#leaderboard)), or a script: `dashboard.filters.setView('shown', 'orders')`. Unlike an option, it is in no query: only the attributes it changes are. A value `""` leaves the attribute out. `$$` starts a value that is a plain `$`: `title="$$100 club"`. With `<url-state>` it goes in the address as `v.shown=orders`, and it crosses a sandbox as the options do. A composed component, such as the [measures explorer](#measures-explorer), has view values of its own: [Components of your own](define.md#view-values-of-a-composition).
 
 ### What the viewer chooses to see
 
@@ -1377,11 +1377,11 @@ Three views:
 - **A dimension**: click the name of a leaderboard. Every measure is a column. Sort on any column, search a value, select all the values shown, or exclude them.
 - **A measure**: click "Detail over time". A tall chart, and a [table by period](#table-by-period). Choose a dimension in "Rows": a row per value, and a line per checked value.
 
-The toolbar shows the period, chooses the comparison ("No comparison" or a method, with the dates compared) and the grain of the charts. With named measures, the methods are the ones your engine declares. With `table`, the explorer asks the same query for the period before, as a [score card](#score-card) does.
+The toolbar shows the period, chooses the comparison ("No comparison" or a method, with the dates compared) and the grain of the charts. Until the viewer picks a grain, it follows the period. With named measures, the methods are the ones your engine declares. With `table`, the explorer asks the same query for the period before, as a [score card](#score-card) does; its chart then draws no line for the period compared (a chart compares with an engine of named measures only), the key figures, the leaderboards and the table by period do.
 
 The filters show as [pills](#active-filters) above the views: click a text to switch between "keep these values" and "exclude these values".
 
-The explorer is made of the components of this page: [score cards](#score-card) with `sets`, a line chart, [leaderboards](#leaderboard), a [table by period](#table-by-period), [active filters](#active-filters), and two option filters, tied by [view values](#view-values). With a [`<url-state>`](#selection-in-the-address) on the page, they go in the address (`v.dimension=country&v.sort=ratio%20asc`), next to the filters: `measure`, `dimension`, `detail`, `rows`, `sort`, `search`, `compare`, `grain` and `exclude`. Two explorers of a page share them.
+The explorer is made of the components of this page: [score cards](#score-card) with `sets`, a line chart, [leaderboards](#leaderboard), a [table by period](#table-by-period), [active filters](#active-filters), and two option filters, tied by [view values](#view-values). These values are its own: named after its `id`, else its tag (`measures-explorer`, then `measures-explorer-2`...), so two explorers of a page are independent. With a [`<url-state>`](#selection-in-the-address) on the page, they go in the address next to the filters, `v.<id>.<name>`: `v.sales.dimension=country&v.sales.sort=ratio%20asc` for `<measures-explorer id="sales">`, with `measure`, `dimension`, `detail`, `rows`, `sort`, `search`, `compare` and `grain`. The dimensions in exclude mode are the page's: `v.exclude=country`. The keys of 1.25 (`x.measure`...) are refused, with a warning in the console that says what to write.
 
 Below 600 pixels wide, the key figures go two by two, the leaderboards one per row, and the Δ column is hidden (its value is in the tooltip of Δ%).
 

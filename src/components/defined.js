@@ -68,3 +68,23 @@ window.BIComponents = Object.assign(window.BIComponents || {}, {
   // The attributes the components share, to build the attributes of a definition from
   attributes: ATTRIBUTES,
 });
+
+// A file of components may run before the library: a resource of a sandboxed frame (embedDashboard runs them before
+// bi-components.js), a script without defer. It writes
+//   (window.BIComponentsReady ||= []).push(({ define, attributes, Component }) => { define({ ... }); });
+// The functions waiting run once every module of the library is there (the definitions of the library first, whose
+// prefixes a page cannot take); those pushed later run at once. Each gets window.BIComponents.
+function ready(callback) {
+  try {
+    if (typeof callback !== 'function') {
+      throw new TypeError(`BIComponentsReady.push takes a function ({ define, attributes, Component }) => ..., not ${typeof callback}.`);
+    }
+    callback(window.BIComponents);
+  }
+  catch (error) {
+    console.error(error);
+  }
+}
+const waiting = Array.isArray(window.BIComponentsReady) ? window.BIComponentsReady : [];
+window.BIComponentsReady = { push: (...callbacks) => callbacks.forEach(ready) };
+queueMicrotask(() => waiting.forEach(ready));

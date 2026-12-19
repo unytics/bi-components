@@ -141,8 +141,10 @@ class FilterElement extends HTMLElement {
       this.register_requirement();
       // `default="..."`: the value at start, when the dashboard has none yet (each page with a <source-api>
       // gets a new dashboard, so each page starts from its defaults)
+      // (not for a value of the view, <option-filter variable>: its default is what it shows until the viewer picks
+      // one, never written, so that a default that changes, such as the grain of the period, keeps changing)
       const text = this.getAttribute('default');
-      if (text !== null && (this.current_value ?? null) === null) {
+      if (text !== null && !this.drives?.variable && (this.current_value ?? null) === null) {
         const value = this.parse_default(text.trim());
         if (value !== null && value !== undefined) {
           this.current_value = value;
@@ -409,7 +411,9 @@ class ChoiceFilter extends FilterElement {
 
   get value() {
     if (this.variable) {
-      return this.dashboard.filters.getView()[this.variable];
+      const value = this.dashboard.filters.getView()[this.variable];
+      const text = this.getAttribute('default');
+      return value ?? (text === null ? undefined : this.parse_default(text.trim()));
     }
     return this.option ? this.dashboard.filters.getOptions()[this.option] : this.dashboard.filters.get(this.dimension);
   }

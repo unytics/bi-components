@@ -298,13 +298,16 @@ test('state: BRIDGE_READY gets STATE_SYNC, FILTER_SET is validated, setState pus
   assert.deepEqual(changes[0].filters, { region: ['Bretagne', 'Occitanie'] });
   assert.deepEqual(changes[0].dateRange, ['2026-01-01', '2026-01-31']);
   assert.deepEqual(changes[0].options, { show_forecast: true });
+  // The view: names of the page and of a composed component (src/view.js), plain values
+  await receive({ type: 'FILTER_SET', filters: {}, view: { measure: 'orders', 'sales.dimension': 'country', 'a.b.c': 'x', 'sales.sort': { a: 1 } } });
+  assert.deepEqual(changes[1].view, { measure: 'orders', 'sales.dimension': 'country' });
   await receive({ type: 'FILTER_SET', filters: { region: { $ne: null } } });  // a filter holds plain values only
-  assert.equal(changes.length, 1);
+  assert.equal(changes.length, 2);
   assert.match(errors[0].message, /Rejected FILTER_SET/);
   bridge.setState({ theme: { mode: 'dark' } });
   assert.equal(sent.at(-1).type, 'STATE_SYNC');
   assert.equal(sent.at(-1).payload.theme.mode, 'dark');
-  assert.deepEqual(sent.at(-1).payload.filters, { region: ['Bretagne', 'Occitanie'] });
+  assert.deepEqual(sent.at(-1).payload.filters, {});
 });
 
 test('srcdoc: CSP first in <head>, no outgoing connection allowed', () => {

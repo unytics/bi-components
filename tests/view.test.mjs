@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDashboard } from '../src/dashboard.js';
-import { readsView, resolveAttributes, resolveValue, viewNames, viewReference } from '../src/view.js';
+import { isViewName, ownView, readsView, resolveAttributes, resolveValue, scopedName, viewNames, viewReference } from '../src/view.js';
 import { clearFilters, excludedDimensions, removeFilter, rowState, selectAll, selectionOf, switchMode, toggleValue } from '../src/selection.js';
 
 test('a view reference: $name, $name|fallback, $$ for a plain $', () => {
@@ -82,4 +82,20 @@ test('an exclusion needs at most MAX_VALUES values: it is written as the values 
   const { dashboard } = withValues(Array.from({ length: 1001 }, (_, index) => `v${index}`));
   dashboard.filters.set('sku', 'v1');
   await assert.rejects(switchMode(dashboard, 'sku'), RangeError);
+});
+
+test('the view values of a composed component: <scope>.<name>, read without the scope', () => {
+  assert.deepEqual(viewReference('$sales.measure|revenue'), { name: 'sales.measure', fallback: 'revenue' });
+  assert.deepEqual(viewReference('$measures-explorer-2.sort'), { name: 'measures-explorer-2.sort', fallback: null });
+  assert.equal(viewReference('$a.b.c'), null);
+  assert.ok(isViewName('measure') && isViewName('sales.measure') && isViewName('measures-explorer-2.grain'));
+  assert.ok(!isViewName('a.b.c') && !isViewName('-a.b') && !isViewName('sales.') && !isViewName('sales.my-name'));
+  assert.equal(scopedName('sales', 'measure'), 'sales.measure');
+  assert.equal(scopedName('sales', 'other.measure'), 'other.measure');
+  assert.equal(scopedName(null, 'measure'), 'measure');
+  const view = { 'sales.measure': 'orders', 'sales.sort': 'ratio asc', 'measures-explorer.measure': 'revenue', exclude: 'country' };
+  assert.deepEqual(ownView(view, 'sales'), { measure: 'orders', sort: 'ratio asc' });
+  assert.deepEqual(ownView(view, 'measures-explorer'), { measure: 'revenue' });
+  assert.deepEqual(ownView(view, null), view);
+  assert.equal(resolveValue('$sales.measure|revenue', view), 'orders');
 });

@@ -27,6 +27,7 @@ import { withoutPageTags } from '../page_tags.js';
 import { FONT_FILE, fontCss } from '../page_style.js';
 import { CONTRACT, checkQueryContract, showContract } from '../capabilities.js';
 import { DATE as DATE_COLUMN, checkDateName } from '../answer.js';
+import { isViewName } from '../view.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
@@ -1093,13 +1094,13 @@ export class HostBridge {
 
   handleFilterSet({ filters, dateRange, options, view }) {
     try {
-      const named = (values) => Object.fromEntries(Object.entries(values || {}).filter(([key, value]) => IDENTIFIER.test(key) && isPrimitive(value)).slice(0, 100));
+      const named = (values, valid = (key) => IDENTIFIER.test(key)) => Object.fromEntries(Object.entries(values || {}).filter(([key, value]) => valid(key) && isPrimitive(value)).slice(0, 100));
       const clean = {
         filters: sanitizeFilters(filters) || {},
         dateRange: sanitizeDateRange(dateRange),
         options: named(options),
         // The view (src/view.js): what the viewer opened, as the options
-        view: named(view),
+        view: named(view, isViewName),
       };
       Object.assign(this.state, clean);
       this.onStateChange?.(this.state);

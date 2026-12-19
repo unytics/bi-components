@@ -7,11 +7,13 @@
 // <option-filter> of the view. Inspired by the Explore dashboards of Rill (https://www.rilldata.com), re-implemented
 // here: no code of Rill is copied.
 //
-// What the viewer chooses is the view of the page (src/view.js), in the address with <url-state>:
-//   v.measure  the chosen measure          v.dimension  the dimension opened (its table)
-//   v.detail   "measure": the measure over time            v.rows  its rows by a dimension
-//   v.compare  the comparison, "none" for none             v.grain the grain of the time series
-//   v.sort, v.search  the order and the search of the table of a dimension; v.exclude (src/selection.js)
+// What the viewer chooses is in the view of the page (src/view.js), its own (v.<scope>.measure: its id, else
+// measures-explorer, src/components/compose_element.js), in the address with <url-state>:
+//   measure  the chosen measure                     dimension  the dimension opened (its table)
+//   detail   "measure": the measure over time       rows       its rows by a dimension
+//   compare  the comparison, "none" for none        grain      the grain of the time series
+//   sort, search  the order and the search of the table of a dimension
+// (v.measures-explorer.measure=orders); v.exclude, the dimensions in exclude mode, is the page's (src/selection.js).
 //
 // - measure, by: without them, every one the engine declares (its capabilities); with table, count(*) by every text
 //   column.
@@ -231,7 +233,7 @@ export default {
       if (detail) {
         const rows = setup.dimensions.includes(view.rows) ? view.rows : null;
         // A line per value once values of rows are selected (the others greyed); the total alone before
-        const chosen = rows && ctx.filters[rows] !== undefined && !excludedDimensions(view).includes(rows);
+        const chosen = rows && ctx.filters[rows] !== undefined && !excludedDimensions(ctx.page).includes(rows);
         return `
           <div class="mx" data-view="measure">
             ${toolbar}

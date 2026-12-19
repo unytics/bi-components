@@ -6833,6 +6833,65 @@
    "warnings": []
   },
   {
+   "name": "view values: an attribute $name|fallback is checked with its fallback, $name alone not at all",
+   "html": "<source-table name=\"orders\" url=\"orders.csv\" date-column=\"date\"></source-table>\n<option-filter variable=\"grain\" choices=\"week:Week, month:Month\" default=\"week\"></option-filter>\n<line-chart table=\"orders\" measure=\"$shown|sum(revenue)\" time=\"$grain|month\"></line-chart>\n<bar-chart table=\"orders\" measure=\"$shown\" by=\"country\"></bar-chart>\n<line-chart table=\"orders\" measure=\"sum(revenue)\" time=\"$grain|fortnight\"></line-chart>\n<leaderboard-table table=\"orders\" measure=\"sum(revenue)\" by=\"$explorer.dimension|country\" sets=\"dimension\" sort-by=\"$sort|sum(revenue) desc\"></leaderboard-table>",
+   "options": {},
+   "errors": [
+    {
+     "code": "invalid-value",
+     "line": 5,
+     "tag": "line-chart",
+     "attribute": "time",
+     "message": "time=\"fortnight\" is not a value of \"time\" on <line-chart>. The values are: day, week, month, quarter, year."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "outputs: a leaderboard is a chart of Slack, a view value read at its fallback",
+   "html": "<source-table name=\"orders\" url=\"orders.csv\"></source-table>\n<leaderboard-table id=\"countries\" table=\"orders\" measure=\"$measure|sum(revenue)\" by=\"country\" compare=\"previous\"></leaderboard-table>\n<period-table id=\"months\" table=\"orders\" measure=\"sum(revenue)\" time=\"month\"></period-table>\n<output-slack include=\"#countries, #months\"></output-slack>",
+   "options": {},
+   "errors": [
+    {
+     "code": "missing-date-column",
+     "line": 2,
+     "tag": "leaderboard-table",
+     "attribute": "compare",
+     "message": "compare=\"previous\" on <leaderboard-table table=\"orders\"> needs the date column of orders, and none is known: add date-column=\"...\" on <leaderboard-table> or on <source-table name=\"orders\">. As in <source-table name=\"orders\" url=\"...\" date-column=\"date\">."
+    },
+    {
+     "code": "missing-date-column",
+     "line": 3,
+     "tag": "period-table",
+     "attribute": "time",
+     "message": "time=\"month\" on <period-table table=\"orders\"> needs the date column of orders, and none is known: add date-column=\"...\" on <period-table> or on <source-table name=\"orders\">. As in <source-table name=\"orders\" url=\"...\" date-column=\"date\">."
+    },
+    {
+     "code": "output-refused",
+     "line": 3,
+     "tag": "period-table",
+     "message": "<period-table id=\"months\"> is a table of the page only, for now.",
+     "output": "slack"
+    }
+   ],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 2,
+     "tag": "leaderboard-table",
+     "message": "<leaderboard-table id=\"countries\"> is drawn as bars of its values in Slack, without its shares and changes.",
+     "output": "slack"
+    },
+    {
+     "code": "output-experimental",
+     "line": 4,
+     "tag": "output-slack",
+     "message": "Slack charts (data_visualization) are experimental: their blocks follow the documentation, their rendering is not verified yet.",
+     "output": "slack"
+    }
+   ]
+  },
+  {
    "name": "manifest: <bar-chart>",
    "html": "<bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>",
    "options": {},

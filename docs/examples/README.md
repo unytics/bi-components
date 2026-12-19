@@ -14,6 +14,8 @@ Each card answers the two questions of [Get started](../guides/index.md), who wr
 
 --8<-- "docs/examples/_cards/measures-explorer.md"
 
+--8<-- "docs/examples/_cards/custom-components.md"
+
 </div>
 
 ## In a conversation

@@ -186,14 +186,19 @@ class KeyFigure extends ValueElement {
       return null;
     }
     const good = this.getAttribute('good');
-    const tone = good === 'none' ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
     const label = this.getAttribute('compare-label');
-    const text = this.format_variation(variation, measureFormat);
-    return { value: delta, text, tone, label: label || '', spoken: `${text} ${label || this.msg('scorecard.change')}`, note: note || null };
+    const written = this.format_variation(variation, measureFormat);
+    // A change too small to be written ("0%", "-0.0%") is no change: said so, never in the colour of a fall
+    if (!/[1-9]/.test(written)) {
+      const text = this.msg('explorer.no_change');
+      return { value: 0, text, tone: 'neutral', label: label || '', spoken: `${text} ${label || this.msg('scorecard.change')}`, note: note || null, none: true };
+    }
+    const tone = good === 'none' ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
+    return { value: delta, text: written, tone, label: label || '', spoken: `${written} ${label || this.msg('scorecard.change')}`, note: note || null };
   }
 
   with_delta(change, result, measure, pattern) {
-    if (!change || !this.hasAttribute('delta') || this.getAttribute('delta') === 'false' || pattern === 'pct') {
+    if (!change || change.none || !this.hasAttribute('delta') || this.getAttribute('delta') === 'false' || pattern === 'pct') {
       return change;
     }
     // From the two values, not from a column of change the engine may give as a ratio
@@ -433,8 +438,10 @@ class BiValue extends KeyFigure {
       return element;
     };
     const change = () => {
-      const tone = good === 'none' || delta === 0 ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
-      return [span('change', `bic-change ${tone}`, this.format_variation(variation, pattern), { noted: true }), ...(label ? [` ${label}`] : [])];
+      const text = this.format_variation(variation, pattern);
+      // (a change too small to be written, "0%", is not in the colour of a rise or a fall)
+      const tone = good === 'none' || !/[1-9]/.test(text) ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
+      return [span('change', `bic-change ${tone}`, text, { noted: true }), ...(label ? [` ${label}`] : [])];
     };
     let nodes;
     if (show === 'previous') {

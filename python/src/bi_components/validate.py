@@ -51,6 +51,7 @@ from .sql import _table_expressions, check_expression, check_table_spec
 from ._state import _is_state_result
 from .errors import ViewError
 from .views import _check_view, extract_views, _view_problems
+from ._view import resolve_attributes, view_reference
 
 __all__ = ["static_dir"]
 
@@ -296,6 +297,14 @@ CHART_SETTINGS = {"axis": A.parse_axis, "colors": A.parse_colors, "annotations":
 
 ENTITIES = {"amp": "&", "lt": "<", "gt": ">", "quot": '"', "apos": "'", "nbsp": " "}
 _REFERENCE = re.compile(r"&(?:#([0-9]{1,7})|#x([0-9a-f]{1,6})|([a-z]+));", re.IGNORECASE)
+
+
+def _with_view_defaults(node: Any) -> None:
+    """The view of the page at its defaults, in the tree of the outputs (src/outputs/view_defaults.js)."""
+    for child in node.children:
+        if getattr(child, "attrs", None):
+            child.attrs = resolve_attributes(child.attrs, {})
+        _with_view_defaults(child)
 
 
 def _decode_entities(value: str) -> str:
@@ -1017,6 +1026,14 @@ def _validate_dashboard(
             lines[attribute["name"]] = attribute["line"]
             if attribute["name"] in known:
                 present.add(attribute["name"])
+        # An attribute that reads the view (_view.py), $name or $name|fallback: checked with its fallback, else not at
+        # all (its value is chosen in the page); it counts as written
+        for attribute_name, value in list(attrs.items()):
+            reference = view_reference(value)
+            if reference and reference["fallback"] is not None:
+                attrs[attribute_name] = reference["fallback"]
+            elif reference:
+                del attrs[attribute_name]
         has_table = bool(known.get("table") and trim(attrs.get("table") or ""))
         if tag["kind"] in DATA_KINDS:
             if has_table and _is_state_result(attrs.get("table")):
@@ -1209,7 +1226,9 @@ def _validate_dashboard(
         from .outputs._check import check_outputs
         from .outputs._tree import line_of, parse_tree
 
-        for problem in check_outputs(parse_tree(text)):
+        tree = parse_tree(text)
+        _with_view_defaults(tree)
+        for problem in check_outputs(tree):
             report(errors if problem["level"] == "error" else warnings, problem["code"], line_of(text, problem["offset"]), problem["tag"], problem.get("attribute"), problem["message"])
             if problem.get("output"):
                 (errors if problem["level"] == "error" else warnings)[-1]["output"] = problem["output"]

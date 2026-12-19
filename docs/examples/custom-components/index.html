@@ -59,12 +59,12 @@
   <output-slack title="Revenue by country" include="#revenue, #map, #targets, #tiles"></output-slack>
   <output-png include="#map"></output-png>
 
-  <!-- The library, then the components of this folder. Both are deferred: they run in this order, before the
-       components draw. -->
+  <!-- The library and the components of this folder. The components wait in BIComponentsReady until the library is
+       there: either may load first. -->
   <script src="../../../dist/bi-components.js" defer></script>
   <script type="module">
     import defineAll from './components/index.js';
-    defineAll(window.BIComponents);
+    (window.BIComponentsReady ||= []).push(defineAll);
   </script>
 
   <script src="../example-bar.js" defer></script>

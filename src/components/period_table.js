@@ -69,7 +69,8 @@ function number(ctx, value, format, { full = false } = {}) {
   return isNumber(value) ? ctx.numberFormat(value, format, { compact: !full && Math.abs(value) >= 10000 && format !== 'pct' }) : '—';
 }
 const ratio = (ctx, value) => (isNumber(value) ? ctx.variationText({ value: Math.round(value * 1000) / 1000 || 0, format: 'ratio' }) : '—');
-const tone = (value) => (isNumber(value) && value > 0 ? 'up' : isNumber(value) && value < 0 ? 'down' : '');
+// The colour of a change: none for a change too small to be written (ratio: "0%")
+const tone = (value) => (!isNumber(value) || Math.round(value * 1000) === 0 ? '' : value > 0 ? 'up' : 'down');
 
 export default {
   tag: 'period-table',

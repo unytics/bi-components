@@ -20,7 +20,11 @@ composition of components of the page, tied by view values, with no class of its
   are written by `<option-filter variable="name">`, `sets="name"` on a `<score-card>` (its measure) or a
   `<leaderboard-table>` (its dimension), and `dashboard.filters.setView(name, value)`; read by `getView()`. With
   `<url-state>`, in the address as `v.<name>=<value>`. They cross a sandbox in `FILTER_SET` and `STATE_SYNC`
-  (`view`, next to `options`).
+  (`view`, next to `options`). A composed
+  component (level `compose`) has view values of its own, `<scope>.<name>`, its scope being its `id`, else its tag
+  (`measures-explorer`, then `measures-explorer-2`...): two explorers of one page are independent, and the address
+  says `v.sales.measure=orders` for `<measures-explorer id="sales">`. `compose.scope: 'page'` keeps the names of a
+  template in the view of the page.
 - `<leaderboard-table measure by>`: the values of a dimension ranked by a measure, a bar each, the share and the change;
   a click filters the page. `columns`, a sortable `sort-by="$sort|..."`, `search="$search"`, `tools` (Select all,
   Exclude), `sets`. Sent as bars in Teams, Slack and Google Chat.
@@ -45,6 +49,14 @@ composition of components of the page, tied by view values, with no class of its
 
 ### Fixed
 
+- The labels of a time axis by `week` crowded ("Jul 6 8"): the ticks of ECharts fell between the weekly points. A
+  chart whose periods have a grain (day, week, month, quarter, year) labels a few of its own points, "Jul 6",
+  "Jul 2026", "Q3 2026", "2026", as many as its width holds.
+- A change that rounds to zero read "0%", or a red "-0%": a key figure (`<score-card>`, a `figure` of your own) says
+  "no change"; a cell of `<leaderboard-table>` and `<period-table>` and a `<bi-value>` keep their "0%", without the
+  colour of a rise or a fall.
+- In `<measures-explorer>`, the grain chosen by the period (days up to two months, then weeks...) stopped following
+  the period once drawn: it follows it until the viewer picks one.
 - The outputs wrote nothing for a definition of kind `table` or `explore` (`<leaderboard-table>`, `<period-table>`, a
   table of your own): it is now its block (bars in Slack and Teams), or a table of its answer.
 - An email with a definition of level `html` or `element` and no image (no `outputs.svg`, no `outputs.block`) failed
@@ -58,25 +70,38 @@ composition of components of the page, tied by view values, with no class of its
 
 | Before | Now |
 |---|---|
-| `x.view=dimension&x.dimension=country` | `v.dimension=country` |
-| `x.view=measure&x.measure=orders&x.rows=country` | `v.detail=measure&v.measure=orders&v.rows=country` |
-| `x.sort=ratio:asc`, `x.search=...` | `v.sort=ratio asc`, `v.search=...` |
-| `x.compare=none`, `x.compare=yoy`, `x.grain=month` | `v.compare=none`, `v.compare=yoy`, `v.grain=month` |
-| `x.exclude=country` (and its values) | `v.exclude=country`; the filter holds the values kept, as before |
+| `x.view=dimension&x.dimension=country` | `v.measures-explorer.dimension=country` |
+| `x.view=measure&x.measure=orders&x.rows=country` | `v.measures-explorer.detail=measure&v.measures-explorer.measure=orders&v.measures-explorer.rows=country` |
+| `x.sort=ratio:asc`, `x.search=...` | `v.measures-explorer.sort=ratio asc`, `v.measures-explorer.search=...` |
+| `x.compare=none`, `x.compare=yoy`, `x.grain=month` | `v.measures-explorer.compare=none`, `...compare=yoy`, `...grain=month` |
+| `x.exclude=country` (and its values) | `v.exclude=country`, the page's; the filter holds the values kept, as before |
 | A switch "Comparing" and a select of the method | One select: "No comparison", then the methods |
 | `[data-action="..."]` and `.mx-*` classes in its shadow root | Its parts: `<score-card>`, `<line-chart>`, `<leaderboard-table>`, `<period-table>`, `<active-filters>`, `<option-filter>` |
 
-An address with `x.` keys opens the overview: write `v.` keys. The view values are those of the page: two explorers
-of one page share them.
+`measures-explorer` is the scope of an explorer without an `id` (the second one without an id is `measures-explorer-2`);
+with `id="sales"`, write `v.sales.measure=orders`. An address with `x.` keys opens the overview, and the console says
+which keys to write instead (`x.measure=orders: write v.measures-explorer.measure=orders`).
+
+With `table`, the chart of the explorer draws no line for the period compared, as before (a chart compares with an
+engine of named measures only); the key figures, the leaderboards and the table by period do.
 
 ### Changed: `<option-filter>` takes `option` or `variable`
 
 `<option-filter>` without `option` was an error "needs a "option" attribute"; it is now "needs one of these
 attributes: option, variable". A page that writes `option` does not change.
 
+With `variable`, `default` is what the control shows until the viewer picks a value; it is never written in the view
+(an option keeps writing its default). An attribute that reads the value says the same default as its fallback:
+
+| Before | Now |
+|---|---|
+| `<option-filter variable="grain" default="week">` and `time="$grain"` | `<option-filter variable="grain" default="week">` and `time="$grain\|week"` |
+
 ### Changed: `view` in the state of a dashboard
 
 `dashboard.state`, `STATE_SYNC` and `FILTER_SET` carry `view` (`{}` when none), next to `options`; the `contract` does
 not change. A Host that compares the keys of the state, or rebuilds `FILTER_SET` with its own keys, adds `view`. A Host
-of an older version drops it: the view values of a sandboxed frame then do not survive a reload by the Host.
+of an older version drops it: the view values of a sandboxed frame then do not survive a reload by the Host. A name of
+the view is a word, or a scope and a word (`sales.measure`): a Host that checks the names of `view` as those of
+`options` (`\w{1,100}`) drops the values of a composed component.
 

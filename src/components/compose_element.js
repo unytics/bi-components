@@ -5,14 +5,23 @@
 // set, their children compared the same way), so that a part keeps its chart, its answer and its focus: a new value
 // of the view only changes the attributes that differ, and each part asks again only if its query changed.
 //
-// ctx: { attr(name), view, options, dateRange, msg(key, params), escape(text), lang, capabilities() (a promise of the
-// capabilities of the engine, or null; asked once per element) }.
+// ctx: { attr(name), view, page, options, filters, dateRange, msg(key, params), escape(text), lang, scope,
+// capabilities() (a promise of the capabilities of the engine, or null; asked once per element) }.
 // In the template, data-set="name" data-to="value" on a button writes the view on click (without data-to, it
 // removes the value); `escape: (attrs, view) => ({ name: value })` of the definition is what Escape writes.
 // The template draws nothing itself and asks nothing but the capabilities: its parts do.
+//
+// The view values of the template are those of the element: the names it reads and writes ($measure, data-set,
+// sets, <option-filter variable>, escape) are kept in the view of the page as `<scope>.<name>` (src/view.js), the
+// scope being the id of the element, else its tag, then its tag and its rank among those of the page without an
+// id (measures-explorer, measures-explorer-2...). ctx.view holds them without the scope, ctx.page the whole view.
+// A name the template writes with a scope ($sales.measure) is kept as written; `compose.scope: 'page'` keeps every
+// name of the template in the page. The attributes of the element itself are read with the view of the page
+// (measure="$measures|revenue, orders"), as those of any component.
 import { escapeHtml } from '../format.js';
 import { languageOf, msg } from '../i18n.js';
 import { setLevelClass } from '../registry.js';
+import { SCOPE, ownView, resolveAttributes, scopeElements, scopedName } from '../view.js';
 import { followDashboard, watchAttributes } from './base_chart.js';
 import './definitions.js';
 
@@ -93,10 +102,11 @@ function morphChildren(parent, next, document) {
   olds.slice(news.length).forEach((node) => node.remove());
 }
 
-// Writes `html` into `container`, keeping the nodes that stay
-export function morph(container, html) {
+// Writes `html` into `container`, keeping the nodes that stay; its view names put in `scope`
+export function morph(container, html, scope = null) {
   const template = container.ownerDocument.createElement('template');
   template.innerHTML = html;
+  scopeElements(template.content, scope);
   morphChildren(container, template.content, container.ownerDocument);
 }
 
@@ -151,12 +161,37 @@ export function composeElement(definition) {
       return this.capabilities_promise;
     }
 
-    context() {
+    // The scope of its view values (see above): null with compose.scope 'page'
+    get scope() {
+      if (definition.compose.scope === 'page') {
+        return null;
+      }
+      const id = this.id;
+      if (id) {
+        if (!SCOPE.test(id)) {
+          throw new Error(`<${this.localName} id="${id}">: the id of a composed component names its values in the view and the address (v.${'<id>'}.measure): letters, digits, "_" and "-", starting with a letter.`);
+        }
+        return id;
+      }
+      const peers = Array.from(this.getRootNode().querySelectorAll?.(this.localName) || []).filter((element) => !element.id);
+      const rank = peers.indexOf(this);
+      return rank > 0 ? `${this.localName}-${rank + 1}` : this.localName;
+    }
+
+    // Its attributes, read with the view of the page
+    get attrs() {
+      return resolveAttributes(written(this), this.dashboard.filters.getView());
+    }
+
+    context(scope = this.scope) {
       const filters = this.dashboard.filters;
-      const attrs = written(this);
+      const attrs = this.attrs;
+      const page = filters.getView();
       return {
         attr: (name) => (Object.hasOwn(attrs, name) ? attrs[name] : null),
-        view: filters.getView(),
+        view: ownView(page, scope),
+        page,
+        scope,
         options: filters.getOptions(),
         filters: filters.getAll(),
         dateRange: filters.getDateRange(),
@@ -182,11 +217,12 @@ export function composeElement(definition) {
       const token = (this.token || 0) + 1;
       this.token = token;
       try {
-        const html = await definition.compose.template(written(this), this.context());
+        const scope = this.scope;
+        const html = await definition.compose.template(this.attrs, this.context(scope));
         if (token !== this.token) {
           return;
         }
-        morph(this.root, html);
+        morph(this.root, html, scope);
         this.dataset.state = 'ready';
       }
       catch (error) {
@@ -220,11 +256,12 @@ export function composeElement(definition) {
       if (event.key !== 'Escape' || !definition.escape || event.target.closest('select') || !this.dashboard) {
         return;
       }
-      const values = definition.escape(written(this), this.dashboard.filters.getView()) || {};
+      const scope = this.scope;
+      const values = definition.escape(this.attrs, ownView(this.dashboard.filters.getView(), scope)) || {};
       if (Object.keys(values).length) {
         event.preventDefault();
         for (const [name, value] of Object.entries(values)) {
-          this.dashboard.filters.setView(name, value);
+          this.dashboard.filters.setView(scopedName(scope, name), value);
         }
       }
     }

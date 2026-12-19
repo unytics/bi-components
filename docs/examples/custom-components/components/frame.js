@@ -1,17 +1,10 @@
 // The components a sandboxed frame of embedDashboard gets (embed.html): bundled as one classic script, the only kind
-// the frame may load (`resources` of embedDashboard), by build.mjs. A resource runs before bi-components.js, which
-// comes last in the frame: the components are defined once the document is parsed, when BIComponents is there.
+// the frame may load (`resources` of embedDashboard), by build.mjs. A resource runs before bi-components.js: the
+// components wait in window.BIComponentsReady, which the library runs once it is there.
 import choroplethMap from './choropleth_map.js';
 import targetBars from './target_bars.js';
 import tileMap from './tile_map.js';
 
-const defineAll = () => {
-  const { define, attributes, Component } = window.BIComponents;
+(window.BIComponentsReady ||= []).push(({ define, attributes, Component }) => {
   [choroplethMap, targetBars, tileMap].forEach((make) => define(make({ attributes, Component })));
-};
-if (window.BIComponents?.define) {
-  defineAll();
-}
-else {
-  document.addEventListener('DOMContentLoaded', defineAll, { once: true });
-}
+});
