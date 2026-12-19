@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// The command of BI Components. Five commands:
+// The command of BI Components. Six commands:
 //
-//   bi-components validate <file.html | -> [--setup page|backend|sandbox] [--dictionary file.json | --measures file.json] [--tables file.json] [--date-columns orders=date | file.json] [--capabilities file.json] [--json]
+//   bi-components validate <file.html | -> [--components file.mjs] [--setup page|backend|sandbox] [--dictionary file.json | --measures file.json] [--tables file.json] [--date-columns orders=date | file.json] [--capabilities file.json] [--json]
 //
 // checks the HTML of a dashboard (src/validate.js) and prints one line per problem, or JSON with --json.
 // Exit code: 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
@@ -22,12 +22,22 @@
 // audits a Supabase project that answers the components with sql/supabase/install.sql (bin/check_supabase.mjs).
 // Exit code: 0 when no check fails, 1 when one does, 2 for a wrong usage.
 //
+//   bi-components reference [--components file.mjs]
+//
+// prints the reference of the tags a model reads (componentsReference, src/manifest.js; dist/components-reference.txt),
+// with the components of --components, defined outside the library.
+//
 //   bi-components render plan <file.html> [--today ...] | bi-components render <file.html> --answers answers.json
 //
 // renders the outputs a document declares (bin/render.mjs): email, Teams, Slack, Google Chat, Excel, PNG.
 // Exit code: 0, 1 when an asked output has an error, 2 for a wrong usage.
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { define } from '../src/registry.js';
+import * as ATTRIBUTES from '../src/attributes.js';
 import { validateDashboard, SETUPS } from '../src/validate.js';
+import { componentsReference } from '../src/manifest.js';
 import { measuresDictionary } from '../src/measures.js';
 import { checkContract } from '../src/capabilities.js';
 import { testEngine, httpEngine } from '../src/conformance.js';
@@ -39,6 +49,7 @@ const USAGE = `Usage: bi-components validate <file.html | -> [options]
        bi-components test-engine <url> [options]
        bi-components eval <cases dir> --model <name> (--answers <dir> | --command "..." | --hook file.mjs) [options]
        bi-components check-supabase --db-url <postgres url> [--json]
+       bi-components reference [--components file.mjs]
        bi-components render plan <file.html> | bi-components render <file.html> --answers answers.json [options]
 
 bi-components validate --help, bi-components test-engine --help, bi-components eval --help,
@@ -51,6 +62,9 @@ Checks the HTML of a dashboard: missing attributes, tags not closed, wrong value
 "-" reads the standard input.
 
 Options:
+  --components file.mjs          Components defined outside the library (BIComponents.define): a module whose default
+                                 export is a function ({ define, attributes, Component }) that defines them. Repeat it
+                                 for several. Their tags, attributes and checks are then known.
   --setup page|backend|sandbox   Where the dashboard runs. With sandbox, what a sandboxed frame refuses is reported.
   --dictionary file.json         { "measures": [...], "dimensions": [...], "attributes": [...] }: the names the server knows
   --measures file.json           A file of measures, in JSON: its names and synonyms are the dictionary.
@@ -64,6 +78,34 @@ Options:
                                  used when --dictionary, --measures and --tables are not given
   --json                         Print { ok, errors, warnings } as JSON
 `;
+
+const REFERENCE_USAGE = `Usage: bi-components reference [--components file.mjs]
+
+Prints the reference of the tags a model reads to write a dashboard (dist/components-reference.txt).
+
+Options:
+  --components file.mjs          Components defined outside the library, as for validate: their entries are printed
+                                 with those of the library. Repeat it for several.
+`;
+
+async function reference(args) {
+  const files = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const [name, inline] = args[index].split(/=(.*)/s);
+    if (name !== '--components') {
+      throw new UsageError(`Unknown option ${args[index]}`);
+    }
+    const given = inline ?? args[index += 1];
+    if (given === undefined) {
+      throw new UsageError('--components needs a value');
+    }
+    files.push(given);
+  }
+  await loadComponents(files);
+  const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  process.stdout.write(componentsReference(undefined, { version }));
+  return 0;
+}
 
 const TEST_ENGINE_USAGE = `Usage: bi-components test-engine <url> [options]
 
@@ -111,7 +153,7 @@ function dateColumns(given) {
 
 // No dependency: the arguments are read by hand
 function parse(args) {
-  const options = { json: false };
+  const options = { json: false, components: [] };
   const files = [];
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
@@ -125,6 +167,9 @@ function parse(args) {
     };
     if (name === '--json') {
       options.json = true;
+    }
+    else if (name === '--components') {
+      options.components.push(value());
     }
     else if (name === '--setup') {
       options.setup = value();
@@ -180,8 +225,27 @@ function parse(args) {
   return { file: files[0], options };
 }
 
-function validate(args) {
-  const { file, options: { json, ...options } } = parse(args);
+// --components file.mjs: its default export defines components, as a page does with window.BIComponents. The element
+// of the level element is not drawn here: any class stands for BIComponents.Component.
+async function loadComponents(files) {
+  for (const file of files) {
+    let module;
+    try {
+      module = await import(pathToFileURL(path.resolve(file)).href);
+    }
+    catch (error) {
+      throw new UsageError(`--components ${file}: cannot load it: ${error.message}`);
+    }
+    if (typeof module.default !== 'function') {
+      throw new UsageError(`--components ${file}: its default export is a function ({ define, attributes, Component }) that defines the components, such as export default ({ define, attributes }) => define({ tag: 'acme-gauge', ... })`);
+    }
+    await module.default({ define, attributes: ATTRIBUTES, Component: class {} });
+  }
+}
+
+async function validate(args) {
+  const { file, options: { json, components, ...options } } = parse(args);
+  await loadComponents(components);
   let html;
   try {
     html = readFileSync(file === '-' ? 0 : file, 'utf8');
@@ -359,7 +423,7 @@ async function render(args) {
   }
 }
 
-const COMMANDS = { validate: [validate, VALIDATE_USAGE], 'test-engine': [testEngineCommand, TEST_ENGINE_USAGE], eval: [evaluate, EVAL_USAGE], 'check-supabase': [checkSupabase, CHECK_SUPABASE_USAGE], render: [render, RENDER_USAGE] };
+const COMMANDS = { validate: [validate, VALIDATE_USAGE], 'test-engine': [testEngineCommand, TEST_ENGINE_USAGE], eval: [evaluate, EVAL_USAGE], 'check-supabase': [checkSupabase, CHECK_SUPABASE_USAGE], reference: [reference, REFERENCE_USAGE], render: [render, RENDER_USAGE] };
 
 const [command, ...args] = process.argv.slice(2);
 const [run, usage] = COMMANDS[command] || [null, USAGE];

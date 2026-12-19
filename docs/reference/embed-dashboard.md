@@ -23,6 +23,7 @@ const dashboard = embedDashboard(container, options);
 | `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
 | `resources` | A list of addresses, stylesheets (`.css`), classic scripts (`.js`) and fonts (`.woff2`, `.woff`), every dashboard gets, in this order, before the components. A font is only allowed by the policy of the frame: the `@font-face` of a stylesheet you give loads it. Anything else is refused. |
 | `css` | Your own rules, placed after the stylesheets. |
+| `images` | A list of places of `https` the frame may show images from, an origin or a folder ending with `/`: `images: ['https://tile.openstreetmap.org/']` for a map on OpenStreetMap tiles. Added to `img-src` of the policy of the frame, nothing else. None by default: each place is a channel out of the frame (an image address can carry data to the logs of its server), see [Images from a place you name](security-controls.md#images-from-a-place-you-name-images). |
 | `layout` | `true` (the default): each frame loads `layout.css`, next to `bi-components.js`, before `resources`. `false`: your own stylesheet lays out the page. See [Layout](theme.md#layout). |
 | `theme` | `'light'` or `'dark'` at start. |
 | `lang` | The language of the document (`'en'`): the texts of the components, numbers and dates. See [language](theme.md#language). |

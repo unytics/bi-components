@@ -26,8 +26,33 @@ composition of components of the page, tied by view values, with no class of its
   Exclude), `sets`. Sent as bars in Teams, Slack and Google Chat.
 - `<period-table measure time>`: a column per period, the total and its change, or a row per value of `by`.
 - `<active-filters>`: the filters of the page as pills, which turn into an exclusion and back.
+- `outputs.svg(answer, ctx, { width, height })` of a definition: the text of an `<svg>`, its image in an email and a
+  PNG, for a component that does not draw with ECharts (a map, a chart of another library). Pure: it runs in Node.
+- `BIComponents.Component`, the class of the level `element`, asks the query of its definition (`query`, as the outputs
+  do), and gives `this.context(answer, spec)` (the `ctx` of the other levels), `this.select(value, event)` (a click
+  filters the page, Ctrl / Cmd + click keeps only that value) and `this.stateOf(value)` (`{ checked, excluded }`).
+- `images` of `embedDashboard`: the places (an origin or a folder of `https`) a sandboxed frame may show images from,
+  such as the tiles of a map: `images: ['https://tile.openstreetmap.org/']`. None by default; each one is a channel out
+  of the frame (docs/reference/security-controls.md).
+- `bi-components validate --components file.mjs` and `bi-components reference --components file.mjs`: the components
+  of a module (its default export, `({ define, attributes, Component }) => ...`) are checked, and printed in the
+  reference a model reads, with those of the library.
+- An example of components written outside the library (`docs/examples/custom-components/`): a choropleth map and a
+  bubble map (d3-geo), a map on OpenStreetMap tiles (Leaflet), a beeswarm (Observable Plot) and bars against targets
+  (HTML and CSS), in a page and in a sandboxed frame.
 - `<score-card>`: `compact` (€190.5K), `delta` (+€5,951 before +3.2%), `sets`, `selected`, and `sparkline-compare`
   (with named measures, the period compared dashed behind the sparkline).
+
+### Fixed
+
+- The outputs wrote nothing for a definition of kind `table` or `explore` (`<leaderboard-table>`, `<period-table>`, a
+  table of your own): it is now its block (bars in Slack and Teams), or a table of its answer.
+- An email with a definition of level `html` or `element` and no image (no `outputs.svg`, no `outputs.block`) failed
+  with "No image for <tag>": it is a table of its answer.
+- The tabs of the outputs (`bi-components-outputs.js`, a bundle of its own) did not know the components a page defined
+  with `BIComponents.define`: they draw them now.
+- `layout.css` put the components of the library only in a card: every data component is in one now
+  (`[data-component]`, set by the library), those of `BIComponents.define` and `<leaderboard-table>` included.
 
 ### Changed: the address and the controls of `<measures-explorer>`
 

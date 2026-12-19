@@ -1,0 +1,120 @@
+# Components of your own
+
+Five components written outside the library, in this folder, with its public API only (`BIComponents.define`,
+`BIComponents.attributes`, `BIComponents.Component`). They sit next to the components of the library, share the filters
+of the page, and a click on a country filters the page as a click on a bar does (Ctrl / Cmd + click keeps only it).
+
+| Tag | What it draws | Drawn with | Level of `define` | In the outputs |
+|---|---|---|---|---|
+| `<my-choropleth-map>` | The countries of Europe coloured by a measure | SVG, projected by d3-geo | `html` | Its own image (`outputs.svg`) in an email and a PNG; bars in Slack and Teams |
+| `<my-bubble-map>` | A circle per country (or per place, with `lat` and `lon`), sized by a measure, coloured by a second | SVG, d3-geo | `html` | A table of its values; no PNG |
+| `<my-tile-map>` | The countries coloured by a measure, over the tiles of OpenStreetMap, to pan and zoom | Leaflet | `element` | A table of its values; no PNG |
+| `<my-beeswarm>` | One dot per day and country: the spread of a measure, the median marked | Observable Plot | `html` | Bars of the median of each country |
+| `<my-target-bars>` | Each country against its target, as a progress bar | HTML and CSS | `html` | Bars of the share of each target |
+
+![The static setup: the page holds the components, DuckDB-WASM answers in the browser](https://unytics.io/bi-components/assets/diagrams/static.svg)
+
+## Run it
+
+From the root of the repository:
+
+```bash
+npm ci && npm run build && npm run build:examples
+npx http-server -p 8000 --cors    # a server that sends Access-Control-Allow-Origin, for embed.html
+```
+
+- `index.html`: the components in a page of their own (http://localhost:8000/docs/examples/custom-components/).
+- `embed.html`: the same in a sandboxed frame of `embedDashboard` (`embed-dashboard.html` is the dashboard it shows).
+
+The maps work without tiles: the shapes are in `vendor/europe.js`. Only `<my-tile-map>` asks tiles, of
+`tile.openstreetmap.org` (`tiles="none"`: none).
+
+## How a component is written
+
+Each file of `components/` returns a definition from what the library gives (`{ attributes, Component }`), so that the
+same file runs in the page and in Node (the tests, `bi-components validate`):
+
+```js
+// components/target_bars.js (shortened)
+export default ({ attributes }) => ({
+  tag: 'my-target-bars',
+  manifest: {                       // what the reference a model reads and the validator know of it
+    kind: 'table',
+    summary: 'Each value of by against its target...',
+    example: '<my-target-bars measure="revenue" by="country" targets="France:120000, *:60000"></my-target-bars>',
+    requires: [['measure'], ['by'], ['targets']],
+    attributes: { ...attributes.SHAPE_QUERY, targets: { type: 'text', description: '...' } },
+  },
+  query: { check(attrs) { /* throws what it cannot draw: the page and the validator say it */ } },
+  html: {
+    css: '...',
+    // HTML from the answer; data-value on a row: a click filters the page on it
+    render: (answer, ctx) => answer.rows.map((row) => `<div data-value='${JSON.stringify(row.country)}'>...</div>`).join(''),
+  },
+  outputs: { shape: 'horizontal-bars', block: (answer, ctx) => ({ categories: [...], series: [...] }), verdicts: ... },
+});
+```
+
+The page loads the library, then defines them:
+
+```html
+<script src="../../../dist/bi-components.js" defer></script>
+<script type="module">
+  import defineAll from './components/index.js';
+  defineAll(window.BIComponents);
+</script>
+```
+
+Three levels are used here:
+
+- `html`: `render(answer, ctx)` writes HTML (or SVG) from the answer, again at each answer and each change of the
+  selection. The library asks the query, shows the states, and wires `data-value` (a click filters the page). The
+  maps, the beeswarm and the target bars.
+- `element`: a class that extends `BIComponents.Component`, for what must live from one answer to the next: the map of
+  Leaflet keeps its zoom and its tiles. The library still asks the query of the definition and shows the states;
+  `this.select(value, event)` filters the page, `this.stateOf(value)` says whether a value is selected.
+- `outputs.svg(answer, ctx, { width, height })`: the image of `<my-choropleth-map>` in an email and a PNG, the same map
+  drawn in Node. Without it, a component of level `html` is a table of its answer in the outputs, or what its
+  `outputs.block` gives (bars that Slack and Teams draw themselves).
+
+## The AI agent and the validator
+
+```bash
+npx bi-components reference --components docs/examples/custom-components/components/index.js   # what a model reads
+npx bi-components validate page.html --components docs/examples/custom-components/components/index.js
+```
+
+```text
+page.html:1  error  invalid-value  <my-tile-map>: tiles is an https address with {z}, {x} and {y}, or "none": tiles="https://tile.openstreetmap.org/{z}/{x}/{y}.png".
+page.html:2  warning  unknown-attribute  <my-choropleth-map> has no "fitt" attribute: it is ignored. Did you mean "fit"?
+```
+
+## In a sandboxed frame
+
+`embed.html` shows the dashboard in `embedDashboard`. A frame has no network: the Host gives it what it may load.
+
+![The sandbox setup: the dashboard in a frame without network, the Host answers its queries](https://unytics.io/bi-components/assets/diagrams/sandbox.svg)
+
+- `resources: ['build/frame-components.js']`: the components, bundled as one classic script by `build.mjs` (a frame
+  loads classic scripts only, each named by its policy). A resource runs before `bi-components.js`: `frame.js`
+  defines the components once the document is parsed.
+- `images: ['https://tile.openstreetmap.org/']`: the tiles. Each place given is a channel out of the frame (an image
+  address can carry data to the logs of its server): name only a server you trust, see
+  [the security controls](../../reference/security-controls.md).
+
+The tiles of `tile.openstreetmap.org` are for light use: their
+[usage policy](https://operations.osmfoundation.org/policies/tiles/) asks for the attribution on the map (Leaflet
+shows it) and forbids heavy use. For real traffic, use a tile provider or a server of your own.
+
+## Third parties (`vendor/`)
+
+| File | What | Licence | Size (gzip) |
+|---|---|---|---|
+| `d3-geo.js` | d3-geo 3.1.2 and d3-array, the projection of the maps | ISC | 15 KB |
+| `europe.js` | The countries of Europe, Natural Earth 1:50m via world-atlas 2.0.2 (`make-europe.mjs`) | Public domain / ISC | 59 KB |
+| `plot.js` | Observable Plot 0.6.19 (`plot`, `dot`, `dodgeY`, `tickX`...) and the modules of D3 it needs | ISC (d3-ease: BSD-3-Clause) | 96 KB |
+| `leaflet.js`, `leaflet-css.js` | Leaflet 1.9.4 | BSD-2-Clause | 46 KB |
+
+The texts of the licences: `vendor/LICENSES.txt`. The bundles were made with esbuild from the npm packages:
+`export * from 'd3-geo'` (minified, ESM); `export { plot, dot, dodgeY, ruleX, ruleY, text, tickX } from
+'@observablehq/plot'`; Leaflet's `dist/leaflet-src.esm.js` minified, its `leaflet.css` as a string.

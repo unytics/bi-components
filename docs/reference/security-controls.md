@@ -320,6 +320,18 @@ Serve the files from your own domain (the `components` option for `bi-components
 
 To give every dashboard a small stylesheet without another request, put its text in `css`.
 
+### Images from a place you name: `images`
+
+By default the frame shows images from `data:` and `blob:` only. A map on tiles (OpenStreetMap, a tile server of your own) needs more: `images: ['https://tile.openstreetmap.org/']` adds that place to `img-src`, and nothing else (`connect-src` stays `'none'`).
+
+This opens an outbound channel, and it is your decision: the frame chooses the address of every image it asks, so a dashboard can write data in a path (`https://tile.openstreetmap.org/12/2/<data>.png`) that reaches the logs of that server, at the rate of the requests. It is the same leak as the query string of an allowed file, but wider: a folder allows every address under it. So:
+
+- **Off by default**, and never opened by a dashboard: only the Host gives `images`.
+- **As narrow as possible**: an origin or a folder of `https`, ending with `/`. No `*`, no `http:`, no query string; `embedDashboard` refuses anything else when it starts.
+- **A server you trust with what its logs may receive.** Your own tile server (or a proxy of yours in front of a provider) keeps those logs with you; a public one sends them to a third party, with the address of the viewer.
+
+The tiles of `tile.openstreetmap.org` are for light use: their [usage policy](https://operations.osmfoundation.org/policies/tiles/) asks for the attribution (© OpenStreetMap contributors) on the map and forbids heavy use. For real traffic, use a tile provider or a server of your own, and name that one in `images`.
+
 ## Report a vulnerability
 
 Found a way out of the sandbox? See [SECURITY.md](https://github.com/unytics/bi-components/blob/main/SECURITY.md).

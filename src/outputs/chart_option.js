@@ -198,9 +198,30 @@ export function chartOption(block, { width = DEFAULT_WIDTH, height, locale = 'en
 // (imageScale), as a screen of pixel ratio 2 would.
 export const imageScale = (block) => (!block.shape && definitionOf(block.tag)?.option ? 0.5 : 1);
 
-function definedOption(definition, block, { locale }) {
+// The answer and the ctx a definition draws an image from: those of its page, in the colours of a printed one
+function printContext(block, { locale }) {
   const answer = { columns: block.columns, rows: block.rows, meta: block.meta };
   const ctx = optionContext(answer, { spec: block.spec, attr: attrOf(block.attrs), locale, lang: block.lang || locale, printing: true, colors: { ...PRINT, palette: PALETTE, primary: PALETTE[0], accent: '#e63e0c', success: PRINT.good, error: PRINT.bad } });
+  return { answer, ctx };
+}
+
+function definedOption(definition, block, { locale }) {
+  const { answer, ctx } = printContext(block, { locale });
   const option = definition.option(answer, ctx);
   return { ...option, animation: false, backgroundColor: PRINT.background, color: option.color || PALETTE, textStyle: { fontFamily: FONT, color: PRINT.text, fontSize: 13, ...option.textStyle } };
+}
+
+// The image of a definition that draws its own SVG (outputs.svg(answer, ctx, { width, height }), src/registry.js): a
+// map, a chart of another library. Null for a definition without: its image is an ECharts option.
+export function definedSvg(block, { width, height, locale = 'en' }) {
+  const definition = definitionOf(block.tag);
+  if (typeof definition?.outputs?.svg !== 'function') {
+    return null;
+  }
+  const { answer, ctx } = printContext(block, { locale });
+  const svg = definition.outputs.svg(answer, ctx, { width, height });
+  if (typeof svg !== 'string' || !/^\s*<svg[\s>]/.test(svg)) {
+    throw new Error(`<${block.tag}>: outputs.svg returns the text of an <svg> element, not ${typeof svg === 'string' ? `"${svg.slice(0, 20)}..."` : typeof svg}`);
+  }
+  return svg;
 }

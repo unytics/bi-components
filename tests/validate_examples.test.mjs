@@ -8,6 +8,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateDashboard } from '../src/validate.js';
 import { MANIFEST } from '../src/manifest.js';
+import { define } from '../src/registry.js';
+import * as attributes from '../src/attributes.js';
+import defineCustomComponents from '../docs/examples/custom-components/components/index.js';
+
+// The components an example defines outside the library (BIComponents.define): its pages are checked with them, as
+// `bi-components validate --components` does
+defineCustomComponents({ define, attributes });
 
 const ROOT = new URL('../', import.meta.url);
 const read = (file) => readFileSync(new URL(file, ROOT), 'utf8');
@@ -34,6 +41,10 @@ const NOT_DASHBOARDS = {
   // The toy model of the Streamlit example: it writes the tags of a visual from the result query_data named
   // (table="{result}"); the tests of the example check what it writes (docs/examples/streamlit/test_app.py)
   'docs/examples/streamlit/toy_model.py': true,
+  // Components written outside the library: they name their tags (and <output-png>) in the texts of their verdicts.
+  // Their pages are checked, with the components defined (below).
+  ...Object.fromEntries(['beeswarm_plot', 'bubble_map', 'choropleth_map', 'target_bars', 'tile_map'].map((name) => [`docs/examples/custom-components/components/${name}.js`, true])),
+  'docs/examples/custom-components/README.md': 'blocks',
   // A text about the components, where tags are named without their attributes. Its HTML blocks are checked.
   'docs/examples/server/system_prompt.md': 'blocks',
   'docs/examples/README.md': 'blocks',

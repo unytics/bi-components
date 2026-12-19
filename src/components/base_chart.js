@@ -306,6 +306,8 @@ class ChartElement extends HTMLElement {
 
   connectedCallback() {
     if (!this.shadowRoot) {
+      // A data component, whatever its tag (one defined outside the library too): layout.css puts it in a card
+      this.toggleAttribute('data-component', true);
       this.uid = ++uid;
       this.render_token = 0;
       this.guard = new RenderGuard();

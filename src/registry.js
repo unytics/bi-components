@@ -33,10 +33,15 @@
 //     such as <measures-explorer>). Drawn again when its attributes, the view, the options or the period change:
 //     the tags kept are updated in place, so that a part keeps its chart and its answer. No query of its own; its
 //     `outputs.verdicts` say what the outputs do with it (its parts are not sent in its place).
-//   - element: a class of custom element (extends BIComponents.Component): everything else.
+//   - element: a class of custom element (extends BIComponents.Component, src/components/defined.js): everything
+//     else, such as a map of Leaflet kept from one answer to the next. The library asks the query of the definition
+//     and shows its states; the class writes generate_html(answer, spec), with this.context(answer, spec),
+//     this.select(value, event) and this.stateOf(value).
 // - outputs (optional): what the static outputs (email, Teams, Slack, Google Chat, XLSX, PNG) do with it.
 //   - verdicts(attrs, { pass, simplified, refused }): the verdict per channel (src/outputs/kinds.js)
 //   - shape: what the channels draw natively ('horizontal-bars', 'heatmap'), from the block(answer, ctx) it returns
+//   - svg(answer, ctx, { width, height }): the text of an <svg> element, its image in the email and the PNG, for a
+//     definition that does not draw with ECharts (a map, a chart of another library). Pure: no DOM.
 //   Without, a chart becomes an image of its option in the email and the PNG, and a table of its answer in a message.
 //
 // No DOM needed: in the browser, the module of each level gives its class (setLevelClass), and each definition becomes

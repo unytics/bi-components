@@ -30,13 +30,14 @@ import { DATE as DATE_COLUMN, checkDateName } from '../answer.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
-// ('https://cdn.jsdelivr.net/npm/bi-components@1.25.0/dist/bi-components.js': that file only).
-export function buildCsp({ scripts = [], styles = [], fonts = [] } = {}) {
+// ('https://cdn.jsdelivr.net/npm/bi-components@1.25.0/dist/bi-components.js': that file only); `images` the places
+// it may show images from, as origins or folders ('https://tile.openstreetmap.org/': the tiles of a map).
+export function buildCsp({ scripts = [], styles = [], fonts = [], images = [] } = {}) {
   return [
     "default-src 'none'",
     ["script-src 'unsafe-inline'", ...scripts].join(' '),  // inline scripts + the files named
     ["style-src 'unsafe-inline'", ...styles].join(' '),
-    'img-src data: blob:',
+    ['img-src data: blob:', ...images].join(' '),
     ['font-src data:', ...fonts].join(' '),
     "connect-src 'none'",   // no fetch / XHR / WebSocket / EventSource / beacon
     "form-action 'none'",
@@ -1125,6 +1126,29 @@ function fileSource(url) {
   return origin + pathname;
 }
 
+// The places the iframe may show images from (`images` of embedDashboard): an origin or a folder of https, as a CSP
+// source ('https://tile.openstreetmap.org/'). Every image is a request the dashboard makes: its address can carry
+// data out to the logs of that server. So the Host names each place, narrowly; none by default.
+export function imageSources(images = []) {
+  if (!Array.isArray(images) || images.some((image) => typeof image !== 'string')) {
+    fail(`images must be a list of addresses, got ${JSON.stringify(images)}`);
+  }
+  return images.map((image) => {
+    let url;
+    try {
+      url = new URL(image);
+    }
+    catch {
+      fail(`images: ${image} is not an address: give an origin or a folder, such as https://tile.openstreetmap.org/`);
+    }
+    const { protocol, origin, pathname, search, hash, username, password } = url;
+    if (protocol !== 'https:' || search || hash || username || password || /[;,'*\s]/.test(image) || !(image === origin || pathname.endsWith('/'))) {
+      fail(`images: the frame cannot be allowed to show images from ${image}: give an origin or a folder of https, ending with "/" (https://tile.openstreetmap.org/), without "*", ";", "," or "'"`);
+    }
+    return image === origin ? origin : origin + pathname;
+  });
+}
+
 // First script of the iframe. Defense in depth for what a CSP <meta> does not cover:
 // - WebRTC ignores connect-src (the name of a STUN server leaks through DNS): its constructors are removed;
 // - a nested frame would get them back in a fresh window: frames are removed as soon as they are added,
@@ -1233,7 +1257,7 @@ export function fontFile(components) {
   return new URL(FONT_FILE, components).href;
 }
 
-const SRCDOC_OPTIONS = ['body', 'components', 'resources', 'css', 'theme', 'lang', 'base', 'outputs'];
+const SRCDOC_OPTIONS = ['body', 'components', 'resources', 'images', 'css', 'theme', 'lang', 'base', 'outputs'];
 
 // The libraries bi-components.js loads from its own folder when a component needs them (src/libraries.js):
 // echarts.js, ssf.js. The frame may load them, there and nowhere else.
@@ -1264,7 +1288,7 @@ export function buildSrcdoc(options = {}) {
   }
   allowed.scripts.push(fileSource(components), ...libraries.map(fileSource));
   head.push({ type: 'script', src: components, defer: true, cors: false });
-  const csp = buildCsp(allowed);
+  const csp = buildCsp({ ...allowed, images: imageSources(options.images) });
   const { body, css, theme, lang, outputs } = options;
   return [
     '<!doctype html>',
@@ -1293,7 +1317,7 @@ export function buildSrcdoc(options = {}) {
 // embedDashboard: the one function a Host calls
 // ---------------------------------------------------------------------------
 
-const DOCUMENT_OPTIONS = ['components', 'html', 'resources', 'css', 'theme', 'lang', 'title', 'base', 'layout', 'outputs'];
+const DOCUMENT_OPTIONS = ['components', 'html', 'resources', 'images', 'css', 'theme', 'lang', 'title', 'base', 'layout', 'outputs'];
 const BRIDGE_OPTIONS = [
   'resolveQuery', 'state', 'valuesMeasure',
   'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
@@ -1325,7 +1349,7 @@ export function embedDashboard(container, options = {}) {
   if (typeof options.resolveQuery !== 'function') {
     fail('embedDashboard needs resolveQuery(spec), which returns { contract, columns, rows, meta }');
   }
-  const { components, html, resources = [], css: hostCss = '', theme, lang = 'en', base, layout = true, outputs = true, ...bridgeOptions } = options;
+  const { components, html, resources = [], images: imageOption = [], css: hostCss = '', theme, lang = 'en', base, layout = true, outputs = true, ...bridgeOptions } = options;
   if (typeof outputs !== 'boolean' && outputs !== 'always' && outputs !== 'preview') {
     fail('outputs must be true (the default: a page with two output tags or more shows their tabs), \'always\' (the tabs for one output too), \'preview\' (the tabs for one output too, the messages first and open: a playground) or false (the dashboard only)');
   }
@@ -1337,6 +1361,7 @@ export function embedDashboard(container, options = {}) {
   // Checked now, not when the first dashboard is shown, and resolved once: a page whose address changes
   // (a route of a single-page app) still gives every dashboard the same files.
   const script = componentsFile(components, base);
+  const images = imageSources(imageOption);
   // layout.css and Inter first: in the layer "bic", below any rule of the Host whatever the order; first, all the same.
   // The font is only allowed (a font is not linked): the @font-face of `css` loads it
   const { head } = frameResources([...(layout ? [layoutFile(script), fontFile(script)] : []), ...resources], base);
@@ -1440,7 +1465,7 @@ export function embedDashboard(container, options = {}) {
         iframe = next;
         bridge.iframe = next;
       }
-      iframe.srcdoc = buildSrcdoc({ body, components: script, resources: files, css, lang, theme: bridge.state.theme?.mode, outputs });
+      iframe.srcdoc = buildSrcdoc({ body, components: script, resources: files, images, css, lang, theme: bridge.state.theme?.mode, outputs });
       bridge.onStateChange?.(bridge.state);  // the selection was reset
     },
     destroy() {

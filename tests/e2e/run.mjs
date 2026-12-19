@@ -6284,6 +6284,97 @@ await check('explorer · the example of the site, with the whole library: the co
   await page.close();
 });
 
+// ---- Components written outside the library (docs/examples/custom-components) ----
+// Five components of BIComponents.define, in a page and in a sandboxed frame: each reaches its ready state, a click on
+// a country filters the other components, Ctrl + click keeps only it. The tiles of OpenStreetMap are answered here (a
+// grey square): the test needs no network, and sees which addresses the map asks.
+const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPo6OgAAAMEAYFL09IQAAAAAElFTkSuQmCC', 'base64');
+const CUSTOM = ['my-choropleth-map', 'my-bubble-map', 'my-beeswarm', 'my-target-bars', 'my-tile-map'];
+const tiles = async (page) => {
+  const asked = [];
+  await page.route('https://tile.openstreetmap.org/**', (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: 'image/png', body: TILE });
+  });
+  return asked;
+};
+const scoreText = (frame) => frame.evaluate(() => window.bic.find('score-card').shadowRoot.querySelector('.bic-content').textContent.replace(/\s+/g, ' ').trim());
+
+await check('custom components · a page of its own: ready, a click on a country filters the page, Ctrl + click keeps only it', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(message.text()));
+  const asked = await tiles(page);
+  await page.goto(`${url}/docs/examples/custom-components/index.html`);
+  await settle(page);
+  const shown = await states(page);
+  for (const tag of CUSTOM) {
+    assert.ok(shown.includes(`${tag}:ready`), `${tag}: ${shown.join(' ')}`);
+  }
+  // Every data component is in a card of layout.css, those of the page included
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('my-beeswarm')).borderTopStyle), 'solid');
+  assert.match(await scoreText(page), /€190,466/);
+  assert.ok(asked.length > 0 && asked.every((address) => /^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/.test(address)), asked.join(' '));
+
+  step('a click on Spain, on the map');
+  await page.locator('my-choropleth-map').locator('path[data-value="\\"Spain\\""]').click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => JSON.stringify(window.dashboard.filters.getAll())), '{"country":"Spain"}');
+  assert.match(await scoreText(page), /€30,021/);
+  // The maps keep every country, Spain selected and the others faded
+  assert.deepEqual(await page.evaluate(() => [...window.bic.find('my-choropleth-map').shadowRoot.querySelectorAll('path.selected')].map((path) => path.dataset.value)), ['"Spain"']);
+  assert.equal(await page.evaluate(() => window.bic.find('my-target-bars').shadowRoot.querySelectorAll('.row.excluded').length), 4);
+
+  step('Ctrl + click on France, in the target bars: France only');
+  await page.locator('my-target-bars').locator('[data-value="\\"France\\""] .name').click({ modifiers: ['Control'] });
+  await settle(page);
+  assert.equal(await page.evaluate(() => JSON.stringify(window.dashboard.filters.getAll())), '{"country":"France"}');
+
+  step('a click on Italy, on the tile map (Leaflet), and again: no filter');
+  await page.locator('my-tile-map').locator('path[data-value="\\"Italy\\""]').click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => JSON.stringify(window.dashboard.filters.getAll())), '{"country":["France","Italy"]}');
+  await page.locator('my-tile-map').locator('path[data-value="\\"Italy\\""]').click();
+  await page.locator('my-tile-map').locator('path[data-value="\\"France\\""]').click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => JSON.stringify(window.dashboard.filters.getAll())), '{}');
+
+  step('the tabs of the outputs know the components of the page');
+  await page.getByRole('tab', { name: 'PNG' }).click();
+  await page.getByText('Download map.png').waitFor({ timeout: 20000 });
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('custom components · in a sandboxed frame: the components as a resource, the tiles allowed by images', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  const asked = await tiles(page);
+  await page.goto(`${url}/docs/examples/custom-components/embed.html`);
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  const shown = await states(frame);
+  for (const tag of ['my-tile-map', 'my-choropleth-map', 'my-target-bars']) {
+    assert.ok(shown.includes(`${tag}:ready`), `${tag}: ${shown.join(' ')}`);
+  }
+  const csp = await frame.evaluate(() => document.querySelector('meta[http-equiv="Content-Security-Policy"]').content);
+  assert.match(csp, /img-src data: blob: https:\/\/tile\.openstreetmap\.org\/;/);
+  assert.match(csp, /connect-src 'none'/);
+  assert.match(csp, /script-src 'unsafe-inline' http:\/\/[^ ]+\/docs\/examples\/custom-components\/build\/frame-components\.js /);
+  assert.ok(asked.length > 0, 'the frame asks the tiles');
+  // The attribution of OpenStreetMap is on the map
+  assert.match(await frame.evaluate(() => window.bic.find('my-tile-map').shadowRoot.querySelector('.leaflet-control-attribution').textContent), /OpenStreetMap contributors/);
+
+  step('a click on Spain filters the dashboard of the frame');
+  await frame.locator('my-choropleth-map').locator('path[data-value="\\"Spain\\""]').click();
+  await settle(frame);
+  assert.match(await scoreText(frame), /€30,021/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 // A component whose drawing throws. Seen in a Docusaurus site whose Babel compiled dist/bi-components.js again: the score
 // cards failed with "Cannot read properties of undefined (reading 'values')" and the page froze, drawing them again and
 // again. Twice: the page as it is, then with records of attribute changes that cannot be read, as in that bundle (Babel

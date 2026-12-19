@@ -15,7 +15,7 @@ import { sourceOfNode } from '../markdown_check.js';
 import { describeChart } from '../describe.js';
 import { buildSeries } from '../components/series.js';
 import { histogramBars, waterfallSteps, scatterPoints, measureName } from '../components/chart_shapes.js';
-import { definitionOf } from '../registry.js';
+import { definitionOf, levelOf } from '../registry.js';
 import { attrOf } from '../definition_context.js';
 import { isSafeLink, linkOf } from '../components/table_helpers.js';
 import { msg } from '../i18n.js';
@@ -25,6 +25,13 @@ import { isChart, isFigure, FILTER_TAGS, DEFAULT_ROWS, CHANNEL_ROWS, isContent, 
 import { componentQueries } from './plan.js';
 import { queryKey } from './key.js';
 import { dayText, dateTimeText, selectionLine } from './text.js';
+
+// A definition of kind table or explore that asks its own query (not a composition, not one without a query)
+const drawsAnswer = (tag) => {
+  const definition = definitionOf(tag);
+  return Boolean(definition) && ['table', 'explore'].includes(definition.manifest.kind) && levelOf(definition) !== 'compose' && !definition.query?.none;
+};
+
 
 const CONTAINERS = new Set(['div', 'section', 'article', 'header', 'footer', 'aside', 'main', 'figure', 'details', 'nav', 'bi-dashboard', 'body', 'html', 'form', 'fieldset', 'center']);
 const TEXT_BLOCKS = new Set(['p', 'blockquote', 'figcaption', 'summary', 'address', 'pre', 'dd', 'dt', 'caption']);
@@ -353,9 +360,11 @@ export function buildContent(root, output, options) {
     }
     else if (definition) {
       // A definition (src/registry.js): its block, in the shape it names; without, a table of its answer in a message
-      // and an image of its option in a file
+      // and an image of its option (or its svg) in a file. A definition with no image at all (levels html and
+      // element without outputs.svg) is a table of its answer everywhere.
       const own = definition.outputs?.block?.(answer, outputContext(answer, attrs, by));
-      if (!own && ['teams', 'slack', 'google_chat'].includes(kind)) {
+      const drawn = typeof definition.option === 'function' || typeof definition.outputs?.svg === 'function';
+      if (!own && (['teams', 'slack', 'google_chat'].includes(kind) || !drawn)) {
         return answerTable(node, answer);
       }
       Object.assign(block, own || {}, { shape: definition.outputs?.shape || null });
@@ -558,7 +567,9 @@ export function buildContent(root, output, options) {
       else if (node.tag === 'bi-markdown') {
         blocks.push(...markdownBlocks(node));
       }
-      else if (isChart(node.tag)) {
+      // A chart, or a component of kind table or explore written as a definition with a query of its own
+      // (<leaderboard-table>, <period-table>, a table of BIComponents.define): its block, else a table of its answer
+      else if (isChart(node.tag) || drawsAnswer(node.tag)) {
         blocks.push(chart(node));
       }
       else if (node.tag === 'bar-chart-grid') {

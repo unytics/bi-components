@@ -6,18 +6,65 @@
 //   theme, its resize, its click on a value of by, its states, download, print and text alternative.
 // - figure: a key figure (figureElement, src/components/score_cards.js): its queries, its comparison and its trend.
 // - element: the class of the definition, as it is.
-import { define } from '../registry.js';
+import { define, definitionOf, definitions, onDefine, queryOf, takesSeveral } from '../registry.js';
 import * as ATTRIBUTES from '../attributes.js';
+import * as selection from '../selection.js';
+import { optionContext } from '../definition_context.js';
+import { localeOf } from '../i18n.js';
 import { ChartElement } from './base_chart.js';
 import './chart_types.js';
 import './score_cards.js';
 import './html_element.js';
 import './compose_element.js';
 
+// The base class of an element of its own (level element). The library asks its query (the `query` of its
+// definition, as the outputs do), shows its states, downloads and prints it; the class writes generate_html(answer,
+// spec) into this.contentElement, keeping what it built there (a map of Leaflet) from one answer to the next.
+// What it is given, as the other levels are:
+// - this.definition, and this.context(answer, spec): the `ctx` of option(answer, ctx) (label, formatOf, format, msg...)
+// - this.select(value, event): a click on a value of by filters the page (Ctrl / Cmd + click keeps only it)
+// - this.stateOf(value): { checked, excluded }, the value in the selection of the page
+class Component extends ChartElement {
+  get definition() {
+    return definitionOf(this.localName);
+  }
+
+  get multi_measures() {
+    return this.definition ? takesSeveral(this.definition, this.attributes_map) : false;
+  }
+
+  // Drawn again when the selection changes: it shows it
+  get follows_view() {
+    return true;
+  }
+
+  build_spec() {
+    return this.definition ? queryOf(this.definition, this.attributes_map, this.query_state()) : super.build_spec();
+  }
+
+  context(answer, spec) {
+    return optionContext(answer, { spec, attr: (name) => this.getAttribute(name), locale: localeOf(this), lang: this.language, selection: this.selected_values(this.by) });
+  }
+
+  select(value, event = {}) {
+    if (this.by && this.dashboard && !this.frozen) {
+      selection.toggleValue(this.dashboard, this.by, value, { only: Boolean(event.ctrlKey || event.metaKey) });
+    }
+  }
+
+  stateOf(value) {
+    const filters = this.dashboard?.filters;
+    return filters ? selection.rowState(selection.selectionOf(filters.getAll(), filters.getView(), this.by), value) : { checked: false, excluded: false };
+  }
+}
+
 window.BIComponents = Object.assign(window.BIComponents || {}, {
   define,
-  // The base class of an element of its own (level element): its query, its states, its download, its print
-  Component: ChartElement,
+  // The definitions known, and a listener of those added: the tabs of the outputs (bi-components-outputs.js, a bundle
+  // of its own) draw the components a page defined
+  definitions,
+  onDefine,
+  Component,
   // The attributes the components share, to build the attributes of a definition from
   attributes: ATTRIBUTES,
 });

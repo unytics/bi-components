@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Components of your own · a static page · BI Components</title>
+  <link rel="stylesheet" href="../../../dist/layout.css">
+</head>
+<body>
+
+  <example-bar setup="Static" engine="DuckDB-WASM" readme="https://github.com/unytics/bi-components/blob/main/docs/examples/custom-components/README.md" source="https://github.com/unytics/bi-components/tree/main/docs/examples/custom-components" examples="../">
+    <h1>Components of your own</h1>
+    <p>
+      Five components written outside the library, in this folder, with <code>BIComponents.define</code> only: a choropleth map, a bubble map, a map on OpenStreetMap tiles (Leaflet), a beeswarm drawn by Observable Plot, and bars against targets in plain HTML.
+      They sit next to the components of the library, share their filters, and a click on a country filters the page (<kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + click keeps only it).
+      <br><a href="embed.html">The same in a sandboxed frame</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/custom-components">Source on GitHub</a> · <a href="../">All examples</a>
+    </p>
+  </example-bar>
+  <template id="how-it-works">
+    <h2>How it works</h2>
+    <img src="../../assets/diagrams/static.svg" alt="">
+    <p>components/*.js each return a definition: its tag, its attributes for the reference and the validator, its query, how it draws, what the outputs do with it. The page loads the library, then calls BIComponents.define for each.</p>
+    <p><b>Try it</b></p>
+    <ol>
+      <li>Click Spain on the map: every component filters on it, the maps and bars included.</li>
+      <li>Ctrl / Cmd + click France: only France.</li>
+      <li>Open the outputs below: the map in the email and the PNG, bars in Slack.</li>
+    </ol>
+  </template>
+
+  <source-table name="orders" url="../data/orders.csv" date-column="date" measures-file="../data/measures.json"></source-table>
+  <url-state></url-state>
+
+  <period-filter max="2026-11-30" presets="all, 30d, 90d, 365d, ytd, last_quarter" default="last_quarter"></period-filter>
+  <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+
+  <score-card id="revenue" measure="revenue" compare="previous"></score-card>
+  <score-card measure="orders" compare="previous"></score-card>
+  <score-card measure="web_share" compare="previous"></score-card>
+
+  <!-- The components of this folder (components/), next to those of the library -->
+  <bi-row>
+    <my-choropleth-map id="map" title="Revenue by country" measure="revenue" by="country"></my-choropleth-map>
+    <my-bubble-map id="bubbles" title="Revenue (size) and web share (colour)" measure="revenue, web_share" by="country"></my-bubble-map>
+  </bi-row>
+  <!-- A map on the tiles of OpenStreetMap (Leaflet): the level element. tiles="none" draws the shapes alone -->
+  <my-tile-map id="tiles" title="Revenue by country, on OpenStreetMap" measure="revenue" by="country" height="380px"></my-tile-map>
+  <bi-row>
+    <my-beeswarm id="swarm" title="Daily revenue: the spread per country" measure="revenue" by="country" time="day"></my-beeswarm>
+    <my-target-bars id="targets" title="Revenue against the target of the quarter" measure="revenue" by="country" targets="France:150000, Germany:120000, Spain:90000, Italy:90000, *:40000"></my-target-bars>
+  </bi-row>
+  <bi-row>
+    <bar-chart id="categories" title="Revenue by category (a component of the library)" measure="revenue" by="category" horizontal height="260px"></bar-chart>
+    <leaderboard-table id="channels" measure="revenue" by="channel" compare="previous"></leaderboard-table>
+  </bi-row>
+
+  <!-- What the outputs do with them: the tabs below the page -->
+  <output-email title="Revenue by country" include="#revenue, #map, #bubbles, #swarm, #targets"></output-email>
+  <output-slack title="Revenue by country" include="#revenue, #map, #targets, #tiles"></output-slack>
+  <output-png include="#map"></output-png>
+
+  <!-- The library, then the components of this folder. Both are deferred: they run in this order, before the
+       components draw. -->
+  <script src="../../../dist/bi-components.js" defer></script>
+  <script type="module">
+    import defineAll from './components/index.js';
+    defineAll(window.BIComponents);
+  </script>
+
+  <script src="../example-bar.js" defer></script>
+</body>
+</html>

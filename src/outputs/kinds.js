@@ -182,15 +182,15 @@ const TABLE = {
 const CHANNELS = { teams: 'Teams', slack: 'Slack', google_chat: 'Google Chat' };
 const VERDICTS = { pass, simplified, refused };
 
-// The verdicts of a definition: its own, else those of its level. A chart of ECharts is an image of its option in the
-// email and the PNG, a table of its answer in a message; a key figure is one everywhere but in a PNG; an element of
+// The verdicts of a definition: its own, else those of its level. A chart of ECharts (or a definition that draws its
+// own SVG, outputs.svg) is an image in the email and the PNG, a table of its answer in a message; a key figure is one everywhere but in a PNG; an element of
 // its own is drawn by the live page only.
 function definedVerdicts(definition, attrs) {
   if (definition.outputs?.verdicts) {
     return definition.outputs.verdicts(attrs, VERDICTS);
   }
   const level = levelOf(definition);
-  if (level === 'option') {
+  if (level === 'option' || typeof definition.outputs?.svg === 'function') {
     return { ...ALL_FILES, ...Object.fromEntries(Object.entries(CHANNELS).map(([kind, name]) => [kind, simplified(`is written as a table of its data in ${name}`)])) };
   }
   if (level === 'figure') {
