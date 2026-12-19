@@ -13,6 +13,7 @@ WORKDIR /repo
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY scripts/ scripts/
+COPY bin/ bin/
 COPY src/ src/
 COPY packages/ packages/
 RUN npm run build
