@@ -5,7 +5,7 @@ outputs do with it. It sits next to the components of the library: it shares the
 click on one of its values filters the page, the validator checks its attributes, the [reference a model
 reads](generative-ai.md) lists it, and the [outputs](outputs.md) send it. Several components of the library are written
 this way (`<funnel-chart>`, `<heatmap-chart>`, `<score-card>`, `<measures-explorer>`). The example
-[Components of your own](../examples/custom-components/README.md) has five: two maps of d3-geo, a map on
+[Components of your own](../examples/code/custom-components.md) has five: two maps of d3-geo, a map on
 OpenStreetMap tiles, a beeswarm of Observable Plot, bars in plain HTML.
 
 !!! warning "May change before 2.0"

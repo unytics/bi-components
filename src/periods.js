@@ -132,7 +132,7 @@ export function timeAxisLabels(days, grain, { count = 6, locale = 'en' } = {}) {
   if (!['day', 'week', 'month', 'quarter', 'year'].includes(grain) || !days.length) {
     return null;
   }
-  const sorted = [...new Set(days.map((day) => String(day).slice(0, 10)))].sort();
+  const sorted = Array.from(new Set(days.map((day) => String(day).slice(0, 10)))).sort();
   const step = Math.max(1, Math.ceil(sorted.length / Math.max(1, count)));
   const chosen = sorted.filter((_, index) => index % step === 0);
   const format = (options) => {

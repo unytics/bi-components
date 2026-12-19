@@ -829,8 +829,8 @@ class Chart extends ChartElement {
       // Never `axisLabel: undefined`: ECharts takes it as the whole setting and draws no label on the axis.
       ...(is_time ? { axisLabel: { hideOverlap: true } } : {}),
       ...(period_labels ? {
-        axisLabel: { hideOverlap: true, customValues: [...period_text.keys()], formatter: (value) => period_text.get(value) ?? '' },
-        axisTick: { customValues: [...period_text.keys()] },
+        axisLabel: { hideOverlap: true, customValues: Array.from(period_text.keys()), formatter: (value) => period_text.get(value) ?? '' },
+        axisTick: { customValues: Array.from(period_text.keys()) },
       } : {}),
       // (the dates of a time series need no title: the time column is named by the engine, not by the author)
       name: is_time && !has_by ? undefined : axisTitle(label_key, labels_of_columns),
