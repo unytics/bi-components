@@ -18,7 +18,6 @@ import { localeOf } from '../i18n.js';
 import { queryOf, setLevelClass } from '../registry.js';
 import { viewReference } from '../view.js';
 import * as selection from '../selection.js';
-import './definitions.js';
 
 const RULES = `
   .bic-content { overflow: visible; }

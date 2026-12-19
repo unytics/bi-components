@@ -4715,7 +4715,7 @@
 
 <div class="highlight"><pre><span></span><code><span class="c1"># bi_components.mcp</span>
 <span class="n">create_mcp_server</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">caller</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">instructions</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">results</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">result_secret</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                  <span class="n">artifact_url</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">script</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">limits</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">clock</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                  <span class="n">artifact_url</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">script</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">limits</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">clock</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">components</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                   <span class="n">name</span><span class="o">=...</span><span class="p">,</span> <span class="n">version</span><span class="o">=...</span><span class="p">,</span> <span class="o">**</span><span class="n">server_options</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FastMCP</span>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">ToolLimits</span><span class="p">(</span><span class="n">Limits</span><span class="p">):</span>
@@ -4804,6 +4804,10 @@
 <tr>
 <td><code>instructions</code></td>
 <td>What the model is told besides the tools: the data, the habits of your company. Read after the instructions the package writes from <code>tools</code> (which never name a tool the server does not have: the data tool by its name, <code>describe_data</code> or the <code>HostTool</code> that replaces it), then a word of the skills with <code>get_skill</code>. <code>Agent</code> and <code>create_chat_app</code> give the model the same text.</td>
+</tr>
+<tr>
+<td><code>components</code></td>
+<td><a href="../../define/#the-validator-and-the-reference">Components of your own</a>: the file <code>bi-components manifest --components</code> writes. The reference the model reads lists them, and <code>save_artifact</code> checks them.</td>
 </tr>
 <tr>
 <td><code>clock()</code></td>

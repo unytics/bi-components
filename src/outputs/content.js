@@ -8,20 +8,18 @@
 // A part of a text: { text, strong, em, code, href, mailto, tone } (tone: good, bad or neutral, of a change)
 import { namedIn, splitList } from '../query_spec.js';
 import { columnLabel, formatValue, formatVariation, isDateColumn, parseFormat, parseFormats, readVariation, ruleOf, splitRules, variationBetween } from '../format.js';
-import { binWidth, checkAnswer, formatOf as columnFormat, labelKey as labelKeyOf, previousColumn, variationColumn, variationFormat } from '../answer.js';
-import { answerLabels } from '../export.js';
+import { checkAnswer, formatOf as columnFormat, previousColumn, variationColumn, variationFormat } from '../answer.js';
 import { readMarkdown, isSafeMarkdownLink } from '../markdown.js';
 import { sourceOfNode } from '../markdown_check.js';
 import { describeChart } from '../describe.js';
-import { buildSeries } from '../components/series.js';
-import { histogramBars, waterfallSteps, scatterPoints, measureName } from '../components/chart_shapes.js';
-import { definitionOf, levelOf } from '../registry.js';
+import { definitionOf } from '../registry.js';
 import { attrOf } from '../definition_context.js';
 import { isSafeLink, linkOf } from '../components/table_helpers.js';
 import { msg } from '../i18n.js';
 import { elements, textOf, clean } from './tree.js';
 import { selection, allowedIn } from './select.js';
-import { isChart, isFigure, FILTER_TAGS, DEFAULT_ROWS, CHANNEL_ROWS, isContent, verdictOf, componentName } from './kinds.js';
+import { isChart, blockOf, partsOf as partsDrawn, FILTER_TAGS, DEFAULT_ROWS, CHANNEL_ROWS, isContent, verdictOf, componentName } from './kinds.js';
+import './blocks/index.js';
 import { componentQueries } from './plan.js';
 import { queryKey } from './key.js';
 import { dayText, dateTimeText, selectionLine } from './text.js';
@@ -29,7 +27,7 @@ import { dayText, dateTimeText, selectionLine } from './text.js';
 // A definition of kind table or explore that asks its own query (not a composition, not one without a query)
 const drawsAnswer = (tag) => {
   const definition = definitionOf(tag);
-  return Boolean(definition) && ['table', 'explore'].includes(definition.manifest.kind) && levelOf(definition) !== 'compose' && !definition.query?.none;
+  return Boolean(definition) && ['table', 'explore'].includes(definition.manifest.kind) && definition.level !== 'compose' && !definition.query?.none;
 };
 
 
@@ -96,7 +94,7 @@ function partsOf(node, ctx, style = {}) {
     else if (child.tag === 'br') {
       parts.push({ text: '\n', ...style });
     }
-    else if (child.tag === 'bi-value') {
+    else if (blockOf(child.tag) === 'value') {
       parts.push(...ctx.valueParts(child, style));
     }
     else if (['strong', 'b'].includes(child.tag)) {
@@ -292,8 +290,9 @@ export function buildContent(root, output, options) {
     };
   };
 
-  const chart = (node, attrsOverride = null, answerOverride = null) => {
-    const attrs = attrsOverride || node.attrs;
+  // A chart, or a part of one (part: { tag, attrs }, a <bar-chart> of a <bar-chart-grid>)
+  const chart = (node, part = null, answerOverride = null) => {
+    const attrs = part?.attrs || node.attrs;
     const answer = answerOverride || answerOf(node);
     const unavailable = failed(node, answer);
     if (unavailable) {
@@ -302,78 +301,37 @@ export function buildContent(root, output, options) {
     const rows = answer.rows || [];
     const meta = answer.meta || {};
     const spec = answer.spec;
-    const labels = answerLabels(answer);
-    const tag = attrsOverride ? 'bar-chart' : node.tag;
+    const tag = part?.tag || node.tag;
     const definition = definitionOf(tag);
     const block = {
       type: 'chart', ref: options.ref(node), tag, id: node.attrs.id || null, title: attrs.title || null,
       horizontal: present(attrs, 'horizontal'), stacked: present(attrs, 'stacked') ? (attrs.stacked === 'percent' ? 'percent' : 'value') : null,
       categories: [], series: [], columns: answer.columns || [], rows, meta, spec, attrs,
     };
-    const drawn = ['bar-chart', 'line-chart', 'area-chart'].includes(tag) ? splitList(attrs.measure).length || 1 : 1;
-    const measures = spec.measures.slice(0, Math.max(1, drawn));
     const by = splitList(attrs.by)[0] || null;
     let dimensions = spec.dimensions?.length ? [...spec.dimensions] : [];
     let time = false;
-    if (['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart'].includes(tag)) {
-      const breakdown = (attrs['breakdown-by'] || attrs['repeat-by'] || '').trim() || null;
-      const labelKey = labelKeyOf(spec, by);
-      const built = buildSeries(rows, {
-        measures: ['pie-chart', 'doughnut-chart'].includes(tag) ? measures.slice(0, 1) : measures,
-        breakdown: ['pie-chart', 'doughnut-chart'].includes(tag) ? null : breakdown,
-        labelKey,
-        labels,
-        comparison: { column: previousColumn(answer, measures[0]), name: msg('chart.comparison', {}, lang) },
-        stacked: Boolean(block.stacked),
-      });
-      time = !by && Boolean(labelKey);
-      block.categories = built.labels.map((label) => labelText(label, lang));
-      // The days of a time series, as ISO dates: a channel that draws a time axis takes them (Teams)
-      block.days = built.labels.length && built.labels.every((label) => ISO_DAY.test(String(label))) ? built.labels.map((label) => ISO_DAY.exec(String(label))[1]) : null;
-      block.series = built.series.map((item) => ({ name: item.name, kind: item.kind, values: item.values.map((value) => (typeof value === 'number' ? value : value === null || value === undefined ? null : Number(value))), format: formatOf(attrs, answer, item.measure) }));
-      if (!dimensions.length && labelKey) {
-        dimensions = [labelKey];
-      }
+    // Its block (src/registry.js, outputs.block), in the shape it names; without, a table of its answer in a message
+    // and an image of its option (or its svg) in a file. A definition with no image at all (levels html and element
+    // without outputs.svg) is a table of its answer everywhere.
+    const own = typeof definition.outputs?.block === 'function' ? definition.outputs.block(answer, outputContext(answer, attrs, by)) : null;
+    const drawn = definition.level === 'option' || typeof definition.outputs?.svg === 'function';
+    if (!own && (['teams', 'slack', 'google_chat'].includes(kind) || !drawn)) {
+      return answerTable(node, answer);
     }
-    else if (tag === 'histogram-chart') {
-      const width = Number(attrs['bin-width']) || binWidth(answer, by) || 1;
-      const bars = histogramBars(rows, { by, measure: measures[0], width });
-      block.categories = bars.map((bar) => `${formatValue(bar.start, undefined, { locale })}–${formatValue(bar.end, undefined, { locale })}`);
-      block.series = [{ name: labelOf(answer, measures[0]), kind: 'main', values: bars.map((bar) => bar.value), format: formatOf(attrs, answer, measures[0]) }];
-    }
-    else if (tag === 'waterfall-chart') {
-      const values = by ? rows.map((row) => row[spec.measures[0]]) : spec.measures.map((measure) => rows[0]?.[measure]);
-      const names = by ? rows.map((row) => labelText(row[by], lang)) : spec.measures.map((measure) => measureName(measure, labels));
-      const total = present(attrs, 'total');
-      const steps = waterfallSteps(values, { start: !by, total });
-      block.categories = [...names, ...(total ? [attrs.total?.trim() || msg('output.total', {}, lang)] : [])];
-      block.steps = steps;
-      block.series = [{ name: labelOf(answer, spec.measures[0]), kind: 'main', values: steps.map((step) => step.value), format: formatOf(attrs, answer, spec.measures[0]) }];
-    }
-    else if (tag === 'scatter-chart') {
-      const [x, y, size] = spec.measures;
-      const color = (attrs.color || '').trim() || null;
-      const { groups } = scatterPoints(rows, { by, x, y, size: size || null, color });
-      block.points = groups.flatMap((group) => group.points);
-      block.axes = { x: { name: labelOf(answer, x), format: formatOf(attrs, answer, x) }, y: { name: labelOf(answer, y), format: formatOf(attrs, answer, y) } };
-      block.series = [];
-    }
-    else if (definition) {
-      // A definition (src/registry.js): its block, in the shape it names; without, a table of its answer in a message
-      // and an image of its option (or its svg) in a file. A definition with no image at all (levels html and
-      // element without outputs.svg) is a table of its answer everywhere.
-      const own = definition.outputs?.block?.(answer, outputContext(answer, attrs, by));
-      const drawn = typeof definition.option === 'function' || typeof definition.outputs?.svg === 'function';
-      if (!own && (['teams', 'slack', 'google_chat'].includes(kind) || !drawn)) {
-        return answerTable(node, answer);
-      }
-      Object.assign(block, own || {}, { shape: definition.outputs?.shape || null });
+    // (described: what the text alternative speaks of, when it is not the dimensions of the query)
+    const { described: said, ...fields } = own || {};
+    Object.assign(block, fields, { shape: definition.outputs?.shape || null });
+    if (said) {
+      dimensions = said.dimensions;
+      time = said.time;
     }
     // The name of what the categories are (Country, Month): the head of their column where a chart becomes a table.
     // The periods of a time series without a label read as their grain; in a sentence, in lower case.
     const head = (name, lower = false) => columnLabel(answer, name, { spec, lang, lower });
     block.categoryLabel = by ? head(by) : dimensions[0] ? head(dimensions[0]) : null;
-    const described = ['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart'].includes(tag) ? measures : spec.measures;
+    // The measures it draws (not those of a tooltip)
+    const described = definition.describe?.measures?.(spec, attrs) ?? spec.measures;
     const first = dimensions[0];
     time = time || (Boolean(first) && isDateColumn(rows.map((row) => row[first])));
     block.alt = describeChart({
@@ -558,29 +516,30 @@ export function buildContent(root, output, options) {
           blocks.push({ type: 'heading', level: HEADINGS[node.tag], text });
         }
       }
-      else if (node.tag !== 'bi-value' && isFigure(node.tag)) {
+      else if (blockOf(node.tag) === 'kpi') {
         pushKpi(kpi(node));
       }
-      else if (node.tag === 'bi-value') {
+      else if (blockOf(node.tag) === 'value') {
         blocks.push({ type: 'paragraph', parts: ctx.valueParts(node) });
       }
       else if (node.tag === 'bi-markdown') {
         blocks.push(...markdownBlocks(node));
       }
-      // A chart, or a component of kind table or explore written as a definition with a query of its own
-      // (<leaderboard-table>, <period-table>, a table of BIComponents.define): its block, else a table of its answer
-      else if (isChart(node.tag) || drawsAnswer(node.tag)) {
-        blocks.push(chart(node));
+      else if (blockOf(node.tag) === 'table') {
+        blocks.push(table(node));
       }
-      else if (node.tag === 'bar-chart-grid') {
+      // The parts drawn in its place: a chart each
+      else if (partsDrawn(node)) {
         for (const query of componentQueries(node, options.state)) {
           const key = queryKey(query.spec);
           const answer = options.errors?.[key] ? { error: options.errors[key].message, key, spec: query.spec } : options.answers?.[key] ? given(key, query.spec) : { missing: true, key, spec: query.spec };
-          blocks.push(chart(node, query.attrs, answer));
+          blocks.push(chart(node, { tag: query.tag, attrs: query.attrs }, answer));
         }
       }
-      else if (node.tag === 'data-table') {
-        blocks.push(table(node));
+      // A chart, or a component of kind table or explore with a query of its own (<leaderboard-table>,
+      // <period-table>, a table of BIComponents.define): its block, else a table of its answer
+      else if (isChart(node.tag) || drawsAnswer(node.tag)) {
+        blocks.push(chart(node));
       }
       else if (node.tag === 'tab-group') {
         const sections = node.children.filter((child) => child.tag !== '#text' && allowedIn(child, output) && isContent(child)).map((section) => {
@@ -628,7 +587,8 @@ export function buildContent(root, output, options) {
   }
 
   function hasBlockChildren(node) {
-    return Array.from(elements(node)).some((child) => CONTAINERS.has(child.tag) || TEXT_BLOCKS.has(child.tag) || HEADINGS[child.tag] || isChart(child.tag) || (child.tag !== 'bi-value' && isFigure(child.tag)) || ['score-card', 'data-table', 'tab-group', 'bi-row', 'ul', 'ol', 'bar-chart-grid', 'bi-markdown'].includes(child.tag));
+    return Array.from(elements(node)).some((child) => CONTAINERS.has(child.tag) || TEXT_BLOCKS.has(child.tag) || HEADINGS[child.tag] || isChart(child.tag)
+      || ['kpi', 'table'].includes(blockOf(child.tag)) || Boolean(definitionOf(child.tag)?.outputs?.parts) || ['tab-group', 'bi-row', 'ul', 'ol', 'bi-markdown'].includes(child.tag));
   }
 
   const { nodes } = selection(root, output);

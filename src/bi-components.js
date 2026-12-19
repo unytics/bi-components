@@ -46,16 +46,12 @@ else {
   import('./components/url_state.js');  // <url-state>: a frame cannot read or write the address of the page
 }
 
-// The components wait for `window.dashboard` (the "dashboard-ready" event): its connector may come after them
-import './components/echarts.js';
-import './components/chart_types.js';
-import './components/score_cards.js';
-// The components written as definitions (src/registry.js), and BIComponents.define for those of a page
+// The components wait for `window.dashboard` (the "dashboard-ready" event): its connector may come after them.
+// BIComponents.define and the classes of the levels (src/registry.js), then the data components of the library, the
+// one list of them (src/components/index.js)
 import './components/defined.js';
-import './components/datatable.js';
+import './components/index.js';
 import './components/filters.js';
-import './components/bar_chart_grid.js';
-import './components/measures_explorer.js';
 import './components/tabs.js';
 import './components/markdown.js';
 import './components/outputs.js';

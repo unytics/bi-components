@@ -92,14 +92,14 @@ export default ({ attributes }) => ({
     },
   },
   outputs: {
-    verdicts: (attrs, { pass, simplified }) => ({
-      email: simplified('is drawn as bars of the share of each target in an email'),
-      png: simplified('is drawn as bars of the share of each target'),
-      xlsx: pass,
-      slack: simplified('is drawn as bars of the share of each target in Slack'),
-      teams: simplified('is drawn as bars of the share of each target in Teams'),
-      google_chat: simplified('is drawn as text bars in Google Chat'),
-    }),
+    verdicts: {
+      email: { simplified: 'is drawn as bars of the share of each target in an email' },
+      png: { simplified: 'is drawn as bars of the share of each target' },
+      xlsx: 'pass',
+      slack: { simplified: 'is drawn as bars of the share of each target in Slack' },
+      teams: { simplified: 'is drawn as bars of the share of each target in Teams' },
+      google_chat: { simplified: 'is drawn as text bars in Google Chat' },
+    },
     // The share of the target of each value, as bars the channels draw themselves
     shape: 'horizontal-bars',
     block(answer, ctx) {

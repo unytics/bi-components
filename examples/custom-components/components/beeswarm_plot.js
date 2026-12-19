@@ -99,14 +99,14 @@ export default ({ attributes }) => ({
     },
   },
   outputs: {
-    verdicts: (attrs, { pass, simplified }) => ({
-      email: simplified('is drawn as bars of the median of each value in an email'),
-      png: simplified('is drawn as bars of the median of each value'),
-      xlsx: pass,
-      slack: simplified('is drawn as bars of the median of each value in Slack'),
-      teams: simplified('is drawn as bars of the median of each value in Teams'),
-      google_chat: simplified('is drawn as text bars of the median of each value in Google Chat'),
-    }),
+    verdicts: {
+      email: { simplified: 'is drawn as bars of the median of each value in an email' },
+      png: { simplified: 'is drawn as bars of the median of each value' },
+      xlsx: 'pass',
+      // {channel}: the name of each channel
+      '*': { simplified: 'is drawn as bars of the median of each value in {channel}' },
+      google_chat: { simplified: 'is drawn as text bars of the median of each value in Google Chat' },
+    },
     shape: 'horizontal-bars',
     block(answer, ctx) {
       const measure = ctx.spec.measures[0];

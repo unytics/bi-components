@@ -88,12 +88,12 @@ export default ({ attributes }) => ({
     },
   },
   outputs: {
-    verdicts: (attrs, { pass, simplified }) => ({
-      email: pass, png: pass, xlsx: pass,
-      slack: simplified('is drawn as bars of its values in Slack, without the map'),
-      teams: simplified('is drawn as bars of its values in Teams, without the map'),
-      google_chat: simplified('is drawn as text bars in Google Chat'),
-    }),
+    verdicts: {
+      email: 'pass', png: 'pass', xlsx: 'pass',
+      slack: { simplified: 'is drawn as bars of its values in Slack, without the map' },
+      teams: { simplified: 'is drawn as bars of its values in Teams, without the map' },
+      google_chat: { simplified: 'is drawn as text bars in Google Chat' },
+    },
     // Slack and Teams draw bars of the values, the biggest first
     shape: 'horizontal-bars',
     block(answer, ctx) {

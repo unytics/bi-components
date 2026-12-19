@@ -8,10 +8,10 @@
 // A time series (time: true) gives its first and last values, the others their extremes; bars and slices also
 // give their total, unless the measure is a ratio (pct).
 import { formatValue } from './format.js';
-import { MESSAGES, msg } from './i18n.js';
+import { msg } from './i18n.js';
+import { definitionOf } from './registry.js';
+import './definitions/index.js';
 
-// The charts whose values add up: their total means something
-const ADDITIVE = ['bar-chart', 'pie-chart', 'doughnut-chart'];
 // At most this many measures are described: a chart with more says how many points it has, and the first ones
 const MAX_MEASURES = 3;
 
@@ -30,7 +30,12 @@ function labelText(value, locale) {
 //            time, lang, locale }
 export function describeChart({ tag, title, measures = [], dimensions = [], dimensionLabel, rows = [], time = false, lang = 'en', locale = lang } = {}) {
   const say = (key, params) => msg(key, params, lang);
-  const type = Object.hasOwn(MESSAGES.en, `describe.${tag}`) ? say(`describe.${tag}`) : say('describe.chart');
+  // The name of the chart and whether its values add up (a total means something): its definition says (describe).
+  // describe.<tag> given to the dictionary (setMessages, a Host) wins over the name of the definition.
+  const { name, total: additive = false } = definitionOf(tag)?.describe || {};
+  const given = say(`describe.${tag}`);
+  const base = String(lang).toLowerCase().split(/[-_]/)[0];
+  const type = given !== `describe.${tag}` ? given : name?.[lang] ?? name?.[base] ?? name?.en ?? say('describe.chart');
   const names = measures.map((measure) => measure.label).join(', ');
   const head = [title ? say('describe.titled', { type, title }) : type];
   if (names && dimensionLabel) {
@@ -56,7 +61,7 @@ export function describeChart({ tag, title, measures = [], dimensions = [], dime
     const lowest = points.reduce((low, row) => (row[measure.key] < low[measure.key] ? row : low));
     const highest = points.reduce((high, row) => (row[measure.key] > high[measure.key] ? row : high));
     facts.push(part('describe.lowest', lowest), part('describe.highest', highest));
-    if (!time && ADDITIVE.includes(tag) && measure.format !== 'pct') {
+    if (!time && additive && measure.format !== 'pct') {
       const total = points.reduce((sum, row) => sum + row[measure.key], 0);
       facts.push(say('describe.total', { value: formatValue(total, measure.format, { locale }) }));
     }

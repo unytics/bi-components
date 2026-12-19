@@ -72,13 +72,13 @@ function chartElement(block, lang, locale) {
   const axis = unit ? { yAxisTitle: plainText(main.length === 1 && main[0].name ? `${main[0].name} (${unit})` : unit, 60) } : {};
   const xs = axisLabels(block.categories, block.days);
   const points = (series) => xs.map((x, index) => ({ x, y: amount(series.values[index]) }));
-  // The shape of a definition (src/registry.js): horizontal bars of the first series (<funnel-chart>)
+  // What it draws (outputs.shape of its definition, src/registry.js). Horizontal bars of the first series (<funnel-chart>)
   if (block.shape === 'horizontal-bars') {
     return { type: 'Chart.HorizontalBar', ...base, color: colorOf(0), data: points(block.series[0]) };
   }
-  switch (block.tag) {
-    case 'bar-chart':
-    case 'histogram-chart': {
+  switch (block.shape) {
+    case 'bars':
+    case 'bins': {
       // Shares of 100%: the stacked bars of Teams, each row as long as the others
       if (block.horizontal && block.stacked === 'percent' && main.length > 1) {
         return { type: 'Chart.HorizontalBar.Stacked', ...base, data: block.categories.map((category, index) => ({ title: label(category), data: main.map((series, at) => ({ legend: label(series.name), value: amount(series.values[index]), color: colorOf(at) })) })) };
@@ -90,13 +90,13 @@ function chartElement(block, lang, locale) {
       }
       return { type: block.horizontal ? 'Chart.HorizontalBar' : 'Chart.VerticalBar', ...base, ...axis, color: colorOf(0), data: points(main[0] || { values: [] }) };
     }
-    case 'line-chart':
-    case 'area-chart':
+    case 'lines':
+    case 'areas':
       return { type: 'Chart.Line', ...base, ...axis, data: block.series.map((series, at) => ({ legend: label(series.name), color: colorOf(at), values: points(series) })) };
-    case 'pie-chart':
-    case 'doughnut-chart':
+    case 'pie':
+    case 'doughnut':
       return {
-        type: block.tag === 'pie-chart' ? 'Chart.Pie' : 'Chart.Donut',
+        type: block.shape === 'pie' ? 'Chart.Pie' : 'Chart.Donut',
         ...base,
         data: block.categories.map((category, index) => ({ legend: label(category), value: amount(block.series[0]?.values[index]), color: colorOf(index) })).filter((item) => item.value > 0),
       };
@@ -188,7 +188,7 @@ export function teamsCard(content) {
         if (chart) {
           out.push(chart);
         }
-        else if (block.tag === 'waterfall-chart') {
+        else if (block.shape === 'steps') {
           const columns = [{ key: 'label', label: block.categoryLabel || msg('output.title', {}, lang) }, { key: 'value', label: block.series[0].name, numeric: true, format: block.series[0].format }];
           out.push(...tableElement(columns, block.categories.map((category, index) => ({ label: category, value: block.series[0].values[index] })), { title: block.title, locale }));
         }

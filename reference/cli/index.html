@@ -4285,6 +4285,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#manifest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bi-components manifest
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#python-render" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4696,6 +4707,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#manifest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bi-components manifest
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#python-render" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4766,6 +4788,10 @@
 <tr>
 <td><a href="#render"><code>bi-components render</code></a></td>
 <td>Renders the outputs of a dashboard: email, Teams, Slack, Google Chat, Excel, PNG.</td>
+</tr>
+<tr>
+<td><a href="#manifest"><code>bi-components manifest</code></a></td>
+<td>Writes what the Python package reads of components of your own.</td>
 </tr>
 <tr>
 <td><a href="#python-measures"><code>python -m bi_components measures</code></a></td>
@@ -5043,6 +5069,10 @@ bi-components render --stdin
 <td><code>--stdin</code></td>
 <td>Read one request <code>{ "command": "plan" \| "render", "html", "answers", "options" }</code> on the standard input, and write one JSON result.</td>
 </tr>
+<tr>
+<td><code>--components file.mjs</code></td>
+<td>A module that defines <a href="../define/">components of your own</a>, loaded before the plan or the render (repeat it).</td>
+</tr>
 </tbody>
 </table>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>render<span class="w"> </span>plan<span class="w"> </span>page.html<span class="w"> </span>--today<span class="w"> </span><span class="m">2026</span>-12-14<span class="w"> </span>--timezone<span class="w"> </span>Europe/Paris<span class="w"> </span>&gt;<span class="w"> </span>plan.json
@@ -5062,6 +5092,10 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>render<span clas
 ...
 </code></pre></div>
 <p>Exit code: 1 when the file is refused, with every problem.</p>
+<h2 id="manifest"><code>bi-components manifest</code><a class="headerlink" href="#manifest" title="Permanent link">¶</a></h2>
+<div class="highlight"><pre><span></span><code>bi-components manifest --components file.mjs [--components other.mjs]
+</code></pre></div>
+<p>Prints, as JSON, the components a module defines (those of the library left out): <code>{ contract, library_version, tags, components }</code>, <code>tags</code> their entries of the manifest, <code>components</code> what the outputs do with each. Save it next to the module: the validator, the reference and the outputs of the Python package read it (<code>components=</code>, <a href="../define/#the-validator-and-the-reference">Components of your own</a>), with no Node. Write it again when a definition changes, or for another <code>contract</code>.</p>
 <h2 id="python-render"><code>python -m bi_components render</code><a class="headerlink" href="#python-render" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code>python -m bi_components render plan &lt;file.html&gt; [options]
 python -m bi_components render &lt;file.html&gt; --answers answers.json [options]

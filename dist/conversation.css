@@ -84,9 +84,9 @@ bi-message[from="assistant"] :is(p, li, h4) > code {
   padding: 1px 4px; border-radius: 4px; background: var(--bic-bubble, light-dark(#f0eee6, #262b36));
   font: 400 .9em/1 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
-/* A chart, a table or a score card in an answer: a card, as on a dashboard */
-bi-message[from="assistant"] > :is(bar-chart, line-chart, area-chart, pie-chart, doughnut-chart, scatter-chart,
-  histogram-chart, heatmap-chart, funnel-chart, waterfall-chart, bar-chart-grid, score-card, data-table) {
+/* A chart, a table or a score card in an answer: a card, as on a dashboard ([data-component]: any data component
+   once defined, src/components/base_chart.js) */
+bi-message[from="assistant"] > [data-component] {
   display: block; margin: 4px 0 4px; padding: 12px 14px;
   background: var(--bic-bg, light-dark(#ffffff, #11162a));
   border: 1px solid var(--bic-border, light-dark(#e3e0d5, #2f3846)); border-radius: 12px;

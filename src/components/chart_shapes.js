@@ -1,11 +1,12 @@
-// What the chart types of src/components/chart_types.js draw, from the rows of an answer: points, bins, cells
-// and steps. Pure functions, no DOM and no ECharts: this file runs in the browser and in Node (tests).
+// What <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart> and <waterfall-chart> draw, from the rows
+// of an answer: points, bins, cells, steps. Pure functions, no DOM and no ECharts: this file runs in the browser and in Node (tests).
 //
 // Each tag also has its checks here (`checkChartAttributes`): what it cannot draw, said to the author of the
 // dashboard before any query. The component and the validator (src/validate.js) call the same function.
 
 import { displayName, isCondition, splitAlias, splitList } from '../query_spec.js';
-import { checkDefined, definitionOf } from '../registry.js';
+import { labelKey } from '../answer.js';
+import { checkDefined, specOf } from '../registry.js';
 
 
 // An error of the author, with the code the validator reports it under
@@ -19,100 +20,23 @@ const present = (value) => value !== undefined && value !== null;
 const isNumber = (value) => typeof value === 'number' ? Number.isFinite(value) : typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value));
 
 
-// ---------------------------------------------------------------------------
-// Checks, from the attributes as written: { measure, by, table, ... } (strings, undefined when absent)
-// ---------------------------------------------------------------------------
-
-const CHECKS = {
-  'scatter-chart'({ measure }) {
-    const measures = splitList(measure);
-    if (measures.length && measures.length !== 2) {
-      throw refuse('several-measures', `<scatter-chart> takes two measures, X then Y: measure="revenue, margin_rate". A third one goes in size="...", the area of the points.`);
-    }
-  },
-  'histogram-chart'({ table, measure, bins, 'bin-width': width }) {
-    const hasTable = Boolean((table || '').trim());
-    if (present(width) && !(isNumber(width) && Number(width) > 0)) {
-      throw refuse('invalid-value', 'bin-width takes a number above 0: bin-width="50".');
-    }
-    if (present(bins) && !(Number.isInteger(Number(bins)) && Number(bins) >= 1 && Number(bins) <= HISTOGRAM_LIMIT)) {
-      throw refuse('invalid-value', `bins takes a whole number of bins, from 1 to ${HISTOGRAM_LIMIT}: bins="20".`);
-    }
-    if (!hasTable && !present(width)) {
-      throw refuse('missing-attribute', '<histogram-chart> without table needs bin-width="...": the width cannot be read from the bounds of a named dimension.');
-    }
-    if (!hasTable && !splitList(measure).length) {
-      throw refuse('missing-attribute', '<histogram-chart> without table needs a measure: measure="orders".');
-    }
-  },
-  'waterfall-chart'({ measure, by }) {
-    const measures = splitList(measure).length;
-    if (measures && splitList(by).length && measures > 1) {
-      throw refuse('several-measures', '<waterfall-chart> with by takes one measure, one change per value: by="month" measure="net_new_customers". Without by, the measures are a start then changes: measure="revenue_2025, price_effect, volume_effect".');
-    }
-    if (measures === 1 && !splitList(by).length) {
-      throw refuse('several-measures', '<waterfall-chart> without by takes a start then changes: measure="revenue_2025, price_effect, volume_effect". With one measure, add by="month".');
-    }
-  },
-};
-
-// Throws an Error (with a `code`) for what the tag cannot draw. Tags without checks pass. A tag defined by a
-// definition (src/registry.js) has its own checks.
-export function checkChartAttributes(tag, attrs = {}) {
-  if (definitionOf(tag)) {
-    return checkDefined(tag, attrs);
-  }
-  CHECKS[tag]?.(attrs);
-}
-
-
-// ---------------------------------------------------------------------------
-// The query of a tag: what it asks beyond buildQuerySpec (src/query_spec.js)
-// ---------------------------------------------------------------------------
+// The checks of a tag (its query.check, src/registry.js) and what it asks beyond buildQuerySpec (its query.spec): those
+// of src/definitions/, for the tests and the validator
+export const checkChartAttributes = (tag, attrs = {}) => checkDefined(tag, attrs);
+export const chartQuery = (tag, spec, attrs = {}) => specOf(tag, spec, attrs);
 
 export const SCATTER_LIMIT = 2000;
 // The bins a histogram asks for at most, and how many it asks for when bins="..." is not given
 export const HISTOGRAM_LIMIT = 1000;
 export const HISTOGRAM_BINS = 20;
 
-// - spec: what buildQuerySpec gives for the attributes; attrs: the attributes as written
-export function chartQuery(tag, spec, attrs = {}) {
-  const definition = definitionOf(tag);
-  if (definition) {
-    return definition.query?.spec ? definition.query.spec(spec, attrs) : spec;
-  }
-  if (tag === 'scatter-chart') {
-    // X, Y, then the size; the color describes `by`, as the attributes of a <data-table>
-    const size = (attrs.size || '').trim();
-    const color = (attrs.color || '').trim();
-    const attributes = [...(spec.attributes || []), ...(color ? [color] : [])];
-    return {
-      ...spec,
-      measures: [...spec.measures, ...(size ? [size] : [])],
-      attributes: spec.mode === 'semantic' && !attributes.length ? null : attributes,
-      limit: spec.limit ?? SCATTER_LIMIT,
-    };
-  }
-  if (tag === 'waterfall-chart') {
-    // With by, one measure; without, one row holding every step
-    return splitList(attrs.by).length ? { ...spec, measures: spec.measures.slice(0, 1) } : spec;
-  }
-  if (tag === 'histogram-chart') {
-    // One dimension, cut into bins by the engine (`bins` of the query), and one measure: count(*) with table.
-    // Without bin-width the width comes from the bounds of the dimension (`boundsQuery`): it is added later.
-    const by = spec.dimensions[0];
-    const width = present(attrs['bin-width']) ? Number(attrs['bin-width']) : null;
-    return {
-      ...spec,
-      measures: spec.measures.length ? spec.measures.slice(0, 1) : spec.mode === 'table' ? ['count(*)'] : [],
-      dimensions: by ? [by] : spec.dimensions,
-      ...(by && width > 0 ? { bins: { [by]: width } } : {}),
-      sort_by: by || null,
-      sort_ascending: true,
-      limit: HISTOGRAM_LIMIT,
-    };
-  }
-  return spec;
+// The name of each measure, as the steps of a funnel without by
+export const namesOf = (names, ctx) => Object.fromEntries(names.map((name) => [name, ctx.label(name)]));
+
+// The columns on each axis of a heatmap: two dimensions, or time (the column of a time series) then one dimension
+export function heatmapAxes(attrs, spec) {
+  const [first, second] = splitList(attrs.by);
+  return second ? { x: first, y: second, first: 'x' } : { x: labelKey(spec), y: first, first: 'y' };
 }
 
 

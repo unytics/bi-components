@@ -3605,6 +3605,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#how-the-library-writes-its-own" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the library writes its own
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4741,6 +4752,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#how-the-library-writes-its-own" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the library writes its own
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4766,7 +4788,7 @@
 outputs do with it. It sits next to the components of the library: it shares the filters and the period of the page, a
 click on one of its values filters the page, the validator checks its attributes, the <a href="../generative-ai/">reference a model
 reads</a> lists it, and the <a href="../outputs/">outputs</a> send it. Several components of the library are written
-this way (<code>&lt;funnel-chart&gt;</code>, <code>&lt;heatmap-chart&gt;</code>, <code>&lt;score-card&gt;</code>, <code>&lt;measures-explorer&gt;</code>). The example
+this way: every data component, from <code>&lt;bar-chart&gt;</code> to <code>&lt;measures-explorer&gt;</code>. The example
 <a href="../../examples/code/custom-components/">Components of your own</a> has five: two maps of d3-geo, a map on
 OpenStreetMap tiles, a beeswarm of Observable Plot, bars in plain HTML.</p>
 <div class="admonition warning">
@@ -4869,9 +4891,9 @@ the tags it may add, and <code>define</code> refuses them with a message that sa
 <td>Asks the query and its extras, shows the states, wires the marks of the HTML (below)</td>
 </tr>
 <tr>
-<td><code>compose: { css, template(attrs, ctx), scope }</code></td>
-<td>The HTML of other tags</td>
-<td>Lays it over what is shown when the attributes, the view, the filters or the period change: the tags that stay keep their chart and their answer. No query of its own</td>
+<td><code>compose: { css, template(attrs, ctx), scope }</code> and <code>requires</code></td>
+<td>The HTML of other tags, and the list of those tags (<code>requires: ['score-card', 'line-chart']</code>)</td>
+<td>Lays it over what is shown when the attributes, the view, the filters or the period change: the tags that stay keep their chart and their answer. No query of its own. A tag of <code>requires</code> the page has not defined stops it, with a message that names it</td>
 </tr>
 <tr>
 <td><code>element</code></td>
@@ -4925,8 +4947,16 @@ click filters the page) and <code>this.stateOf(value)</code> (<code>{ checked, e
 <td>The values of <code>by</code> selected; for <code>option</code>, a click on a mark filters on it</td>
 </tr>
 <tr>
-<td><code>colors</code>, <code>fade(color, alpha)</code>, <code>mix(t, from, to)</code>, <code>printing</code></td>
-<td>The colours of the theme, and whether it is drawn for paper or an image</td>
+<td><code>selectionOf(dimension)</code>, <code>legend(values, dimension)</code></td>
+<td>Level <code>option</code>: the values of another dimension selected; a click on an item of the legend filters on it instead of hiding its series</td>
+</tr>
+<tr>
+<td><code>colors</code>, <code>color(written, fallback)</code>, <code>fade(color, alpha)</code>, <code>mix(t, from, to)</code>, <code>printing</code></td>
+<td>The colours of the theme, a colour of an attribute (<code>var(--name)</code> read from the page, the fallback in an image), and whether it is drawn for paper or an image</td>
+</tr>
+<tr>
+<td><code>width</code>, <code>locale</code>, <code>send(type, detail)</code></td>
+<td>Level <code>option</code>: the width of the chart in pixels (600 in an image), the locale of its values, an event from the element</td>
 </tr>
 <tr>
 <td><code>extras</code>, <code>view</code>, <code>filters</code>, <code>dateRange</code>, <code>rowState(dimension, value)</code>, <code>numberFormat</code>, <code>variationText</code>, <code>variableOf(attribute)</code></td>
@@ -4950,7 +4980,15 @@ page, as those of any component: <code>&lt;measures-explorer measure="$measures|
 <p>What the <a href="../outputs/">outputs</a> (email, Teams, Slack, Google Chat, XLSX, PNG) do with it. Without it, a chart (level
 <code>option</code>) is an image of its option in an email and a PNG, and every component a table of its answer in a message.</p>
 <ul>
-<li><code>verdicts(attrs, { pass, simplified, refused })</code>: the verdict per channel, <code>{ email, teams, slack, google_chat, xlsx, png }</code>;</li>
+<li><code>verdicts</code>: the verdict per channel, as data, so that the validator of the Python package reads it too. A key per
+  channel (<code>email</code>, <code>teams</code>, <code>slack</code>, <code>google_chat</code>, <code>xlsx</code>, <code>png</code>, and <code>'*'</code> for the others), each <code>'pass'</code>,
+  <code>{ refused: 'reason' }</code> or <code>{ simplified: reason }</code>, <code>reason</code> being a text, a list, or a condition on the attributes:
+  <code>{ if: 'stacked', reason }</code> (<code>'!stacked'</code>: not written; a list: all of them), and <code>{ drops: ['reference'] }</code> ("drops
+  reference in Teams" when it is written). <code>{channel}</code> in a reason is the name of the channel. Without it, the level
+  decides: a chart is an image in the email and the PNG and a table in a message, a key figure is one everywhere but in
+  a PNG, anything else is drawn by the live page only;</li>
+<li><code>problems: [{ needs: 'bin-width', if: 'table', reason }]</code>: what no static output can draw, an error when the
+  condition holds and the attribute needed is absent;</li>
 <li><code>shape</code> and <code>block(answer, ctx)</code>: what the channels draw themselves (<code>'horizontal-bars'</code>: <code>{ categories, series }</code>);</li>
 <li><code>svg(answer, ctx, { width, height })</code>: the text of an <code>&lt;svg&gt;</code>, its image in the email and the PNG, for a component
   that does not draw with ECharts. Pure: it runs in Node.</li>
@@ -4958,10 +4996,41 @@ page, as those of any component: <code>&lt;measures-explorer measure="$measures|
 <h2 id="the-validator-and-the-reference">The validator and the reference<a class="headerlink" href="#the-validator-and-the-reference" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>page.html<span class="w"> </span>--components<span class="w"> </span>acme-components.mjs
 npx<span class="w"> </span>bi-components<span class="w"> </span>reference<span class="w"> </span>--components<span class="w"> </span>acme-components.mjs
+npx<span class="w"> </span>bi-components<span class="w"> </span>render<span class="w"> </span>page.html<span class="w"> </span>--components<span class="w"> </span>acme-components.mjs<span class="w">    </span><span class="c1"># and bic-render, the same option</span>
+npx<span class="w"> </span>bi-components<span class="w"> </span>manifest<span class="w"> </span>--components<span class="w"> </span>acme-components.mjs<span class="w"> </span>&gt;<span class="w"> </span>acme-components.json
 </code></pre></div>
 <p>The module's default export is <code>({ define, attributes, Component }) =&gt; ...</code>, the function the page pushes to
-<code>BIComponentsReady</code>. The validator of the Python package knows the components of the library only: a page with tags of
-your own is checked with the command line for now.</p>
+<code>BIComponentsReady</code>. <code>--components</code> can be given several times.</p>
+<p>The Python package does not run JavaScript to check a page: it reads what <code>manifest</code> writes, a file kept next to the
+module (write it again when a definition changes):</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"contract"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"library_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.27.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"tags"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"acme-gauge"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"chart"</span><span class="p">,</span><span class="w"> </span><span class="nt">"summary"</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">,</span><span class="w"> </span><span class="nt">"example"</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">,</span><span class="w"> </span><span class="nt">"requires"</span><span class="p">:</span><span class="w"> </span><span class="p">[[</span><span class="s2">"measure"</span><span class="p">]],</span><span class="w"> </span><span class="nt">"attributes"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"components"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"acme-gauge"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"level"</span><span class="p">:</span><span class="w"> </span><span class="s2">"option"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"verdicts"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"email"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pass"</span><span class="p">,</span><span class="w"> </span><span class="nt">"teams"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"simplified"</span><span class="p">:</span><span class="w"> </span><span class="s2">"is written as a table of its data in {channel}"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"shape"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"block"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"parts"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nt">"problems"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>tags</code> holds the entries of the reference, <code>components</code> what the outputs do with each (<code>verdicts</code> has every channel).
+A file of another <code>contract</code> is refused, with what to update. Give it as <code>components=</code>, a path, its text or the dict:</p>
+<div class="highlight"><pre><span></span><code><span class="n">Artifact</span><span class="p">(</span><span class="n">html</span><span class="p">)</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">components</span><span class="o">=</span><span class="s2">"acme-components.json"</span><span class="p">)</span>
+<span class="n">engine</span><span class="o">.</span><span class="n">reference</span><span class="p">(</span><span class="n">components</span><span class="o">=</span><span class="s2">"acme-components.json"</span><span class="p">)</span>
+<span class="n">create_mcp_server</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">components</span><span class="o">=</span><span class="s2">"acme-components.json"</span><span class="p">)</span>  <span class="c1"># its reference and the validator of save_artifact</span>
+<span class="n">Artifact</span><span class="p">(</span><span class="n">html</span><span class="p">)</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">rights</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">components</span><span class="o">=</span><span class="p">[</span><span class="s2">"acme-components.mjs"</span><span class="p">])</span>  <span class="c1"># the renderer loads the module</span>
+</code></pre></div>
+<h2 id="how-the-library-writes-its-own">How the library writes its own<a class="headerlink" href="#how-the-library-writes-its-own" title="Permanent link">¶</a></h2>
+<p>Each component of the library is one module, <code>src/components/&lt;name&gt;.js</code>, that registers it and imports only shared
+helpers, never another component; <code>src/components/index.js</code> lists them. Its definition is split in files that the
+bundles load apart, so that the validator, the Host and the outputs carry no drawing code: the declaration
+(<code>src/definitions/&lt;name&gt;.js</code>: tag, level, manifest, query, describe, outputs as data), the drawing
+(<code>drawBuiltin(declaration, { tag, &lt;level&gt; })</code> in the module of the component, which only the page loads), and the block
+of the outputs (<code>drawOutputs(declaration, { tag, block })</code> in <code>src/outputs/blocks/&lt;name&gt;.js</code>). A file of your own stays
+one object.</p>
 
 
 

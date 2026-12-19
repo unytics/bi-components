@@ -9,13 +9,17 @@ import { elements } from './tree.js';
 import { parseSelectors } from './selector.js';
 import { readOutputs, selection, selected, forElements, parseFor, blockedBy } from './select.js';
 import {
-  OUTPUT_TAGS, KINDS, FILE_KINDS, ONE_PER_DOCUMENT, KIND_LABELS, LIMITS, FILTER_TAGS, isChart, isSlackChart, isTeamsChart,
-  verdictOf, componentName, outputName,
+  OUTPUT_TAGS, KINDS, FILE_KINDS, ONE_PER_DOCUMENT, KIND_LABELS, LIMITS, FILTER_TAGS, LAYOUT_VERDICTS, isChart, isData, isSlackChart, isTeamsChart,
+  blockOf, problemsOfNode, verdictOf, componentName, outputName,
 } from './kinds.js';
+import { definitionOf } from '../registry.js';
 
 export const PLACEHOLDERS = ['period', 'as_of', 'title'];
 const TEMPLATE_ATTRIBUTES = ['subject', 'title', 'text', 'file-name', 'preheader'];
 const PLACES = new Set(['#root', 'html', 'body', 'bi-dashboard']);
+// The layout tags with a verdict: not a component of a card
+const LAYOUT_TAGS = Object.keys(LAYOUT_VERDICTS);
+const hasParts = (tag) => Boolean(definitionOf(tag)?.outputs?.parts);
 const CHANNEL = { email: 'the email', teams: 'Teams', slack: 'Slack', google_chat: 'Google Chat', xlsx: 'the Excel file', png: 'the PNG files' };
 
 function editDistance(a, b) {
@@ -236,17 +240,17 @@ export function checkOutputs(root) {
       if (verdict.level === 'simplified') {
         add('warning', 'output-simplified', node, `${componentName(node)} ${verdict.reason}.`, { output: name });
       }
-      if (isChart(node.tag) || node.tag === 'bar-chart-grid') {
+      // A chart, or a component drawn as charts (its parts)
+      if (isChart(node.tag) || hasParts(node.tag)) {
         charts += 1;
       }
-      if (!['tab-group', 'bi-value', 'bi-markdown'].includes(node.tag)) {
+      // A component of the card: not a layout, not a figure in a text
+      if (isData(node.tag) ? blockOf(node.tag) !== 'value' : !LAYOUT_TAGS.includes(node.tag)) {
         components += 1;
       }
-      if (node.tag === 'histogram-chart' && Object.hasOwn(node.attrs, 'table') && !Object.hasOwn(node.attrs, 'bin-width')) {
-        add('error', 'output-refused', node, `${componentName(node)} needs bin-width in ${channel}: a static output asks its bins once, without reading the bounds first.`, { attribute: 'bin-width', output: name });
-      }
-      if (node.tag === 'bar-chart-grid' && !(node.attrs.by || '').trim()) {
-        add('error', 'output-refused', node, `${componentName(node)} needs by in ${channel}: the dimensions of its charts.`, { attribute: 'by', output: name });
+      // What no static output can draw (outputs.problems of its definition)
+      for (const problem of problemsOfNode(node)) {
+        add('error', 'output-refused', node, `${componentName(node)} ${problem.reason.replaceAll('{channel}', channel)}.`, { attribute: problem.attribute, output: name });
       }
       if (kind === 'slack' && isSlackChart(node.tag)) {
         slackCharts += 1;

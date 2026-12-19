@@ -4728,8 +4728,8 @@
 </thead>
 <tbody>
 <tr>
-<td><code>artifact.plan(*, outputs=None, today=None, timezone=None)</code></td>
-<td>A <code>Plan</code> (the outputs named in <code>outputs</code>, or all): <code>as_of</code>, <code>timezone</code>, <code>state</code> (the selection frozen at its defaults), <code>queries</code> (each a <code>Query(key, spec, components)</code>, the <a href="../../outputs/#the-answers-file">key</a> of its spec and the ids of the components that ask it), <code>outputs</code>.</td>
+<td><code>artifact.plan(*, outputs=None, today=None, timezone=None, components=())</code></td>
+<td>A <code>Plan</code> (the outputs named in <code>outputs</code>, or all): <code>as_of</code>, <code>timezone</code>, <code>state</code> (the selection frozen at its defaults), <code>queries</code> (each a <code>Query(key, spec, components)</code>, the <a href="../../outputs/#the-answers-file">key</a> of its spec and the ids of the components that ask it), <code>outputs</code>. <code>components</code>: the modules of <a href="../../define/">components of your own</a> the renderer loads (<code>--components</code>), kept by the plan for its render.</td>
 </tr>
 <tr>
 <td><code>plan.answers(engine, *, rights, frozen_by=None, computed_at=None)</code></td>

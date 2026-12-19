@@ -6,8 +6,9 @@ import { define, definitionOf } from './registry.js';
 
 // This file is a bundle of its own, with its own registry of definitions: the components a page defined with
 // BIComponents.define (in bi-components.js) are added to it, those defined before it loaded and those after
-const adopt = (definition) => {
-  if (!definition.builtin && !definitionOf(definition.tag)) {
+// (the definition as written: its entry in the registry of the page adds level and builtin)
+const adopt = ({ level: _level, builtin, ...definition }) => {
+  if (!builtin && !definitionOf(definition.tag)) {
     define(definition);
   }
 };

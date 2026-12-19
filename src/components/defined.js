@@ -2,17 +2,20 @@
 //
 // A definition (src/registry.js) becomes a custom element once the class of its level is known, each given by the
 // module that holds it, so that a definition says what it draws and never how a component of the page works:
-// - option: a chart of ECharts (chartElement, src/components/chart_types.js): ECharts loaded with the query, its
+// - option: a chart of ECharts (chartElement, src/components/echarts.js): ECharts loaded with the query, its
 //   theme, its resize, its click on a value of by, its states, download, print and text alternative.
 // - figure: a key figure (figureElement, src/components/score_cards.js): its queries, its comparison and its trend.
+// - html: HTML of its own (htmlElement, src/components/html_element.js); compose: a template of other tags
+//   (composeElement, src/components/compose_element.js).
 // - element: the class of the definition, as it is.
+// This module imports those classes only, never a component: the components of the library are src/components/index.js.
 import { define, definitionOf, definitions, onDefine, queryOf, takesSeveral } from '../registry.js';
 import * as ATTRIBUTES from '../attributes.js';
 import * as selection from '../selection.js';
 import { optionContext } from '../definition_context.js';
 import { localeOf } from '../i18n.js';
 import { ChartElement } from './base_chart.js';
-import './chart_types.js';
+import './echarts.js';
 import './score_cards.js';
 import './html_element.js';
 import './compose_element.js';

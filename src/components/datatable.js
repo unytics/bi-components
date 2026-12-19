@@ -791,33 +791,4 @@ class DataTable extends ChartElement {
 
 }
 
-
-// <table-columns table="stocks">: columns and types of a table
-class TableColumns extends DataTable {
-
-  build_spec() {
-    return { mode: 'describe', table: this.getAttribute('table') };
-  }
-
-}
-
-
-// <tables-list>: every table known by the connector
-class TablesList extends DataTable {
-
-  build_spec() {
-    return { mode: 'tables' };
-  }
-
-  on_change(change) {
-    if (change.type === 'sourcesReady') {
-      this.render({ force: true });
-    }
-  }
-
-}
-
-
-customElements.define('data-table', DataTable);
-customElements.define('table-columns', TableColumns);
-customElements.define('tables-list', TablesList);
+export { DataTable };

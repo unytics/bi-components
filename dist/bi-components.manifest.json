@@ -2601,5 +2601,609 @@
         }
       }
     }
+  },
+  "components": {
+    "tab-group": {
+      "level": "layout",
+      "verdicts": {
+        "email": {
+          "simplified": "is drawn as stacked sections in the email"
+        },
+        "teams": "pass",
+        "slack": {
+          "simplified": "is drawn as stacked sections in Slack"
+        },
+        "google_chat": "pass",
+        "xlsx": "pass",
+        "png": "pass"
+      }
+    },
+    "bi-markdown": {
+      "level": "layout",
+      "verdicts": {
+        "email": "pass",
+        "teams": "pass",
+        "slack": "pass",
+        "google_chat": "pass",
+        "xlsx": {
+          "simplified": "leaves its text out of the file: its values are in \"Key figures\""
+        },
+        "png": {
+          "refused": "is not a chart: <output-png> draws charts only"
+        }
+      }
+    },
+    "bar-chart": {
+      "level": "option",
+      "verdicts": {
+        "email": "pass",
+        "teams": {
+          "simplified": [
+            {
+              "if": [
+                "horizontal",
+                "breakdown-by",
+                "!stacked"
+              ],
+              "reason": "is drawn with stacked bars in Teams (no horizontal grouped bars)"
+            },
+            {
+              "if": "compare",
+              "reason": "draws its comparison as a second series in Teams"
+            },
+            {
+              "drops": [
+                "reference",
+                "annotations"
+              ]
+            }
+          ]
+        },
+        "slack": {
+          "simplified": [
+            {
+              "if": "horizontal",
+              "reason": "is drawn with vertical bars in Slack (its charts have no orientation)"
+            },
+            {
+              "drops": [
+                "reference",
+                "annotations"
+              ]
+            }
+          ]
+        },
+        "google_chat": {
+          "simplified": "is drawn as text bars in Google Chat, 10 at most"
+        },
+        "xlsx": "pass",
+        "png": "pass"
+      },
+      "shape": "bars",
+      "block": "chart",
+      "parts": false,
+      "problems": []
+    },
+    "line-chart": {
+      "level": "option",
+      "verdicts": {
+        "email": "pass",
+        "teams": {
+          "simplified": [
+            {
+              "drops": [
+                "reference",
+                "annotations"
+              ]
+            }
+          ]
+        },
+        "slack": {
+          "simplified": [
+            {
+              "drops": [
+                "reference",
+                "annotations"
+              ]
+            }
+          ]
+        },
+        "google_chat": {
+          "simplified": "is drawn as a sparkline of text in Google Chat, with its first and last values"
+        },
+        "xlsx": "pass",
+        "png": "pass"
+      },
+      "shape": "lines",
+      "block": "chart",
+      "parts": false,
+      "problems": []
+    },
+    "area-chart": {
+      "level": "option",
+      "verdicts": {
+        "email": "pass",
+        "teams": {
+          "simplified": [
+            "is drawn as a line in Teams (no filled areas)",
+            {
+              "drops": [
+                "reference",
+                "annotations"
+              ]
+            }
+          ]
+        },
+        "slack": {
+          "simplified": [
+            {
+              "drops": [
+                "reference",
+                "annotations"
+              ]
+            }
+          ]
+        },
+        "google_chat": {
+          "simplified": "is drawn as a sparkline of text in Google Chat, with its first and last values"
+        },
+        "xlsx": "pass",
+        "png": "pass"
+      },
+      "shape": "areas",
+      "block": "chart",
+      "parts": false,
+      "problems": []
+    },
+    "pie-chart": {
+      "level": "option",
+      "verdicts": {
+        "email": "pass",
+        "teams": "pass",
+        "slack": "pass",
+        "google_chat": {
+          "simplified": "is drawn as text bars of shares in Google Chat"
+        },
+        "xlsx": "pass",
+        "png": "pass"
+      },
+      "shape": "pie",
+      "block": "chart",
+      "parts": false,
+      "problems": []
+    },
+    "doughnut-chart": {
+      "level": "option",
+      "verdicts": {
+        "email": "pass",
+        "teams": "pass",
+        "slack": {
+          "simplified": "is drawn as a pie in Slack"
+        },
+        "google_chat": {
+          "simplified": "is drawn as text bars of shares in Google Chat"
+        },
+        "xlsx": "pass",
+        "png": "pass"
+      },
+      "shape": "doughnut",
+      "block": "chart",
+      "parts": false,
+      "problems": []
+    },
+    "scatter-chart": {
+      "level": "option",
+      "verdicts": {
+        "email": "pass",
+        "teams": {
+          "refused": "cannot be drawn in {channel}: take it out of include, or use a data-table"
+        },
+        "slack": {
+          "refused": "cannot be drawn in {channel}: take it out of include, or use a data-table"
+        },
+        "google_chat": {
+          "refused": "cannot be drawn in {channel}: take it out of include, or use a data-table"
+        },
+        "xlsx": "pass",
+        "png": "pass"
+      },
+      "shape": "points",
+      "block": "chart",
+      "parts": false,
+      "problems": []
+    },
+    "histogram-chart": {
+      "level": "element",
+      "verdicts": {
+        "email": "pass",
+        "teams": {
+          "simplified": "is drawn as vertical bars in Teams, its bins as categories"
+        },
+        "slack": {
+          "simplified": "is drawn as bars in Slack, its bins as categories (20 at most)"
+        },
+        "google_chat": {
+          "simplified": "is drawn as text bars in Google Chat, 10 at most"
+        },
+        "xlsx": "pass",
+        "png": "pass"
+      },
+      "shape": "bins",
+      "block": "chart",
+      "parts": false,
+      "problems": [
+        {
+          "needs": "bin-width",
+          "if": "table",
+          "reason": "needs bin-width in {channel}: a static output asks its bins once, without reading the bounds first"
+        }
+      ]
+    },
+    "heatmap-chart": {
+      "level": "option",
+      "verdicts": {
+        "email": "pass",
+        "teams": {
+          "refused": "cannot be drawn in {channel}: take it out of include, or use a data-table"
+        },
+        "slack": {
+          "refused": "cannot be drawn in {channel}: take it out of include, or use a data-table"
+        },
+        "google_chat": {
+          "refused": "cannot be drawn in {channel}: take it out of include, or use a data-table"
+        },
+        "xlsx": "pass",
+        "png": "pass"
+      },
+      "shape": "heatmap",
+      "block": "chart",
+      "parts": false,
+      "problems": []
+    },
+    "funnel-chart": {
+      "level": "option",
+      "verdicts": {
+        "email": "pass",
+        "teams": {
+          "simplified": "is drawn as horizontal bars of its steps in Teams"
+        },
+        "slack": {
+          "simplified": "is drawn as bars of its steps in Slack"
+        },
+        "google_chat": {
+          "simplified": "is drawn as text bars with shares in Google Chat"
+        },
+        "xlsx": "pass",
+        "png": "pass"
+      },
+      "shape": "horizontal-bars",
+      "block": "chart",
+      "parts": false,
+      "problems": []
+    },
+    "waterfall-chart": {
+      "level": "option",
+      "verdicts": {
+        "email": "pass",
+        "teams": {
+          "simplified": "is written as a table of its steps in Teams"
+        },
+        "slack": {
+          "simplified": "is written as a table of its steps in Slack"
+        },
+        "google_chat": {
+          "simplified": "is written as a grid of its steps in Google Chat"
+        },
+        "xlsx": "pass",
+        "png": "pass"
+      },
+      "shape": "steps",
+      "block": "chart",
+      "parts": false,
+      "problems": []
+    },
+    "score-card": {
+      "level": "figure",
+      "verdicts": {
+        "email": {
+          "simplified": [
+            {
+              "if": "sparkline",
+              "reason": "loses its sparkline in {channel}"
+            }
+          ]
+        },
+        "teams": {
+          "simplified": [
+            {
+              "if": "sparkline",
+              "reason": "loses its sparkline in {channel}"
+            }
+          ]
+        },
+        "slack": {
+          "simplified": [
+            {
+              "if": "sparkline",
+              "reason": "loses its sparkline in {channel}"
+            }
+          ]
+        },
+        "google_chat": {
+          "simplified": [
+            {
+              "if": "sparkline",
+              "reason": "loses its sparkline in {channel}"
+            }
+          ]
+        },
+        "xlsx": "pass",
+        "png": {
+          "refused": "is not a chart: <output-png> draws charts only"
+        }
+      },
+      "shape": null,
+      "block": "kpi",
+      "parts": false,
+      "problems": []
+    },
+    "bi-value": {
+      "level": "element",
+      "verdicts": {
+        "email": "pass",
+        "teams": "pass",
+        "slack": "pass",
+        "google_chat": "pass",
+        "xlsx": "pass",
+        "png": {
+          "refused": "is not a chart: <output-png> draws charts only"
+        }
+      },
+      "shape": null,
+      "block": "value",
+      "parts": false,
+      "problems": []
+    },
+    "data-table": {
+      "level": "element",
+      "verdicts": {
+        "email": {
+          "simplified": [
+            {
+              "if": "breakdown-by",
+              "reason": "is flattened: breakdown-by becomes a column, subtotals are left out"
+            },
+            {
+              "if": "subtotals",
+              "reason": "is flattened: breakdown-by becomes a column, subtotals are left out"
+            }
+          ]
+        },
+        "teams": {
+          "simplified": [
+            {
+              "if": "breakdown-by",
+              "reason": "is flattened: breakdown-by becomes a column, subtotals are left out"
+            },
+            {
+              "if": "subtotals",
+              "reason": "is flattened: breakdown-by becomes a column, subtotals are left out"
+            }
+          ]
+        },
+        "slack": {
+          "simplified": [
+            {
+              "if": "breakdown-by",
+              "reason": "is flattened: breakdown-by becomes a column, subtotals are left out"
+            },
+            {
+              "if": "subtotals",
+              "reason": "is flattened: breakdown-by becomes a column, subtotals are left out"
+            }
+          ]
+        },
+        "google_chat": {
+          "simplified": "is written as a grid of 10 rows and 3 columns at most in Google Chat"
+        },
+        "xlsx": {
+          "simplified": [
+            {
+              "if": "subtotals",
+              "reason": "is written without its subtotals"
+            }
+          ]
+        },
+        "png": {
+          "refused": "is not a chart: <output-png> draws charts only"
+        }
+      },
+      "shape": null,
+      "block": "table",
+      "parts": false,
+      "problems": []
+    },
+    "leaderboard-table": {
+      "level": "html",
+      "verdicts": {
+        "email": "pass",
+        "teams": {
+          "simplified": "is drawn as horizontal bars of its values in Teams, without its shares and changes"
+        },
+        "slack": {
+          "simplified": "is drawn as bars of its values in Slack, without its shares and changes"
+        },
+        "google_chat": {
+          "simplified": "is drawn as text bars in Google Chat"
+        },
+        "xlsx": "pass",
+        "png": "pass"
+      },
+      "shape": "horizontal-bars",
+      "block": "chart",
+      "parts": false,
+      "problems": []
+    },
+    "period-table": {
+      "level": "html",
+      "verdicts": {
+        "email": {
+          "refused": "is a table of the page only, for now"
+        },
+        "teams": {
+          "refused": "is a table of the page only, for now"
+        },
+        "slack": {
+          "refused": "is a table of the page only, for now"
+        },
+        "google_chat": {
+          "refused": "is a table of the page only, for now"
+        },
+        "xlsx": {
+          "refused": "is a table of the page only, for now"
+        },
+        "png": {
+          "refused": "is a table of the page only, for now"
+        }
+      },
+      "shape": null,
+      "block": null,
+      "parts": false,
+      "problems": []
+    },
+    "active-filters": {
+      "level": "html",
+      "verdicts": {
+        "email": {
+          "refused": "is a control of the live page: the outputs say the filters in their own header"
+        },
+        "teams": {
+          "refused": "is a control of the live page: the outputs say the filters in their own header"
+        },
+        "slack": {
+          "refused": "is a control of the live page: the outputs say the filters in their own header"
+        },
+        "google_chat": {
+          "refused": "is a control of the live page: the outputs say the filters in their own header"
+        },
+        "xlsx": {
+          "refused": "is a control of the live page: the outputs say the filters in their own header"
+        },
+        "png": {
+          "refused": "is a control of the live page: the outputs say the filters in their own header"
+        }
+      },
+      "shape": null,
+      "block": null,
+      "parts": false,
+      "problems": []
+    },
+    "bar-chart-grid": {
+      "level": "element",
+      "verdicts": {
+        "email": "pass",
+        "teams": {
+          "refused": "cannot be drawn in {channel}: take it out of include, or use a bar-chart per dimension"
+        },
+        "slack": {
+          "refused": "cannot be drawn in {channel}: take it out of include, or use a bar-chart per dimension"
+        },
+        "google_chat": {
+          "refused": "cannot be drawn in {channel}: take it out of include, or use a bar-chart per dimension"
+        },
+        "xlsx": "pass",
+        "png": "pass"
+      },
+      "shape": null,
+      "block": null,
+      "parts": true,
+      "problems": [
+        {
+          "needs": "by",
+          "reason": "needs by in {channel}: the dimensions of its charts"
+        }
+      ]
+    },
+    "measures-explorer": {
+      "level": "compose",
+      "verdicts": {
+        "email": {
+          "refused": "is an exploration of the live page: a static output cannot draw it"
+        },
+        "teams": {
+          "refused": "is an exploration of the live page: a static output cannot draw it"
+        },
+        "slack": {
+          "refused": "is an exploration of the live page: a static output cannot draw it"
+        },
+        "google_chat": {
+          "refused": "is an exploration of the live page: a static output cannot draw it"
+        },
+        "xlsx": {
+          "refused": "is an exploration of the live page: a static output cannot draw it"
+        },
+        "png": {
+          "refused": "is an exploration of the live page: a static output cannot draw it"
+        }
+      },
+      "shape": null,
+      "block": null,
+      "parts": false,
+      "problems": []
+    },
+    "tables-list": {
+      "level": "element",
+      "verdicts": {
+        "email": {
+          "refused": "describes the tables of the page: a static output cannot draw it"
+        },
+        "teams": {
+          "refused": "describes the tables of the page: a static output cannot draw it"
+        },
+        "slack": {
+          "refused": "describes the tables of the page: a static output cannot draw it"
+        },
+        "google_chat": {
+          "refused": "describes the tables of the page: a static output cannot draw it"
+        },
+        "xlsx": {
+          "refused": "describes the tables of the page: a static output cannot draw it"
+        },
+        "png": {
+          "refused": "describes the tables of the page: a static output cannot draw it"
+        }
+      },
+      "shape": null,
+      "block": null,
+      "parts": false,
+      "problems": []
+    },
+    "table-columns": {
+      "level": "element",
+      "verdicts": {
+        "email": {
+          "refused": "describes the tables of the page: a static output cannot draw it"
+        },
+        "teams": {
+          "refused": "describes the tables of the page: a static output cannot draw it"
+        },
+        "slack": {
+          "refused": "describes the tables of the page: a static output cannot draw it"
+        },
+        "google_chat": {
+          "refused": "describes the tables of the page: a static output cannot draw it"
+        },
+        "xlsx": {
+          "refused": "describes the tables of the page: a static output cannot draw it"
+        },
+        "png": {
+          "refused": "describes the tables of the page: a static output cannot draw it"
+        }
+      },
+      "shape": null,
+      "block": null,
+      "parts": false,
+      "problems": []
+    }
   }
 }
