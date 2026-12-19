@@ -1,7 +1,7 @@
 // JavaScript read as text, never run: where a string, a template, a comment or a regular expression ends, and where an
-// expression ends. The validator reads the definitions written in a <script> of a dashboard with it
-// (src/inline_definitions.js), the build leaves the texts of the declarations out of the page with it
-// (bin/strip_texts.mjs). Pure module; python/src/bi_components/_inline.py is the same, line for line.
+// expression ends. Only the build uses it, to leave the texts of the declarations out of a page bundle
+// (bin/strip_texts.mjs): the texts must go before the bundler reads the modules, so that the constants only they use
+// are left out too, which stripping the built objects would not do.
 
 // After one of these (or at the start), a '/' starts a regular expression, not a division
 const BEFORE_REGEX = new Set(['', '(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';', '+', '-', '*', '%', '<', '>', '~', '^']);

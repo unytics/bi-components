@@ -139,7 +139,7 @@ function checkDefinition(definition, { builtin }) {
     }
   }
   if (!manifest || typeof manifest !== 'object') {
-    throw refuse(`<${tag}> needs manifest: { kind, summary, example, attributes }.`);
+    throw refuse(`<${tag}> needs manifest: { kind, summary, example, attributes }. A dashboard writes it in a <script type="application/json" data-bi-definition> before its script (docs/reference/define.md).`);
   }
   if (!DATA_KINDS.includes(manifest.kind)) {
     throw refuse(`<${tag}>: manifest.kind is one of ${DATA_KINDS.join(', ')}, not "${manifest.kind}".`);

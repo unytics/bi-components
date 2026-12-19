@@ -113,8 +113,10 @@ class BundleManifestTest(unittest.TestCase):
         reference = _components_reference(components=self.BUNDLE)
         self.assertIn("\n<score-card>: ", reference)
         self.assertNotIn("\n<bar-chart>: ", reference)
-        self.assertIn("## Components of your own", reference)
-        self.assertNotIn("## Components of your own", _components_reference(define=False))
+        # How a dashboard defines a component of its own: only for a Host that asks
+        self.assertNotIn("## Components of your own", reference)
+        self.assertIn("## Components of your own", _components_reference(define=True))
+        self.assertIn("data-bi-definition", _components_reference(define=True))
 
     def test_a_component_the_library_does_not_have_is_refused(self):
         with self.assertRaisesRegex(ValueError, "builtins is the list of the components of the library the bundle holds"):

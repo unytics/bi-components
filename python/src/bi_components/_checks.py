@@ -80,28 +80,24 @@ def broken_rule(rules: list | None, attrs: dict) -> dict | None:
     return None
 
 
-def _valid_pattern(source: str) -> bool:
+def _valid_pattern(test: str) -> bool:
+    match = _TEST.fullmatch(test)
     try:
-        pattern(source)
+        pattern((match.group(6) if match else None) or "")
         return True
     except re.error:
         return False
 
 
-def _condition_problem(condition: Any) -> str | None:
+def _wrong_condition(condition: Any) -> str | None:
+    """A condition written wrong: its text, or None."""
     if isinstance(condition, list):
-        if not condition:
-            return "an empty list"
-        return next((problem for problem in map(_condition_problem, condition) if problem), None)
-    if not isinstance(condition, dict) or not condition:
+        return next((wrong for wrong in map(_wrong_condition, condition) if wrong), None) if condition else "[]"
+    tests = [one if isinstance(one, list) else [one] for one in condition.values()] if isinstance(condition, dict) else []
+    if not tests:
         return _dump(condition)
-    for tests in condition.values():
-        listed = tests if isinstance(tests, list) else [tests]
-        wrong = next((test for test in listed if not isinstance(test, str) or not _TEST.fullmatch(test)
-                      or (re.match(r"(not )?matches ", test) and not _valid_pattern(re.sub(r"^(not )?matches ", "", test)))), None)
-        if wrong is not None or not listed:
-            return _dump(wrong if wrong is not None else tests)
-    return None
+    wrong = next((listed for listed in tests if not listed or any(not (isinstance(test, str) and _TEST.fullmatch(test) and _valid_pattern(test)) for test in listed)), None)
+    return None if wrong is None else _dump(wrong)
 
 
 def check_problem(rules: Any) -> str | None:
@@ -109,10 +105,9 @@ def check_problem(rules: Any) -> str | None:
     if not isinstance(rules, list):
         return "query.check is data: a list of rules [{ if: { measure: 'count>1' }, code: 'several-measures', message: '...' }] (docs/reference/define.md), not a function."
     for rule in rules:
-        if not isinstance(rule, dict) or not isinstance(rule.get("code"), str) or not isinstance(rule.get("message"), str) or "if" not in rule:
-            return f"query.check: each rule is {{ if, code, message }}, not {_dump(rule)}."
-        wrong = _condition_problem(rule["if"])
+        well_formed = isinstance(rule, dict) and isinstance(rule.get("code"), str) and isinstance(rule.get("message"), str) and "if" in rule
+        wrong = _wrong_condition(rule["if"]) if well_formed else _dump(rule)
         if wrong:
-            return (f"query.check: {wrong} is not a condition. A condition is {{ attribute: test }} (several attributes: all of them), or a list of "
-                    "those (one of them); a test is written, absent, count>1, number>0, integer, matches <pattern>, or not <test>.")
+            return (f"query.check: {wrong} is not a rule {{ if, code, message }}: if is {{ attribute: test }} (all of them) or a list of those "
+                    "(one of them), a test is written, absent, count>1, number>0, integer, matches <pattern>, or not <test>.")
     return None

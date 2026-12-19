@@ -53,7 +53,7 @@ from .errors import ViewError
 from .views import _check_view, extract_views, _view_problems
 from ._view import resolve_attributes, view_reference
 from ._components import with_components
-from ._inline import inline_definitions, scripts_of
+from ._definition_blocks import OLD_DEFINITION, definition_blocks, old_definitions, read_block
 from ._checks import broken_rule
 
 __all__ = ["static_dir"]
@@ -727,36 +727,36 @@ def _validate_dashboard(
             elif len([word for word in entry["draw"] if word in cells]) > 1:
                 error("invalid-value", at, tag_name, attribute, f'"{entry["column"]}" has two cell formats in {attribute}: one per column, among {", ".join(cells)}.')
 
-    # The components the scripts of the page define (_inline.py): tags of the manifest from here on, with what define
-    # would refuse. The outputs draw a table of their data (INLINE_VERDICTS of outputs/_kinds.py)
+    # The components the page defines (_definition_blocks.py): tags of the manifest from here on, read from their blocks
+    # of JSON, with what define would refuse. The outputs draw a table of their data (INLINE_VERDICTS of outputs/_kinds.py)
     from .outputs._kinds import INLINE_VERDICTS
 
     def line_at(offset: int) -> int:
         return 1 + text.count("\n", 0, max(offset, 0))
 
     library_tags = [*the_manifest["tags"], *((the_manifest.get("bundle") or {}).get("absent") or [])]
-    inline = inline_definitions(scripts_of(text), attributes=the_manifest.get("attributes") or {}, tags=library_tags)
     defined_tags = dict(the_manifest["tags"])
     defined_components = dict(the_manifest.get("components") or {})
-    for definition in inline["definitions"]:
-        tag_name, at, problems = definition["tag"], line_at(definition["offset"]), definition["problems"]
-        for problem in problems:
+    for found in definition_blocks(text):
+        at = line_at(found["offset"])
+        read = read_block(found["text"], attributes=the_manifest.get("attributes") or {}, tags=library_tags)
+        tag_name, definition = read["tag"], read["definition"]
+        for problem in read["problems"]:
             error("invalid-definition", at, tag_name, None, problem)
-        if problems:
+        if definition is None:
             continue
         if tag_name in defined_tags:
             error("invalid-definition", at, tag_name, None, f"BIComponents.define refuses <{tag_name}>: it is defined twice in the page.")
             continue
-        read = definition["manifest"]
+        manifest_of = definition["manifest"]
         defined_tags[tag_name] = {
-            "kind": read["kind"], "summary": read["summary"], "example": read["example"], "requires": read["requires"] if read["requires"] is not None else [],
-            "attributes": read["attributes"] or {}, "inline": True, **({} if read["attributes"] is not None else {"unread": True}),
+            "kind": manifest_of["kind"], "summary": manifest_of["summary"], "example": manifest_of["example"],
+            "requires": manifest_of.get("requires") or [], "attributes": manifest_of["attributes"], "inline": True,
         }
-        defined_components[tag_name] = {"level": "element", "verdicts": INLINE_VERDICTS, "shape": None, "block": None, "parts": False, "problems": []}
-        if read["attributes"] is None:
-            warning("unread-definition", at, tag_name, None, f"<{tag_name}> is defined in a script of the page, but its manifest.attributes are not written as values (objects of {{ type, description }}, or attributes.* of the library): its attributes are not checked.")
-    for offset in inline["unread"]:
-        warning("unread-definition", line_at(offset), None, None, "A script of the page calls define() with a definition not written as an object with tag: '...': the tags it defines are not known here.")
+        defined_components[tag_name] = {"level": "element", "verdicts": INLINE_VERDICTS, "shape": None, "block": None, "parts": False, "problems": [],
+                                        "check": definition["query"].get("check") or []}
+    for offset in old_definitions(text):
+        error("invalid-definition", line_at(offset), None, None, OLD_DEFINITION)
     the_manifest = {**the_manifest, "tags": defined_tags, "components": defined_components}
     absent = (the_manifest.get("bundle") or {}).get("absent") or []
 
@@ -1054,9 +1054,6 @@ def _validate_dashboard(
             unless = ", unless the engine takes views (views in its capabilities)" if tag.get("sandbox") == "engine" else ""
             error("not-allowed-in-sandbox", line, name, None, f"<{name}> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host{unless}. Remove it.")
         # <url-state>: the frame cannot read or write the address of the page. The app keeps the selection there.
-        # A component defined in a script whose attributes were not read: they are its own, not checked
-        if tag.get("unread"):
-            continue
         if sandbox and tag.get("sandbox") == "ignored":
             warning("ignored-in-sandbox", line, name, None, f"<{name}> has no effect in a sandboxed dashboard: the app keeps the selection in the address (readUrlState and writeUrlState). Remove it.")
 

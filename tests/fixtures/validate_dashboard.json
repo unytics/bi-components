@@ -6892,24 +6892,30 @@
    ]
   },
   {
-   "name": "a component defined in a script of the page: its tag and its attributes are checked",
-   "html": "<script>\n(window.BIComponentsReady ||= []).push(({ define, attributes }) => define({\n  tag: 'my-gauge',\n  manifest: { kind: 'chart', summary: 'A measure as a gauge.', example: '<my-gauge measure=\"nps\"></my-gauge>', requires: [['measure']],\n    attributes: { ...attributes.SHAPE_CHART, max: { type: 'integer', description: 'The end of the gauge.' } } },\n  query: { multi: false },\n  option: (answer, ctx) => ({ series: [{ type: 'gauge', max: Number(ctx.attr('max')) || 100, data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),\n}));\n</script>\n<my-gauge measure=\"nps\" max=\"80\"></my-gauge>\n<my-gauge measure=\"nps\" maxi=\"80\" height=\"tall\"></my-gauge>\n<my-gauge max=\"80\"></my-gauge>\n",
+   "name": "a component defined in the page: its block is read, its tag and its attributes are checked",
    "options": {
     "setup": "sandbox"
    },
+   "html": "<script type=\"application/json\" data-bi-definition>\n{ \"tag\": \"my-gauge\",\n  \"manifest\": { \"kind\": \"chart\", \"summary\": \"A measure as a gauge.\", \"example\": \"<my-gauge measure=\\\"nps\\\"></my-gauge>\", \"requires\": [[\"measure\"]],\n    \"attributes\": [\"SHAPE_CHART\", { \"max\": { \"type\": \"integer\", \"description\": \"The end of the gauge.\" } }] },\n  \"query\": { \"multi\": false, \"check\": [{ \"if\": { \"max\": [\"written\", \"not number>0\"] }, \"code\": \"invalid-value\", \"message\": \"max takes a number above 0: max=\\\"100\\\".\" }] } }\n</script>\n<script>\n(window.BIComponentsReady ||= []).push(({ define }) => define({\n  tag: 'my-gauge',\n  option: (answer, ctx) => ({ series: [{ type: 'gauge', max: Number(ctx.attr('max')) || 100, data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),\n}));\n</script>\n<my-gauge measure=\"nps\" max=\"80\"></my-gauge>\n<my-gauge measure=\"nps\" maxi=\"80\" height=\"tall\"></my-gauge>\n<my-gauge max=\"80\"></my-gauge>\n<my-gauge measure=\"nps\" max=\"0\"></my-gauge>\n",
    "errors": [
     {
      "code": "missing-attribute",
-     "line": 12,
+     "line": 15,
      "tag": "my-gauge",
      "attribute": "measure",
      "message": "<my-gauge> needs a \"measure\" attribute. As in <my-gauge measure=\"nps\"></my-gauge>"
+    },
+    {
+     "code": "invalid-value",
+     "line": 16,
+     "tag": "my-gauge",
+     "message": "max takes a number above 0: max=\"100\"."
     }
    ],
    "warnings": [
     {
      "code": "unknown-attribute",
-     "line": 11,
+     "line": 14,
      "tag": "my-gauge",
      "attribute": "maxi",
      "message": "<my-gauge> has no \"maxi\" attribute: it is ignored. Did you mean \"max\"?"
@@ -6917,119 +6923,198 @@
    ]
   },
   {
-   "name": "a component defined in a script: what define refuses",
-   "html": "<script>\nconst api = window.BIComponents;\nBIComponents.define({ tag: 'bar-gauge', manifest: { kind: 'chart', summary: 's', example: '<bar-gauge></bar-gauge>', attributes: {} }, option: () => ({}) });\nBIComponents.define({ tag: 'score-card', manifest: { kind: 'value', summary: 's', example: 'e', attributes: {} }, html: { render: () => '' } });\ndefine({ tag: 'acme-list', manifest: { kind: 'list', summary: 's', attributes: {} }, html: { render: () => '' }, option: () => ({}) });\ndefine({ tag: 'acme_bad', manifest: { kind: 'table', summary: 's', example: 'e', attributes: {} }, html: { render: () => '' } });\ndefine({ tag: 'acme-twice', manifest: { kind: 'table', summary: 's', example: 'e', attributes: {} }, html: { render: () => '' } });\ndefine({ tag: 'acme-twice', manifest: { kind: 'table', summary: 's', example: 'e', attributes: {} }, html: { render: () => '' } });\n</script>\n<acme-twice></acme-twice>\n",
+   "name": "a component defined in the page: what define refuses in its block",
    "options": {},
+   "html": "<script type=\"application/json\" data-bi-definition>{ \"tag\": \"bar-gauge\", \"manifest\": { \"kind\": \"chart\", \"summary\": \"s\", \"example\": \"<bar-gauge></bar-gauge>\", \"attributes\": {} } }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"score-card\", \"manifest\": { \"kind\": \"value\", \"summary\": \"s\", \"example\": \"e\", \"attributes\": {} } }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme-list\", \"manifest\": { \"kind\": \"list\", \"summary\": \"s\", \"attributes\": [\"CHART_SHAPE\"] }, \"option\": {}, \"query\": { \"sort\": \"x\", \"multi\": 2 } }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme_bad\", \"manifest\": { \"kind\": \"table\", \"summary\": \"s\", \"example\": \"e\", \"attributes\": { \"x\": { \"description\": \"no type\" } } } }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme-twice\", \"manifest\": { \"kind\": \"table\", \"summary\": \"s\", \"example\": \"e\", \"attributes\": {} } }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme-twice\", \"manifest\": { \"kind\": \"table\", \"summary\": \"s\", \"example\": \"e\", \"attributes\": {} } }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme-checks\", \"manifest\": { \"kind\": \"table\", \"summary\": \"s\", \"example\": \"e\", \"requires\": \"measure\", \"attributes\": {} }, \"query\": { \"check\": [{ \"if\": { \"by\": \"many\" }, \"code\": \"invalid-value\", \"message\": \"m\" }] } }</script>\n<script type=\"application/json\" data-bi-definition>{ tag: 'acme-js' }</script>\n<script type=\"application/json\" data-bi-definition>[\"acme-list\"]</script>\n<acme-twice></acme-twice>\n",
    "errors": [
     {
      "code": "invalid-definition",
-     "line": 3,
+     "line": 1,
      "tag": "bar-gauge",
      "message": "BIComponents.define refuses <bar-gauge>: it starts with \"bar-\", a prefix of the library, which may add a tag of that name: start it with a prefix of your own, such as acme-gauge."
     },
     {
      "code": "invalid-definition",
-     "line": 4,
+     "line": 2,
      "tag": "score-card",
      "message": "BIComponents.define refuses <score-card>: it is a tag of the library. Name yours with a prefix of your own, such as acme-."
     },
     {
      "code": "invalid-definition",
-     "line": 5,
+     "line": 3,
+     "tag": "acme-list",
+     "message": "BIComponents.define refuses <acme-list>: its block holds tag, manifest and query: write option in define({ tag: 'acme-list', option }) of its script."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 3,
      "tag": "acme-list",
      "message": "BIComponents.define refuses <acme-list>: manifest.kind is one of chart, value, table, explore, filter, not \"list\"."
     },
     {
      "code": "invalid-definition",
-     "line": 5,
+     "line": 3,
      "tag": "acme-list",
      "message": "BIComponents.define refuses <acme-list>: manifest needs example."
     },
     {
      "code": "invalid-definition",
-     "line": 5,
+     "line": 3,
      "tag": "acme-list",
-     "message": "BIComponents.define refuses <acme-list>: it draws with one of option (ECharts), figure (a key figure), html (HTML of its own), compose (other tags) or element (a class): it has option and html."
+     "message": "BIComponents.define refuses <acme-list>: manifest.attributes: \"CHART_SHAPE\" is not a group of BIComponents.attributes: CHART, HISTOGRAM_ATTRIBUTES, PIE_CHART, QUERY, SENTENCE_QUERY, SERIES_CHART, SHAPE_CHART, SHAPE_QUERY, TABLE_QUERY, VALUE_QUERY."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 3,
+     "tag": "acme-list",
+     "message": "BIComponents.define refuses <acme-list>: query.sort is code: write it in define({ tag: 'acme-list', query: { sort } }) of its script."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 3,
+     "tag": "acme-list",
+     "message": "BIComponents.define refuses <acme-list>: query.multi is true or false: several measures or one."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 4,
+     "tag": "acme_bad",
+     "message": "BIComponents.define refuses <acme_bad>: its tag is not the name of a custom element: lower case words joined by \"-\", such as acme-gauge."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 4,
+     "tag": "acme_bad",
+     "message": "BIComponents.define refuses <acme_bad>: manifest.attributes is {\"name\": {\"type\", \"description\"}}, or a list of groups of BIComponents.attributes and such objects: \"x\" has no type."
     },
     {
      "code": "invalid-definition",
      "line": 6,
-     "tag": "acme_bad",
-     "message": "BIComponents.define refuses the tag \"acme_bad\": it is not the name of a custom element, lower case words joined by \"-\", such as acme-gauge."
+     "tag": "acme-twice",
+     "message": "BIComponents.define refuses <acme-twice>: it is defined twice in the page."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 7,
+     "tag": "acme-checks",
+     "message": "BIComponents.define refuses <acme-checks>: manifest.requires is a list of groups of attributes, one of each group required: [[\"measure\"], [\"by\"]]."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 7,
+     "tag": "acme-checks",
+     "message": "BIComponents.define refuses <acme-checks>: query.check: [\"many\"] is not a rule { if, code, message }: if is { attribute: test } (all of them) or a list of those (one of them), a test is written, absent, count>1, number>0, integer, matches <pattern>, or not <test>."
     },
     {
      "code": "invalid-definition",
      "line": 8,
-     "tag": "acme-twice",
-     "message": "BIComponents.define refuses <acme-twice>: it is defined twice in the page."
+     "message": "A <script type=\"application/json\" data-bi-definition> is not JSON: write its tag, manifest and query as JSON, names and texts in double quotes, no comment and no trailing comma."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 9,
+     "message": "A <script type=\"application/json\" data-bi-definition> holds one object with its tag: {\"tag\": \"my-gauge\", \"manifest\": {...}, \"query\": {...}}."
     }
    ],
    "warnings": []
   },
   {
-   "name": "a component defined in a script that cannot be read: its tag is known, its attributes are not checked",
-   "html": "<script type=\"module\">\nconst { define, attributes } = window.BIComponents;\nconst common = makeAttributes();\ndefine({ tag: 'acme-map', manifest: { kind: 'chart', summary: `A map of ${'the'} stores.`, example: '<acme-map></acme-map>', attributes: { ...common, zoom: { type: 'integer', description: 'The zoom.' } } }, element: class extends BIComponents.Component {} });\nconst definition = { tag: 'acme-' + 'dots' };\ndefine(definition);\ndefine(makeDefinition());\ncustomElements.define('x-clock', class extends HTMLElement {});\n</script>\n<acme-map measure=\"stores\" anything=\"1\"></acme-map>\n<acme-dots></acme-dots>\n<x-clock></x-clock>\n",
+   "name": "a component defined in a script, its manifest in the code: refused, with what to write; other define() are not definitions",
    "options": {},
-   "errors": [],
-   "warnings": [
-    {
-     "code": "unread-definition",
-     "line": 4,
-     "tag": "acme-map",
-     "message": "<acme-map> is defined in a script of the page, but its manifest.attributes are not written as values (objects of { type, description }, or attributes.* of the library): its attributes are not checked."
-    },
-    {
-     "code": "unread-definition",
-     "line": 6,
-     "message": "A script of the page calls define() with a definition not written as an object with tag: '...': the tags it defines are not known here."
-    },
-    {
-     "code": "unread-definition",
-     "line": 7,
-     "message": "A script of the page calls define() with a definition not written as an object with tag: '...': the tags it defines are not known here."
-    },
-    {
-     "code": "unknown-tag",
-     "line": 11,
-     "tag": "acme-dots",
-     "message": "<acme-dots> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>, <leaderboard-table>, <period-table>, <active-filters>, <acme-map>."
-    },
-    {
-     "code": "unknown-tag",
-     "line": 12,
-     "tag": "x-clock",
-     "message": "<x-clock> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>, <leaderboard-table>, <period-table>, <active-filters>, <acme-map>."
-    }
-   ]
-  },
-  {
-   "name": "a definition read from a variable, with the attributes of the library",
-   "html": "<script>\n// define({ tag: 'acme-commented' })\nconst bars = {\n  tag: \"acme-bars\",\n  manifest: { kind: 'table', summary: 'Bars \\u2014 in HTML', example: '<acme-bars measure=\"revenue\" by=\"country\"></acme-bars>', requires: attributes.MEASURE_REQUIRED,\n    attributes: { table: attributes.table, measure: BIComponents.attributes.measures, by: window.BIComponents.attributes.by, 'bar-color': { type: 'text', description: 'A colour, {x}.' } } },\n  html: { render(answer, ctx) { return answer.rows.map((row) => `<div>${row.x}</div>`).join('/'); } },\n};\nBIComponents.define(bars);\n</script>\n<acme-bars measure=\"revenue\" by=\"country\" bar-colour=\"red\"></acme-bars>\n<acme-bars by=\"country\"></acme-bars>\n<acme-commented></acme-commented>\n",
-   "options": {},
+   "html": "<script type=\"module\">\nconst { define, attributes } = window.BIComponents;\ndefine({ tag: 'acme-map', manifest: { kind: 'chart', summary: 'A map of the stores.', example: '<acme-map></acme-map>', attributes: { zoom: { type: 'integer', description: 'The zoom.' } } }, element: class extends BIComponents.Component {} });\n</script>\n<script>\ndefine(['jquery'], function ($) { return { manifest: 1 }; });\ncustomElements.define('x-clock', class extends HTMLElement {});\n</script>\n<script type=\"application/json\">{\"tag\": \"acme-data\", \"manifest\": {}}</script>\n<acme-map measure=\"stores\"></acme-map>\n<x-clock></x-clock>\n",
    "errors": [
     {
-     "code": "missing-attribute",
-     "line": 12,
-     "tag": "acme-bars",
-     "attribute": "measure",
-     "message": "<acme-bars> needs a \"measure\" attribute. As in <acme-bars measure=\"revenue\" by=\"country\"></acme-bars>"
+     "code": "invalid-definition",
+     "line": 1,
+     "message": "This script defines a component with its manifest in the code, which the validators do not read. Write its tag, manifest and query as JSON in a <script type=\"application/json\" data-bi-definition> before it: {\"tag\": \"my-gauge\", \"manifest\": {\"kind\": \"chart\", \"summary\": \"...\", \"example\": \"...\", \"attributes\": {...}}}, and keep in define({ tag: 'my-gauge', option }) what draws it (docs/reference/define.md)."
     }
    ],
    "warnings": [
     {
-     "code": "unknown-attribute",
-     "line": 11,
-     "tag": "acme-bars",
-     "attribute": "bar-colour",
-     "message": "<acme-bars> has no \"bar-colour\" attribute: it is ignored. Did you mean \"bar-color\"?"
+     "code": "unknown-tag",
+     "line": 10,
+     "tag": "acme-map",
+     "message": "<acme-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>, <leaderboard-table>, <period-table>, <active-filters>."
     },
     {
      "code": "unknown-tag",
-     "line": 13,
-     "tag": "acme-commented",
-     "message": "<acme-commented> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>, <leaderboard-table>, <period-table>, <active-filters>, <acme-bars>."
+     "line": 11,
+     "tag": "x-clock",
+     "message": "<x-clock> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>, <leaderboard-table>, <period-table>, <active-filters>."
     }
    ]
+  },
+  {
+   "name": "the checks of the library, as data: those of <leaderboard-table>, <period-table> and <histogram-chart>",
+   "options": {},
+   "html": "<leaderboard-table measure=\"revenue, orders\" by=\"country\"></leaderboard-table>\n<period-table measure=\"revenue, orders\" time=\"month\"></period-table>\n<histogram-chart by=\"amount\" measure=\"orders\" bins=\"0\" bin-width=\"50\"></histogram-chart>\n<histogram-chart table=\"orders\" by=\"amount\" bins=\"2.5\"></histogram-chart>\n<heatmap-chart measure=\"orders\" by=\"weekday\"></heatmap-chart>\n<scatter-chart measure=\"revenue\" by=\"store\"></scatter-chart>\n",
+   "errors": [
+    {
+     "code": "several-measures",
+     "line": 1,
+     "tag": "leaderboard-table",
+     "attribute": "measure",
+     "message": "measure=\"revenue, orders\" has 2 measures. <leaderboard-table> shows one measure. Write one <leaderboard-table> per measure, or a <data-table measure=\"...\"> for several."
+    },
+    {
+     "code": "several-measures",
+     "line": 1,
+     "tag": "leaderboard-table",
+     "message": "<leaderboard-table> ranks by one measure: measure=\"revenue\", and the others in columns=\"...\"."
+    },
+    {
+     "code": "several-measures",
+     "line": 2,
+     "tag": "period-table",
+     "attribute": "measure",
+     "message": "measure=\"revenue, orders\" has 2 measures. <period-table> shows one measure. Write one <period-table> per measure, or a <data-table measure=\"...\"> for several."
+    },
+    {
+     "code": "several-measures",
+     "line": 2,
+     "tag": "period-table",
+     "message": "<period-table> shows one measure: measure=\"revenue\"."
+    },
+    {
+     "code": "wrong-mode",
+     "line": 3,
+     "tag": "histogram-chart",
+     "attribute": "bins",
+     "message": "\"bins\" only works with table=\"...\", where measure and by are SQL expressions. Remove it, or add table."
+    },
+    {
+     "code": "invalid-value",
+     "line": 3,
+     "tag": "histogram-chart",
+     "message": "bins takes a whole number of bins, from 1 to 1000: bins=\"20\"."
+    },
+    {
+     "code": "invalid-value",
+     "line": 4,
+     "tag": "histogram-chart",
+     "attribute": "bins",
+     "message": "bins=\"2.5\" is not a whole number. Write for instance bins=\"10\"."
+    },
+    {
+     "code": "invalid-value",
+     "line": 4,
+     "tag": "histogram-chart",
+     "message": "bins takes a whole number of bins, from 1 to 1000: bins=\"20\"."
+    },
+    {
+     "code": "invalid-value",
+     "line": 5,
+     "tag": "heatmap-chart",
+     "message": "<heatmap-chart> takes two dimensions, by=\"weekday, hour\", or one dimension and time: by=\"store\" time=\"month\"."
+    },
+    {
+     "code": "several-measures",
+     "line": 6,
+     "tag": "scatter-chart",
+     "message": "<scatter-chart> takes two measures, X then Y: measure=\"revenue, margin_rate\". A third one goes in size=\"...\", the area of the points."
+    }
+   ],
+   "warnings": []
   },
   {
    "name": "a bundle of your own: a component of the library it does not hold, and one of its own",

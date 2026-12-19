@@ -170,10 +170,9 @@ test('docs/reference/components.md mentions every tag and attribute a dashboard 
 // <bi-value> and <data-table>, a change read in points (answer contract 2): 210 more (22,092). The explorer made of
 // components (view values, the prototype of a composed definition): <leaderboard-table>, <period-table> and
 // <active-filters>, option-filter variable, score-card compact, delta, sets, selected and sparkline-compare: 2,936
-// more (25,028). How to define a component of your own in a <script> of the dashboard when no tag fits (1.28.0: its
-// example, the prefix rule, and that the outputs of the server show its data as a table only): 1,168 more (26,196);
-// { define: false } leaves it out.
-const REFERENCE_BUDGET = 26196;
+// more (25,028). How a dashboard defines a component of its own when no tag fits is not in it: { define: true } adds it,
+// for a Host that shows such dashboards (1,390 more).
+const REFERENCE_BUDGET = 25028;
 
 test('the reference for a model is short and leaves out what is internal', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });

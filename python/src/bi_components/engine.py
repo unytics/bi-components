@@ -141,16 +141,17 @@ class Engine(ABC):
         to `validate` win."""
         return {"capabilities": self.capabilities()}
 
-    def reference(self, *, setup: str | None = None, outputs: bool = True, components: Any = None) -> str:
+    def reference(self, *, setup: str | None = None, outputs: bool = True, components: Any = None, define: bool = False) -> str:
         """The reference of the tags for the prompt of a model, without what this engine refuses (with named measures
         only: no table, where, date-column, bins, sources, <tables-list> or <table-columns>). With `setup="sandbox"`,
         without what a sandboxed frame refuses or ignores too (sources, where, <url-state>). With `outputs=False`,
         without the output tags (<output-email>...). With `components` (the file of `bi-components manifest
-        --components`), the components a page defines outside the library too. The port of `componentsReference`
-        (src/manifest.js)."""
+        --components`), the components a page defines outside the library too. With `define=True`, it ends with how a
+        dashboard defines a component of its own, for a Host that shows such dashboards. The port of
+        `componentsReference` (src/manifest.js)."""
         from .prompt import _components_reference
 
-        return _components_reference(capabilities=self.capabilities(), setup=setup, outputs=outputs, components=components)
+        return _components_reference(capabilities=self.capabilities(), setup=setup, outputs=outputs, components=components, define=define)
 
     def prompt_text(self) -> str:
         """The names a model may write, as text: the measures, the dimensions and the params of `capabilities()`.

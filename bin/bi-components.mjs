@@ -22,7 +22,7 @@
 // audits a Supabase project that answers the components with sql/supabase/install.sql (bin/check_supabase.mjs).
 // Exit code: 0 when no check fails, 1 when one does, 2 for a wrong usage.
 //
-//   bi-components reference [--components file.mjs] [--bundle file.manifest.json]
+//   bi-components reference [--components file.mjs] [--bundle file.manifest.json] [--define]
 //
 // prints the reference of the tags a model reads (componentsReference, src/manifest.js; dist/components-reference.txt),
 // with the components of --components, defined outside the library, or those of a bundle of your own (--bundle).
@@ -59,7 +59,7 @@ const USAGE = `Usage: bi-components validate <file.html | -> [options]
        bi-components test-engine <url> [options]
        bi-components eval <cases dir> --model <name> (--answers <dir> | --command "..." | --hook file.mjs) [options]
        bi-components check-supabase --db-url <postgres url> [--json]
-       bi-components reference [--components file.mjs] [--bundle file.manifest.json]
+       bi-components reference [--components file.mjs] [--bundle file.manifest.json] [--define]
        bi-components manifest --components file.mjs
        bi-components bundle <entry.js> -o <folder>/bi-components-<name>.js
        bi-components render plan <file.html> | bi-components render <file.html> --answers answers.json [options]
@@ -94,7 +94,7 @@ Options:
   --json                         Print { ok, errors, warnings } as JSON
 `;
 
-const REFERENCE_USAGE = `Usage: bi-components reference [--components file.mjs] [--bundle file.manifest.json]
+const REFERENCE_USAGE = `Usage: bi-components reference [--components file.mjs] [--bundle file.manifest.json] [--define]
 
 Prints the reference of the tags a model reads to write a dashboard (dist/components-reference.txt).
 
@@ -103,6 +103,8 @@ Options:
                                  with those of the library. Repeat it for several.
   --bundle file.manifest.json    The manifest of a bundle of your own: its components, and those of the library it
                                  holds only
+  --define                       Ends with how a dashboard defines a component of its own when no tag fits, for a
+                                 Host that shows such dashboards (docs/reference/define.md). Not by default.
 `;
 
 // --components file.mjs, repeated, and --bundle file.json for the commands that take it: the files, no other option
@@ -143,9 +145,10 @@ function readBundleFile(file) {
 }
 
 async function reference(args) {
-  const { files, bundle } = componentFiles(args, { bundle: true });
+  const define = args.includes('--define');
+  const { files, bundle } = componentFiles(args.filter((arg) => arg !== '--define'), { bundle: true });
   await loadComponents(files);
-  process.stdout.write(componentsReference(bundle ? bundleManifest(bundle) : undefined, { version: libraryVersion() }));
+  process.stdout.write(componentsReference(bundle ? bundleManifest(bundle) : undefined, { version: libraryVersion(), define }));
   return 0;
 }
 

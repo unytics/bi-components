@@ -6452,8 +6452,9 @@ await check('custom bundle · a page of its own: its components ready, a click f
 
 // ---- Components defined in a script of the dashboard (BIComponents.define in a <script>) ----
 // As a model writes them in an artifact when no tag fits: in a sandboxed frame, the gauge of the reference (DEFINE_TEXT)
-// and bars in HTML draw, a click on a bar filters the dashboard, and the validator of the Host knows both tags.
-await check('inline definitions · components defined in a script of a sandboxed dashboard: drawn, they filter, the validator knows them', async () => {
+// and bars in HTML draw, each from its block of JSON and its script, a click on a bar filters the dashboard, and the
+// validator of the Host knows both tags from their blocks.
+await check('inline definitions · components defined in a sandboxed dashboard (a block of JSON and a script): drawn, they filter, the validator knows them', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/inline_define_host.html`);
   const frame = await dashboardFrame(page);
   await settle(frame);
@@ -6468,6 +6469,18 @@ await check('inline definitions · components defined in a script of a sandboxed
   // The handle of embedDashboard validates as the Host shows it: <my-channel-bars> without by is an error
   const handle = await page.evaluate(() => window.handleValidation);
   assert.deepEqual(handle.errors.map((problem) => `${problem.code} ${problem.tag} ${problem.attribute}`), ['missing-attribute my-channel-bars by']);
+  // define() without a block of JSON for its tag says where its manifest goes; with one, it gives what draws only
+  const refused = await frame.evaluate(() => ['my-none', 'my-gauge'].map((tag) => {
+    try {
+      window.BIComponents.define({ tag, manifest: tag === 'my-gauge' ? {} : undefined, html: { render: () => '' } });
+      return 'defined';
+    }
+    catch (error) {
+      return error.message;
+    }
+  }));
+  assert.match(refused[0], /<my-none> needs manifest: .* <script type="application\/json" data-bi-definition> before its script/);
+  assert.match(refused[1], /<my-gauge> has manifest in its <script type="application\/json" data-bi-definition>: define\(\) gives what draws it, not manifest/);
 
   step('a click on Web, in the bars of the dashboard');
   await frame.locator('my-channel-bars').locator('[data-value="\\"Web\\""]').click();

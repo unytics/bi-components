@@ -11,7 +11,7 @@
 // bundle by the bundler, as any code no one uses.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { after as afterChar, isComment, skipExpression, skipLiteral } from '../src/js_text.js';
+import { after as afterChar, isComment, skipExpression, skipLiteral } from './js_text.mjs';
 
 const TEXTS = new Set(['summary', 'example', 'semanticExample', 'sandboxSummary', 'description']);
 const DROPPED = new Set(['outputs', 'verdicts', 'mistakes']);

@@ -335,22 +335,24 @@ const OUTPUTS_INTRO = 'One page, several outputs: the content first, ids on what
 
 const shown = (item) => !item.internal;
 
-// The last group of the reference: a component of your own, defined in a <script> of the dashboard, when no tag fits
-// (src/inline_definitions.js reads it for the validator, the outputs draw a table of its data)
+// The last group of the reference, for the Hosts that ask for it (componentsReference(manifest, { define: true })): a
+// component of your own, defined in the dashboard when no tag fits. Its block of JSON is what the validators read
+// (src/definition_blocks.js), its script draws; the outputs made on a server draw a table of its data.
 export const DEFINE_TEXT = [
   '## Components of your own',
   '',
-  'When no tag fits, define one in a <script> of the dashboard, then write its tag:',
-  '<script>(window.BIComponentsReady ||= []).push(({ define, attributes }) => define({',
-  "  tag: 'my-gauge',",
-  "  manifest: { kind: 'chart', summary: 'A measure as a gauge.', example: '<my-gauge measure=\"nps\"></my-gauge>', requires: [['measure']],",
-  "    attributes: { ...attributes.SHAPE_CHART, max: { type: 'integer', description: 'The end of the gauge.' } } },",
-  '  query: { multi: false },',
+  'When no tag fits, define one in the dashboard: its tag, manifest and query as JSON, then a script that draws it, then its tag:',
+  '<script type="application/json" data-bi-definition>',
+  '{"tag": "my-gauge", "manifest": {"kind": "chart", "summary": "A measure as a gauge.", "example": "<my-gauge measure=\\"nps\\"></my-gauge>",',
+  '  "requires": [["measure"]], "attributes": ["SHAPE_CHART", {"max": {"type": "integer", "description": "The end of the gauge."}}]},',
+  ' "query": {"multi": false}}',
+  '</script>',
+  "<script>(window.BIComponentsReady ||= []).push(({ define }) => define({ tag: 'my-gauge',",
   "  option: (answer, ctx) => ({ series: [{ type: 'gauge', max: Number(ctx.attr('max')) || 100, data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),",
   '}));</script>',
-  '- tag: a prefix of your own (my-), never the first word of a tag above.',
+  '- tag: a prefix of your own (my-), never the first word of a tag above. The same tag in the JSON and in define().',
+  '- attributes: an object of { type, description }, or a list of those and of the groups SHAPE_QUERY, SHAPE_CHART, QUERY. The validator checks them.',
   '- option(answer, ctx) returns an ECharts option, or html: { render(answer, ctx) } returns HTML. answer.rows answers the query of its attributes; ctx.spec.measures, ctx.by, ctx.attr(name), ctx.format(value, format).',
-  '- Write manifest.attributes as values or attributes.*: the validator checks them.',
   '- The outputs made by the server (email, Teams, Slack, PNG) show its data as a table only: a tag above, when one fits, is drawn there too.',
 ].join('\n');
 
@@ -414,8 +416,9 @@ function modesText(engine) {
 // - setup: 'sandbox' for a dashboard in a sandboxed frame (embedDashboard, a Host): no source, no where, and no
 //   <url-state>, as the app keeps the selection in its address (readUrlState, writeUrlState)
 // - version: written in the title
-// - define: false leaves out how to define a component of your own in the dashboard (DEFINE_TEXT)
-export function componentsReference(manifest = MANIFEST, { version, capabilities = null, setup, outputs = true, define = true } = {}) {
+// - define: true adds how to define a component of your own in the dashboard (DEFINE_TEXT), for a Host that shows
+//   such dashboards: off by default, since a model then writes code the validators do not read
+export function componentsReference(manifest = MANIFEST, { version, capabilities = null, setup, outputs = true, define = false } = {}) {
   const engine = accepted(capabilities, setup);
   const tags = Object.entries(manifest.tags)
     .filter(([, tag]) => shown(tag) && takes(tag, engine) && (engine.sources || tag.kind !== 'source' || viewsTaken(tag, engine)) && (outputs || tag.kind !== 'output'))

@@ -5,23 +5,30 @@
   <title>Components defined in a script of a sandboxed dashboard</title>
 </head>
 <body>
-  <!-- The dashboard defines two components in its own <script>, as a model may when no tag of the library fits: the
-       gauge of the reference a model reads (DEFINE_TEXT of src/manifest.js), and bars in HTML that filter the page -->
+  <!-- The dashboard defines two components, as a model may when no tag of the library fits: what the validators read
+       in a block of JSON each, what draws in a <script>. The gauge of the reference a model reads (DEFINE_TEXT of
+       src/manifest.js), and bars in HTML that filter the page -->
   <div id="dashboard" style="height: 600px"></div>
 
   <template id="dashboard-template">
+    <script type="application/json" data-bi-definition>
+    { "tag": "my-gauge",
+      "manifest": { "kind": "chart", "summary": "A measure as a gauge.", "example": "<my-gauge measure=\"nps\"></my-gauge>", "requires": [["measure"]],
+        "attributes": ["SHAPE_CHART", { "max": { "type": "integer", "description": "The end of the gauge." } }] },
+      "query": { "multi": false } }
+    </script>
+    <script type="application/json" data-bi-definition>
+    { "tag": "my-channel-bars",
+      "manifest": { "kind": "table", "summary": "A measure by a dimension, as bars in HTML.", "example": "<my-channel-bars measure=\"orders\" by=\"channel\"></my-channel-bars>",
+        "requires": [["measure"], ["by"]], "attributes": ["SHAPE_QUERY"] } }
+    </script>
     <script>
-    (window.BIComponentsReady ||= []).push(({ define, attributes }) => define({
+    (window.BIComponentsReady ||= []).push(({ define }) => define({
       tag: 'my-gauge',
-      manifest: { kind: 'chart', summary: 'A measure as a gauge.', example: '<my-gauge measure="nps"></my-gauge>', requires: [['measure']],
-        attributes: { ...attributes.SHAPE_CHART, max: { type: 'integer', description: 'The end of the gauge.' } } },
-      query: { multi: false },
       option: (answer, ctx) => ({ series: [{ type: 'gauge', max: Number(ctx.attr('max')) || 100, data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),
     }));
-    (window.BIComponentsReady ||= []).push(({ define, attributes }) => define({
+    (window.BIComponentsReady ||= []).push(({ define }) => define({
       tag: 'my-channel-bars',
-      manifest: { kind: 'table', summary: 'A measure by a dimension, as bars in HTML.', example: '<my-channel-bars measure="orders" by="channel"></my-channel-bars>', requires: [['measure'], ['by']],
-        attributes: attributes.SHAPE_QUERY },
       html: {
         render: (answer, ctx) => answer.rows.map((row) => `<div class="row" data-value="${ctx.escape(JSON.stringify(row[ctx.by]))}">${ctx.escape(String(row[ctx.by]))}: ${ctx.format(row[ctx.spec.measures[0]], 'int')}</div>`).join(''),
       },
