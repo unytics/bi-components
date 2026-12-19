@@ -58,11 +58,9 @@ export default {
 
   query: {
     multi: true,
-    check(attrs) {
-      if (splitList(attrs.measure).length > 1) {
-        throw Object.assign(new Error(`<leaderboard-table> ranks by one measure: measure="${splitList(attrs.measure)[0]}", and the others in columns="...".`), { code: 'several-measures' });
-      }
-    },
+    check: [
+      { if: { measure: 'count>1' }, code: 'several-measures', message: '<leaderboard-table> ranks by one measure: measure="{measure}", and the others in columns="...".' },
+    ],
     // The measure first, then the columns; the order of sort-by on a column it shows, else the measure, biggest first
     sort(attrs) {
       return { sort_by: splitList(attrs.measure)[0] || null, sort_ascending: false };

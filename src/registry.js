@@ -17,7 +17,8 @@
 //   requires, attributes. The reference a model reads (componentsReference) and the validator take it from there.
 // - query: how its attributes become a query (src/query_spec.js), the same in the page and in the outputs:
 //   multi (several measures), sort(attrs) (the default order), breakdownLimit (the values of breakdown-by kept, 6),
-//   check(attrs) (throws, for the author, what it cannot draw: the component and the validator call it),
+//   check (what it cannot draw, said to the author: rules as data, src/checks.js, which the component and both
+//   validators read),
 //   spec(spec, attrs) (what it asks beyond buildQuerySpec); for the level html, extras(spec, attrs, state) (other
 //   queries, by name, sent with it) and none (no query of its own).
 // - describe (optional): { name: { en, fr }, total, measures(spec, attrs) }: the name of the chart a screen reader
@@ -66,6 +67,7 @@
 // a custom element as soon as the class of its level and its drawing are known, in any order.
 import { buildQuerySpec } from './query_spec.js';
 import { verdictsProblem } from './verdicts.js';
+import { checkProblem, checkRules } from './checks.js';
 
 const DEFINITIONS = new Map();
 const listeners = new Set();
@@ -156,6 +158,10 @@ function checkDefinition(definition, { builtin }) {
     throw refuse(`<${tag}> draws with one of option (ECharts), figure (a key figure), html (HTML of its own), compose (other tags) or element (a class): it has ${levels.length ? levels.join(' and ') : 'none'}.`);
   }
   checkLevel(tag, definition);
+  const check = definition.query?.check;
+  if (check !== undefined && checkProblem(check)) {
+    throw refuse(`<${tag}>: ${checkProblem(check)}`);
+  }
   if (definition.requires !== undefined && !(Array.isArray(definition.requires) && definition.requires.every((one) => typeof one === 'string' && TAG.test(one)))) {
     throw refuse(`<${tag}>: requires is the list of the tags its template uses: requires: ['score-card', 'line-chart'].`);
   }
@@ -282,7 +288,7 @@ export function takesSeveral(definition, attrs = {}) {
 export function queryOf(definition, attrs, state = {}, { check = true } = {}) {
   const query = definition.query || {};
   if (check) {
-    query.check?.(attrs);
+    checkRules(query.check, attrs);
   }
   const spec = buildQuerySpec(attrs, state, {
     multi: takesSeveral(definition, attrs),
@@ -302,5 +308,5 @@ export function specOf(tag, spec, attrs) {
 
 // The checks of a definition, for the validator: throws an Error (with a `code`) for what the tag cannot draw
 export function checkDefined(tag, attrs) {
-  DEFINITIONS.get(tag)?.query?.check?.(attrs);
+  checkRules(DEFINITIONS.get(tag)?.query?.check, attrs);
 }

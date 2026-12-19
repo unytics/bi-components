@@ -424,49 +424,6 @@ SCATTER_LIMIT = 2000
 HISTOGRAM_LIMIT = 1000
 
 
-def _is_number_text(value: Any) -> bool:
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
-        return math.isfinite(value)
-    return isinstance(value, str) and trim(value) != "" and math.isfinite(js_number(value))
-
-
-def check_chart_attributes(tag: str, attrs: dict[str, str]) -> None:
-    """What a tag cannot draw: raises AttributeProblem with the code the validator reports it under."""
-    if tag == "scatter-chart":
-        measures = split_list(attrs.get("measure"))
-        if measures and len(measures) != 2:
-            _refuse('<scatter-chart> takes two measures, X then Y: measure="revenue, margin_rate". A third one goes in size="...", the area of the points.', "several-measures")
-    elif tag == "histogram-chart":
-        has_table = bool(trim(attrs.get("table") or ""))
-        width, bins = attrs.get("bin-width"), attrs.get("bins")
-        if width is not None and not (_is_number_text(width) and js_number(width) > 0):
-            _refuse('bin-width takes a number above 0: bin-width="50".', "invalid-value")
-        if bins is not None:
-            count = js_number(bins)
-            if not (math.isfinite(count) and count == int(count) and 1 <= count <= HISTOGRAM_LIMIT):
-                _refuse(f'bins takes a whole number of bins, from 1 to {HISTOGRAM_LIMIT}: bins="20".', "invalid-value")
-        if not has_table and width is None:
-            _refuse("<histogram-chart> without table needs bin-width=\"...\": the width cannot be read from the bounds of a named dimension.", "missing-attribute")
-        if not has_table and not split_list(attrs.get("measure")):
-            _refuse('<histogram-chart> without table needs a measure: measure="orders".', "missing-attribute")
-    elif tag == "heatmap-chart":
-        dimensions = len(split_list(attrs.get("by")))
-        if dimensions and (dimensions > 2 or (dimensions == 2) == (attrs.get("time") is not None)):
-            _refuse('<heatmap-chart> takes two dimensions, by="weekday, hour", or one dimension and time: by="store" time="month".', "invalid-value")
-    elif tag == "funnel-chart":
-        measures = len(split_list(attrs.get("measure")))
-        if measures and split_list(attrs.get("by")) and measures > 1:
-            _refuse('<funnel-chart> with by takes one measure: by="step" measure="users". Without by, each measure is a step: measure="visits, carts, orders".', "several-measures")
-        if measures == 1 and not split_list(attrs.get("by")):
-            _refuse('<funnel-chart> without by takes a measure per step: measure="visits, carts, orders". With one measure, add by="step".', "several-measures")
-    elif tag == "waterfall-chart":
-        measures = len(split_list(attrs.get("measure")))
-        if measures and split_list(attrs.get("by")) and measures > 1:
-            _refuse('<waterfall-chart> with by takes one measure, one change per value: by="month" measure="net_new_customers". Without by, the measures are a start then changes: measure="revenue_2025, price_effect, volume_effect".', "several-measures")
-        if measures == 1 and not split_list(attrs.get("by")):
-            _refuse('<waterfall-chart> without by takes a start then changes: measure="revenue_2025, price_effect, volume_effect". With one measure, add by="month".', "several-measures")
-
-
 def chart_query(tag: str, spec: dict, attrs: dict[str, str]) -> dict:
     """What a tag asks beyond `build_query_spec`."""
     if tag == "scatter-chart":

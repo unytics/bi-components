@@ -7,10 +7,9 @@
 // range on a click. Pure module.
 import { BY_MISTAKES, HISTOGRAM_ATTRIBUTES, measure } from '../attributes.js';
 import { splitList } from '../query_spec.js';
-import { HISTOGRAM_LIMIT, refuse } from '../components/chart_shapes.js';
+import { HISTOGRAM_LIMIT } from '../components/chart_shapes.js';
 
 const present = (value) => value !== undefined && value !== null;
-const isNumber = (value) => (typeof value === 'number' ? Number.isFinite(value) : typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value)));
 
 export default {
   tag: 'histogram-chart',
@@ -33,21 +32,12 @@ export default {
 
   query: {
     sort: (attrs) => ({ sort_by: attrs.by || null, sort_ascending: true }),
-    check({ table, measure: written, bins, 'bin-width': width }) {
-      const hasTable = Boolean((table || '').trim());
-      if (present(width) && !(isNumber(width) && Number(width) > 0)) {
-        throw refuse('invalid-value', 'bin-width takes a number above 0: bin-width="50".');
-      }
-      if (present(bins) && !(Number.isInteger(Number(bins)) && Number(bins) >= 1 && Number(bins) <= HISTOGRAM_LIMIT)) {
-        throw refuse('invalid-value', `bins takes a whole number of bins, from 1 to ${HISTOGRAM_LIMIT}: bins="20".`);
-      }
-      if (!hasTable && !present(width)) {
-        throw refuse('missing-attribute', '<histogram-chart> without table needs bin-width="...": the width cannot be read from the bounds of a named dimension.');
-      }
-      if (!hasTable && !splitList(written).length) {
-        throw refuse('missing-attribute', '<histogram-chart> without table needs a measure: measure="orders".');
-      }
-    },
+    check: [
+      { if: { 'bin-width': ['written', 'not number>0'] }, code: 'invalid-value', message: 'bin-width takes a number above 0: bin-width="50".' },
+      { if: [{ bins: ['written', 'not integer'] }, { bins: 'number<1' }, { bins: `number>${HISTOGRAM_LIMIT}` }], code: 'invalid-value', message: `bins takes a whole number of bins, from 1 to ${HISTOGRAM_LIMIT}: bins="20".` },
+      { if: { table: 'count=0', 'bin-width': 'absent' }, code: 'missing-attribute', message: '<histogram-chart> without table needs bin-width="...": the width cannot be read from the bounds of a named dimension.' },
+      { if: { table: 'count=0', measure: 'count=0' }, code: 'missing-attribute', message: '<histogram-chart> without table needs a measure: measure="orders".' },
+    ],
     // One dimension, cut into bins by the engine (`bins` of the query), and one measure: count(*) with table.
     // Without bin-width the width comes from the bounds of the dimension (boundsQuery): the page adds it later.
     spec(spec, attrs) {

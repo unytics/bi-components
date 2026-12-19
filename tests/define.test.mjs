@@ -8,7 +8,6 @@ import * as ATTRIBUTES from '../src/attributes.js';
 import { MANIFEST, componentsReference } from '../src/manifest.js';
 import { validateDashboard } from '../src/validate.js';
 import { planOutputs, renderOutputs, verdictTable } from '../src/outputs/index.js';
-import { refuse } from '../src/components/chart_shapes.js';
 
 // A gauge: one measure, drawn by ECharts, with its own check
 const GAUGE = define({
@@ -24,11 +23,7 @@ const GAUGE = define({
     },
   },
   query: {
-    check({ max }) {
-      if (max !== undefined && !(Number(max) > 0)) {
-        throw refuse('invalid-value', 'max takes a number above 0: max="100".');
-      }
-    },
+    check: [{ if: { max: ['written', 'not number>0'] }, code: 'invalid-value', message: 'max takes a number above 0: max="100".' }],
   },
   option(answer, ctx) {
     const measure = ctx.spec.measures[0];

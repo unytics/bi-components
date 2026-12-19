@@ -6,7 +6,6 @@
 // src/components/funnel_chart.js. Pure module.
 import { MEASURE_REQUIRED, SHAPE_CHART, measures } from '../attributes.js';
 import { splitList } from '../query_spec.js';
-import { refuse } from '../components/chart_shapes.js';
 
 export default {
   tag: 'funnel-chart',
@@ -23,15 +22,10 @@ export default {
   query: {
     multi: true,
     sort: (attrs) => ({ sort_by: splitList(attrs.measure)[0] || null, sort_ascending: false }),
-    check({ measure, by }) {
-      const count = splitList(measure).length;
-      if (count && splitList(by).length && count > 1) {
-        throw refuse('several-measures', '<funnel-chart> with by takes one measure: by="step" measure="users". Without by, each measure is a step: measure="visits, carts, orders".');
-      }
-      if (count === 1 && !splitList(by).length) {
-        throw refuse('several-measures', '<funnel-chart> without by takes a measure per step: measure="visits, carts, orders". With one measure, add by="step".');
-      }
-    },
+    check: [
+      { if: { measure: 'count>1', by: 'count>0' }, code: 'several-measures', message: '<funnel-chart> with by takes one measure: by="step" measure="users". Without by, each measure is a step: measure="visits, carts, orders".' },
+      { if: { measure: 'count=1', by: 'count=0' }, code: 'several-measures', message: '<funnel-chart> without by takes a measure per step: measure="visits, carts, orders". With one measure, add by="step".' },
+    ],
     // With by, one measure; without, one row holding every step
     spec: (spec, attrs) => (splitList(attrs.by).length ? { ...spec, measures: spec.measures.slice(0, 1) } : spec),
   },

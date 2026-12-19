@@ -5,7 +5,7 @@
 // src/components/scatter_chart.js. Pure module.
 import { SHAPE_CHART, measures } from '../attributes.js';
 import { splitList } from '../query_spec.js';
-import { SCATTER_LIMIT, refuse } from '../components/chart_shapes.js';
+import { SCATTER_LIMIT } from '../components/chart_shapes.js';
 
 const cannot = { refused: 'cannot be drawn in {channel}: take it out of include, or use a data-table' };
 
@@ -29,12 +29,9 @@ export default {
     multi: true,
     // The points kept under limit are the biggest on X
     sort: (attrs) => ({ sort_by: splitList(attrs.measure)[0] || null, sort_ascending: false }),
-    check({ measure }) {
-      const count = splitList(measure).length;
-      if (count && count !== 2) {
-        throw refuse('several-measures', '<scatter-chart> takes two measures, X then Y: measure="revenue, margin_rate". A third one goes in size="...", the area of the points.');
-      }
-    },
+    check: [
+      { if: { measure: ['count>0', 'count!=2'] }, code: 'several-measures', message: '<scatter-chart> takes two measures, X then Y: measure="revenue, margin_rate". A third one goes in size="...", the area of the points.' },
+    ],
     // X, Y, then the size; the color describes by, as the attributes of a <data-table>
     spec(spec, attrs) {
       const size = (attrs.size || '').trim();

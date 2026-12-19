@@ -1,20 +1,13 @@
 // What <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart> and <waterfall-chart> draw, from the rows
 // of an answer: points, bins, cells, steps. Pure functions, no DOM and no ECharts: this file runs in the browser and in Node (tests).
 //
-// Each tag also has its checks here (`checkChartAttributes`): what it cannot draw, said to the author of the
-// dashboard before any query. The component and the validator (src/validate.js) call the same function.
+// The checks of each tag (what it cannot draw, said to the author before any query) are data: query.check of its
+// declaration (src/checks.js), which the component and both validators read.
 
 import { displayName, isCondition, splitAlias, splitList } from '../query_spec.js';
 import { labelKey } from '../answer.js';
 import { checkDefined, specOf } from '../registry.js';
 
-
-// An error of the author, with the code the validator reports it under
-export function refuse(code, message) {
-  const error = new Error(message);
-  error.code = code;
-  return error;
-}
 
 const present = (value) => value !== undefined && value !== null;
 const isNumber = (value) => typeof value === 'number' ? Number.isFinite(value) : typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value));

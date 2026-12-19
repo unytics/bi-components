@@ -54,6 +54,7 @@ from .views import _check_view, extract_views, _view_problems
 from ._view import resolve_attributes, view_reference
 from ._components import with_components
 from ._inline import inline_definitions, scripts_of
+from ._checks import broken_rule
 
 __all__ = ["static_dir"]
 
@@ -1201,11 +1202,10 @@ def _validate_dashboard(
         if known.get("subtotals") and "subtotals" in attrs and attrs["subtotals"] != "false" and len(A.split_list(attrs.get("by"))) < 2:
             warning("subtotals-one-dimension", lines["subtotals"], name, "subtotals", f'<{name} subtotals> needs two dimensions or more in by: by="country, category". With one, it shows no subtotal.')
 
-        # What the manifest cannot say: two measures on a scatter chart... (the checks of the component itself)
-        try:
-            A.check_chart_attributes(name, attrs)
-        except A.AttributeProblem as exception:
-            error(exception.code or "invalid-value", line, name, None, str(exception))
+        # What the manifest cannot say: two measures on a scatter chart... (query.check of the component, as data)
+        broken = broken_rule(((the_manifest.get("components") or {}).get(name) or {}).get("check"), attrs)
+        if broken:
+            error(broken["code"], line, name, None, broken["message"])
 
         if engine:
             check_modes(name, tag, attrs, present, has_table, line, lines)

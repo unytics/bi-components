@@ -58,11 +58,7 @@ export default ({ attributes }) => ({
     },
   },
   query: {
-    check(attrs) {
-      if (String(attrs.by || '').includes(',')) {
-        throw Object.assign(new Error('<my-choropleth-map> colours one dimension: by="country".'), { code: 'invalid-value' });
-      }
-    },
+    check: [{ if: { by: 'matches ,' }, code: 'invalid-value', message: '<my-choropleth-map> colours one dimension: by="country".' }],
   },
   html: {
     css: CSS,

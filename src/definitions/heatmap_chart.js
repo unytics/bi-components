@@ -6,7 +6,6 @@
 // src/components/heatmap_chart.js. Pure module.
 import { BY_MISTAKES, GRANULARITIES, SHAPE_CHART } from '../attributes.js';
 import { splitList } from '../query_spec.js';
-import { refuse } from '../components/chart_shapes.js';
 
 const cannot = { refused: 'cannot be drawn in {channel}: take it out of include, or use a data-table' };
 
@@ -28,12 +27,9 @@ export default {
 
   query: {
     sort: (attrs) => ({ sort_by: splitList(attrs.by)[0] || null, sort_ascending: true }),
-    check({ by, time }) {
-      const dimensions = splitList(by).length;
-      if (dimensions && (dimensions > 2 || (dimensions === 2) === (time !== undefined && time !== null))) {
-        throw refuse('invalid-value', '<heatmap-chart> takes two dimensions, by="weekday, hour", or one dimension and time: by="store" time="month".');
-      }
-    },
+    check: [
+      { if: [{ by: 'count>2' }, { by: 'count=2', time: 'written' }, { by: 'count=1', time: 'absent' }], code: 'invalid-value', message: '<heatmap-chart> takes two dimensions, by="weekday, hour", or one dimension and time: by="store" time="month".' },
+    ],
     spec: (spec) => ({ ...spec, measures: spec.measures.slice(0, 1) }),
   },
 

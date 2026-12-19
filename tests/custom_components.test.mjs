@@ -62,7 +62,7 @@ test('custom components: the validator accepts the example pages and reports wha
     <my-beeswarm measure="revenue"></my-beeswarm>`);
   assert.deepEqual(wrong.warnings.filter((warning) => warning.code === 'unknown-attribute').map((warning) => warning.message), ['<my-choropleth-map> has no "fitt" attribute: it is ignored. Did you mean "fit"?']);
   assert.deepEqual(wrong.errors.map((error) => error.message), [
-    '<my-target-bars>: "France=12" is not a target: targets="France:120000, *:60000".',
+    '<my-target-bars>: targets is a list of value:target: targets="France:120000, *:60000".',
     '<my-tile-map>: tiles is an https address with {z}, {x} and {y}, or "none": tiles="https://tile.openstreetmap.org/{z}/{x}/{y}.png".',
     '<my-bubble-map> takes two measures at most, the size then the colour: measure="revenue, orders".',
     '<my-beeswarm> needs a "by" attribute. As in <my-beeswarm measure="revenue" by="country" time="day"></my-beeswarm>',

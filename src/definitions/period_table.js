@@ -45,11 +45,9 @@ export default {
   },
 
   query: {
-    check(attrs) {
-      if (splitList(attrs.measure).length > 1) {
-        throw Object.assign(new Error(`<period-table> shows one measure: measure="${splitList(attrs.measure)[0]}".`), { code: 'several-measures' });
-      }
-    },
+    check: [
+      { if: { measure: 'count>1' }, code: 'several-measures', message: '<period-table> shows one measure: measure="{measure}".' },
+    ],
     // The total by period
     spec(spec) {
       return { ...spec, dimensions: none(spec), sort_by: null, limit: null };

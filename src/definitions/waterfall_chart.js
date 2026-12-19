@@ -6,7 +6,6 @@
 // src/components/waterfall_chart.js. Pure module.
 import { MEASURE_REQUIRED, SHAPE_CHART, measures } from '../attributes.js';
 import { splitList } from '../query_spec.js';
-import { refuse } from '../components/chart_shapes.js';
 
 export default {
   tag: 'waterfall-chart',
@@ -27,15 +26,10 @@ export default {
   query: {
     multi: true,
     sort: (attrs) => ({ sort_by: splitList(attrs.by)[0] || null, sort_ascending: true }),
-    check({ measure, by }) {
-      const count = splitList(measure).length;
-      if (count && splitList(by).length && count > 1) {
-        throw refuse('several-measures', '<waterfall-chart> with by takes one measure, one change per value: by="month" measure="net_new_customers". Without by, the measures are a start then changes: measure="revenue_2025, price_effect, volume_effect".');
-      }
-      if (count === 1 && !splitList(by).length) {
-        throw refuse('several-measures', '<waterfall-chart> without by takes a start then changes: measure="revenue_2025, price_effect, volume_effect". With one measure, add by="month".');
-      }
-    },
+    check: [
+      { if: { measure: 'count>1', by: 'count>0' }, code: 'several-measures', message: '<waterfall-chart> with by takes one measure, one change per value: by="month" measure="net_new_customers". Without by, the measures are a start then changes: measure="revenue_2025, price_effect, volume_effect".' },
+      { if: { measure: 'count=1', by: 'count=0' }, code: 'several-measures', message: '<waterfall-chart> without by takes a start then changes: measure="revenue_2025, price_effect, volume_effect". With one measure, add by="month".' },
+    ],
     // With by, one measure; without, one row holding every step
     spec: (spec, attrs) => (splitList(attrs.by).length ? { ...spec, measures: spec.measures.slice(0, 1) } : spec),
   },

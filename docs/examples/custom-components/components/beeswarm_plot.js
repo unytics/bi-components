@@ -50,11 +50,8 @@ export default ({ attributes }) => ({
     },
   },
   query: {
-    check(attrs) {
-      if (attrs.time && !GRAINS.includes(attrs.time)) {
-        throw Object.assign(new Error(`<my-beeswarm>: time is day, week or month, not "${attrs.time}".`), { code: 'invalid-value' });
-      }
-    },
+    // What it cannot draw, as data: the validators (JavaScript and Python) read the same rules
+    check: [{ if: { time: ['count>0', `not matches ^(${GRAINS.join('|')})$`] }, code: 'invalid-value', message: '<my-beeswarm>: time is day, week or month, not "{time}".' }],
     // A dot per period and value: the query is a time series by the dimension
     spec: (spec, attrs) => ({ ...spec, date_granularity: attrs.time || 'day', sort_by: null, sort_ascending: null }),
   },
