@@ -123,6 +123,7 @@
 - [Host library: embedDashboard, engines](https://unytics.io/bi-components/reference/embed-dashboard/)
 - [Validator and JSON form](https://unytics.io/bi-components/reference/validate/)
 - [Components of your own: BIComponents.define](https://unytics.io/bi-components/reference/define/)
+- [A bundle of your own: bi-components bundle](https://unytics.io/bi-components/reference/bundle/)
 - [Prompt, conversation loop, chat kit](https://unytics.io/bi-components/reference/generative-ai/)
 - [React, Vue, Svelte](https://unytics.io/bi-components/reference/frameworks/)
 - [Generative UI catalogs](https://unytics.io/bi-components/reference/generative-ui-catalogs/)

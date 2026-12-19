@@ -784,7 +784,8 @@ export function tabOrder(outputs, { preview = false } = {}) {
 // `preview`: a page that previews its outputs (<meta name="bi-components-outputs" content="preview">, the examples of
 // the site and the playground): the messages first, in the order of the page, then the dashboard, then the files;
 // the first tab opens. Otherwise the dashboard comes first and opens, the outputs after it.
-export function mountOutputs({ document: doc = globalThis.document, dashboard = () => globalThis.dashboard, preview = false } = {}) {
+// `bundle`: { absent }, the components of the library the page does not hold (a bundle of your own)
+export function mountOutputs({ document: doc = globalThis.document, dashboard = () => globalThis.dashboard, preview = false, bundle = null } = {}) {
   const lang = doc.documentElement.lang || 'en';
   const embedded = doc.querySelector('meta[name="bi-components"]')?.content === 'embedded';
   const style = el(doc, 'style', { 'data-bic-outputs': '' });
@@ -818,7 +819,7 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     const { root, nodes } = treeFromDom(doc.body);
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const today = todayIn(timezone);
-    const plan = planOutputs(root, { today, timezone });
+    const plan = planOutputs(root, { today, timezone, bundle });
     const answers = {};
     const errors = {};
     const engine = dashboard();
@@ -832,7 +833,7 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
       }
     }));
     const file = { contract: CONTRACT, computed_at: new Date().toISOString(), as_of: today, answers, errors };
-    const result = await renderOutputs(root, file, { today, timezone, allowErrors: true, png: draw });
+    const result = await renderOutputs(root, file, { today, timezone, allowErrors: true, png: draw, bundle });
     // The period of the default selection, as the outputs write it ("November 2026"), for the line under a preview
     const range = plan.selection.find((item) => item.kind === 'period')?.range;
     state = { root, nodes, result, timezone, period: range ? shortPeriod(range, lang) : '' };

@@ -12,16 +12,30 @@ import { embedDashboard as embed, restrictFilters } from './connectors/host-brid
 import { validateTableSpec } from './connectors/sql_compiler.js';
 import { showMcpDashboard as showMcp } from './mcp_app.js';
 import { dashboardToHtml } from './dashboard_json.js';
+import { validateDashboard } from './validate.js';
+import { bundleManifest } from './manifest.js';
 
 const COMPONENTS = new URL('./bi-components.js', import.meta.url).href;
 
 // `json`: the dashboard in its JSON form (src/dashboard_json.js), in place of `html`
+// `bundle`: the manifest of a bundle of your own (bi-components bundle writes it next to the bundle), with
+// `components` its address: the dashboard handle validates with it (dashboard.validate(html): its components are
+// known, a component of the library it does not hold is an error), as createConversation({ bundle }) does
 export function embedDashboard(container, options = {}) {
-  const { json, ...rest } = options;
+  const { json, bundle = null, ...rest } = options;
   if (json !== undefined && rest.html !== undefined) {
     throw new Error('embedDashboard takes html or json, not both');
   }
-  return embed(container, { components: COMPONENTS, ...rest, ...(json === undefined ? {} : { html: dashboardToHtml(json) }) });
+  if (bundle !== null) {
+    bundleManifest(bundle);  // a TypeError that says what to build again
+    if (rest.components === undefined) {
+      throw new Error('embedDashboard: bundle is the manifest of a bundle of your own; give its address too, in components: \'/bi/bi-components-acme.js\'');
+    }
+  }
+  const dashboard = embed(container, { components: COMPONENTS, ...rest, ...(json === undefined ? {} : { html: dashboardToHtml(json) }) });
+  // The checks of validateDashboard for a dashboard shown here: a sandboxed frame, and the components it loads
+  dashboard.validate = (html, validateOptions = {}) => validateDashboard(html, { setup: 'sandbox', ...validateOptions, ...(bundle ? { bundle } : {}) });
+  return dashboard;
 }
 
 // Table mode: before resolveQuery, the Host only makes the obvious checks (one expression each, no statement,

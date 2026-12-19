@@ -3687,6 +3687,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../bundle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A bundle of your own: bi-components bundle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../generative-ai/" class="md-nav__link">
         
   
@@ -4928,7 +4956,11 @@
 </tr>
 <tr>
 <td><code>components</code></td>
-<td>The address of <code>bi-components.js</code>, which each frame loads. By default the file next to <code>bi-components-host.js</code>.</td>
+<td>The address of <code>bi-components.js</code>, which each frame loads. By default the file next to <code>bi-components-host.js</code>. A <a href="../bundle/">bundle of your own</a> is given here.</td>
+</tr>
+<tr>
+<td><code>bundle</code></td>
+<td>The manifest of that bundle (<code>bi-components-&lt;name&gt;.manifest.json</code>), with <code>components</code>: <code>validate(html)</code> of the handle knows its components.</td>
 </tr>
 <tr>
 <td><code>resources</code></td>
@@ -5053,6 +5085,10 @@
 <tr>
 <td><code>print()</code></td>
 <td>With the <code>print</code> option: prints a checked copy of the dashboard from a frame of the Host. Returns a promise, resolved once the print dialog was asked for.</td>
+</tr>
+<tr>
+<td><code>validate(html, options)</code></td>
+<td><a href="../validate/#validatedashboardhtml-options"><code>validateDashboard</code></a> as this dashboard is shown: <code>setup: 'sandbox'</code>, and the components of <code>bundle</code>.</td>
 </tr>
 <tr>
 <td><code>emit(type, fields)</code></td>

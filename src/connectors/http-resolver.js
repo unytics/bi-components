@@ -15,7 +15,7 @@
 // The cookies of the page go with each request to its own origin (`credentials: 'same-origin'`).
 
 import { CONTRACT, showContract } from '../capabilities.js';
-import { msg } from '../i18n.js';
+import { msg } from '../i18n_core.js';
 
 export function httpResolver(url, { headers = {}, body = {}, fetch: fetchFn = globalThis.fetch?.bind(globalThis) } = {}) {
   if (typeof url !== 'string' && !(url instanceof URL)) {

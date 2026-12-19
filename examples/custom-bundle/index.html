@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A bundle of your own · BI Components</title>
+  <link rel="stylesheet" href="build/layout.css">
+</head>
+<body>
+
+  <example-bar setup="Static" engine="DuckDB-WASM" readme="https://github.com/unytics/bi-components/blob/main/docs/examples/custom-bundle/README.md" source="https://github.com/unytics/bi-components/tree/main/docs/examples/custom-bundle" examples="../">
+    <h1>A bundle of your own</h1>
+    <p>
+      The page loads <code>build/bi-components-custom.js</code>, built by <code>bi-components bundle</code> from <code>entry.js</code>: the core of the library, three of its components (<code>&lt;score-card&gt;</code>, <code>&lt;leaderboard-table&gt;</code>, <code>&lt;data-table&gt;</code>) and <code>&lt;my-target-bars&gt;</code>, a component of your own. No chart of ECharts: the page never loads <code>echarts.js</code>.
+      <br><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/custom-bundle">Source on GitHub</a> · <a href="../">All examples</a>
+    </p>
+  </example-bar>
+  <template id="how-it-works">
+    <h2>How it works</h2>
+    <img src="../../assets/diagrams/static.svg" alt="">
+    <p>entry.js imports bi-components/core, then bi-components/components/&lt;tag&gt; for each component of the library it holds, and its own components. bi-components bundle writes the bundle and its manifest, which the validator, the reference of a model and the outputs read.</p>
+    <p><b>Try it</b></p>
+    <ol>
+      <li>Click Spain in the bars: every component filters on it.</li>
+      <li>Open the network panel: no echarts.js.</li>
+    </ol>
+  </template>
+
+  <source-table name="orders" url="../data/orders.csv" date-column="date" measures-file="../data/measures.json"></source-table>
+
+  <period-filter max="2026-11-30" presets="all, 30d, 90d, 365d, ytd, last_quarter" default="last_quarter"></period-filter>
+  <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+
+  <score-card id="revenue" measure="revenue" compare="previous"></score-card>
+  <score-card measure="orders" compare="previous"></score-card>
+
+  <bi-row>
+    <!-- A component of your own, in the bundle -->
+    <my-target-bars id="targets" title="Revenue against the target of the quarter" measure="revenue" by="country" targets="France:150000, Germany:120000, Spain:90000, Italy:90000, *:40000"></my-target-bars>
+    <leaderboard-table id="channels" measure="revenue" by="channel" compare="previous"></leaderboard-table>
+  </bi-row>
+  <data-table id="categories" measure="revenue, orders" by="category"></data-table>
+
+  <output-email title="Revenue against targets" include="#revenue, #targets, #channels"></output-email>
+  <output-xlsx include="#categories"></output-xlsx>
+
+  <!-- The bundle of this example, in place of dist/bi-components.js: it loads the files beside it (layout.css, the
+       tabs of the outputs) from its folder -->
+  <script src="build/bi-components-custom.js?v=c5a64269d6" defer></script>
+
+  <script src="../example-bar.js?v=ace7c6ae8a" defer></script>
+</body>
+</html>

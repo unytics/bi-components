@@ -17,7 +17,7 @@ import { chartPng } from './png.js';
 import { flatBlocks } from './content.js';
 import { fillPlaceholders, shortPeriod, dayText, todayIn, dateTimeText } from './text.js';
 import { fileName } from '../export.js';
-import { LIMITS } from './kinds.js';
+import { LIMITS, scopeDocument } from './kinds.js';
 import { CONTRACT, checkContract, showContract } from '../capabilities.js';
 
 const encoder = new TextEncoder();
@@ -47,10 +47,11 @@ export function checkAnswersFile(answers) {
 
 // answers: the file of the answers ({ contract, computed_at, as_of, state, answers, errors }), checked by
 // checkAnswersFile
-// options: { today, timezone, outputs, link, linkHosts, allowErrors, lang, now, png(block, options) }
+// options: { today, timezone, outputs, link, linkHosts, allowErrors, lang, now, png(block, options), bundle,
+// defined (scopeDocument of kinds.js) }
 export async function renderOutputs(html, answers, options = {}) {
   checkAnswersFile(answers);
-  const root = withViewDefaults(typeof html === 'string' ? parseTree(html) : html);
+  const root = scopeDocument(withViewDefaults(typeof html === 'string' ? parseTree(html) : html), { bundle: options.bundle, defined: options.defined });
   const source = typeof html === 'string' ? html : '';
   const timezone = options.timezone || answers.timezone || 'UTC';
   const today = options.today || answers.as_of || todayIn(timezone);

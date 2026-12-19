@@ -1,0 +1,123 @@
+{
+  "contract": 2,
+  "library_version": "1.25.0",
+  "builtins": [
+    "score-card",
+    "data-table",
+    "leaderboard-table"
+  ],
+  "tags": {
+    "my-target-bars": {
+      "kind": "table",
+      "summary": "Each value of by against its target: a progress bar, a mark at the target, green once reached, and the share of the target. A click on a row filters the page.",
+      "example": "<my-target-bars measure=\"revenue\" by=\"country\" targets=\"France:120000, *:60000\"></my-target-bars>",
+      "requires": [
+        [
+          "measure"
+        ],
+        [
+          "by"
+        ],
+        [
+          "targets"
+        ]
+      ],
+      "attributes": {
+        "table": {
+          "type": "table",
+          "description": "The table to query: measure and by are then SQL, computed by the database."
+        },
+        "measure": {
+          "type": "measure",
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
+        },
+        "by": {
+          "type": "dimension",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
+          "description": "The dimension to split by. Clicking one of its values filters the other components."
+        },
+        "sort-by": {
+          "type": "text",
+          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "The number of rows."
+        },
+        "format": {
+          "type": "formats",
+          "values": [
+            "eur",
+            "pct",
+            "int",
+            "dec"
+          ],
+          "draws": [],
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+        },
+        "title": {
+          "type": "text",
+          "description": "A title above the component."
+        },
+        "where": {
+          "type": "sql",
+          "only": "table",
+          "sandbox": "refused",
+          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
+        },
+        "date-column": {
+          "type": "sql",
+          "only": "table",
+          "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        },
+        "download": {
+          "type": "text",
+          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
+        },
+        "targets": {
+          "type": "text",
+          "description": "The target of each value, * for the others: targets=\"France:120000, Germany:90k, *:60000\"."
+        }
+      }
+    }
+  },
+  "components": {
+    "my-target-bars": {
+      "level": "html",
+      "verdicts": {
+        "email": {
+          "simplified": "is drawn as bars of the share of each target in an email"
+        },
+        "teams": {
+          "simplified": "is drawn as bars of the share of each target in Teams"
+        },
+        "slack": {
+          "simplified": "is drawn as bars of the share of each target in Slack"
+        },
+        "google_chat": {
+          "simplified": "is drawn as text bars in Google Chat"
+        },
+        "xlsx": "pass",
+        "png": {
+          "simplified": "is drawn as bars of the share of each target"
+        }
+      },
+      "shape": "horizontal-bars",
+      "block": "chart",
+      "parts": false,
+      "problems": []
+    }
+  }
+}

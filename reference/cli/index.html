@@ -3473,6 +3473,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../bundle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A bundle of your own: bi-components bundle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../generative-ai/" class="md-nav__link">
         
   
@@ -4296,6 +4324,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#bundle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bi-components bundle
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#python-render" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4718,6 +4757,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#bundle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bi-components bundle
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#python-render" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4794,6 +4844,10 @@
 <td>Writes what the Python package reads of components of your own.</td>
 </tr>
 <tr>
+<td><a href="#bundle"><code>bi-components bundle</code></a></td>
+<td>Builds a bundle of your own: the core, the components of the library you choose, yours.</td>
+</tr>
+<tr>
 <td><a href="#python-measures"><code>python -m bi_components measures</code></a></td>
 <td>Checks a file of measures, and writes it as JSON or as text for a model.</td>
 </tr>
@@ -4847,6 +4901,10 @@
 <tr>
 <td><code>--components file.mjs</code></td>
 <td>A module whose default export, <code>({ define, attributes, Component }) =&gt; ...</code>, defines <a href="../define/">components of your own</a>: their tags and attributes are checked as those of the library. <code>bi-components reference --components file.mjs</code> prints the reference a model reads, with them.</td>
+</tr>
+<tr>
+<td><code>--bundle file.manifest.json</code></td>
+<td>The manifest of a <a href="../bundle/">bundle of your own</a>: its components are known, and a component of the library it does not hold is an error (<code>not-in-bundle</code>). <code>bi-components reference --bundle</code> prints the reference of its components.</td>
 </tr>
 <tr>
 <td><code>--json</code></td>
@@ -5073,6 +5131,10 @@ bi-components render --stdin
 <td><code>--components file.mjs</code></td>
 <td>A module that defines <a href="../define/">components of your own</a>, loaded before the plan or the render (repeat it).</td>
 </tr>
+<tr>
+<td><code>--bundle file.json</code></td>
+<td>The manifest of a <a href="../bundle/">bundle of your own</a>: a component of the library it does not hold is asked nothing and drawn nowhere.</td>
+</tr>
 </tbody>
 </table>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>render<span class="w"> </span>plan<span class="w"> </span>page.html<span class="w"> </span>--today<span class="w"> </span><span class="m">2026</span>-12-14<span class="w"> </span>--timezone<span class="w"> </span>Europe/Paris<span class="w"> </span>&gt;<span class="w"> </span>plan.json
@@ -5096,6 +5158,14 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>render<span clas
 <div class="highlight"><pre><span></span><code>bi-components manifest --components file.mjs [--components other.mjs]
 </code></pre></div>
 <p>Prints, as JSON, the components a module defines (those of the library left out): <code>{ contract, library_version, tags, components }</code>, <code>tags</code> their entries of the manifest, <code>components</code> what the outputs do with each. Save it next to the module: the validator, the reference and the outputs of the Python package read it (<code>components=</code>, <a href="../define/#the-validator-and-the-reference">Components of your own</a>), with no Node. Write it again when a definition changes, or for another <code>contract</code>.</p>
+<h2 id="bundle"><code>bi-components bundle</code><a class="headerlink" href="#bundle" title="Permanent link">¶</a></h2>
+<div class="highlight"><pre><span></span><code>bi-components bundle &lt;entry.js&gt; -o &lt;folder&gt;/bi-components-&lt;name&gt;.js
+</code></pre></div>
+<p>Builds a page bundle of your own from an entry that imports <code>bi-components/core</code>, the components of the library it
+holds (<code>bi-components/components/&lt;tag&gt;</code>) and its own, and writes its manifest beside it,
+<code>bi-components-&lt;name&gt;.manifest.json</code>, with the files it loads from its folder. Needs <code>esbuild</code> in your project. See
+<a href="../bundle/">A bundle of your own</a>. Exit code: 1 when the bundle cannot be built (a composition without the components
+it draws with, a tag that is not one of the library), with what to import.</p>
 <h2 id="python-render"><code>python -m bi_components render</code><a class="headerlink" href="#python-render" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code>python -m bi_components render plan &lt;file.html&gt; [options]
 python -m bi_components render &lt;file.html&gt; --answers answers.json [options]

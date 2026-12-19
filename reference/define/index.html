@@ -16,7 +16,7 @@
         <link rel="prev" href="../validate/">
       
       
-        <link rel="next" href="../generative-ai/">
+        <link rel="next" href="../bundle/">
       
       
         
@@ -3518,6 +3518,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#in-a-script-of-the-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In a script of the dashboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-tag" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3620,6 +3631,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bundle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A bundle of your own: bi-components bundle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -4665,6 +4704,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#in-a-script-of-the-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In a script of the dashboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-tag" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4824,6 +4874,41 @@ the library is there (at once if it already is), with <code>window.BIComponents<
 </code></pre></div>
 <p>In a sandboxed frame, give the file in <code>resources</code> of <a href="../embed-dashboard/"><code>embedDashboard</code></a> (a classic script, which
 runs before <code>bi-components.js</code>): the same line works there.</p>
+<p>Two more places, for two different authors:</p>
+<ul>
+<li><strong>In the dashboard itself</strong>, a <code>&lt;script&gt;</code> of its HTML, as a model writes one in an artifact when no tag of the
+  library fits. It runs in a page and in the sandboxed frame of <code>embedDashboard</code> (its policy allows inline scripts).
+  <a href="#in-a-script-of-the-dashboard">Below</a>: what the validator reads of it.</li>
+<li><strong>In a bundle of your own</strong>, for the components a company adds to the library for all its dashboards:
+  <code>bi-components bundle</code> builds one script with the core of the library, the components of the library you choose and
+  yours, and its manifest. <a href="../bundle/">A bundle of your own</a>.</li>
+</ul>
+<h2 id="in-a-script-of-the-dashboard">In a script of the dashboard<a class="headerlink" href="#in-a-script-of-the-dashboard" title="Permanent link">¶</a></h2>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">(</span><span class="nb">window</span><span class="p">.</span><span class="nx">BIComponentsReady</span><span class="w"> </span><span class="o">||=</span><span class="w"> </span><span class="p">[]).</span><span class="nx">push</span><span class="p">(({</span><span class="w"> </span><span class="nx">define</span><span class="p">,</span><span class="w"> </span><span class="nx">attributes</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">define</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">tag</span><span class="o">:</span><span class="w"> </span><span class="s1">'my-gauge'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">manifest</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s1">'chart'</span><span class="p">,</span><span class="w"> </span><span class="nx">summary</span><span class="o">:</span><span class="w"> </span><span class="s1">'A measure as a gauge.'</span><span class="p">,</span><span class="w"> </span><span class="nx">example</span><span class="o">:</span><span class="w"> </span><span class="s1">'&lt;my-gauge measure="nps"&gt;&lt;/my-gauge&gt;'</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">requires</span><span class="o">:</span><span class="w"> </span><span class="p">[[</span><span class="s1">'measure'</span><span class="p">]],</span><span class="w"> </span><span class="nx">attributes</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">attributes</span><span class="p">.</span><span class="nx">SHAPE_CHART</span><span class="p">,</span><span class="w"> </span><span class="nx">max</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'integer'</span><span class="p">,</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s1">'The end.'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">option</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">answer</span><span class="p">,</span><span class="w"> </span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">series</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'gauge'</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="nx">answer</span><span class="p">.</span><span class="nx">rows</span><span class="p">[</span><span class="mf">0</span><span class="p">]</span><span class="o">?</span><span class="p">.[</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">spec</span><span class="p">.</span><span class="nx">measures</span><span class="p">[</span><span class="mf">0</span><span class="p">]]</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}),</span>
+<span class="p">}));</span>
+<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">my-gauge</span> <span class="na">measure</span><span class="o">=</span><span class="s">"nps"</span> <span class="na">max</span><span class="o">=</span><span class="s">"100"</span><span class="p">&gt;&lt;/</span><span class="nt">my-gauge</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>Nothing forbids it: a dashboard is code. The validators, in JavaScript and in Python, never run the script: they read
+the definition as text (<code>src/inline_definitions.js</code>, <code>_inline.py</code>).</p>
+<ul>
+<li>What is written as a value is read: strings, numbers, booleans, arrays and objects of them, and the attributes of
+  the library (<code>attributes.SHAPE_CHART</code>, <code>...BIComponents.attributes.QUERY</code>). The tag is then checked as any other:
+  its attributes, <code>requires</code>, and what <code>define</code> would refuse (a tag of the library, a prefix of the library, a
+  manifest without <code>summary</code>, two levels), as <code>invalid-definition</code>.</li>
+<li><code>manifest.attributes</code> computed (a variable, a function, a spread of your own): the tag is known, its attributes are
+  not checked (<code>unread-definition</code>, a warning).</li>
+<li><code>define(definition)</code> with a variable declared earlier as an object (<code>const gauge = { ... }</code>) is read; anything else
+  (<code>define(make())</code>) is a warning, and its tag an unknown tag.</li>
+</ul>
+<p>The reference a model reads ends with this way to write one, and its cost: the outputs made on a server (email,
+Teams, Slack, Google Chat, PNG) do not run the script, and show a table of its data. <code>componentsReference(manifest,
+{ define: false })</code> (<code>define=False</code> in Python) leaves that part out.</p>
 <h2 id="the-tag">The tag<a class="headerlink" href="#the-tag" title="Permanent link">¶</a></h2>
 <p><code>tag</code> is the name of a custom element, lower case words joined by <code>-</code>. Outside the library it starts with a prefix of
 your own (<code>acme-gauge</code>): the first words of the tags of the library (<code>bar-</code>, <code>score-</code>, <code>source-</code>, <code>bi-</code>...) are kept for
@@ -5017,7 +5102,9 @@ module (write it again when a definition changes):</p>
 <span class="p">}</span>
 </code></pre></div>
 <p><code>tags</code> holds the entries of the reference, <code>components</code> what the outputs do with each (<code>verdicts</code> has every channel).
-A file of another <code>contract</code> is refused, with what to update. Give it as <code>components=</code>, a path, its text or the dict:</p>
+A file of another <code>contract</code> is refused, with what to update. The manifest of a <a href="../bundle/">bundle of your own</a> is
+the same file with <code>builtins</code>: the components of the library the bundle holds. Give it as <code>components=</code>, a path, its
+text or the dict:</p>
 <div class="highlight"><pre><span></span><code><span class="n">Artifact</span><span class="p">(</span><span class="n">html</span><span class="p">)</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">components</span><span class="o">=</span><span class="s2">"acme-components.json"</span><span class="p">)</span>
 <span class="n">engine</span><span class="o">.</span><span class="n">reference</span><span class="p">(</span><span class="n">components</span><span class="o">=</span><span class="s2">"acme-components.json"</span><span class="p">)</span>
 <span class="n">create_mcp_server</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">components</span><span class="o">=</span><span class="s2">"acme-components.json"</span><span class="p">)</span>  <span class="c1"># its reference and the validator of save_artifact</span>
@@ -5025,7 +5112,9 @@ A file of another <code>contract</code> is refused, with what to update. Give it
 </code></pre></div>
 <h2 id="how-the-library-writes-its-own">How the library writes its own<a class="headerlink" href="#how-the-library-writes-its-own" title="Permanent link">¶</a></h2>
 <p>Each component of the library is one module, <code>src/components/&lt;name&gt;.js</code>, that registers it and imports only shared
-helpers, never another component; <code>src/components/index.js</code> lists them. Its definition is split in files that the
+helpers, never another component; <code>src/builtins.js</code> lists them, and <code>node scripts/builtins.mjs</code> writes from it the lists
+that import them (<code>src/components/index.js</code>, <code>src/definitions/index.js</code>, <code>src/outputs/blocks/index.js</code>) and one entry
+per tag for a <a href="../bundle/">bundle of your own</a> (<code>src/tags/&lt;tag&gt;.js</code>). Its definition is split in files that the
 bundles load apart, so that the validator, the Host and the outputs carry no drawing code: the declaration
 (<code>src/definitions/&lt;name&gt;.js</code>: tag, level, manifest, query, describe, outputs as data), the drawing
 (<code>drawBuiltin(declaration, { tag, &lt;level&gt; })</code> in the module of the component, which only the page loads), and the block

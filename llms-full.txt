@@ -5643,7 +5643,7 @@ Every tag, API, command and setting. Open a piece of the map, or find it below b
 <div class="ref-row" markdown>
 **JavaScript**: the script to load, from a CDN or npm, and what a page, a Host and a model call in the browser.
 
-[From a CDN](install.md#from-a-cdn){ .ref-main } [With npm](install.md#with-npm) [Versions](install.md#versions) [Upgrading](install.md#upgrading) [Host library](embed-dashboard.md){ .ref-main } [window.dashboard and frames](window-dashboard.md) [Validator](validate.md) [Components of your own](define.md) [Prompt and chat kit](generative-ai.md) [React, Vue, Svelte](frameworks.md) [Generative UI catalogs](generative-ui-catalogs.md)
+[From a CDN](install.md#from-a-cdn){ .ref-main } [With npm](install.md#with-npm) [Versions](install.md#versions) [Upgrading](install.md#upgrading) [Host library](embed-dashboard.md){ .ref-main } [window.dashboard and frames](window-dashboard.md) [Validator](validate.md) [Components of your own](define.md) [A bundle of your own](bundle.md) [Prompt and chat kit](generative-ai.md) [React, Vue, Svelte](frameworks.md) [Generative UI catalogs](generative-ui-catalogs.md)
 </div>
 </div>
 
@@ -6067,6 +6067,7 @@ Every command of the npm package and of the Python package, with its options. No
 | [`bi-components check-supabase`](#check-supabase) | Audits a Supabase project that answers the components. |
 | [`bi-components render`](#render) | Renders the outputs of a dashboard: email, Teams, Slack, Google Chat, Excel, PNG. |
 | [`bi-components manifest`](#manifest) | Writes what the Python package reads of components of your own. |
+| [`bi-components bundle`](#bundle) | Builds a bundle of your own: the core, the components of the library you choose, yours. |
 | [`python -m bi_components measures`](#python-measures) | Checks a file of measures, and writes it as JSON or as text for a model. |
 | [`python -m bi_components render`](#python-render) | `bi-components render`, from the Python package. |
 | [`python -m bi_components chat`](#python-chat) | Serves the chat kit on your data. |
@@ -6090,6 +6091,7 @@ Checks a dashboard as [`validateDashboard`](validate.md#validatedashboardhtml-op
 | `--date-columns orders=date,returns=day` | The date column of the tables the page does not declare (`dateColumns`), or a JSON file `{ "table": "column" }` for a date column written with a comma. |
 | `--capabilities file.json` | The [capabilities](query-contract.md#capabilities) of the engine (its answer to `{ "contract": 2, "mode": "capabilities" }`, refused if it is of another contract, or what it holds): its modes, comparisons and params are checked, and its dictionary and tables are used when `--dictionary`, `--measures` and `--tables` are not given. |
 | `--components file.mjs` | A module whose default export, `({ define, attributes, Component }) => ...`, defines [components of your own](define.md): their tags and attributes are checked as those of the library. `bi-components reference --components file.mjs` prints the reference a model reads, with them. |
+| `--bundle file.manifest.json` | The manifest of a [bundle of your own](bundle.md): its components are known, and a component of the library it does not hold is an error (`not-in-bundle`). `bi-components reference --bundle` prints the reference of its components. |
 | `--json` | Print `{ ok, errors, warnings }` as JSON, instead of one line per problem. |
 
 ``` bash
@@ -6218,6 +6220,7 @@ Renders the [outputs](outputs.md) a document declares, in three steps. It sends 
 | `--json` | Print `{ ok, report, files }` (files base64-encoded) instead of writing files. |
 | `--stdin` | Read one request `{ "command": "plan" \| "render", "html", "answers", "options" }` on the standard input, and write one JSON result. |
 | `--components file.mjs` | A module that defines [components of your own](define.md), loaded before the plan or the render (repeat it). |
+| `--bundle file.json` | The manifest of a [bundle of your own](bundle.md): a component of the library it does not hold is asked nothing and drawn nowhere. |
 
 ``` bash
 npx bi-components render plan page.html --today 2026-12-14 --timezone Europe/Paris > plan.json
@@ -6255,6 +6258,18 @@ bi-components manifest --components file.mjs [--components other.mjs]
 ```
 
 Prints, as JSON, the components a module defines (those of the library left out): `{ contract, library_version, tags, components }`, `tags` their entries of the manifest, `components` what the outputs do with each. Save it next to the module: the validator, the reference and the outputs of the Python package read it (`components=`, [Components of your own](define.md#the-validator-and-the-reference)), with no Node. Write it again when a definition changes, or for another `contract`.
+
+## `bi-components bundle` { #bundle }
+
+``` text
+bi-components bundle <entry.js> -o <folder>/bi-components-<name>.js
+```
+
+Builds a page bundle of your own from an entry that imports `bi-components/core`, the components of the library it
+holds (`bi-components/components/<tag>`) and its own, and writes its manifest beside it,
+`bi-components-<name>.manifest.json`, with the files it loads from its folder. Needs `esbuild` in your project. See
+[A bundle of your own](bundle.md). Exit code: 1 when the bundle cannot be built (a composition without the components
+it draws with, a tag that is not one of the library), with what to import.
 
 ## `python -m bi_components render` { #python-render }
 
@@ -8786,6 +8801,7 @@ The package also holds:
 | `bi-components/layout.css` | The [layout](theme.md#layout) of the page around the components, for a page of your own. |
 | `bi-components/chat.css` (`bi-components/conversation.css`) | The look of a conversation with a model: `<bi-conversation>`, `<bi-message from="user">`, `<bi-message from="assistant">` (`pending` while the agent thinks), `<bi-artifact-card>`, and the panel of a dashboard: `<bi-artifact-panel>`, `<bi-panel-header>`, `<bi-panel-title>`, `<bi-versions>`, `<bi-panel-actions>`, `<bi-panel-body>`, `<bi-code-view>`, `<bi-segmented>`. The comment at the top of the file lists them. `bi-components/chat`: the [chat kit](../guides/chat-kit.md). |
 | `bi-components/manifest`, `bi-components/validate` | The tags as data, and the validator. |
+| `bi-components/core`, `bi-components/components/<tag>` | The core of the library and each of its components, for a [bundle of your own](bundle.md): `npx bi-components bundle entry.js -o public/bi-components-acme.js`. |
 | `bi-components/schema/*.json` | The [contract](query-contract.md#the-contract). |
 
 See [the files of a Host](embed-dashboard.md#the-files-of-a-host).
@@ -9038,7 +9054,8 @@ const dashboard = embedDashboard(container, options);
 | `html` | The dashboard: a string of HTML. Without it, nothing is shown until `load(html)`. |
 | `json` | The dashboard in its [JSON form](validate.md#the-json-form), in place of `html`. |
 | `state` | `{ filters, dateRange, options, view, variables, theme }` at start. |
-| `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
+| `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. A [bundle of your own](bundle.md) is given here. |
+| `bundle` | The manifest of that bundle (`bi-components-<name>.manifest.json`), with `components`: `validate(html)` of the handle knows its components. |
 | `resources` | A list of addresses, stylesheets (`.css`), classic scripts (`.js`) and fonts (`.woff2`, `.woff`), every dashboard gets, in this order, before the components. A font is only allowed by the policy of the frame: the `@font-face` of a stylesheet you give loads it. Anything else is refused. |
 | `css` | Your own rules, placed after the stylesheets. |
 | `images` | A list of places of `https` the frame may show images from, an origin or a folder ending with `/`: `images: ['https://tile.openstreetmap.org/']` for a map on OpenStreetMap tiles. Added to `img-src` of the policy of the frame, nothing else. None by default: each place is a channel out of the frame (an image address can carry data to the logs of its server), see [Images from a place you name](security-controls.md#images-from-a-place-you-name-images). |
@@ -9074,6 +9091,7 @@ An unknown option is refused, with the list of those that exist.
 | `load(html, state)` | Shows another dashboard in the same iframe, without reloading the Host page. Filters, period and options go back to those given at start; theme and variables are kept, or replaced by `state`. Answers to the previous dashboard never reach the new one. With [`createDuckDBEngine`](#createduckdbenginesettings), call `engine.load(html)` first. |
 | `configure(rules)` | Changes a rule for the next queries, for instance `{ maxLimit: 500 }` or another `resolveQuery`. |
 | `print()` | With the `print` option: prints a checked copy of the dashboard from a frame of the Host. Returns a promise, resolved once the print dialog was asked for. |
+| `validate(html, options)` | [`validateDashboard`](validate.md#validatedashboardhtml-options) as this dashboard is shown: `setup: 'sandbox'`, and the components of `bundle`. |
 | `emit(type, fields)` | An event of your application (the result of `validateDashboard`, a correction) given to `onEvent`, with `time` and `dashboard` added. |
 | `state` | The current state, including what the viewer selected. |
 | `iframe` | The frame of the dashboard shown: each `load` after the first creates a new one. |
@@ -9608,6 +9626,45 @@ the library is there (at once if it already is), with `window.BIComponents` (`{ 
 In a sandboxed frame, give the file in `resources` of [`embedDashboard`](embed-dashboard.md) (a classic script, which
 runs before `bi-components.js`): the same line works there.
 
+Two more places, for two different authors:
+
+- **In the dashboard itself**, a `<script>` of its HTML, as a model writes one in an artifact when no tag of the
+  library fits. It runs in a page and in the sandboxed frame of `embedDashboard` (its policy allows inline scripts).
+  [Below](#in-a-script-of-the-dashboard): what the validator reads of it.
+- **In a bundle of your own**, for the components a company adds to the library for all its dashboards:
+  `bi-components bundle` builds one script with the core of the library, the components of the library you choose and
+  yours, and its manifest. [A bundle of your own](bundle.md).
+
+## In a script of the dashboard
+
+``` html
+<script>
+(window.BIComponentsReady ||= []).push(({ define, attributes }) => define({
+  tag: 'my-gauge',
+  manifest: { kind: 'chart', summary: 'A measure as a gauge.', example: '<my-gauge measure="nps"></my-gauge>',
+    requires: [['measure']], attributes: { ...attributes.SHAPE_CHART, max: { type: 'integer', description: 'The end.' } } },
+  option: (answer, ctx) => ({ series: [{ type: 'gauge', data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),
+}));
+</script>
+<my-gauge measure="nps" max="100"></my-gauge>
+```
+
+Nothing forbids it: a dashboard is code. The validators, in JavaScript and in Python, never run the script: they read
+the definition as text (`src/inline_definitions.js`, `_inline.py`).
+
+- What is written as a value is read: strings, numbers, booleans, arrays and objects of them, and the attributes of
+  the library (`attributes.SHAPE_CHART`, `...BIComponents.attributes.QUERY`). The tag is then checked as any other:
+  its attributes, `requires`, and what `define` would refuse (a tag of the library, a prefix of the library, a
+  manifest without `summary`, two levels), as `invalid-definition`.
+- `manifest.attributes` computed (a variable, a function, a spread of your own): the tag is known, its attributes are
+  not checked (`unread-definition`, a warning).
+- `define(definition)` with a variable declared earlier as an object (`const gauge = { ... }`) is read; anything else
+  (`define(make())`) is a warning, and its tag an unknown tag.
+
+The reference a model reads ends with this way to write one, and its cost: the outputs made on a server (email,
+Teams, Slack, Google Chat, PNG) do not run the script, and show a table of its data. `componentsReference(manifest,
+{ define: false })` (`define=False` in Python) leaves that part out.
+
 ## The tag
 
 `tag` is the name of a custom element, lower case words joined by `-`. Outside the library it starts with a prefix of
@@ -9731,7 +9788,9 @@ module (write it again when a definition changes):
 ```
 
 `tags` holds the entries of the reference, `components` what the outputs do with each (`verdicts` has every channel).
-A file of another `contract` is refused, with what to update. Give it as `components=`, a path, its text or the dict:
+A file of another `contract` is refused, with what to update. The manifest of a [bundle of your own](bundle.md) is
+the same file with `builtins`: the components of the library the bundle holds. Give it as `components=`, a path, its
+text or the dict:
 
 ``` python
 Artifact(html).validate(components="acme-components.json")
@@ -9743,12 +9802,108 @@ Artifact(html).render(engine, rights=None, components=["acme-components.mjs"])  
 ## How the library writes its own
 
 Each component of the library is one module, `src/components/<name>.js`, that registers it and imports only shared
-helpers, never another component; `src/components/index.js` lists them. Its definition is split in files that the
+helpers, never another component; `src/builtins.js` lists them, and `node scripts/builtins.mjs` writes from it the lists
+that import them (`src/components/index.js`, `src/definitions/index.js`, `src/outputs/blocks/index.js`) and one entry
+per tag for a [bundle of your own](bundle.md) (`src/tags/<tag>.js`). Its definition is split in files that the
 bundles load apart, so that the validator, the Host and the outputs carry no drawing code: the declaration
 (`src/definitions/<name>.js`: tag, level, manifest, query, describe, outputs as data), the drawing
 (`drawBuiltin(declaration, { tag, <level> })` in the module of the component, which only the page loads), and the block
 of the outputs (`drawOutputs(declaration, { tag, block })` in `src/outputs/blocks/<name>.js`). A file of your own stays
 one object.
+
+---
+
+Page: A bundle of your own: bi-components bundle
+Address: https://unytics.io/bi-components/reference/bundle/
+
+# A bundle of your own: `bi-components bundle`
+
+`dist/bi-components.js` holds every component of the library. A company that writes components for all its
+dashboards, or that uses a few of the library only, builds its own: one classic script with the core of the library
+(the dashboard, the filters, the connectors, the tabs, the outputs, `BIComponents.define`), the components of the
+library it chooses, and its own. Its manifest, written beside it, tells the validator, the reference a model reads, the
+Host and the outputs which components it holds.
+
+![A bundle of your own: the core, the components you choose, yours](../assets/diagrams/page.svg)
+
+!!! warning "May change before 2.0"
+    New in 1.28.0. The entries `bi-components/core` and `bi-components/components/<tag>` may change in a minor version
+    before 2.0: pin the version of the library a bundle is built with.
+
+## Build it
+
+``` js
+// entry.js
+import { define, attributes, Component } from 'bi-components/core';
+import 'bi-components/components/score-card';
+import 'bi-components/components/data-table';
+import 'bi-components/components/line-chart';
+import { storeMap } from './acme-store-map.js';
+
+define(storeMap({ attributes, Component }));
+```
+
+``` bash
+npm install bi-components
+npm install --save-dev esbuild
+npx bi-components bundle entry.js -o public/bi/bi-components-acme.js
+```
+
+`public/bi/` then holds:
+
+| File | |
+|---|---|
+| `bi-components-acme.js` | The bundle, in place of `bi-components.js`. Its name starts with `bi-components`: it finds the files beside it by that name. |
+| `bi-components-acme.manifest.json` | Its manifest: `{ contract, library_version, builtins, tags, components }`, `builtins` the components of the library it holds, `tags` and `components` yours, as [`bi-components manifest`](cli.md#manifest) writes them. |
+| `echarts.js`, `ssf.js`, `bi-components-outputs.js`, `layout.css`, `inter.woff2` | What it loads from its folder. `echarts.js` only when a chart is drawn: a bundle without one never loads it. |
+
+Each component of the library is one entry, `bi-components/components/<tag>`, for the twenty data components
+(`bar-chart`, `score-card`, `data-table`, `measures-explorer`...). The filters, the tabs, the layout tags,
+`<bi-markdown>` and the outputs are in the core. A composition that draws with other tags
+(`<measures-explorer>`, `<bar-chart-grid>`) needs them in the bundle: else `bi-components bundle` fails, and says which
+imports to add. esbuild is a dependency of your project: the library does not install it.
+
+The entry is also read in Node, to write the manifest: a module of components must not use the page when it is
+imported (draw in its level, import a library that needs the page inside it).
+
+## Use it
+
+In a page, load it as `bi-components.js`:
+
+``` html
+<script src="/bi/bi-components-acme.js" defer></script>
+```
+
+In a Host, give its address and its manifest to [`embedDashboard`](embed-dashboard.md), and the manifest to the
+[conversation loop](generative-ai.md):
+
+``` js
+const bundle = await (await fetch('/bi/bi-components-acme.manifest.json')).json();
+const dashboard = embedDashboard(element, { components: '/bi/bi-components-acme.js', bundle, resolveQuery });
+const conversation = createConversation({ model, measures, bundle });   // the reference and the validator of the bundle
+dashboard.validate(html);                                              // validateDashboard, with its components
+```
+
+The validator, the reference and the outputs read the manifest everywhere:
+
+| Where | How |
+|---|---|
+| Command line | `bi-components validate page.html --bundle bi-components-acme.manifest.json`, the same for `reference` and `render`. |
+| JavaScript | `validateDashboard(html, { bundle })`, `componentsReference(bundleManifest(bundle))`, `planOutputs(html, { bundle })` of `bi-components/render`. |
+| Python | `components=` takes the manifest of a bundle as that of `bi-components manifest`: `Artifact(html).validate(components="bi-components-acme.manifest.json")`, `engine.reference(components=...)`, `create_mcp_server(engine, components=...)`. |
+
+A tag of the library the bundle does not hold is an error, `not-in-bundle`: "`<bar-chart>` is not available in this
+bundle: write one of its components (...), or build the bundle again with `import
+'bi-components/components/bar-chart'`." The reference a model reads lists the components of the bundle only, and the
+outputs ask nothing for the others. The manifest carries `contract`: one of another contract, or of none, is refused,
+with what to build again.
+
+## Components of the bundle, components of a dashboard
+
+Both are definitions of [`BIComponents.define`](define.md). A component of the bundle is written once by a developer of
+the company, for every dashboard; one in a `<script>` of a dashboard is written by its author, a model included, for that
+dashboard. A bundle does not forbid the second: the validator reads it as text and checks it, and the outputs made on a
+server show a table of its data.
 
 ---
 
@@ -9892,6 +10047,7 @@ const fixed = await conversation.ask(correctionMessage(shown));
 | `system` | Replace the whole system prompt. |
 | `maxCorrections` | 2. |
 | `setup` | What the validator checks: `'sandbox'` by default, the dashboard runs in `embedDashboard`. The reference in the prompt leaves out what that frame refuses or ignores. |
+| `bundle` | The manifest of the [bundle of your own](bundle.md) the frames load: the reference in the prompt lists its components only, and the validator knows them. |
 | `strictWarnings` | The warnings treated as problems: `MODEL_WARNINGS`, `['unknown-tag', 'unknown-attribute', 'markdown-figure']`. |
 | `validate` | Another validator: `(html) => ({ errors, warnings })`. |
 | `onEvent` | The events of the loop, below. |

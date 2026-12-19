@@ -8,7 +8,7 @@
 
 import { DATE, answerColumn, labelKey, previousColumn, variationColumn } from './answer.js';
 import { columnLabel } from './format.js';
-import { msg } from './i18n.js';
+import { msg } from './i18n_core.js';
 import { displayName } from './query_spec.js';
 import { toXlsx } from './xlsx.js';
 

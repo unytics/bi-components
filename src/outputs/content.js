@@ -18,15 +18,15 @@ import { isSafeLink, linkOf } from '../components/table_helpers.js';
 import { msg } from '../i18n.js';
 import { elements, textOf, clean } from './tree.js';
 import { selection, allowedIn } from './select.js';
-import { isChart, blockOf, partsOf as partsDrawn, FILTER_TAGS, DEFAULT_ROWS, CHANNEL_ROWS, isContent, verdictOf, componentName } from './kinds.js';
+import { definitionAt, isChart, blockOf, partsOf as partsDrawn, FILTER_TAGS, DEFAULT_ROWS, CHANNEL_ROWS, isContent, verdictOf, componentName } from './kinds.js';
 import './blocks/index.js';
 import { componentQueries } from './plan.js';
 import { queryKey } from './key.js';
 import { dayText, dateTimeText, selectionLine } from './text.js';
 
 // A definition of kind table or explore that asks its own query (not a composition, not one without a query)
-const drawsAnswer = (tag) => {
-  const definition = definitionOf(tag);
+const drawsAnswer = (node) => {
+  const definition = definitionAt(node);
   return Boolean(definition) && ['table', 'explore'].includes(definition.manifest.kind) && definition.level !== 'compose' && !definition.query?.none;
 };
 
@@ -94,7 +94,7 @@ function partsOf(node, ctx, style = {}) {
     else if (child.tag === 'br') {
       parts.push({ text: '\n', ...style });
     }
-    else if (blockOf(child.tag) === 'value') {
+    else if (blockOf(child) === 'value') {
       parts.push(...ctx.valueParts(child, style));
     }
     else if (['strong', 'b'].includes(child.tag)) {
@@ -302,7 +302,7 @@ export function buildContent(root, output, options) {
     const meta = answer.meta || {};
     const spec = answer.spec;
     const tag = part?.tag || node.tag;
-    const definition = definitionOf(tag);
+    const definition = part ? definitionOf(part.tag) : definitionAt(node);
     const block = {
       type: 'chart', ref: options.ref(node), tag, id: node.attrs.id || null, title: attrs.title || null,
       horizontal: present(attrs, 'horizontal'), stacked: present(attrs, 'stacked') ? (attrs.stacked === 'percent' ? 'percent' : 'value') : null,
@@ -516,16 +516,16 @@ export function buildContent(root, output, options) {
           blocks.push({ type: 'heading', level: HEADINGS[node.tag], text });
         }
       }
-      else if (blockOf(node.tag) === 'kpi') {
+      else if (blockOf(node) === 'kpi') {
         pushKpi(kpi(node));
       }
-      else if (blockOf(node.tag) === 'value') {
+      else if (blockOf(node) === 'value') {
         blocks.push({ type: 'paragraph', parts: ctx.valueParts(node) });
       }
       else if (node.tag === 'bi-markdown') {
         blocks.push(...markdownBlocks(node));
       }
-      else if (blockOf(node.tag) === 'table') {
+      else if (blockOf(node) === 'table') {
         blocks.push(table(node));
       }
       // The parts drawn in its place: a chart each
@@ -538,7 +538,7 @@ export function buildContent(root, output, options) {
       }
       // A chart, or a component of kind table or explore with a query of its own (<leaderboard-table>,
       // <period-table>, a table of BIComponents.define): its block, else a table of its answer
-      else if (isChart(node.tag) || drawsAnswer(node.tag)) {
+      else if (isChart(node) || drawsAnswer(node)) {
         blocks.push(chart(node));
       }
       else if (node.tag === 'tab-group') {
@@ -587,8 +587,8 @@ export function buildContent(root, output, options) {
   }
 
   function hasBlockChildren(node) {
-    return Array.from(elements(node)).some((child) => CONTAINERS.has(child.tag) || TEXT_BLOCKS.has(child.tag) || HEADINGS[child.tag] || isChart(child.tag)
-      || ['kpi', 'table'].includes(blockOf(child.tag)) || Boolean(definitionOf(child.tag)?.outputs?.parts) || ['tab-group', 'bi-row', 'ul', 'ol', 'bi-markdown'].includes(child.tag));
+    return Array.from(elements(node)).some((child) => CONTAINERS.has(child.tag) || TEXT_BLOCKS.has(child.tag) || HEADINGS[child.tag] || isChart(child)
+      || ['kpi', 'table'].includes(blockOf(child)) || Boolean(definitionAt(child)?.outputs?.parts) || ['tab-group', 'bi-row', 'ul', 'ol', 'bi-markdown'].includes(child.tag));
   }
 
   const { nodes } = selection(root, output);

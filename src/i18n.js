@@ -11,8 +11,14 @@
 //   or in a page `window.dashboard.sync({ variables: { messages } })`. Components drawn already follow.
 // A key missing in a language is taken from the next one: fr-CA, then fr, then English.
 
+// The texts of the components, added to those of src/i18n_core.js (msg, setMessages, and the texts of the modules a
+// Host loads too: it loads no component, and stays small). One dictionary: MESSAGES of either module holds both.
+import { MESSAGES } from './i18n_core.js';
+
+export { MESSAGES, MESSAGES_EVENT, languageOf, localeOf, msg, setMessages } from './i18n_core.js';
+
 // {name} in a text is replaced by the parameter of that name
-export const MESSAGES = {
+const TEXTS = {
   en: {
     // States of a component
     'state.loading': 'Loading',
@@ -25,8 +31,6 @@ export const MESSAGES = {
     // Errors shown to viewers (the errors of an author, in attributes, stay in English: the validator reports them)
     'error.timeout': 'No answer after {seconds} s',
     'error.refused': 'The server refused the queries (HTTP {status})',
-    // An answer of another contract than the one of this library, or of none (dashboard.js)
-    'error.contract': 'The engine answered contract {got}, this page reads contract {contract}: update the engine or the version of BI Components on the page.',
     // A tag that cites a result of query_data (table="q_...") the page does not hold
     'error.not_kept': 'Figures not kept: the result {id} is not in this page.',
     // A page of its own with no source tag, outside Claude (connectors/no_source.js)
@@ -73,7 +77,6 @@ export const MESSAGES = {
     'download.button': 'Download',
     'download.as': 'Download as {format}',
     // The sandboxed frame of embedDashboard (its title, read by screen readers)
-    'dashboard.title': 'Dashboard',
     // <tab-group>: the name of a tab whose section has no heading
     'tabs.tab': 'Tab {n}',
     // <period-filter>
@@ -129,7 +132,6 @@ export const MESSAGES = {
     'table.subtotal': 'Subtotal',
     'table.sort': 'Sort by {column}',
     // Charts
-    'chart.comparison': 'Previous period',
     'chart.total': 'Total',
     'chart.first_points': 'The first {n} points by {column}',
     'chart.of_first_step': 'of the first step',
@@ -140,18 +142,12 @@ export const MESSAGES = {
     'scorecard.target_named': '{share} of {label}',
     'scorecard.change': 'compared with the previous period',
     // A variation read in points: a rate that went from 30 % to 32 % is "+2.0 pts"
-    'variation.points': 'pts',
     // <bi-value> and <bi-markdown>
     'value.empty': 'No value',
     'value.error': 'Value unavailable: {message}',
     'markdown.cut': 'Text cut: {length} characters of {max}',
     // The text alternative of a chart, read by screen readers
     // The grains of a time series: the head of its column of periods, a choice of grain
-    'grain.day': 'Day',
-    'grain.week': 'Week',
-    'grain.month': 'Month',
-    'grain.quarter': 'Quarter',
-    'grain.year': 'Year',
     'describe.chart': 'Chart',
     'describe.titled': '{type}: {title}',
     'describe.by': '{measures} by {dimension}',
@@ -225,7 +221,6 @@ export const MESSAGES = {
     'output.selection': 'Selection',
     'output.rendered_at': 'Rendered at',
     'output.value': 'Value',
-    'output.change': 'Change',
     'output.compared': 'Compared with',
     'output.sheet': 'Sheet',
     'output.contents': 'Contents',
@@ -290,7 +285,6 @@ export const MESSAGES = {
     'badge.exploratory_title': 'Calculé à partir d\'une vue écrite pour ce tableau de bord, pas d\'une mesure certifiée',
     'error.timeout': 'Pas de réponse après {seconds} s',
     'error.refused': 'Le serveur a refusé les requêtes (HTTP {status})',
-    'error.contract': 'Le moteur a répondu le contrat {got}, cette page lit le contrat {contract} : mettez à jour le moteur ou la version de BI Components de la page.',
     'error.not_kept': 'Chiffres non conservés : le résultat {id} n\'est pas dans cette page.',
     'error.no_source': 'Aucune source de données : cette page n\'en nomme aucune (<source-table>, <source-api>...).',
     'error.view_unsupported': 'La vue {table} ne peut pas être lue : cette source ne prend pas en charge les vues (<source-view>).',
@@ -331,7 +325,6 @@ export const MESSAGES = {
     'mcp.user_changed': 'Le compte connecté a changé : rouvrez le tableau de bord.',
     'download.button': 'Télécharger',
     'download.as': 'Télécharger en {format}',
-    'dashboard.title': 'Tableau de bord',
     'tabs.tab': 'Onglet {n}',
     'period.label': 'Période',
     'period.custom': 'Personnalisée',
@@ -382,7 +375,6 @@ export const MESSAGES = {
     'table.row': 'Ligne',
     'table.subtotal': 'Sous-total',
     'table.sort': 'Trier par {column}',
-    'chart.comparison': 'Période précédente',
     'chart.total': 'Total',
     'chart.first_points': 'Les {n} premiers points par {column}',
     'chart.of_first_step': 'de la première étape',
@@ -391,16 +383,10 @@ export const MESSAGES = {
     'scorecard.target': '{share} de l\'objectif',
     'scorecard.target_named': '{share} de {label}',
     'scorecard.change': 'par rapport à la période précédente',
-    'variation.points': 'pts',
     'value.empty': 'Aucune valeur',
     'value.error': 'Valeur indisponible : {message}',
     'markdown.cut': 'Texte coupé : {length} caractères sur {max}',
     // The grains of a time series: the head of its column of periods, a choice of grain
-    'grain.day': 'Jour',
-    'grain.week': 'Semaine',
-    'grain.month': 'Mois',
-    'grain.quarter': 'Trimestre',
-    'grain.year': 'Année',
     'describe.chart': 'Graphique',
     'describe.titled': '{type} : {title}',
     'describe.by': '{measures} par {dimension}',
@@ -472,7 +458,6 @@ export const MESSAGES = {
     'output.selection': 'Sélection',
     'output.rendered_at': 'Rendu le',
     'output.value': 'Valeur',
-    'output.change': 'Variation',
     'output.compared': 'Comparé à',
     'output.sheet': 'Feuille',
     'output.contents': 'Contenu',
@@ -530,73 +515,6 @@ export const MESSAGES = {
   },
 };
 
-// The texts an app adds with setMessages: language -> { key: text }
-const added = {};
-
-// The event setMessages sends to the page: the components drawn already write their texts again
-export const MESSAGES_EVENT = 'bic-messages';
-
-// Adds or replaces texts of a language: setMessages('fr', { 'table.search': 'Chercher' }). A new language
-// ('de') needs only the keys it changes: the others are in English. Components already drawn write theirs again.
-export function setMessages(lang, messages) {
-  const key = normalize(lang);
-  if (!key || !messages || typeof messages !== 'object') {
-    throw new TypeError('setMessages(lang, messages): a language such as "fr", and an object of texts');
-  }
-  added[key] = { ...added[key], ...Object.fromEntries(Object.entries(messages).filter(([, text]) => typeof text === 'string')) };
-  const doc = globalThis.document;
-  if (doc?.dispatchEvent && typeof CustomEvent === 'function') {
-    doc.dispatchEvent(new CustomEvent(MESSAGES_EVENT, { detail: { lang: key } }));
-  }
-}
-
-const normalize = (lang) => String(lang ?? '').trim().toLowerCase().replace(/_/g, '-');
-
-// "fr-CA" -> ["fr-ca", "fr", "en"]
-function chain(lang) {
-  const parts = normalize(lang).split('-').filter(Boolean);
-  const languages = parts.map((_, index) => parts.slice(0, parts.length - index).join('-'));
-  return Array.from(new Set([...languages, 'en']));
-}
-
-// The texts given by the Host or the page, in `variables.messages`: { fr: { key: text } }
-function givenMessages(lang) {
-  const given = globalThis.dashboard?.variables?.messages;
-  if (!given || typeof given !== 'object') {
-    return undefined;
-  }
-  const found = Object.keys(given).find((name) => normalize(name) === lang);
-  return found && given[found] && typeof given[found] === 'object' ? given[found] : undefined;
-}
-
-// The language of an element: its `lang`, or the one of a parent, or of the page; English when none says
-export function languageOf(element) {
-  const own = element?.closest?.('[lang]')?.getAttribute('lang');
-  const page = globalThis.document?.documentElement?.lang;
-  return (own || page || 'en').trim() || 'en';
-}
-
-// The locale of the numbers and the dates of an element: `variables.locale`, else its language
-export function localeOf(element) {
-  const locale = globalThis.dashboard?.variables?.locale;
-  return typeof locale === 'string' && locale ? locale : languageOf(element);
-}
-
-// The text of `key` in `lang` (a language, "fr-CA", or an element), its {params} replaced. The key itself when
-// no language has it.
-export function msg(key, params = {}, lang) {
-  const language = typeof lang === 'string' ? lang : languageOf(lang);
-  let text;
-  for (const candidate of chain(language)) {
-    for (const source of [givenMessages(candidate), added[candidate], MESSAGES[candidate]]) {
-      if (typeof source?.[key] === 'string') {
-        text = source[key];
-        break;
-      }
-    }
-    if (text !== undefined) {
-      break;
-    }
-  }
-  return (text ?? key).replace(/\{(\w+)\}/g, (whole, name) => (params[name] === undefined || params[name] === null ? whole : String(params[name])));
+for (const [lang, texts] of Object.entries(TEXTS)) {
+  Object.assign(MESSAGES[lang], texts);
 }

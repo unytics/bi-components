@@ -27,7 +27,7 @@ import './compose_element.js';
 // - this.definition, and this.context(answer, spec): the `ctx` of option(answer, ctx) (label, formatOf, format, msg...)
 // - this.select(value, event): a click on a value of by filters the page (Ctrl / Cmd + click keeps only it)
 // - this.stateOf(value): { checked, excluded }, the value in the selection of the page
-class Component extends ChartElement {
+export class Component extends ChartElement {
   get definition() {
     return definitionOf(this.localName);
   }
