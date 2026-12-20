@@ -136,7 +136,7 @@ function checkDrawing(tag, definition) {
 
 // A definition (outside the library), or the declaration of one of the library (builtin: what draws it comes later)
 // -> the entry of the registry: its data read (manifest, query), what draws it
-function entryOf(definition, { builtin }) {
+function entryOf(definition, { builtin, whole = false }) {
   if (!definition || typeof definition !== 'object') {
     throw refuse(`takes one object: { tag, type: 'echarts' | 'element', summary, attributes, render(data, ctx) }.`);
   }
@@ -159,7 +159,17 @@ function entryOf(definition, { builtin }) {
     throw refuse(`<${tag}>: ${problem}`);
   }
   const read = deriveShape(definition, SHARED, exampleOf);
-  if (builtin) {
+  // (PROTOTYPE: defineBuiltin, a definition of the library as one object: drawn when its bundle kept what draws)
+  const drawn = whole && ['render', 'update', 'element'].some((key) => definition[key] !== undefined);
+  if (whole) {
+    if (definition.element !== undefined) {
+      checkCode(tag, definition);
+    }
+    else if (drawn) {
+      checkDrawing(tag, definition);
+    }
+  }
+  else if (builtin) {
     const drawn = [...CODE_KEYS[definition.type].filter((key) => !['describe', 'outputs'].includes(key)), 'element'].filter((key) => definition[key] !== undefined);
     if (drawn.length) {
       throw refuse(`<${tag}>: the declaration of a component of the library draws nothing: ${drawn.join(', ')} go in its drawing (index.js).`);
@@ -183,11 +193,11 @@ function entryOf(definition, { builtin }) {
     }
   }
   const { attributes: _attributes, query: _query, check: _check, kind: _kind, summary: _summary, example: _example, semanticExample: _semantic, ...rest } = definition;
-  return { ...rest, manifest: read.manifest, query: read.query, builtin, source: definition };
+  return { ...rest, manifest: read.manifest, query: read.query, builtin, source: definition, ...(drawn ? { drawn } : {}) };
 }
 
-function add(definition, { builtin }) {
-  const entry = Object.freeze(entryOf(definition, { builtin }));
+function add(definition, { builtin, whole }) {
+  const entry = Object.freeze(entryOf(definition, { builtin, whole }));
   DEFINITIONS.set(entry.tag, entry);
   for (const listener of listeners) {
     listener(entry);
@@ -255,6 +265,32 @@ export function drawOutputs(declaration, { tag, block }) {
   const entry = Object.freeze({ ...declared, outputs: { ...declared.outputs, block } });
   DEFINITIONS.set(entry.tag, entry);
   return entry;
+}
+
+// PROTOTYPE (one object per component): a component of the library written as one definition, the object `define`
+// takes, in one file (src/components/<tag>/index.js: export default defineBuiltin({...})). The build removes from it
+// what a bundle does not run (bin/define_keys.mjs): the Host and the validators get the declaration alone, the outputs
+// the declaration and outputs.block, the page the declaration and what draws. Each realm registers what it was given.
+// Two keys only the library writes: element (a class) and pageCheck(spec, attrs) (what the drawing cannot draw,
+// checked by the page before the query). Defined once: the list of the library and the page may both import it.
+export function defineBuiltin(definition) {
+  const declared = DEFINITIONS.get(definition?.tag);
+  return declared?.builtin ? declared : add(definition, { builtin: true, whole: true });
+}
+
+// PROTOTYPE: the components written as one definition register when their module is evaluated, before the
+// declarations the list of the library registers at its end: the registry back in the order of that list (the
+// manifest, the outputs and the Python package read it in that order). A full migration needs none of it.
+export function orderBuiltins(tags) {
+  const entries = new Map(DEFINITIONS);
+  DEFINITIONS.clear();
+  for (const tag of tags) {
+    if (entries.has(tag)) {
+      DEFINITIONS.set(tag, entries.get(tag));
+      entries.delete(tag);
+    }
+  }
+  entries.forEach((entry, tag) => DEFINITIONS.set(tag, entry));
 }
 
 export { TYPES };

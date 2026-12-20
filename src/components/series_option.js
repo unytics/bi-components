@@ -44,7 +44,7 @@ export function seriesOptions(type, attr) {
 
 // What the chart cannot draw, checked in the page before its query leaves: an error shown in the component.
 // (spec: its query, the measures of tooltip after those drawn)
-function checkDrawing(type, spec, attrs) {
+export function checkDrawing(type, spec, attrs) {
   const attr = (name) => (Object.hasOwn(attrs, name) ? attrs[name] : null);
   const { named, references, labels, stacked, axis, percent, tooltip } = seriesOptions(type, attr);
   const tag = `${type}-chart`;
@@ -70,7 +70,7 @@ function checkDrawing(type, spec, attrs) {
 }
 
 // The ECharts option of one chart: the whole chart, or one panel of repeat-by
-function seriesOption(type, result, ctx) {
+export function seriesOption(type, result, ctx) {
   const { spec } = ctx;
   let { rows } = result;
   const format_value = ctx.format;

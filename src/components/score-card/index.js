@@ -1,13 +1,13 @@
-// <score-card>: its declaration (declaration.js) and its drawing, a key figure (an element of one measure,
-// src/components/element.js). The library asks the value, the period compared and the trend, formats them, and gives
-// them in data; the card writes it.
+// <score-card measure="revenue" compare="year" compare-label="vs last year" sparkline="month" target="1200000:Budget">
+//
+// A key figure, one definition (src/registry.js) of type element: the library asks the value, the period compared and
+// the trend, formats them, and gives them in data; the card writes it.
 //
 // data: { measure, title, value, text (the value formatted), format, rule (good, bad, warn or null: the class bic-<rule>),
 //         comparison: null | { value, text, tone (good, bad, neutral), label, spoken, note },
 //         trend: null | { lines (the points of each <polyline>), previous (those of the period compared, dashed), width, height, title } }
-import declaration from './declaration.js';
-import { drawBuiltin } from '../../registry.js';
-import '../element.js';
+import { defineBuiltin } from '../../registry.js';
+import { previousQuery } from '../previous_query.js';
 
 // Left-aligned, as a column of figures: the label, the figure (tabular, never cut), its change and its trend
 const CSS = `
@@ -94,8 +94,41 @@ function target(value, ctx) {
     `;
 }
 
-const drawing = {
+export default defineBuiltin({
   tag: 'score-card',
+  type: 'element',
+  kind: 'value',
+  summary: 'A key figure with its title and, on demand, its variation, its trend and its progress to a target.',
+  example: '<score-card measure="revenue" compare="year" compare-label="vs last year" sparkline="month" target="1200000:Budget"></score-card>',
+  attributes: {
+    table: {},
+    measure: { required: true },
+    by: {},
+    title: {},
+    compare: {},
+    'compare-label': {},
+    variation: {},
+    good: {},
+    sparkline: {},
+    target: { type: 'text', description: 'A number to reach, and its name after a colon: target="1200000:Budget". A progress bar and "82% of Budget" under the value.' },
+    compact: {},
+    'sparkline-compare': {},
+    delta: {},
+    sets: { type: 'text', description: 'A view value a click writes with the measure of the card: sets="measure", read elsewhere as measure="$measure". The card is tinted while it is the one chosen.' },
+    selected: { type: 'boolean', description: 'With sets: the card is the one chosen, whatever the view says (a template writes it on its default).' },
+  },
+
+  outputs: {
+    verdicts: {
+      '*': { simplified: [{ if: 'sparkline', reason: 'loses its sparkline in {channel}' }] },
+      xlsx: 'pass',
+      png: { refused: 'is not a chart: <output-png> draws charts only' },
+    },
+    // With table and compare, the same query on the period compared
+    queries: previousQuery,
+  },
+
+  // What draws it, in the page only
   css: CSS,
   render(data, ctx) {
     const { escape } = ctx;
@@ -109,6 +142,4 @@ const drawing = {
       </div>
     `;
   },
-};
-
-drawBuiltin(declaration, drawing);
+});

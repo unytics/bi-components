@@ -7,7 +7,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BUILTIN, BUILTIN_TAGS } from '../src/components/declarations.js';
-import { definitions } from '../src/registry.js';
+import { definitionOf, definitions } from '../src/registry.js';
 import { MANIFEST } from '../src/manifest.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -19,10 +19,12 @@ const imported = (file) => [...read(file).matchAll(/^import (?:[\w{},\s]+ from )
 test('components: a folder per data component, each in the three lists, in the order of the library', () => {
   assert.deepEqual([...folders].sort(), [...BUILTIN_TAGS].sort());
   assert.deepEqual(BUILTIN.map((declaration) => declaration.tag), BUILTIN_TAGS);
-  assert.deepEqual(imported('src/components/declarations.js').slice(1), BUILTIN_TAGS.map((tag) => `./${tag}/declaration.js`));
+  // (PROTOTYPE: a component written as one definition has its index.js only, in the three lists)
+  const whole = (tag) => !existsSync(path.join(COMPONENTS, tag, 'declaration.js'));
+  assert.deepEqual(imported('src/components/declarations.js').slice(1), BUILTIN_TAGS.map((tag) => `./${tag}/${whole(tag) ? 'index' : 'declaration'}.js`));
   assert.deepEqual(imported('src/components/index.js'), BUILTIN_TAGS.map((tag) => `./${tag}/index.js`));
-  const blocks = BUILTIN_TAGS.filter((tag) => existsSync(path.join(COMPONENTS, tag, 'outputs.js')));
-  assert.deepEqual(imported('src/outputs/blocks.js'), blocks.map((tag) => `../components/${tag}/outputs.js`));
+  const blocks = BUILTIN_TAGS.filter((tag) => existsSync(path.join(COMPONENTS, tag, 'outputs.js')) || (whole(tag) && typeof definitionOf(tag).outputs?.block === 'function'));
+  assert.deepEqual(imported('src/outputs/blocks.js'), blocks.map((tag) => `../components/${tag}/${whole(tag) ? 'index' : 'outputs'}.js`));
   // Registered as the library's, and the first tags of the manifest
   assert.deepEqual(definitions().filter((definition) => definition.builtin).map((definition) => definition.tag), BUILTIN_TAGS);
   assert.deepEqual(Object.keys(MANIFEST.tags).slice(0, BUILTIN_TAGS.length), BUILTIN_TAGS);
@@ -36,7 +38,7 @@ test('components: each imports shared modules only, never another component; its
         assert.ok(!/^\.\.\/[a-z]+-[a-z-]+\//.test(specifier), `${own} imports ${specifier}, another component`);
       }
     }
-    for (const specifier of imported(`src/components/${tag}/declaration.js`)) {
+    for (const specifier of existsSync(path.join(COMPONENTS, tag, 'declaration.js')) ? imported(`src/components/${tag}/declaration.js`) : []) {
       // What a declaration may import: the shared attributes, the query, and the pure helpers of the declarations
       assert.ok(!/echarts|base_chart|html_element|compose_element|defined|score_cards|datatable/.test(specifier), `${tag}/declaration.js imports ${specifier}`);
     }

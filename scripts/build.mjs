@@ -32,6 +32,7 @@ import { DEFINE_TEXT, MANIFEST, SHARED_ATTRIBUTES, componentsReference } from '.
 import { componentsData } from '../src/outputs/kinds.js';
 import { BUILTIN_TAGS } from '../src/components/declarations.js';
 import { stripTextsPlugin } from '../bin/strip_texts.mjs';
+import { componentModules, definitionKeysPlugin } from '../bin/define_keys.mjs';
 import { wrapperTypes } from './wrapper_types.mjs';
 import { a2uiCatalog } from '../packages/a2ui/index.js';
 import { markdocSchema } from '../packages/markdoc/index.js';
@@ -56,6 +57,10 @@ async function writeLibraries(outdir) {
 const version = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 const banner = (what) => `/*! BI Components ${version} (${what}) | MIT | https://github.com/unytics/bi-components */`;
 const common = { bundle: true, minify: true, target: 'es2020', legalComments: 'inline', logLevel: 'warning', absWorkingDir: ROOT };
+// PROTOTYPE: the components written as one definition (src/components/<tag>/index.js), without what this bundle does
+// not run (bin/define_keys.mjs): the Host, the chat kit and the engine read the declarations alone
+const COMPONENTS = componentModules(ROOT);
+const hostOptions = { ...common, plugins: [definitionKeysPlugin('host', { filter: COMPONENTS })] };
 
 export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   installed(ECHARTS_MODULE);  // the version of ECharts written in the code is the one installed (loaded on demand)
@@ -70,7 +75,7 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   const components = path.join(outdir, 'bi-components.js');
   writeFileSync(components, leaveImportsToTheBrowser(readFileSync(components, 'utf8')));
   await build({
-    ...common,
+    ...hostOptions,
     entryPoints: ['src/bi-components-host.js'],
     outfile: path.join(outdir, 'bi-components-host.js'),
     format: 'esm',
@@ -80,7 +85,7 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   writeFileSync(host, leaveImportsToTheBrowser(readFileSync(host, 'utf8')));
   // The chat kit (createChat): optional, its own file. It imports bi-components-host.js next to it, not a copy
   await build({
-    ...common,
+    ...hostOptions,
     entryPoints: ['src/bi-components-chat.js'],
     outfile: path.join(outdir, 'bi-components-chat.js'),
     format: 'esm',
@@ -89,7 +94,7 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   });
   // The engine of a Host for <source-table> (createDuckDBEngine): imported by bi-components-host.js when first used
   await build({
-    ...common,
+    ...hostOptions,
     entryPoints: ['src/bi-components-duckdb.js'],
     outfile: path.join(outdir, 'bi-components-duckdb.js'),
     format: 'esm',
@@ -102,7 +107,7 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
     outfile: path.join(outdir, LIBRARIES.outputs.file),
     format: 'iife',
     // What the outputs do with each component, without the texts a model reads (they draw, and say nothing of them)
-    plugins: [...(common.plugins || []), stripTextsPlugin(ROOT, { keepOutputs: true })],
+    plugins: [definitionKeysPlugin('outputs', { filter: COMPONENTS, texts: { keepOutputs: true } }), stripTextsPlugin(ROOT, { keepOutputs: true })],
     banner: { js: banner('the tabs of the outputs of a page: email, Teams, Slack, Google Chat, Excel, PNG; loaded by bi-components.js') },
   });
   const duckdbEngine = path.join(outdir, 'bi-components-duckdb.js');

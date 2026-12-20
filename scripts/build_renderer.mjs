@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { componentModules, definitionKeysPlugin } from '../bin/define_keys.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'build', 'renderer');
@@ -35,6 +36,8 @@ export async function buildBundle() {
     minify: true,
     legalComments: 'eof',
     loader: { '.wasm': 'binary', '.otf': 'binary' },
+    // (PROTOTYPE: the components written as one definition, without what draws in the page)
+    plugins: [definitionKeysPlugin('outputs', { filter: componentModules(ROOT) })],
     define: { __BIC_VERSION__: JSON.stringify(VERSION) },
     // png_node.js reads its files from import.meta.url only without the assets the entry gives it
     logOverride: { 'empty-import-meta': 'silent' },

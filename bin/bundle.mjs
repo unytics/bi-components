@@ -27,6 +27,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { stripTextsPlugin } from './strip_texts.mjs';
+import { componentModules, definitionKeysPlugin } from './define_keys.mjs';
 import { BUILTIN_TAGS } from '../src/components/declarations.js';
 import { CONTRACT } from '../src/capabilities.js';
 import { definitionOf, definitions } from '../src/registry.js';
@@ -91,7 +92,8 @@ export function leaveImportsToTheBrowser(code) {
 // The options of a page bundle, dist/bi-components.js as a bundle of your own
 export const pageOptions = {
   bundle: true, minify: true, target: 'es2020', format: 'iife', legalComments: 'inline', logLevel: 'silent',
-  plugins: [librariesPlugin, stripTextsPlugin(PACKAGE)],
+  // (PROTOTYPE: the components written as one definition without outputs.block, and without their texts)
+  plugins: [librariesPlugin, definitionKeysPlugin('page', { filter: componentModules(PACKAGE), texts: {} }), stripTextsPlugin(PACKAGE)],
 };
 
 // The files a page bundle loads from its own folder (src/libraries.js, src/page_style.js), copied next to it
@@ -199,8 +201,10 @@ function nodePlugin(entry) {
           return { contents: `export { define } from ${registry};\n`, loader: 'js' };
         }
         const tag = args.path.slice('tag:'.length);
+        // (PROTOTYPE: a component written as one definition has no declaration.js: its index.js, loaded by this process)
+        const file = existsSync(path.join(PACKAGE, 'src', 'components', tag, 'declaration.js')) ? 'declaration.js' : 'index.js';
         return {
-          contents: `import { declareBuiltin } from ${registry};\nimport declaration from ${JSON.stringify(fileUrl(`src/components/${tag}/declaration.js`))};\ndeclareBuiltin(declaration);\n`,
+          contents: `import { declareBuiltin } from ${registry};\nimport declaration from ${JSON.stringify(fileUrl(`src/components/${tag}/${file}`))};\ndeclareBuiltin(declaration);\n`,
           loader: 'js',
         };
       });

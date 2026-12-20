@@ -12,7 +12,7 @@ export const KINDS = ['chart', 'value', 'table', 'explore', 'filter'];
 // What `query` may change of the query derived from the attributes
 export const QUERY_KEYS = ['sort', 'spec', 'extras', 'answer', 'breakdownLimit'];
 // Written by the library only (src/components/<tag>/declaration.js)
-const BUILTIN_KEYS = ['semanticExample', 'only'];
+const BUILTIN_KEYS = ['semanticExample', 'only', 'element', 'pageCheck'];
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const TAG_LIKE = /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/;
