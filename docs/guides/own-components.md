@@ -67,7 +67,7 @@ define({
 
 `rows` are the rows of the answer, by the names of their columns: `measure` and `by` hold those names (`revenue`, `country`). `ctx.format` writes a value in the format of the measure, `ctx.escape` makes a text safe in HTML. `data-value` on a row is enough for a click to filter the page on that value, as a click on a bar of `<bar-chart>` does.
 
-An `element` of one measure and no `by` is a key figure: `data` also has `text` (the value formatted), `title`, `comparison` (with `compare="previous"`) and `trend` (with `sparkline`). Everything `data` and `ctx` hold, `query`, `check`, `outputs`, `mount` for a library such as Leaflet: [the reference](../reference/define.md).
+An `element` of one measure and no `by` is a key figure: `data` also has `text` (the value formatted), `title`, `comparison` (with `compare="previous"`) and `trend` (with `sparkline`). Everything `data` and `ctx` hold, `query`, `check`, `outputs`, `update` for a library such as Leaflet: [the reference](../reference/define.md#go-further).
 
 ### Try it
 

@@ -71,6 +71,33 @@ class ValueElement extends ChartElement {
 }
 
 
+// The variation of a key figure against the period of comparison, { value, format } (readVariation), value null when
+// there is none. variation="absolute" (or "ratio") on the tag wins over the column of the measure.
+function variationOf(result, measure, attr) {
+  if (!result.previous) {
+    return readVariation(result.rows[0], result, measure, { attr });
+  }
+  // Table mode: the same query on the period of comparison, a second answer
+  const format = variationFormat(result, measure, attr);
+  // The same SQL for both periods (duckdb-wasm gives it): no date column is known for this table,
+  // the period did not apply and the variation would always be 0.
+  if (sameSql(result)) {
+    return { value: null, format };
+  }
+  return { value: variationBetween(result.rows[0][measure], result.previous.rows?.[0]?.[measure], format), format };
+}
+
+const sameSql = (result) => Boolean(result.meta?.sql) && result.meta.sql === result.previous.meta?.sql;
+
+// The value of the period of comparison: the answer on the previous period (table), or its column (named measures)
+function previousValue(result, measure) {
+  if (result.previous) {
+    return sameSql(result) ? null : result.previous.rows?.[0]?.[measure] ?? null;
+  }
+  const column = previousColumn(result, measure);
+  return column ? result.rows[0]?.[column] ?? null : null;
+}
+
 // `sparkline` alone follows the option of the page, as `choice()` does in buildQuerySpec.
 // `value` is undefined when the attribute is absent.
 const follow = (value, option) => (value === undefined ? null : value === '' ? (option ?? null) : value);
@@ -160,17 +187,7 @@ class KeyFigure extends ValueElement {
   // The variation against the period of comparison, { value, format } (readVariation), value null when there is
   // none. variation="absolute" (or "ratio") on the tag wins over the column of the measure.
   read_variation(result, measure, attr = this.getAttribute('variation')) {
-    if (!result.previous) {
-      return readVariation(result.rows[0], result, measure, { attr });
-    }
-    // Table mode: the same query on the period of comparison, a second answer
-    const format = variationFormat(result, measure, attr);
-    // The same SQL for both periods (duckdb-wasm gives it): no date column is known for this table,
-    // the period did not apply and the variation would always be 0.
-    if (result.meta?.sql && result.meta.sql === result.previous.meta?.sql) {
-      return { value: null, format };
-    }
-    return { value: variationBetween(result.rows[0][measure], result.previous.rows?.[0]?.[measure], format), format };
+    return variationOf(result, measure, attr);
   }
 
   // The change against the period compared, or null: its text, its tone (good="down": a cost or a churn rate, where
@@ -293,4 +310,4 @@ class KeyFigure extends ValueElement {
 
 }
 
-export { KeyFigure, RULE_CSS, format as formatFigure };
+export { KeyFigure, RULE_CSS, format as formatFigure, previousValue, variationOf };

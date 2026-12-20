@@ -30,7 +30,7 @@ component, then how to give it to every dashboard of a company, with or without 
 | `html: { css, render(answer, ctx), actions }` | `type: 'element', css, render(data, ctx), actions` |
 | `figure: { css, html(figure, ctx) }` | `type: 'element', render(data, ctx)` with one `measure`: `data.value`, `data.text`, `data.comparison`, `data.trend` |
 | `compose: { css, template(attrs, ctx), scope }`, `requires: ['score-card']` | `type: 'element', query: false, render(data, ctx), scope`, `uses: ['score-card']` |
-| `element: class extends BIComponents.Component` | `type: 'element', mount(el, ctx), update(el, data, ctx), unmount(el)` |
+| `element: class extends BIComponents.Component` | `type: 'element', update(el, data, ctx)`, and `unmount(el)` to free what it built |
 | `({ define, attributes, Component }) => ...`, `import { define, attributes, Component } from 'bi-components/core'` | `({ define }) => ...`, `import { define } from 'bi-components/core'` |
 | `"components": { "acme-gauge": { "level": "option", ... } }` in the file of `bi-components manifest` and of a bundle | `"type": "echarts"`: write the file again, build the bundle again |
 
@@ -42,7 +42,7 @@ A definition in the earlier shape is refused by `define`, by the validators (`in
 - `html: { render, css, actions } is now type: 'element' with render(data, ctx), css and actions at the top.`
 - `figure: { html, css } is now type: 'element' with render(data, ctx): one measure gets data.value, data.text, data.comparison.`
 - `compose: { template, css } is now type: 'element', query: false, render(data, ctx) and uses: the tags it writes.`
-- `element (a class) is now type: 'element' with mount(el, ctx), update(el, data, ctx) and unmount(el).`
+- `element (a class) is now type: 'element' with update(el, data, ctx), and unmount(el) to free what it built.`
 - `requires is now uses: the tags render writes.`, `query.multi is now attributes: { measures: {} } for several measures.`, `query.check is now check, at the top.`, `query: { none: true } is now query: false.`
 - Without a type: `type is 'echarts' (render returns an ECharts option) or 'element' (render returns HTML), not undefined.`
 - `BIComponents.attributes` and `BIComponents.Component` throw when read: `BIComponents.attributes was removed: a definition names the attributes of the library it takes, attributes: { measure: { required: true }, by: {} }`.

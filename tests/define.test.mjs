@@ -48,7 +48,7 @@ define({
   summary: 'Notes on the page.',
   query: false,
   attributes: { title: {} },
-  mount(el) {
+  update(el) {
     el.textContent = 'Notes';
   },
 });
@@ -131,7 +131,12 @@ test('define: what it refuses, with what to write instead', () => {
   assert.throws(() => define({ ...base, tag: 'data-gauge' }), /prefix of the library/);
   assert.throws(() => define({ ...base, tag: 'acme-x', kind: 'layout' }), /kind is one of chart, value, table, explore, filter/);
   assert.throws(() => define({ ...base, tag: 'acme-x', type: 'chart' }), /type is 'echarts' .* or 'element'/);
-  assert.throws(() => define({ ...base, tag: 'acme-x', mount: () => {} }), /a definition of type echarts has no mount/);
+  assert.throws(() => define({ ...base, tag: 'acme-x', update: () => {} }), /a definition of type echarts has no update/);
+  assert.throws(() => define({ ...base, tag: 'acme-x', type: 'element', update: () => {} }), /render describes the HTML, update changes a display another library built: one of the two/);
+  assert.throws(() => define({ ...base, tag: 'acme-x', type: 'element', inline: 'yes' }), /inline is true/);
+  assert.throws(() => define({ ...base, tag: 'acme-x', click: 'filter' }), /click is a function/);
+  // mount of an earlier version: update alone, the object built on its first call
+  assert.throws(() => define({ tag: 'acme-map', type: 'element', summary: 's', mount: () => {}, update: () => {} }), /mount\(el, ctx\) is now update\(el, data, ctx\) alone: .*el\.map \|\|= L\.map\(el\)/);
   assert.throws(() => define({ ...base, tag: 'acme-x', attributes: { zoom: { type: 'integer' } } }), /attributes\.zoom is not an attribute of the library: it needs a description/);
   assert.throws(() => define({ ...base, tag: 'acme-x', attributes: { measure: { type: 'measure' } } }), /written with its type: it replaces the attribute of the library, and needs a description/);
   assert.throws(() => define({ tag: 'acme-z', type: 'echarts', summary: 's' }), /render/);

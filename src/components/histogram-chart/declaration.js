@@ -2,10 +2,8 @@
 // how the values of a number spread, one bar per bin. The engine computes the bins (`bins` of the query): the browser
 // never has the rows.
 //
-// The declaration of a definition (src/registry.js) of type element: its drawing is the class of
-// index.js, which asks the bounds of by before its bins (bins="20" with table) and filters a
-// range on a click. Pure module.
-import { splitList } from '../../query_spec.js';
+// The declaration of a definition (src/registry.js) of type echarts: its drawing (index.js) asks the bounds of by
+// before its bins (bins="20" with table: query.answer) and filters a range on a click. Pure module.
 import { HISTOGRAM_LIMIT } from '../chart_shapes.js';
 
 const present = (value) => value !== undefined && value !== null;

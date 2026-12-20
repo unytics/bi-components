@@ -9,13 +9,14 @@
 //   data-set="dimension, sort": several, the first set to data-to, the others removed. On a <select> or an <input>,
 //   its value is written (an input after a pause in typing).
 // - data-action="name": a click calls actions[name]({ data, event }, page) of the definition, where page is
-//   { dashboard, filters, view, query, selection } (src/selection.js for the last).
+//   { dashboard, filters, view, query, selection, filter } (src/selection.js for selection). An event `name` a tag of
+//   its HTML sends (ctx.send of an echarts, `custom-select`) calls it too, data being its detail.
 //
 // render(data, ctx) returns HTML (a text, or a Node), laid over what is shown: the elements that stay are updated in
 // place (their attributes set, their children compared the same way), so that a part keeps its chart, its answer and
 // its focus. It may be async. What it is given (src/definition_context.js for data and most of ctx):
-// - with a query (the one its attributes make, query.sort / spec / extras): the answer read, data.rows, data.value...,
-//   and data.extras, the answers of query.extras(spec, attrs, state) by name (null for one that failed).
+// - with a query (the one its attributes make, query.sort / spec / extras / answer): the answer read, data.rows,
+//   data.value..., and data.extras, the answers of query.extras(spec, attrs, state) by name (null for one that failed).
 // - of one measure (kind value): a key figure, the library asks the value, the period compared (compare) and the
 //   trend (sparkline): data.value, data.text (formatted), data.comparison ({ value, text, tone, label, spoken }),
 //   data.trend ({ lines, previous, width, height, title }), data.title, data.rule.
@@ -26,19 +27,26 @@
 //   holds them without the scope, ctx.page the whole view; scope: 'page' keeps them in the page. escape(attrs, view)
 //   of the definition is what Escape writes.
 // ctx adds view, page, filters, dateRange, options (the state of the page), attrs, stateOf(value, dimension)
-// ({ checked, excluded }), select(value, event) (a click on a value of by), query(spec) (an answer, kept while the
-// spec does not change), capabilities() (those of the engine, asked once), lang and locale.
+// ({ checked, excluded }), select(value, event) (a click on a value of by), filter(dimension, condition) (a filter of
+// the page: a value, a list, { between: [a, b] }...; null removes it), query(spec) (an answer, kept while the spec does
+// not change), capabilities() (those of the engine, asked once), lang and locale; and, for a composition of other tags,
+// dictionary(), comparison(dictionary), grain() and forward(...names) (src/components/composition.js).
 //
-// mount(el, ctx) builds once what a library keeps from one answer to the next (a map of Leaflet), update(el, data, ctx)
-// draws each answer into it, unmount(el) when the element leaves the page. Without update, render is laid over what
-// mount built.
-import { ChartElement } from './base_chart.js';
+// update(el, data, ctx) in place of render: a display another library built (a map of Leaflet), changed at each
+// answer. el stays the same while the element is in the page: the first call builds (el.map ||= L.map(el)), the
+// others change it; unmount(el), when given, frees it when the element leaves the page (a new el then).
+//
+// inline: true: a value in a sentence (<bi-value>): what render returns sits in the text, without a card, a title, an
+// overlay or a download button; while it loads a "…", for no value or an error a "—" (the message on hover and for
+// screen readers).
+import { ChartElement, SR_ONLY_CSS, escapeHtml } from './base_chart.js';
 import { KeyFigure, RULE_CSS } from './score_cards.js';
+import { compositionHelpers } from './composition.js';
 import { optionContext, renderData } from '../definition_context.js';
 import { localeOf } from '../i18n.js';
 import { missingParts, queryOf, setTypeClass } from '../registry.js';
 import { SCOPE, ownView, scopeElements, scopedName, viewReference } from '../view.js';
-import { serialize } from '../print.js';
+import { layoutAttributes, serialize } from '../print.js';
 import * as selection from '../selection.js';
 
 const RULES = `
@@ -125,11 +133,73 @@ export function morph(container, html, scope = null) {
 
 const splitFirst = (text) => (text || '').split(',')[0].trim() || null;
 
+// inline: a value in a sentence, its own look in place of the card of the others
+const INLINE_CSS = `
+  :host { display: inline-block; color: var(--bic-fg, inherit); font: inherit; font-family: var(--bic-font, inherit); font-variant-numeric: tabular-nums; min-width: 2ch; }
+  .bic-inline { transition: opacity .15s; }
+  :host([data-state="loading"]) .bic-inline { opacity: .45; }
+  .bic-placeholder { color: var(--bic-muted, inherit); }
+  .bic-unavailable { text-decoration: underline dotted; text-underline-offset: .2em; cursor: help; }
+  ${SR_ONLY_CSS}
+  @media (prefers-reduced-motion: reduce) { .bic-inline { transition: none; } }
+`;
+
+// A value in a sentence: no title, no overlay, no skeleton, no download; each state is a short text, with words for
+// screen readers beside it
+const inlineClass = (Base) => class InlineElement extends Base {
+
+  get base_css() {
+    return INLINE_CSS;
+  }
+
+  get show_title() {
+    return false;
+  }
+
+  init_html() {
+    this.attachShadow({ mode: 'open' });
+    this.shadowRoot.innerHTML = '<style></style><span class="bic-inline" part="inline"></span>';
+    this.styleElement = this.shadowRoot.querySelector('style');
+    this.styleElement.textContent = this.base_css + this.css;
+    this.contentElement = this.shadowRoot.querySelector('.bic-inline');
+  }
+
+  set_state(state, message = '') {
+    this.state = state;
+    this.dataset.state = state;
+    if (state !== 'loading') {
+      this.shows_content = state === 'ready';
+    }
+    if (state === 'loading') {
+      this.setAttribute('aria-busy', 'true');
+    }
+    else {
+      this.removeAttribute('aria-busy');
+    }
+    const [text, spoken, title] = state === 'loading' && !this.shows_content ? ['…', this.msg('state.loading')]
+      : state === 'empty' ? ['—', this.msg('value.empty')]
+        : state === 'waiting' ? ['—', message]
+          : state === 'error' ? ['—', this.msg('value.error', { message }), message] : [];
+    if (text) {
+      this.contentElement.innerHTML = `<span class="bic-content" part="content" aria-hidden="true"${title ? ` title="${escapeHtml(title)}"` : ''}><span class="bic-placeholder${title ? ' bic-unavailable' : ''}">${text}</span></span><span class="bic-sr-only" part="spoken">${escapeHtml(spoken)}</span>`;
+      Array.from(this.contentElement.children).forEach(remember);
+    }
+  }
+
+  // The copy in a page a Host prints: the text it shows, in a <span>
+  print_html() {
+    const copy = this.contentElement.cloneNode(true);
+    copy.querySelectorAll('.bic-sr-only').forEach((node) => node.remove());
+    return `<span${layoutAttributes(this, `bic-print bic-print-${this.localName}`)}>${escapeHtml(copy.textContent)}</span>`;
+  }
+
+};
+
 export function elementClass(definition) {
   const asks = !definition.query?.none;
   // One measure: a key figure, its comparison and its trend asked and computed (KeyFigure, score_cards.js)
   const figure = asks && definition.manifest.kind === 'value';
-  const Base = figure ? KeyFigure : ChartElement;
+  const Base = definition.inline ? inlineClass(figure ? KeyFigure : ChartElement) : figure ? KeyFigure : ChartElement;
 
   return class DefinedElement extends Base {
 
@@ -137,20 +207,31 @@ export function elementClass(definition) {
       const first = !this.shadowRoot;
       super.connectedCallback();
       if (first) {
-        this.contentElement.addEventListener('click', (event) => this.on_click(event));
-        this.contentElement.addEventListener('keydown', (event) => this.on_key(event));
-        this.contentElement.addEventListener('change', (event) => this.on_input(event));
-        this.contentElement.addEventListener('input', (event) => this.on_input(event));
+        // (on the shadow root: the content of update is a new element after the element left the page)
+        const within = (handler) => (event) => this.contentElement.contains(event.target) && handler(event);
+        this.shadowRoot.addEventListener('click', within((event) => this.on_click(event)));
+        this.shadowRoot.addEventListener('keydown', within((event) => this.on_key(event)));
+        this.shadowRoot.addEventListener('change', within((event) => this.on_input(event)));
+        this.shadowRoot.addEventListener('input', within((event) => this.on_input(event)));
+        // An event of that name sent by a tag of its HTML calls an action
+        for (const name of Object.keys(definition.actions || {})) {
+          this.shadowRoot.addEventListener(name, (event) => event instanceof CustomEvent && this.act(name, { data: event.detail, event }));
+        }
       }
     }
 
+    // What update built is freed (unmount), and the next update gets a new el
     disconnectedCallback() {
       super.disconnectedCallback();
-      const mounting = this.mounting;
-      if (mounting) {
-        this.mounting = null;
+      const updating = this.updating;
+      if (updating) {
+        this.updating = null;
+        this.draw_token = (this.draw_token || 0) + 1;
         const element = this.contentElement;
-        mounting.then(() => definition.unmount?.(element)).finally(() => element.replaceChildren());
+        this.contentElement = Object.assign(document.createElement(element.localName), { className: element.className });
+        this.contentElement.setAttribute('part', 'content');
+        element.replaceWith(this.contentElement);
+        updating.catch(() => {}).then(() => definition.unmount?.(element));
       }
     }
 
@@ -167,7 +248,7 @@ export function elementClass(definition) {
     // title: false for a definition that writes its title itself (a leaderboard, in the head of its table); a key
     // figure writes it in its card
     get show_title() {
-      return !figure && definition.title !== false;
+      return !figure && !definition.inline && definition.title !== false;
     }
 
     // Without a query of its own, it never waits for a required filter: its parts do
@@ -201,7 +282,7 @@ export function elementClass(definition) {
       const named = Object.entries(extras).filter(([, one]) => one);
       // Sent together, each with its own key (a connector drops the previous query of a key): one request with <source-api>
       const [answer, ...others] = await Promise.all([
-        super.get_data(spec),
+        definition.query?.answer ? definition.query.answer(spec, this.attributes_map, (one) => this.dashboard.query(one, { key: this.uid })) : super.get_data(spec),
         ...named.map(([name, one]) => this.dashboard.query(one, { key: `${this.uid}:${name}` }).catch((error) => (error?.name === 'AbortError' ? Promise.reject(error) : null))),
       ]);
       return { ...answer, extras: Object.fromEntries(named.map(([name], index) => [name, others[index]])) };
@@ -255,21 +336,6 @@ export function elementClass(definition) {
       return this.capabilities_promise;
     }
 
-    // An answer for a spec render writes, kept while the spec does not change (those a drawing does not ask again
-    // are forgotten)
-    query(spec) {
-      const key = JSON.stringify(spec);
-      this.answers ||= new Map();
-      this.used_answers?.add(key);
-      if (!this.answers.has(key)) {
-        this.answers.set(key, this.dashboard.query(spec, { key: `${this.uid}:${this.answers.size}` }).catch((error) => {
-          this.answers.delete(key);
-          throw error;
-        }));
-      }
-      return this.answers.get(key);
-    }
-
     on_attributes_change(names) {
       this.capabilities_promise = undefined;
       super.on_attributes_change(names);
@@ -281,7 +347,7 @@ export function elementClass(definition) {
       const all = filters.getAll?.() || {};
       const by = splitFirst(this.getAttribute('by'));
       const ctx = optionContext(result, { spec, attr: (name) => this.getAttribute(name), locale: localeOf(this), lang: this.language, selection: this.selected_values(by) });
-      return Object.assign(ctx, {
+      Object.assign(ctx, {
         extras: result.extras || {},
         lang: this.language,
         view: scope ? ownView(page, scope) : page,
@@ -296,7 +362,8 @@ export function elementClass(definition) {
             selection.toggleValue(this.dashboard, by, value, { only: Boolean(event.ctrlKey || event.metaKey) });
           }
         },
-        query: (one) => this.query(one),
+        filter: (dimension, condition) => this.filter(dimension, condition),
+        query: (one) => this.answer_of(one),
         capabilities: () => this.capabilities(),
         // (for the drawings of the library)
         selectionOf: (dimension) => selection.selectionOf(all, page, dimension),
@@ -305,6 +372,15 @@ export function elementClass(definition) {
         numberFormat: (value, format, more) => this.format_value(value, format, more),
         variationText: (variation, measureFormat) => this.format_variation(variation, measureFormat),
       });
+      return Object.assign(ctx, compositionHelpers(this.attributes_map, ctx));
+    }
+
+    // A filter of the page set from its HTML or its actions: a value, a list, a condition ({ between: [a, b] }); null
+    // removes it. Frozen figures filter nothing.
+    filter(dimension, condition) {
+      if (dimension && !this.frozen) {
+        this.dashboard.filters.set(dimension, condition ?? null);
+      }
     }
 
     async data_of(result, spec, ctx) {
@@ -338,25 +414,19 @@ export function elementClass(definition) {
       const ctx = this.context(result, spec, scope);
       const data = await this.data_of(result, spec, ctx);
       ctx.attrs = data.attrs;
-      if (definition.mount && !this.mounting) {
-        this.mounting = Promise.resolve(definition.mount(this.contentElement, ctx));
-      }
-      await this.mounting;
       if (token !== this.draw_token) {
         return;
       }
       if (definition.update) {
-        await definition.update(this.contentElement, data, ctx);
+        // One update after the other, on the same el; one a newer drawing replaced is skipped
+        const element = this.contentElement;
+        this.updating = Promise.resolve(this.updating).catch(() => {}).then(() => token === this.draw_token && definition.update(element, data, ctx));
+        await this.updating;
       }
-      else if (definition.render) {
+      else {
         this.used_answers = new Set();
         const html = await definition.render(data, ctx);
-        // (the answers render no longer asks are forgotten)
-        for (const key of this.answers?.keys() || []) {
-          if (!this.used_answers.has(key)) {
-            this.answers.delete(key);
-          }
-        }
+        this.forget_answers();
         if (token !== this.draw_token) {
           return;
         }
@@ -396,7 +466,15 @@ export function elementClass(definition) {
 
     get page() {
       const { dashboard } = this;
-      return { dashboard, filters: dashboard.filters, view: dashboard.filters.getView(), query: (spec, options) => dashboard.query(spec, options), selection };
+      return { dashboard, filters: dashboard.filters, view: dashboard.filters.getView(), query: (spec, options) => dashboard.query(spec, options), selection, filter: (dimension, condition) => this.filter(dimension, condition) };
+    }
+
+    // actions[name]({ data, event }, page)
+    act(name, payload) {
+      if (!this.dashboard) {
+        return;
+      }
+      Promise.resolve(definition.actions?.[name]?.(payload, this.page)).catch((error) => console.warn(`<${this.localName}>: ${error?.message || error}`));
     }
 
     on_click(event) {
@@ -408,8 +486,7 @@ export function elementClass(definition) {
         return;
       }
       if (target.dataset.action) {
-        const action = definition.actions?.[target.dataset.action];
-        Promise.resolve(action?.({ data: { ...target.dataset }, event }, this.page)).catch((error) => console.warn(`<${this.localName}>: ${error?.message || error}`));
+        this.act(target.dataset.action, { data: { ...target.dataset }, event });
       }
       else if (target.dataset.set) {
         event.preventDefault();

@@ -12,7 +12,7 @@ click on a bar does (Ctrl / Cmd + click keeps only it).
 | `<my-gauge>` | A measure against its maximum | ECharts (series gauge) | `echarts` | The same option as an image in an email and a PNG; a table in Slack and Teams |
 | `<my-choropleth-map>` | The countries of Europe coloured by a measure | ECharts (series map, the shapes given in `maps`) | `echarts` | The same option as an image in an email and a PNG; a table in Slack and Teams |
 | `<my-bubble-map>` | A circle per country (or per place, with `lat` and `lon`), sized by a measure, coloured by a second | SVG, projected by d3-geo | `element` | A table of its values; no PNG |
-| `<my-tile-map>` | The countries coloured by a measure, over the tiles of OpenStreetMap, to pan and zoom | Leaflet (`mount`, `update`, `unmount`) | `element` | A table of its values; no PNG |
+| `<my-tile-map>` | The countries coloured by a measure, over the tiles of OpenStreetMap, to pan and zoom | Leaflet (`update`, `unmount`) | `element` | A table of its values; no PNG |
 | `<my-beeswarm>` | One dot per day and country: the spread of a measure, the median marked | Observable Plot | `element` | Bars of the median of each country |
 | `<my-target-bars>` | Each country against its target, as a progress bar | HTML and CSS | `element` | Bars of the share of each target |
 

@@ -3,8 +3,8 @@
 ``{"tag", "type": "echarts" | "element", "summary", "kind", "example", "attributes", "check", "query", "uses", "scope"}``
 -> ``{"manifest", "query"}``: its entry in the manifest (kind, summary, example, requires, attributes) and its query
 (multi, breakdownLimit, check, none). The same as ``readShape`` of ``src/definition_shape.js``, line for line
-(tests/fixtures/definition_shape.json). An earlier shape (manifest, option, html, figure, compose, a class, level,
-requires) is refused with the new form.
+(tests/fixtures/definition_shape.json). An earlier shape (manifest, option, html, figure, compose, a class, mount,
+level, requires) is refused with the new form.
 """
 
 from __future__ import annotations
@@ -18,10 +18,10 @@ TYPES = ["echarts", "element"]
 KINDS = ["chart", "value", "table", "explore", "filter"]
 DATA_KEYS = ["tag", "type", "kind", "summary", "example", "attributes", "check", "query", "uses", "scope"]
 CODE_KEYS = {
-    "echarts": ["render", "maps", "describe", "outputs"],
-    "element": ["render", "css", "actions", "mount", "update", "unmount", "escape", "title", "empty", "describe", "outputs"],
+    "echarts": ["render", "click", "maps", "describe", "outputs"],
+    "element": ["render", "update", "unmount", "css", "actions", "escape", "inline", "title", "empty", "describe", "outputs"],
 }
-QUERY_KEYS = ["sort", "spec", "extras", "breakdownLimit"]
+QUERY_KEYS = ["sort", "spec", "extras", "answer", "breakdownLimit"]
 QUERY_DATA = ["breakdownLimit"]
 
 _TAG_LIKE = re.compile(r"[a-z][a-z0-9]*(-[a-z0-9]+)+", re.ASCII)
@@ -36,7 +36,9 @@ OLD_KEYS = {
     "html": "html: { render, css, actions } is now type: 'element' with render(data, ctx), css and actions at the top.",
     "figure": "figure: { html, css } is now type: 'element' with render(data, ctx): one measure gets data.value, data.text, data.comparison.",
     "compose": "compose: { template, css } is now type: 'element', query: false, render(data, ctx) and uses: the tags it writes.",
-    "element": "element (a class) is now type: 'element' with mount(el, ctx), update(el, data, ctx) and unmount(el).",
+    "element": "element (a class) is now type: 'element' with update(el, data, ctx), and unmount(el) to free what it built.",
+    "mount": "mount(el, ctx) is now update(el, data, ctx) alone: el stays the same from one answer to the next, build on the first call "
+             "(el.map ||= L.map(el)); unmount(el) frees what it built.",
     "level": "level is now type: 'echarts' or 'element'.",
     "requires": "requires is now uses: the tags render writes.",
 }

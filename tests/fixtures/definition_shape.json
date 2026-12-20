@@ -854,6 +854,17 @@
    "error": "<acme-old>: level is now type: 'echarts' or 'element'."
   },
   {
+   "name": "refused: mount, now update alone",
+   "definition": {
+    "tag": "acme-map",
+    "type": "element",
+    "summary": "A map.",
+    "mount": "(el, ctx) => {}",
+    "update": "(el, data, ctx) => {}"
+   },
+   "error": "<acme-map>: mount(el, ctx) is now update(el, data, ctx) alone: el stays the same from one answer to the next, build on the first call (el.map ||= L.map(el)); unmount(el) frees what it built."
+  },
+  {
    "name": "refused: a type that is not one",
    "definition": {
     "tag": "acme-t",
@@ -878,7 +889,27 @@
     "summary": "s",
     "css": "x"
    },
-   "error": "<acme-t>: a definition of type echarts has no css: it takes tag, type, kind, summary, example, attributes, check, query, uses, scope, render, maps, describe, outputs."
+   "error": "<acme-t>: a definition of type echarts has no css: it takes tag, type, kind, summary, example, attributes, check, query, uses, scope, render, click, maps, describe, outputs."
+  },
+  {
+   "name": "refused: click on an element",
+   "definition": {
+    "tag": "acme-bars",
+    "type": "element",
+    "summary": "Bars.",
+    "click": "(params, ctx) => {}"
+   },
+   "error": "<acme-bars>: a definition of type element has no click: it takes tag, type, kind, summary, example, attributes, check, query, uses, scope, render, update, unmount, css, actions, escape, inline, title, empty, describe, outputs."
+  },
+  {
+   "name": "refused: inline on an echarts",
+   "definition": {
+    "tag": "acme-gauge",
+    "type": "echarts",
+    "summary": "A gauge.",
+    "inline": true
+   },
+   "error": "<acme-gauge>: a definition of type echarts has no inline: it takes tag, type, kind, summary, example, attributes, check, query, uses, scope, render, click, maps, describe, outputs."
   },
   {
    "name": "refused: no summary",
@@ -908,7 +939,7 @@
      1
     ]
    },
-   "error": "<acme-t>: query is false (no query of its own), or what changes the query its attributes make: { sort, spec, extras, breakdownLimit }."
+   "error": "<acme-t>: query is false (no query of its own), or what changes the query its attributes make: { sort, spec, extras, answer, breakdownLimit }."
   },
   {
    "name": "refused: a key query has not",
@@ -920,7 +951,7 @@
      "group": 1
     }
    },
-   "error": "<acme-t>: query has no group: it takes sort, spec, extras, breakdownLimit."
+   "error": "<acme-t>: query has no group: it takes sort, spec, extras, answer, breakdownLimit."
   },
   {
    "name": "refused: breakdownLimit",

@@ -50,6 +50,21 @@ const RATE = {
   meta: {},
 };
 
+// What the render of <bi-value> writes, from the answer and the attributes, as its element gives them
+const { definitionOf } = await import('../src/registry.js');
+const { optionContext, renderData } = await import('../src/definition_context.js');
+const { formatVariation } = await import('../src/format.js');
+const { formatOf } = await import('../src/answer.js');
+const valueHtml = (answer, measure, attributes = {}) => {
+  const attr = (name) => attributes[name] ?? null;
+  const ctx = { ...optionContext(answer, { spec: { measures: [measure] }, attr }), variationText: (variation, format) => formatVariation(variation, format, { locale: 'en' }) };
+  const data = renderData(answer, ctx, {}, attributes);
+  return definitionOf('bi-value').render({ ...data, format: attributes.format ?? formatOf(answer, measure) }, ctx);
+};
+// Its visible text, and its words for screen readers
+const visible = (html) => html.replace(/<span class="bic-sr-only"[^>]*>.*?<\/span>/, '').replace(/<[^>]*>/g, '');
+const spoken = (html) => /<span class="bic-sr-only" part="spoken">(.*?)<\/span>/.exec(html)[1];
+
 const cardHtml = async (answer, measure, attributes = {}) => {
   const card = element('score-card', { compare: 'year', ...attributes });
   await card.generate_html({ ...answer, previous: null, trend: null }, { measures: [measure] });
@@ -86,10 +101,7 @@ test('<score-card> and <data-table>: without a column of variation, it is comput
 test('a rate read in points: +2.0 pts in the score card, the value and the table, from the column or the attribute', async () => {
   assert.match(await cardHtml(RATE, 'placement_rate'), />\+2\.0 pts</);
   assert.match(tableHtml(RATE, 'placement_rate'), />\+2\.0 pts</);
-  const value = element('bi-value', { compare: 'year', show: 'change' });
-  value.spokenElement = { textContent: '' };
-  await value.generate_html({ ...RATE, previous: null }, { measures: ['placement_rate'] });
-  assert.equal(value.contentElement.nodes.map((node) => node.textContent ?? node).join(''), '+2.0 pts');
+  assert.equal(visible(await valueHtml({ ...RATE, previous: null }, 'placement_rate', { compare: 'year', show: 'change' })), '+2.0 pts');
   // variation="ratio" on the tag wins over the column: +6.7 %
   assert.match(await cardHtml(RATE, 'placement_rate', { variation: 'ratio' }), />\+6\.7%</);
   // variation="absolute" on a measure the server reads as a ratio
@@ -159,23 +171,16 @@ test('<score-card>: the note of the comparison is the tooltip and the descriptio
 });
 
 test('<bi-value>: the note on hover of the change or of the previous value, and in the words for screen readers', async () => {
-  const draw = async (attributes) => {
-    const value = element('bi-value', { compare: 'year', ...attributes });
-    value.spokenElement = { textContent: '' };
-    await value.generate_html({ ...NOTED, previous: null }, { measures: ['revenue'] });
-    return value;
-  };
+  const draw = (attributes) => valueHtml({ ...NOTED, previous: null }, 'revenue', { compare: 'year', ...attributes });
   const both = await draw({});
-  const change = both.contentElement.nodes.find((node) => node.textContent === '+1.5%');
-  assert.equal(change.title, 'Comparable days, constant scope');
-  assert.equal(both.contentElement.nodes.map((node) => node.textContent ?? node).join('').includes('Comparable'), false);
-  assert.match(both.spokenElement.textContent, /\(Comparable days, constant scope\)$/);
-  const previous = await draw({ show: 'previous' });
-  assert.equal(previous.contentElement.nodes[0].title, 'Comparable days, constant scope');
+  assert.match(both, /<span part="change" class="bic-change good" title="Comparable days, constant scope">\+1\.5%<\/span>/);
+  assert.equal(visible(both).includes('Comparable'), false);
+  assert.match(spoken(both), /\(Comparable days, constant scope\)$/);
+  assert.match(await draw({ show: 'previous' }), /<span part="value" title="Comparable days, constant scope">/);
   // show="value": no comparison shown, no note
   const value = await draw({ show: 'value' });
-  assert.equal(value.contentElement.nodes[0].title, undefined);
-  assert.equal(value.spokenElement.textContent, '');
+  assert.doesNotMatch(value, /title=/);
+  assert.equal(spoken(value), '');
 });
 
 test('<data-table>: the note on hover of the header "Δ" (described to screen readers) and of its cells', () => {

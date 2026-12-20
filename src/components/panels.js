@@ -54,6 +54,9 @@ export function drawPanels(element, result, spec, echarts) {
   const horizontal = element.hasAttribute('horizontal') && element.getAttribute('horizontal') !== 'false';
   panels.forEach((panel, index) => {
     const option = element.chart_option({ ...result, rows: panel.rows }, spec);
+    if (typeof option?.then === 'function') {
+      throw new Error(`<${element.localName}> with repeat-by draws with a render that returns its option at once, not one that waits (async).`);
+    }
     shareValueAxis(option, horizontal ? 'xAxis' : 'yAxis', bounds);
     // A panel is narrow: labels that would overlap are left out
     const labelAxis = horizontal ? 'yAxis' : 'xAxis';

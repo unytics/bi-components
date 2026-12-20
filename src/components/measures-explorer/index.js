@@ -1,30 +1,14 @@
-// <measures-explorer>: its declaration (declaration.js) and its drawing, an element without a query of its own, made of
-// the components of the library (src/components/element.js). The components it is made of are its declaration's uses: the page
-// loads them (src/components/index.js), else the explorer says which are missing.
+// <measures-explorer>: its declaration (declaration.js) and its drawing, an element without a query of its own made of
+// the components of the library (src/components/element.js): layout only. What it shows (the measures, the dimensions,
+// their labels, the comparison and the grain in force, the attributes its parts take) comes from the helpers of ctx
+// any composition has (src/components/composition.js). The components it is made of are its declaration's uses.
 import declaration from './declaration.js';
 import { drawBuiltin } from '../../registry.js';
 import '../element.js';
-import { COMPARISONS as COMPARISON_WORDS, comparisonMethod, displayName, namedIn } from '../../query_spec.js';
-import { parseFormat, parseFormats, titleify } from '../../format.js';
-import { GRAINS, METHODS, autoGrain } from '../explorer_model.js';
-import { previousRange } from '../../periods.js';
+import { parseFormat, parseFormats } from '../../format.js';
+import { namedIn } from '../../query_spec.js';
+import { GRAINS } from '../explorer_model.js';
 import { excludedDimensions } from '../../selection.js';
-
-// A period as the toolbar says it: "Jul 1 – Sep 30, 2026"
-function rangeLabel(range, ctx) {
-  if (!range) {
-    return ctx.msg('period.all');
-  }
-  const [start, end] = range.map((day) => new Date(`${day}T00:00:00Z`));
-  let format;
-  try {
-    format = new Intl.DateTimeFormat(ctx.lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  }
-  catch {
-    format = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  }
-  return typeof format.formatRange === 'function' ? format.formatRange(start, end) : `${format.format(start)} – ${format.format(end)}`;
-}
 
 const ICONS = {
   back: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>',
@@ -65,126 +49,52 @@ const CSS = `
   }
 `;
 
-// The measures, dimensions, comparisons and labels: from the attributes, else from the engine
-async function setupOf(attrs, ctx) {
-  const table = (attrs.table || '').trim() || null;
-  let measureNames = attrs.measure;
-  let dimensions = attrs.by;
-  const labels = {};
-  let methods = METHODS;
-  if (table) {
-    measureNames = measureNames.length ? measureNames : ['count(*)'];
-  }
-  else {
-    const capabilities = await ctx.capabilities();
-    const declared = Array.isArray(capabilities?.comparisons) && capabilities.comparisons.length
-      ? capabilities.comparisons.map((item) => (typeof item === 'string' ? { name: item } : item)).filter((item) => /^\w{1,100}$/.test(item?.name || ''))
-      : null;
-    methods = declared ? declared.map((item) => item.name) : Object.values(COMPARISON_WORDS);
-    for (const item of declared || []) {
-      if (item.label) {
-        labels[`method:${item.name}`] = item.label;
-      }
-    }
-    const dictionary = capabilities?.dictionary || {};
-    for (const item of [...(dictionary.measures || []), ...(dictionary.dimensions || [])]) {
-      if (item?.name && item.label) {
-        labels[item.name] = item.label;
-      }
-    }
-    measureNames = measureNames.length ? measureNames : (dictionary.measures || []).map((item) => item.name).filter(Boolean);
-    dimensions = dimensions.length ? dimensions : (dictionary.dimensions || []).filter((item) => item.name && !item.attribute_of).map((item) => item.name);
-  }
-  if (!measureNames.length || !dimensions.length) {
-    throw new Error(ctx.msg('explorer.no_names'));
-  }
-  // Rill compares with the period just before: first when the engine has it
-  methods = [...methods].sort((a, b) => (b === 'prev_period') - (a === 'prev_period'));
-  return { table, measures: measureNames, dimensions, labels, methods };
-}
-
-// The comparison: the one of the view, else of the attribute (without a value: the option of the page)
-function methodOf({ attrs, view, options }, setup) {
-  if (view.compare !== undefined) {
-    return view.compare === 'none' ? null : setup.methods.includes(String(view.compare)) ? String(view.compare) : null;
-  }
-  try {
-    const method = comparisonMethod(attrs.compare ?? null, options.period_comparison_method);
-    return method && (setup.methods.includes(method) || !setup.table) ? method : null;
-  }
-  catch {
-    return null;
-  }
-}
-
-function grainOf({ attrs, view, options, dateRange }) {
-  if (GRAINS.includes(view.grain)) {
-    return view.grain;
-  }
-  const written = (attrs.time ?? '').trim();
-  if (GRAINS.includes(written)) {
-    return written;
-  }
-  if (attrs.time === '' && GRAINS.includes(options.date_granularity)) {
-    return options.date_granularity;
-  }
-  return autoGrain(dateRange);
-}
-
 drawBuiltin(declaration, {
   tag: 'measures-explorer',
   css: CSS,
   // Escape closes the table of a dimension and the detail of a measure
   escape: (attrs, view) => (view.dimension || view.detail ? { dimension: null, detail: null, sort: null, search: null } : {}),
-  async render(data, ctx) {
-    const { attrs } = data;
+  async render({ attrs }, ctx) {
     const { view } = ctx;
-    const setup = await setupOf(attrs, ctx);
-    const { escape } = ctx;
-    const e = (value) => escape(String(value));
-    const label = (name) => setup.labels[name] || titleify(displayName(name)).trim();
-    const measure = setup.measures.includes(view.measure) ? view.measure : setup.measures[0];
-    const dimension = setup.dimensions.includes(view.dimension) ? view.dimension : null;
+    const dictionary = await ctx.dictionary();
+    const { measures, dimensions, comparisons, label } = dictionary;
+    const e = (value) => ctx.escape(String(value));
+    const measure = measures.includes(view.measure) ? view.measure : measures[0];
+    const dimension = dimensions.includes(view.dimension) ? view.dimension : null;
     const detail = view.detail === 'measure' && !dimension;
-    const method = methodOf({ attrs, view, options: ctx.options }, setup);
-    const grain = grainOf({ attrs, view, options: ctx.options, dateRange: ctx.dateRange });
+    const method = ctx.comparison(dictionary);
+    const grain = ctx.grain();
     // What every part takes from the explorer: its table, its condition, its date column, its param-*
-    const base = Object.entries(attrs).filter(([name, value]) => value !== null && (['table', 'where', 'date-column'].includes(name) || name.startsWith('param-')))
-      .map(([name, value]) => `${name}="${e(value)}"`).join(' ');
-    const own = parseFormats(attrs.format);
-    const shared = parseFormat(attrs.format).shared;
-    const formatOf = (name) => namedIn(own, name) ?? shared;
+    const base = ctx.forward();
+    const formatOf = (name) => namedIn(parseFormats(attrs.format), name) ?? parseFormat(attrs.format).shared;
+    const format = (name) => (formatOf(name) ? `format="${e(formatOf(name))}"` : '');
     const formats = attrs.format ? `format="${e(attrs.format)}"` : '';
     const compare = method ? `compare="${e(method)}"` : '';
     // A chart compares with the engine (named measures); with table, the leaderboards and the cards do it themselves
-    const chartCompare = setup.table ? '' : compare;
+    const chartCompare = dictionary.table ? '' : compare;
     const size = attrs.limit || null;
-    const methodLabel = (name) => {
-      const key = `explorer.method.${name}`;
-      const text = ctx.msg(key);
-      return setup.labels[`method:${name}`] || (text === key ? name : text);
-    };
-    const previous = method && ctx.dateRange ? previousRange(ctx.dateRange, method) : null;
+    const period = ctx.period(method);
+    const choices = (items) => e(items.map(([name, text]) => `${name}:${text.replace(/\s*[,:]\s*/g, ' ')}`).join(', '));
     const toolbar = `
       <div class="mx-toolbar" part="toolbar">
-        <span class="mx-period" title="${e(ctx.msg('period.label'))}">${ICONS.calendar}<span>${e(rangeLabel(ctx.dateRange, ctx))}</span></span>
+        <span class="mx-period" title="${e(ctx.msg('period.label'))}">${ICONS.calendar}<span>${e(period.text)}</span></span>
         <option-filter variable="compare" label="${e(ctx.msg('explorer.compare_with'))}" default="${e(method || 'none')}"
-          choices="${e([['none', ctx.msg('explorer.no_comparison')], ...setup.methods.map((name) => [name, methodLabel(name)])].map(([name, text]) => `${name}:${text.replace(/\s*[,:]\s*/g, ' ')}`).join(', '))}"></option-filter>
-        ${previous ? `<span class="mx-muted mx-dates">${e(rangeLabel(previous, ctx))}</span>` : ''}
+          choices="${choices([['none', ctx.msg('explorer.no_comparison')], ...comparisons.map((item) => [item.name, item.label])])}"></option-filter>
+        ${period.previous ? `<span class="mx-muted mx-dates">${e(period.previous)}</span>` : ''}
         <option-filter variable="grain" label="${e(ctx.msg('explorer.by'))}" default="${e(grain)}"
-          choices="${e(GRAINS.map((name) => `${name}:${ctx.msg(`grain.${name}`)}`).join(', '))}"></option-filter>
+          choices="${choices(GRAINS.map((name) => [name, ctx.msg(`grain.${name}`)]))}"></option-filter>
       </div>
-      <active-filters data-key="filters" ${setup.table ? `table="${e(setup.table)}"` : ''} labels="${e(setup.dimensions.map((name) => `${name}:${label(name).replace(/\s*[,:]\s*/g, ' ')}`).join(', '))}"></active-filters>
+      <active-filters data-key="filters" ${dictionary.table ? `table="${e(dictionary.table)}"` : ''} labels="${choices(dimensions.map((name) => [name, label(name)]))}"></active-filters>
     `;
     const measureSelect = (className) => `
       <select class="mx-select ${className}" data-set="measure" aria-label="${e(ctx.msg('explorer.measure'))}">
-        ${setup.measures.map((name) => `<option value="${e(name)}" ${name === measure ? 'selected' : ''}>${e(label(name))}</option>`).join('')}
+        ${measures.map((name) => `<option value="${e(name)}" ${name === measure ? 'selected' : ''}>${e(label(name))}</option>`).join('')}
       </select>`;
     const chart = (height, more = '') => `
-      <line-chart data-key="chart" measure="${e(measure)}" time="${e(grain)}" ${chartCompare} height="${height}" ${base} ${formatOf(measure) ? `format="${e(formatOf(measure))}"` : ''} ${more}></line-chart>`;
+      <line-chart data-key="chart" measure="${e(measure)}" time="${e(grain)}" ${chartCompare} height="${height}" ${base} ${format(measure)} ${more}></line-chart>`;
 
     if (dimension) {
-      const others = setup.measures.filter((name) => name !== measure);
+      const others = measures.filter((name) => name !== measure);
       return `
         <div class="mx" data-view="dimension">
           ${toolbar}
@@ -199,7 +109,7 @@ drawBuiltin(declaration, {
         </div>`;
     }
     if (detail) {
-      const rows = setup.dimensions.includes(view.rows) ? view.rows : null;
+      const rows = dimensions.includes(view.rows) ? view.rows : null;
       // A line per value once values of rows are selected (the others greyed); the total alone before
       const chosen = rows && ctx.filters[rows] !== undefined && !excludedDimensions(ctx.page).includes(rows);
       return `
@@ -212,12 +122,12 @@ drawBuiltin(declaration, {
               <label class="mx-boards-head" style="border: 0">${e(ctx.msg('explorer.rows'))}
                 <select class="mx-select" data-set="rows">
                   <option value="" ${rows ? '' : 'selected'}>${e(ctx.msg('explorer.total'))}</option>
-                  ${setup.dimensions.map((name) => `<option value="${e(name)}" ${name === rows ? 'selected' : ''}>${e(label(name))}</option>`).join('')}
+                  ${dimensions.map((name) => `<option value="${e(name)}" ${name === rows ? 'selected' : ''}>${e(label(name))}</option>`).join('')}
                 </select>
               </label>
             </div>
             ${chart('260px', chosen ? `breakdown-by="${e(rows)}" breakdown-limit="${size || 7}"` : '')}
-            <period-table data-key="periods" measure="${e(measure)}" time="${e(grain)}" ${rows ? `by="${e(rows)}"` : ''} ${size ? `limit="${size}"` : ''} ${compare} ${formatOf(measure) ? `format="${e(formatOf(measure))}"` : ''} ${base}></period-table>
+            <period-table data-key="periods" measure="${e(measure)}" time="${e(grain)}" ${rows ? `by="${e(rows)}"` : ''} ${size ? `limit="${size}"` : ''} ${compare} ${format(measure)} ${base}></period-table>
           </div>
         </div>`;
     }
@@ -226,7 +136,7 @@ drawBuiltin(declaration, {
         ${toolbar}
         <div class="mx-overview">
           <div class="mx-measures" part="measures" role="group" aria-label="${e(ctx.msg('explorer.measures'))}">
-            ${setup.measures.map((name) => `<score-card data-key="card:${e(name)}" measure="${e(name)}" sets="measure" ${name === measure ? 'selected' : ''} compact delta title="${e(label(name))}" sparkline="${e(grain)}" ${compare ? `${compare} sparkline-compare` : ''} ${formatOf(name) ? `format="${e(formatOf(name))}"` : ''} ${base}></score-card>`).join('')}
+            ${measures.map((name) => `<score-card data-key="card:${e(name)}" measure="${e(name)}" sets="measure" ${name === measure ? 'selected' : ''} compact delta title="${e(label(name))}" sparkline="${e(grain)}" ${compare ? `${compare} sparkline-compare` : ''} ${format(name)} ${base}></score-card>`).join('')}
           </div>
           <div class="mx-main">
             <section class="mx-panel" part="chart">
@@ -241,7 +151,7 @@ drawBuiltin(declaration, {
               ${measureSelect('')}
             </div>
             <div class="mx-boards" part="leaderboards">
-              ${setup.dimensions.map((name) => `<leaderboard-table data-key="board:${e(name)}" by="${e(name)}" measure="$measure|${e(setup.measures[0])}" title="${e(label(name))}" sets="dimension" ${size ? `limit="${size}"` : ''} ${compare} ${formats} ${base}></leaderboard-table>`).join('')}
+              ${dimensions.map((name) => `<leaderboard-table data-key="board:${e(name)}" by="${e(name)}" measure="$measure|${e(measures[0])}" title="${e(label(name))}" sets="dimension" ${size ? `limit="${size}"` : ''} ${compare} ${formats} ${base}></leaderboard-table>`).join('')}
             </div>
           </div>
         </div>

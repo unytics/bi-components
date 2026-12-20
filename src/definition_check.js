@@ -10,7 +10,7 @@ import { checkShapesWith } from './registry.js';
 
 export const KINDS = ['chart', 'value', 'table', 'explore', 'filter'];
 // What `query` may change of the query derived from the attributes
-export const QUERY_KEYS = ['sort', 'spec', 'extras', 'breakdownLimit'];
+export const QUERY_KEYS = ['sort', 'spec', 'extras', 'answer', 'breakdownLimit'];
 // Written by the library only (src/components/<tag>/declaration.js)
 const BUILTIN_KEYS = ['semanticExample', 'only'];
 

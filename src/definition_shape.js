@@ -13,10 +13,10 @@
 //
 // This module derives what the rest of the library reads of a component: its entry in the manifest (kind, summary,
 // example, requires, attributes: src/manifest.js, the validators, the reference of a model) and its query (multi,
-// sort, spec, extras, breakdownLimit, check, none: src/query_spec.js, the page and the outputs). What is wrong in a
+// sort, spec, extras, answer, breakdownLimit, check, none: src/query_spec.js, the page and the outputs). What is wrong in a
 // definition is said by src/definition_check.js (bi_components/_definition_shape.py, line for line:
 // tests/fixtures/definition_shape.json), which the validators, Node and the tests load; a page bundle only derives,
-// and refuses an earlier shape (manifest, option, html, figure, compose, a class, level, requires) with the new form.
+// and refuses an earlier shape (manifest, option, html, figure, compose, a class, mount, level, requires) with the new form.
 // What is derived:
 // - kind: echarts -> chart; element -> explore without a query, table with by or several measures, value with one
 //   measure, table otherwise. `kind` overrides it.
@@ -34,8 +34,8 @@ export const TYPES = ['echarts', 'element'];
 // The keys of a definition that are data (a block of JSON holds them), then those that are code, per type
 export const DATA_KEYS = ['tag', 'type', 'kind', 'summary', 'example', 'attributes', 'check', 'query', 'uses', 'scope'];
 export const CODE_KEYS = {
-  echarts: ['render', 'maps', 'describe', 'outputs'],
-  element: ['render', 'css', 'actions', 'mount', 'update', 'unmount', 'escape', 'title', 'empty', 'describe', 'outputs'],
+  echarts: ['render', 'click', 'maps', 'describe', 'outputs'],
+  element: ['render', 'update', 'unmount', 'css', 'actions', 'escape', 'inline', 'title', 'empty', 'describe', 'outputs'],
 };
 // What `query` may change of the query derived from the attributes (a block of JSON holds the data only)
 export const QUERY_DATA = ['breakdownLimit'];
@@ -53,7 +53,8 @@ export function oldShape(definition) {
     html: "html: { render, css, actions } is now type: 'element' with render(data, ctx), css and actions at the top.",
     figure: "figure: { html, css } is now type: 'element' with render(data, ctx): one measure gets data.value, data.text, data.comparison.",
     compose: "compose: { template, css } is now type: 'element', query: false, render(data, ctx) and uses: the tags it writes.",
-    element: "element (a class) is now type: 'element' with mount(el, ctx), update(el, data, ctx) and unmount(el).",
+    element: "element (a class) is now type: 'element' with update(el, data, ctx), and unmount(el) to free what it built.",
+    mount: "mount(el, ctx) is now update(el, data, ctx) alone: el stays the same from one answer to the next, build on the first call (el.map ||= L.map(el)); unmount(el) frees what it built.",
     level: "level is now type: 'echarts' or 'element'.",
     requires: "requires is now uses: the tags render writes.",
   };

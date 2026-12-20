@@ -1,23 +1,23 @@
 // <bar-chart-grid table="orders" measure="count(*)" by="channel, country" time="month" horizontal limit="8">: one bar chart
 // per dimension (and one line chart per grain of time), all cross-filtering each other.
 //
-// The declaration of a definition (src/registry.js) of type element: its drawing is a class of the library,
-// index.js, which asks the text columns of its table when by is absent and draws its charts
-// in its shadow root. The outputs draw its parts, a <bar-chart> per dimension of by. Pure module.
+// The declaration of a definition (src/registry.js) of type element without a query of its own: its drawing
+// (index.js) asks the text columns of its table when by is absent and writes its charts. The outputs draw its parts,
+// a <bar-chart> per dimension of by. Pure module.
 import { BY_MISTAKES, GRANULARITIES, horizontal } from '../../attributes.js';
 import { splitList } from '../../query_spec.js';
 
 const on = (value) => value !== null && value !== undefined && value !== 'false';
 const present = (attrs, name) => Object.hasOwn(attrs, name) && attrs[name] !== null;
-// The attributes every chart of the grid takes as written
-export const FORWARDED = ['table', 'measure', 'where', 'date-column', 'compare', 'format'];
-const forwarded = (name) => FORWARDED.includes(name) || name.startsWith('param-');
+// The attributes every chart of the grid takes as written (ctx.forward in the page)
+const forwarded = (name) => ['table', 'measure', 'where', 'date-column', 'compare', 'format'].includes(name) || name.startsWith('param-');
 const cannot = { refused: 'cannot be drawn in {channel}: take it out of include, or use a bar-chart per dimension' };
 
 export default {
   tag: 'bar-chart-grid',
   type: 'element',
   kind: 'explore',
+  query: false,
   // The tags it draws: the page defines them (src/components/index.js)
   uses: ['bar-chart', 'line-chart'],
   summary: 'One bar chart per dimension, to explore a table.',
@@ -36,7 +36,6 @@ export default {
     where: {},
     'date-column': {},
     compare: {},
-    download: false,
   },
   outputs: {
     verdicts: { email: 'pass', xlsx: 'pass', png: 'pass', teams: cannot, slack: cannot, google_chat: cannot },

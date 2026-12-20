@@ -57,7 +57,7 @@ export function followDashboard(bind) {
 export { watchAttributes };
 
 // Hidden on screen, read by screen readers: "Loading" in the placeholder
-const SR_ONLY_CSS = '.bic-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }';
+export const SR_ONLY_CSS = '.bic-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }';
 
 // The look of every component: the --bic-* variables of the page (src/theme.css), with defaults of their own, so
 // that a component looks right in any page, with or without layout.css (which only arranges the page around them).
@@ -401,6 +401,30 @@ class ChartElement extends HTMLElement {
 
   is_empty(result) {
     return !result.rows || result.rows.length === 0;
+  }
+
+  // An answer a drawing asks (ctx.query of a definition), kept while its spec does not change: those a drawing
+  // (from used_answers = new Set() to forget_answers()) no longer asks are forgotten
+  answer_of(spec) {
+    const key = JSON.stringify(spec);
+    this.answers ||= new Map();
+    this.used_answers?.add(key);
+    if (!this.answers.has(key)) {
+      this.asked = (this.asked || 0) + 1;
+      this.answers.set(key, this.dashboard.query(spec, { key: `${this.uid}:${this.asked}` }).catch((error) => {
+        this.answers.delete(key);
+        throw error;
+      }));
+    }
+    return this.answers.get(key);
+  }
+
+  forget_answers() {
+    for (const key of this.answers?.keys() || []) {
+      if (!this.used_answers.has(key)) {
+        this.answers.delete(key);
+      }
+    }
   }
 
   generate_html(result, spec) {
