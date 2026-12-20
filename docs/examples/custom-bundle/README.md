@@ -2,8 +2,8 @@
 
 A page that loads its own bundle in place of `dist/bi-components.js`: the core of the library, three of its components
 (`<score-card>`, `<leaderboard-table>`, `<data-table>`) and `<my-target-bars>`, a component of
-[Components of your own](../custom-components/README.md). No chart of ECharts is in it: the page never loads
-`echarts.js`, and the bundle is about 120 kB compressed, against 139 kB for every component.
+[Components of your own](https://unytics.io/bi-components/examples/code/custom-components/). No chart of ECharts is in it: the page never loads
+`echarts.js`, and the bundle is about 122 kB compressed, against 140 kB for every component.
 
 ![The static setup: the page holds the components, DuckDB-WASM answers in the browser](https://unytics.io/bi-components/assets/diagrams/static.svg)
 

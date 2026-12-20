@@ -163,7 +163,7 @@ Renders the [outputs](outputs.md) a document declares, in three steps. It sends 
 | `--json` | Print `{ ok, report, files }` (files base64-encoded) instead of writing files. |
 | `--stdin` | Read one request `{ "command": "plan" \| "render", "html", "answers", "options" }` on the standard input, and write one JSON result. |
 | `--components file.mjs` | A module that defines [components of your own](define.md), loaded before the plan or the render (repeat it). |
-| `--bundle file.json` | The manifest of a [bundle of your own](bundle.md): a component of the library it does not hold is asked nothing and drawn nowhere. |
+| `--bundle file.json` | The manifest of a [bundle of your own](bundle.md): a component of the library it does not hold is asked nothing and drawn nowhere. Its own components are written as their manifest says; an image of one (email, PNG) needs the module that draws it, with `--components`. |
 
 ``` bash
 npx bi-components render plan page.html --today 2026-12-14 --timezone Europe/Paris > plan.json

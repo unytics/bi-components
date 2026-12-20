@@ -49,7 +49,7 @@ def definition_blocks(html: Any) -> list[dict]:
 
 
 def old_definitions(html: Any) -> list[int]:
-    """The scripts of code that define a component with its manifest in the code (the form before 1.29): their offsets."""
+    """The scripts of code that define a component with its manifest in the code (an earlier form): their offsets."""
     return [script["offset"] for script in _scripts_of(html)
             if not re.search(r"(^|\s)src\s*=", script["attributes"], re.IGNORECASE)
             and re.fullmatch(r"|module|(text|application)/(java|ecma)script", _type_of(script["attributes"]))

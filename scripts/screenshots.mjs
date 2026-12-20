@@ -69,6 +69,7 @@ export const EXAMPLES = {
   'sales-dashboard': { path: 'examples/sales-dashboard/', scroll: '#theme' },
   'measures-explorer': { path: 'examples/measures-explorer/', scroll: 'period-filter, measures-explorer', components: 1 },
   'custom-components': { path: 'examples/custom-components/', scroll: 'period-filter, value-filter', components: 10 },
+  'custom-bundle': { path: 'examples/custom-bundle/', scroll: 'period-filter, value-filter' },
   'conference-proposals': { scroll: 'period-filter, value-filter, score-card, bar-chart', path: 'examples/conference-proposals/' },
   'sandbox-semantic-layer': { path: 'examples/sandbox-semantic-layer/', dark: '#dark' },
   'sandbox-direct-queries': { path: 'examples/sandbox-direct-queries/', dark: '#dark', errors: 1 },   // a query refused on purpose

@@ -1,8 +1,7 @@
 A company builds its own bundle: the core of the library, the components of the library it chooses and its own, in
 one script, with a manifest that the validator, the reference a model reads, the Host and the outputs read. A model
 defines a component of its own in a dashboard when no tag fits: its data in a block of JSON, which the validators
-read, and what draws it in a script, which they never run. The page bundle leaves out the texts a model reads:
-`dist/bi-components.js` is 140.5 kB compressed (143.8 kB before).
+read, and what draws it in a script, which they never run. The page bundle leaves out the texts a model reads.
 
 ### Added
 
@@ -37,21 +36,13 @@ read, and what draws it in a script, which they never run. The page bundle leave
 - In a page, `BIComponents.definitions()` and `BIComponents.onDefine(listener)` give the components the page defined
   itself (`define`, a bundle of your own), as written; `BIComponents.builtins()` the tags of the library it holds.
 - `bi-components.manifest.json` has `attributes` (the attributes the components share), `builtins` (the components of
-  the library) and `define` (that part of the reference): the Python package reads them.
+  the library) and `define` (that part of the reference): the Python package reads them. `dist/bi-components.js` and a
+  bundle of your own leave out the texts of the declarations of the library, which a page draws without: in a page,
+  `BIComponents.attributes` has no `description`; read them from `attributes` of `dist/bi-components.manifest.json`, or
+  `src/attributes.js` in Node. A component of your own keeps its texts.
 
 ### Fixed
 
 - At load, a card no longer asks its query before `<period-filter>` gives the period of the page: the filters are
   defined before the data components. Two cards with the same query (`<score-card measure="revenue">` with and
   without `target`) no longer send a stale query without a period in the first request.
-
-### Changed: the page bundle has no texts for a model
-
-`dist/bi-components.js` and a bundle of your own leave out the texts of the declarations of the library: the reference
-a model reads, the validator, the Host and the outputs keep them, a page draws without them.
-
-| Before | Now |
-|---|---|
-| `BIComponents.attributes.SHAPE_CHART.title.description` (any shared attribute) in a page | `''`: read them from `attributes` of `dist/bi-components.manifest.json`, or `src/attributes.js` in Node |
-
-A component of your own keeps its texts: only those of the library go.

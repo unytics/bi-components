@@ -41,7 +41,8 @@ Options:
   --components file.mjs  Components defined outside the library (BIComponents.define), as for validate: their
                          queries, verdicts and drawings (an image of their option or svg). Repeat it for several.
   --bundle file.json     The manifest of a bundle of your own (bi-components bundle): a component of the library it
-                         does not hold is not drawn, its own are drawn as tables unless --components loads them.
+                         does not hold is not drawn. Its own are written as their manifest says; an image of
+                         one (email, PNG) needs the module that draws it, with --components.
 
 Exit code: 0, 1 when an asked output has an error, 2 for a wrong usage.
 `;
@@ -162,7 +163,7 @@ export async function renderCommand(args) {
     result = await renderOutputs(html, answers, renderOptions);
   }
   catch (error) {
-    if (error instanceof UsageError || /^(today is|The document has no output|answers file: )/.test(error.message)) {
+    if (error instanceof UsageError || /^(today is|The document has no output|answers file: )|^No image for <[^>]+>: the module that draws it is not loaded/.test(error.message)) {
       throw new UsageError(error.message);
     }
     throw error;

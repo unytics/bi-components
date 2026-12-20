@@ -1,7 +1,7 @@
-A prototype: a component of the library is a definition, one object that says its attributes, its query, what it draws
-and what the outputs do with it. `<funnel-chart>`, `<heatmap-chart>`, `<score-card>` and `<measures-explorer>` are
-written this way (`src/components/funnel-chart/`...), and a page can add its own. `<measures-explorer>` is now a
-composition of components of the page, tied by view values, with no class of its own.
+Components of your own: a definition is one object that says the attributes of a tag, its query, what it draws and
+what the outputs do with it, and `BIComponents.define` adds it next to the components of the library. View values tie
+the components of a page together: `<measures-explorer>` is now a composition of components of the page, with no class
+of its own. The guide: docs/guides/own-components.md.
 
 ### Added
 
@@ -22,8 +22,7 @@ composition of components of the page, tied by view values, with no class of its
   are written by `<option-filter variable="name">`, `sets="name"` on a `<score-card>` (its measure) or a
   `<leaderboard-table>` (its dimension), and `dashboard.filters.setView(name, value)`; read by `getView()`. With
   `<url-state>`, in the address as `v.<name>=<value>`. They cross a sandbox in `FILTER_SET` and `STATE_SYNC`
-  (`view`, next to `options`). A composed
-  component (level `compose`) has view values of its own, `<scope>.<name>`, its scope being its `id`, else its tag
+  (`view`, next to `options`). A composed component (level `compose`) has view values of its own, `<scope>.<name>`, its scope being its `id`, else its tag
   (`measures-explorer`, then `measures-explorer-2`...): two explorers of one page are independent, and the address
   says `v.sales.measure=orders` for `<measures-explorer id="sales">`. `compose.scope: 'page'` keeps the names of a
   template in the view of the page.
@@ -59,14 +58,6 @@ composition of components of the page, tied by view values, with no class of its
   colour of a rise or a fall.
 - In `<measures-explorer>`, the grain chosen by the period (days up to two months, then weeks...) stopped following
   the period once drawn: it follows it until the viewer picks one.
-- The outputs wrote nothing for a definition of kind `table` or `explore` (`<leaderboard-table>`, `<period-table>`, a
-  table of your own): it is now its block (bars in Slack and Teams), or a table of its answer.
-- An email with a definition of level `html` or `element` and no image (no `outputs.svg`, no `outputs.block`) failed
-  with "No image for <tag>": it is a table of its answer.
-- The tabs of the outputs (`bi-components-outputs.js`, a bundle of its own) did not know the components a page defined
-  with `BIComponents.define`: they draw them now.
-- `layout.css` put the components of the library only in a card: every data component is in one now
-  (`[data-component]`, set by the library), those of `BIComponents.define` and `<leaderboard-table>` included.
 
 ### Changed: the address and the controls of `<measures-explorer>`
 
@@ -94,10 +85,7 @@ attributes: option, variable". A page that writes `option` does not change.
 
 With `variable`, `default` is what the control shows until the viewer picks a value; it is never written in the view
 (an option keeps writing its default). An attribute that reads the value says the same default as its fallback:
-
-| Before | Now |
-|---|---|
-| `<option-filter variable="grain" default="week">` and `time="$grain"` | `<option-filter variable="grain" default="week">` and `time="$grain\|week"` |
+`<option-filter variable="grain" default="week">` and `time="$grain|week"`.
 
 ### Changed: `view` in the state of a dashboard
 
@@ -107,8 +95,6 @@ of an older version drops it: the view values of a sandboxed frame then do not s
 the view is a word, or a scope and a word (`sales.measure`): a Host that checks the names of `view` as those of
 `options` (`\w{1,100}`) drops the values of a composed component.
 
-From this version, a key of another version is never dropped without a word: the frame does not read a `STATE_SYNC`
-with a key it does not know, and reports it to the Host as a runtime error; the Host refuses such a `FILTER_SET` the
-same way, and `setState({ layout })` or a `state` option with another key throws. The message names the keys
-(`STATE_SYNC has "layout", which this version of BI Components does not read: ... Load the same version in both.`).
+A key of the state that one end does not know is no longer dropped in silence: see "a key of another version in the
+messages of a frame and its Host", below.
 

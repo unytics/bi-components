@@ -30,7 +30,7 @@ test('definition blocks: the attributes of the library are named, in a list merg
   assert.throws(() => blockAttributes(['measure'], SHARED_ATTRIBUTES), /"measure" is not a group of BIComponents.attributes: .*SHAPE_CHART/);
 });
 
-test('definition blocks: a script whose manifest is in the code is the form before 1.29, refused; define() of another library is not one', () => {
+test('definition blocks: a script whose manifest is in the code is an earlier form, refused; define() of another library is not one', () => {
   const html = `<script>
   (window.BIComponentsReady ||= []).push(({ define }) => define({ tag: 'my-bars', manifest: { kind: 'table' } }));
 </script>

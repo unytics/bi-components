@@ -186,7 +186,7 @@ Write the dashboard once, then one output tag per channel. Your server renders t
 
     *Dashboards in your product*: one script, answered by your API, themed like your app.
 
-    [Your page or app](guides/page-or-app.md) · [React, Vue, Svelte](reference/frameworks.md) · [Components](reference/components.md)
+    [Your page or app](guides/page-or-app.md) · [React, Vue, Svelte](reference/frameworks.md) · [Components](reference/components.md) · [Your own components](guides/own-components.md)
 
 -   **AI builders**
 

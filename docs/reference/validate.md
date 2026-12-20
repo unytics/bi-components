@@ -36,6 +36,7 @@ const report = problems.map((problem) => `line ${problem.line}: ${problem.messag
 | `capabilities` | What the engine answered to `{ mode: 'capabilities' }`, from [`fetchCapabilities`](query-contract.md#reading-it): the modes, comparisons and params it accepts are checked, and its dictionary and tables are used when `dictionary` and `tables` are not given. `null` (an engine that does not answer): nothing more is checked. |
 | `frozenOnly` | `true` for a visual of the conversation (the result of `show_dashboard`): every component that shows data reads a result of `query_data` (`table="q_..."`), and the page has no filter (`not-frozen`, `frozen-filter`). In Python: `frozen_only=True`. |
 | `figures` | `true` for a page a model wrote: a number typed in the text of a `<bi-markdown>` is a warning (`markdown-figure`), since a `<bi-value>` would ask the engine. In Python: `figures=True`. A page written by hand is not warned. |
+| `bundle` | The manifest of a [bundle of your own](bundle.md), or the file of [`bi-components manifest`](cli.md#manifest): its components are checked as those of the library, and a component of the library the bundle does not hold is an error (`not-in-bundle`). In Python: `components=`. |
 
 Every option is optional: the checks that need one are skipped without it. A `dictionary`, `tables`, `dateColumns` or `capabilities` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
 

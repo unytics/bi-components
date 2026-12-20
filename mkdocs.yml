@@ -24,6 +24,7 @@ nav:
       - Sales dashboard · 2 · A: examples/code/sales-dashboard-sandbox.md
       - Measures explorer · 1 · A: examples/code/measures-explorer.md
       - Components of your own · 1 · A: examples/code/custom-components.md
+      - A bundle of your own · 1 · A: examples/code/custom-bundle.md
     - In a conversation:
       - Claude, ChatGPT:
         - MCP App · 3 · B: https://unytics.io/bi-components/guides/claude-chatgpt/#1-connect-a-client
@@ -84,6 +85,7 @@ nav:
       - In your app: guides/in-your-app.md
       - Theme, layout, formats, language: guides/customization.md
       - Custom charts and scripts: guides/custom-charts.md
+      - Add your own components: guides/own-components.md
       - One dashboard, every output:
         - One dashboard, every output: guides/outputs.md
         - Slack: guides/outputs-slack.md

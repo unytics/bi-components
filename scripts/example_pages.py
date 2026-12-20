@@ -56,6 +56,8 @@ PAGES = {
                                           "The measures explorer: every measure, by every dimension"),
     "examples/code/custom-components.md": ("1 · A", "examples/custom-components.jpg", LIVE + "custom-components/",
                                            "Components of your own: maps, a map on OpenStreetMap tiles, a beeswarm, bars"),
+    "examples/code/custom-bundle.md": ("1 · A", "examples/custom-bundle.jpg", LIVE + "custom-bundle/",
+                                       "A bundle of your own: key figures, bars against targets, a leaderboard and a table"),
     "examples/code/ai-sdk.md": ("2 · B", "examples/ai-sdk.jpg", LIVE + "ai-sdk/live",
                                 "A chat on the Vercel AI SDK, a dashboard in its answer"),
     "examples/code/open-webui.md": ("2 · B", "open-webui.png", SOURCE + "open-webui",

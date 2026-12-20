@@ -6,7 +6,8 @@ click on one of its values filters the page, the validator checks its attributes
 reads](generative-ai.md) lists it, and the [outputs](outputs.md) send it. Several components of the library are written
 this way: every data component, from `<bar-chart>` to `<measures-explorer>`. The example
 [Components of your own](../examples/code/custom-components.md) has five: two maps of d3-geo, a map on
-OpenStreetMap tiles, a beeswarm of Observable Plot, bars in plain HTML.
+OpenStreetMap tiles, a beeswarm of Observable Plot, bars in plain HTML. The guide, with or without a bundle of your own:
+[Add your own components](../guides/own-components.md).
 
 !!! warning "What may change before 2.0"
     Until 2.0 a minor version may change this API, as the rest of the library: the section of each version in the
@@ -231,7 +232,7 @@ What the [outputs](outputs.md) (email, Teams, Slack, Google Chat, XLSX, PNG) do 
 ``` bash
 npx bi-components validate page.html --components acme-components.mjs
 npx bi-components reference --components acme-components.mjs
-npx bi-components render page.html --components acme-components.mjs    # and bic-render, the same option
+npx bi-components render page.html --components acme-components.mjs --answers answers.json   # bic-render too
 npx bi-components manifest --components acme-components.mjs > acme-components.json
 ```
 

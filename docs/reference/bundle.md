@@ -4,12 +4,13 @@
 dashboards, or that uses a few of the library only, builds its own: one classic script with the core of the library
 (the dashboard, the filters, the connectors, the tabs, the outputs, `BIComponents.define`), the components of the
 library it chooses, and its own. Its manifest, written beside it, tells the validator, the reference a model reads, the
-Host and the outputs which components it holds.
+Host and the outputs which components it holds. The guide, with or without a bundle:
+[Add your own components](../guides/own-components.md).
 
 ![A bundle of your own: the core, the components you choose, yours](../assets/diagrams/page.svg)
 
 !!! warning "May change before 2.0"
-    New in 1.28.0. The entries `bi-components/core` and `bi-components/tags/<tag>` may change in a minor version
+    The entries `bi-components/core` and `bi-components/tags/<tag>` may change in a minor version
     before 2.0: pin the version of the library a bundle is built with.
 
 ## Build it
@@ -20,9 +21,9 @@ import { define, attributes, Component } from 'bi-components/core';
 import 'bi-components/tags/score-card';
 import 'bi-components/tags/data-table';
 import 'bi-components/tags/line-chart';
-import { storeMap } from './acme-store-map.js';
+import defineAcme from './acme-components.mjs';
 
-define(storeMap({ attributes, Component }));
+defineAcme({ define, attributes, Component });   // the module --components of the command line takes
 ```
 
 ``` bash
@@ -70,7 +71,7 @@ The validator, the reference and the outputs read the manifest everywhere:
 
 | Where | How |
 |---|---|
-| Command line | `bi-components validate page.html --bundle bi-components-acme.manifest.json`, the same for `reference` and `render`. |
+| Command line | `bi-components validate page.html --bundle bi-components-acme.manifest.json`, the same for `reference` and `render`. The manifest holds data, not what draws: to draw an image of one of your components (email, PNG), `render` takes its module too, `--components acme-components.mjs`, as `components=[...]` of `Artifact.render` in Python. |
 | JavaScript | `validateDashboard(html, { bundle })`, `componentsReference(bundleManifest(bundle))`, `planOutputs(html, { bundle })` of `bi-components/render`. |
 | Python | `components=` takes the manifest of a bundle as that of `bi-components manifest`: `Artifact(html).validate(components="bi-components-acme.manifest.json")`, `engine.reference(components=...)`, `create_mcp_server(engine, components=...)`. |
 

@@ -13,10 +13,11 @@ Every tag, with its attributes. The tags are the same in the three [setups](../g
 | [Tables](#tables) | `<data-table>` `<leaderboard-table>` `<period-table>` |
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<active-filters>` `<url-state>` |
 | [Text](#text) | `<bi-markdown>` |
-| [Layout](#layout) | `<tab-group>` |
+| [Layout](#layout) | `<bi-row>` `<tab-group>` |
 | [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` |
 | [Explore a table](#explore-a-table) | `<measures-explorer>` `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
 | [Outputs](#outputs) | `<output-email>` `<output-teams>` `<output-slack>` `<output-google-chat>` `<output-xlsx>` `<output-png>` |
+| Yours | Tags of your own prefix, next to these: [Add your own components](../guides/own-components.md) |
 
 The examples of this page are live. They form one dashboard, a page on a [CSV file](../guides/on-a-file.md) of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.
 

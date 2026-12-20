@@ -48,13 +48,18 @@ export default ({ attributes }) => ({
     requires: [['measure'], ['by'], ['targets']],
     attributes: { ...attributes.SHAPE_QUERY, targets: { type: 'text', description: '...' } },
   },
-  query: { check(attrs) { /* throws what it cannot draw: the page and the validator say it */ } },
+  query: {                          // what it cannot draw, as data: the page and the validators say it
+    check: [{ if: { targets: 'not matches ...' }, code: 'invalid-value', message: '<my-target-bars>: targets is ...' }],
+  },
   html: {
     css: '...',
     // HTML from the answer; data-value on a row: a click filters the page on it
     render: (answer, ctx) => answer.rows.map((row) => `<div data-value='${JSON.stringify(row.country)}'>...</div>`).join(''),
   },
-  outputs: { shape: 'horizontal-bars', block: (answer, ctx) => ({ categories: [...], series: [...] }), verdicts: ... },
+  outputs: {                        // as data, so that the Python package reads them too
+    verdicts: { slack: { simplified: 'is drawn as bars of the share of each target in Slack' }, xlsx: 'pass' /* ... */ },
+    shape: 'horizontal-bars', block: (answer, ctx) => ({ categories: [...], series: [...] }),
+  },
 });
 ```
 

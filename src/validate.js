@@ -487,7 +487,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
   };
 
   // The components the page defines (src/definition_blocks.js): tags of the manifest from here on, read from their
-  // blocks of JSON, with what define would refuse. Their scripts are never read, but to refuse the form before 1.29.
+  // blocks of JSON, with what define would refuse. Their scripts are never read, but to refuse the earlier form with the manifest in the code.
   const libraryTags = [...Object.keys(manifest.tags), ...(manifest.bundle?.absent || [])];
   const definedTags = { ...manifest.tags };
   const inline = [];

@@ -114,7 +114,7 @@ function librarySpecifier(specifier) {
     }
     return { tag };
   }
-  // The name of the entries before 1.29
+  // The name of the entries in an earlier draft (bi-components/components/<tag>)
   const before = specifier.match(/^bi-components\/components\/(.+)$/)?.[1];
   if (before !== undefined) {
     return { error: `${specifier}: a component of the library is imported as bi-components/tags/<tag>: import 'bi-components/tags/${before}';` };

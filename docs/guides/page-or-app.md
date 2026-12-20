@@ -57,4 +57,5 @@ The tags are HTML elements: React, Vue and Svelte render them as they are, with 
 | A single-page app | [In a single-page application](../reference/frameworks.md#in-a-single-page-application) |
 | A PDF on the server | [Print](../reference/components.md#a-pdf-on-the-server) |
 | Your own chart on the same data | [Custom charts and scripts](custom-charts.md) |
+| Tags of your own, for every dashboard | [Add your own components](own-components.md) |
 | Pin a version, host the files yourself | [Install and versions](../reference/install.md) |

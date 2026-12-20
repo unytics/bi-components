@@ -56,4 +56,5 @@ The same tags work with every answer: only the source tag changes, and Claude ne
 ## Next
 
 - Every tag, live: [Components](../reference/components.md)
+- Tags of your own, next to those of the library: [Add your own components](own-components.md)
 - Every example, with how it works and how it is built: [Examples](../examples/README.md)

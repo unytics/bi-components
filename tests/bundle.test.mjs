@@ -112,3 +112,26 @@ test('bundle: its manifest is saved and read by other versions: another contract
   // Without builtins (bi-components manifest --components): every component of the library
   assert.deepEqual(readBundle({ contract: 2, tags: {}, components: {} }).absent, []);
 });
+
+test('bundle: the render draws an image of a component of the bundle with its module only, and says so without it', { skip: !built && 'npm run build first' }, async () => {
+  const module = write('gauge.mjs', `export default ({ define, attributes }) => define({
+  tag: 'acme-gauge',
+  manifest: { kind: 'chart', summary: 'A gauge.', example: '<acme-gauge measure="revenue"></acme-gauge>', requires: [['measure']], attributes: { ...attributes.SHAPE_CHART } },
+  query: { multi: false },
+  option: (answer, ctx) => ({ series: [{ type: 'gauge', data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),
+});
+`);
+  const entry = write('gauge_entry.js', `import { define, attributes, Component } from 'bi-components/core';\nimport 'bi-components/tags/score-card';\nimport gauge from './gauge.mjs';\ngauge({ define, attributes, Component });\n`);
+  const { manifestFile } = await buildBundle({ entry, outfile: path.join(folder, 'gauge', 'bi-components-gauge.js') });
+  const cli = (...args) => spawnSync(process.execPath, [path.join(ROOT, 'bin', 'bi-components.mjs'), ...args], { encoding: 'utf8', cwd: folder });
+  const page = write('gauge.html', '<acme-gauge table="orders" measure="sum(revenue)"></acme-gauge>\n<output-email subject="Revenue"></output-email>\n');
+  const plan = JSON.parse(cli('render', 'plan', page, '--bundle', manifestFile, '--today', '2026-12-14').stdout);
+  const answers = write('gauge_answers.json', JSON.stringify({ contract: 2, computed_at: '2026-12-14T06:58:00Z', as_of: '2026-12-14', timezone: 'UTC', state: plan.state,
+    answers: { [plan.queries[0].key]: { contract: 2, columns: [{ name: 'sum(revenue)' }], rows: [{ 'sum(revenue)': 12 }], meta: {} } } }));
+  const without = cli('render', page, '--bundle', manifestFile, '--answers', answers, '--out', path.join(folder, 'gauge', 'out'));
+  assert.equal(without.status, 2);
+  assert.match(without.stderr, /^No image for <acme-gauge>: the module that draws it is not loaded\. Give it to the render: --components <module>/);
+  const drawn = cli('render', page, '--bundle', manifestFile, '--components', module, '--answers', answers, '--out', path.join(folder, 'gauge', 'out'));
+  assert.equal(drawn.status, 0, drawn.stderr);
+  assert.ok(existsSync(path.join(folder, 'gauge', 'out', 'email', 'chart-1.png')));
+});

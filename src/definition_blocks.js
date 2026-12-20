@@ -48,7 +48,7 @@ const isBlock = (attributes) => typeOf(attributes) === 'application/json' && /(^
 // The blocks of definition of a page: [{ text, offset }]
 export const definitionBlocks = (html) => scriptsOf(html).filter((script) => isBlock(script.attributes));
 
-// The scripts of code that define a component with its manifest written in the code, the form before 1.29: their
+// The scripts of code that define a component with its manifest written in the code, an earlier form: their
 // offsets. The validators refuse them (OLD_DEFINITION), since they read the block only.
 export const oldDefinitions = (html) => scriptsOf(html)
   .filter((script) => !/(^|\s)src\s*=/i.test(script.attributes) && /^(|module|(text|application)\/(java|ecma)script)$/.test(typeOf(script.attributes)))
