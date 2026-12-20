@@ -1,12 +1,13 @@
-// <score-card>: its declaration (declaration.js) and its drawing, a key figure. The library asks the
-// value, the period compared and the trend, formats them, and gives `figure`; the card writes it.
+// <score-card>: its declaration (declaration.js) and its drawing, a key figure (an element of one measure,
+// src/components/element.js). The library asks the value, the period compared and the trend, formats them, and gives
+// them in data; the card writes it.
 //
-// figure: { measure, title, value (text), raw, format, rule (good, bad, warn or null: the class bic-<rule>),
-//           change: null | { value, text, tone (good, bad, neutral), label, spoken, note },
-//           trend: null | { lines (the points of each <polyline>), previous (those of the period compared, dashed), width, height, title } }
+// data: { measure, title, value, text (the value formatted), format, rule (good, bad, warn or null: the class bic-<rule>),
+//         comparison: null | { value, text, tone (good, bad, neutral), label, spoken, note },
+//         trend: null | { lines (the points of each <polyline>), previous (those of the period compared, dashed), width, height, title } }
 import declaration from './declaration.js';
 import { drawBuiltin } from '../../registry.js';
-import '../score_cards.js';
+import '../element.js';
 
 // Left-aligned, as a column of figures: the label, the figure (tabular, never cut), its change and its trend
 const CSS = `
@@ -95,22 +96,19 @@ function target(value, ctx) {
 
 const drawing = {
   tag: 'score-card',
-  figure: {
-    css: CSS,
-    html(figure, ctx) {
-      const { escape } = ctx;
-      return `
+  css: CSS,
+  render(data, ctx) {
+    const { escape } = ctx;
+    return `
       <div class="container" part="card" role="group" aria-labelledby="bic-card-title">
-        <p class="title" part="label" id="bic-card-title">${escape(figure.title)}</p>
-        <p class="value" part="value"><code${figure.rule ? ` class="bic-${figure.rule}"` : ''}>${escape(figure.value)}</code></p>
-        ${badge(figure.change, escape)}
-        ${sparkline(figure.trend, escape)}
-        ${target(figure.raw, ctx)}
+        <p class="title" part="label" id="bic-card-title">${escape(data.title)}</p>
+        <p class="value" part="value"><code${data.rule ? ` class="bic-${data.rule}"` : ''}>${escape(data.text)}</code></p>
+        ${badge(data.comparison, escape)}
+        ${sparkline(data.trend, escape)}
+        ${target(data.value, ctx)}
       </div>
     `;
-    },
   },
-
 };
 
 drawBuiltin(declaration, drawing);

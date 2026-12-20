@@ -775,30 +775,13 @@
           "description": "The dimension to split by. Clicking one of its values filters the other components.",
           "required": true
         },
-        "sort-by": {
-          "type": [
-            "String",
-            "Number"
-          ],
-          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
+        "size": {
+          "type": "String",
+          "description": "A third measure: the area of each point."
         },
-        "limit": {
-          "type": "Number",
-          "description": "The number of rows."
-        },
-        "format": {
-          "type": [
-            "String",
-            "Array"
-          ],
-          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
-        },
-        "title": {
-          "type": [
-            "String",
-            "Number"
-          ],
-          "description": "A title above the component."
+        "color": {
+          "type": "String",
+          "description": "A column that describes by (the region of a store): one color per value, with a legend."
         },
         "where": {
           "type": "String",
@@ -807,6 +790,20 @@
         "date-column": {
           "type": "String",
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        },
+        "title": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "A title above the component."
+        },
+        "format": {
+          "type": [
+            "String",
+            "Array"
+          ],
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "download": {
           "type": [
@@ -822,13 +819,16 @@
           ],
           "description": "The height of the chart (400px)."
         },
-        "size": {
-          "type": "String",
-          "description": "A third measure: the area of each point."
+        "sort-by": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
         },
-        "color": {
-          "type": "String",
-          "description": "A column that describes by (the region of a store): one color per value, with a legend."
+        "limit": {
+          "type": "Number",
+          "description": "The number of rows."
         },
         "params": {
           "type": "Object",
@@ -854,19 +854,16 @@
           "description": "The number to cut into bins: an amount, a duration.",
           "required": true
         },
-        "format": {
-          "type": [
-            "String",
-            "Array"
-          ],
-          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+        "bins": {
+          "type": "Number",
+          "description": "About how many bins (20): the width is a round number read from the bounds of by."
         },
-        "title": {
+        "bin-width": {
           "type": [
             "String",
             "Number"
           ],
-          "description": "A title above the component."
+          "description": "The width of each bin: bin-width=\"50\". Required without table."
         },
         "where": {
           "type": "String",
@@ -875,6 +872,20 @@
         "date-column": {
           "type": "String",
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        },
+        "title": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "A title above the component."
+        },
+        "format": {
+          "type": [
+            "String",
+            "Array"
+          ],
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "download": {
           "type": [
@@ -889,17 +900,6 @@
             "Number"
           ],
           "description": "The height of the chart (400px)."
-        },
-        "bins": {
-          "type": "Number",
-          "description": "About how many bins (20): the width is a round number read from the bounds of by."
-        },
-        "bin-width": {
-          "type": [
-            "String",
-            "Number"
-          ],
-          "description": "The width of each bin: bin-width=\"50\". Required without table."
         },
         "params": {
           "type": "Object",
@@ -929,53 +929,6 @@
           "description": "Two dimensions, X then Y: by=\"weekday, hour\". Or one, with time: by=\"store\" time=\"month\". A click filters on the first.",
           "required": true
         },
-        "sort-by": {
-          "type": [
-            "String",
-            "Number"
-          ],
-          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
-        },
-        "limit": {
-          "type": "Number",
-          "description": "The number of rows."
-        },
-        "format": {
-          "type": [
-            "String",
-            "Array"
-          ],
-          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
-        },
-        "title": {
-          "type": [
-            "String",
-            "Number"
-          ],
-          "description": "A title above the component."
-        },
-        "where": {
-          "type": "String",
-          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
-        },
-        "date-column": {
-          "type": "String",
-          "description": "The column the period of the page and time apply to, when it is not the one of the table."
-        },
-        "download": {
-          "type": [
-            "String",
-            "Number"
-          ],
-          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
-        },
-        "height": {
-          "type": [
-            "String",
-            "Number"
-          ],
-          "description": "The height of the chart (400px)."
-        },
         "time": {
           "type": [
             "String",
@@ -991,6 +944,53 @@
             true,
             false
           ]
+        },
+        "where": {
+          "type": "String",
+          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
+        },
+        "date-column": {
+          "type": "String",
+          "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        },
+        "title": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "A title above the component."
+        },
+        "format": {
+          "type": [
+            "String",
+            "Array"
+          ],
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+        },
+        "download": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
+        },
+        "height": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The height of the chart (400px)."
+        },
+        "sort-by": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
+        },
+        "limit": {
+          "type": "Number",
+          "description": "The number of rows."
         },
         "params": {
           "type": "Object",
@@ -1019,23 +1019,13 @@
           "type": "String",
           "description": "The dimension to split by. Clicking one of its values filters the other components."
         },
-        "sort-by": {
-          "type": [
-            "String",
-            "Number"
-          ],
-          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
+        "where": {
+          "type": "String",
+          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
         },
-        "limit": {
-          "type": "Number",
-          "description": "The number of rows."
-        },
-        "format": {
-          "type": [
-            "String",
-            "Array"
-          ],
-          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+        "date-column": {
+          "type": "String",
+          "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
         "title": {
           "type": [
@@ -1044,13 +1034,12 @@
           ],
           "description": "A title above the component."
         },
-        "where": {
-          "type": "String",
-          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
-        },
-        "date-column": {
-          "type": "String",
-          "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        "format": {
+          "type": [
+            "String",
+            "Array"
+          ],
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "download": {
           "type": [
@@ -1065,6 +1054,17 @@
             "Number"
           ],
           "description": "The height of the chart (400px)."
+        },
+        "sort-by": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
+        },
+        "limit": {
+          "type": "Number",
+          "description": "The number of rows."
         },
         "params": {
           "type": "Object",
@@ -1093,30 +1093,12 @@
           "type": "String",
           "description": "The dimension to split by. Clicking one of its values filters the other components."
         },
-        "sort-by": {
+        "total": {
           "type": [
             "String",
             "Number"
           ],
-          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
-        },
-        "limit": {
-          "type": "Number",
-          "description": "The number of rows."
-        },
-        "format": {
-          "type": [
-            "String",
-            "Array"
-          ],
-          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
-        },
-        "title": {
-          "type": [
-            "String",
-            "Number"
-          ],
-          "description": "A title above the component."
+          "description": "A last bar with the sum: total alone, or total=\"Revenue 2026\" to name it."
         },
         "where": {
           "type": "String",
@@ -1125,6 +1107,20 @@
         "date-column": {
           "type": "String",
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        },
+        "title": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "A title above the component."
+        },
+        "format": {
+          "type": [
+            "String",
+            "Array"
+          ],
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "download": {
           "type": [
@@ -1140,12 +1136,16 @@
           ],
           "description": "The height of the chart (400px)."
         },
-        "total": {
+        "sort-by": {
           "type": [
             "String",
             "Number"
           ],
-          "description": "A last bar with the sum: total alone, or total=\"Revenue 2026\" to name it."
+          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
+        },
+        "limit": {
+          "type": "Number",
+          "description": "The number of rows."
         },
         "params": {
           "type": "Object",
@@ -1170,36 +1170,6 @@
         "by": {
           "type": "String",
           "description": "The dimension to split by. Clicking one of its values filters the other components."
-        },
-        "sort-by": {
-          "type": [
-            "String",
-            "Number"
-          ],
-          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
-        },
-        "limit": {
-          "type": "Number",
-          "description": "The number of rows."
-        },
-        "format": {
-          "type": "String",
-          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
-        },
-        "where": {
-          "type": "String",
-          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
-        },
-        "date-column": {
-          "type": "String",
-          "description": "The column the period of the page and time apply to, when it is not the one of the table."
-        },
-        "download": {
-          "type": [
-            "String",
-            "Number"
-          ],
-          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
         },
         "title": {
           "type": [
@@ -1294,6 +1264,36 @@
         "selected": {
           "type": "Boolean",
           "description": "With sets: the card is the one chosen, whatever the view says (a template writes it on its default)."
+        },
+        "where": {
+          "type": "String",
+          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
+        },
+        "date-column": {
+          "type": "String",
+          "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        },
+        "format": {
+          "type": "String",
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+        },
+        "download": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
+        },
+        "sort-by": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
+        },
+        "limit": {
+          "type": "Number",
+          "description": "The number of rows."
         },
         "params": {
           "type": "Object",
@@ -1413,6 +1413,13 @@
           ],
           "description": "One or several dimensions: by=\"country, channel\". A click on a row filters on the first."
         },
+        "attributes": {
+          "type": [
+            "String",
+            "Array"
+          ],
+          "description": "Columns that describe a dimension: attributes=\"city, manager\"."
+        },
         "sort-by": {
           "type": [
             "String",
@@ -1459,13 +1466,6 @@
             "Number"
           ],
           "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
-        },
-        "attributes": {
-          "type": [
-            "String",
-            "Array"
-          ],
-          "description": "Columns that describe a dimension: attributes=\"city, manager\"."
         },
         "max-height": {
           "type": [

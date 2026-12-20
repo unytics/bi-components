@@ -125,11 +125,10 @@
     :is(period-filter, value-filter, option-filter):is(:first-child, :not(:is(period-filter, value-filter, option-filter)) + *)
   ) { grid-column-start: 1; }
 
-  /* The card of a component: the surface of the components, a fine edge, no shadow */
-  :where(body, bi-dashboard, tab-group > section, bi-row) > :where(
-    bar-chart, line-chart, area-chart, pie-chart, doughnut-chart, scatter-chart, histogram-chart, heatmap-chart,
-    funnel-chart, waterfall-chart, data-table, score-card, bar-chart-grid, metrics-explorer, tables-list, table-columns
-  ) {
+  /* The card of a component: the surface of the components, a fine edge, no shadow. [data-component]: any data
+     component once defined (src/components/base_chart.js, element.js), those of BIComponents.define included:
+     no list of tags to keep */
+  :where(body, bi-dashboard, tab-group > section, bi-row) > :where([data-component]) {
     background: var(--bic-bg, Canvas);
     border: 1px solid var(--bic-border, color-mix(in srgb, CanvasText 15%, transparent));
     border-radius: var(--bic-radius, .25rem);
@@ -181,6 +180,8 @@
   :where(body, bi-dashboard) :where(progress) { accent-color: var(--bic-primary, auto); width: 100%; }
   :where(body, bi-dashboard) :where(table) { width: 100%; border-collapse: collapse; font-size: .9375rem; font-variant-numeric: tabular-nums; }
   :where(body, bi-dashboard) :where(th, td) { text-align: left; vertical-align: top; padding: .5em .75em .5em 0; border-bottom: 1px solid var(--bic-border, currentColor); }
+  /* A long word, an address or code in a cell wraps rather than widen the page (a phone) */
+  :where(body, bi-dashboard) :where(th, td) { overflow-wrap: anywhere; }
   :where(body, bi-dashboard) :where(th) { font-size: .8125rem; font-weight: 600; color: var(--bic-muted, inherit); }
   /* Buttons and fields written by the page: the targets and states of the components' own */
   /* One height, and no native look: Safari on iOS draws a select, a date and a button each with its own height */

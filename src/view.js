@@ -9,8 +9,8 @@
 //   with the view value compare="" draws no comparison. `$$` starts a value that is a plain `$`: title="$$100 club".
 // - Who writes: <option-filter variable="name">, a component with sets="name" (a click on a <score-card> writes
 //   its measure, on the title of a <leaderboard-table> its dimension), the data-set buttons of a composed component
-//   (src/components/compose_element.js), or a script: dashboard.filters.setView(name, value).
-// - A composed component (level compose of src/registry.js) has view values of its own: the names its template
+//   (src/components/element.js), or a script: dashboard.filters.setView(name, value).
+// - A component with scope (src/registry.js) has view values of its own: the names its template
 //   reads and writes are kept as `<scope>.<name>`, its scope being its id, else its tag (measures-explorer, then
 //   measures-explorer-2...), so that two explorers of one page do not share their `measure`. See scopeHtml.
 // - It lives in the page state next to the options (src/dashboard.js), in the address as v.<name>=<value> with

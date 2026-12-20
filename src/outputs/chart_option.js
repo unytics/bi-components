@@ -7,7 +7,7 @@
 import { formatValue } from '../format.js';
 import { PALETTE_PAIRS } from '../dashboard.js';
 import { definitionOf } from '../registry.js';
-import { attrOf, optionContext } from '../definition_context.js';
+import { attrOf, echartsOption, optionContext } from '../definition_context.js';
 
 export const PRINT = { text: '#141413', muted: '#73726c', line: '#e3e0d5', background: '#ffffff', good: '#15803d', bad: '#b42318' };
 export const PALETTE = PALETTE_PAIRS.map(([light]) => light);
@@ -190,7 +190,7 @@ export function chartOption(block, { width = DEFAULT_WIDTH, height, locale = 'en
   }
   // A definition without a shape of its own (src/registry.js): the option of its page, in the light theme
   const definition = definitionOf(block.tag);
-  if (definition?.option) {
+  if (definition?.type === 'echarts' && definition.render) {
     return definedOption(definition, block, { locale });
   }
   // A component of a bundle of your own whose module was not given: its manifest says it is an image, the module draws it
@@ -203,7 +203,7 @@ export function chartOption(block, { width = DEFAULT_WIDTH, height, locale = 'en
 // The image of a definition drawn from its option: the chart of the page, in the colours of a printed one. The option
 // is written for a chart of the page, about 600 px wide: it is drawn at half the size of the image, then scaled up
 // (imageScale), as a screen of pixel ratio 2 would.
-export const imageScale = (block) => (!block.shape && definitionOf(block.tag)?.option ? 0.5 : 1);
+export const imageScale = (block) => (!block.shape && definitionOf(block.tag)?.type === 'echarts' ? 0.5 : 1);
 
 // The answer and the ctx a definition draws an image from: those of its page, in the colours of a printed one
 function printContext(block, { locale }) {
@@ -214,7 +214,7 @@ function printContext(block, { locale }) {
 
 function definedOption(definition, block, { locale }) {
   const { answer, ctx } = printContext(block, { locale });
-  const option = definition.option(answer, ctx);
+  const option = echartsOption(definition, answer, ctx, block.attrs);
   return { ...option, animation: false, backgroundColor: PRINT.background, color: option.color || PALETTE, textStyle: { fontFamily: FONT, color: PRINT.text, fontSize: 13, ...option.textStyle } };
 }
 

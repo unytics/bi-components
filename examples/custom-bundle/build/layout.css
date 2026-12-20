@@ -126,7 +126,7 @@
   ) { grid-column-start: 1; }
 
   /* The card of a component: the surface of the components, a fine edge, no shadow. [data-component]: any data
-     component once defined (src/components/base_chart.js, compose_element.js), those of BIComponents.define included:
+     component once defined (src/components/base_chart.js, element.js), those of BIComponents.define included:
      no list of tags to keep */
   :where(body, bi-dashboard, tab-group > section, bi-row) > :where([data-component]) {
     background: var(--bic-bg, Canvas);

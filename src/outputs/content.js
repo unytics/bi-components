@@ -24,10 +24,10 @@ import { componentQueries } from './plan.js';
 import { queryKey } from './key.js';
 import { dayText, dateTimeText, selectionLine } from './text.js';
 
-// A definition of kind table or explore that asks its own query (not a composition, not one without a query)
+// A definition of kind table or explore that asks its own query (not one with query: false)
 const drawsAnswer = (node) => {
   const definition = definitionAt(node);
-  return Boolean(definition) && ['table', 'explore'].includes(definition.manifest.kind) && definition.level !== 'compose' && !definition.query?.none;
+  return Boolean(definition) && ['table', 'explore'].includes(definition.manifest.kind) && !definition.query?.none;
 };
 
 
@@ -312,10 +312,10 @@ export function buildContent(root, output, options) {
     let dimensions = spec.dimensions?.length ? [...spec.dimensions] : [];
     let time = false;
     // Its block (src/registry.js, outputs.block), in the shape it names; without, a table of its answer in a message
-    // and an image of its option (or its svg) in a file. A definition with no image at all (levels html and element
-    // without outputs.svg) is a table of its answer everywhere.
+    // and an image of its option (or its svg) in a file. A definition with no image at all (an element without
+    // outputs.svg) is a table of its answer everywhere.
     const own = typeof definition.outputs?.block === 'function' ? definition.outputs.block(answer, outputContext(answer, attrs, by)) : null;
-    const drawn = definition.level === 'option' || typeof definition.outputs?.svg === 'function';
+    const drawn = definition.type === 'echarts' || typeof definition.outputs?.svg === 'function';
     if (!own && (['teams', 'slack', 'google_chat'].includes(kind) || !drawn)) {
       return answerTable(node, answer);
     }

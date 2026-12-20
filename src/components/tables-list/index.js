@@ -1,5 +1,5 @@
 // <tables-list>: every table known by the connector. Its declaration (declaration.js) and its drawing,
-// at the level element: a table of datatable.js of what the engine says of its tables, drawn again when the sources of
+// of type element: a table of datatable.js of what the engine says of its tables, drawn again when the sources of
 // the page are ready.
 import tablesList from './declaration.js';
 import { drawBuiltin } from '../../registry.js';

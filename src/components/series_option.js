@@ -1,5 +1,5 @@
 // The drawing the charts of series share (<bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>): the
-// ECharts option of an answer (src/registry.js, level option), and the checks of the page before its query. Their
+// ECharts option of an answer (src/registry.js, type echarts), and the checks of the page before its query. Their
 // declarations are src/components/series_charts.js. Pure module: no DOM, no ECharts (the colours and the clicks come
 // from ctx, src/definition_context.js).
 import { columnLabel, isDateColumn, parseFormat } from '../format.js';
@@ -401,7 +401,7 @@ function selectTool(ctx) {
 export function seriesDrawing(type) {
   return {
     tag: `${type}-chart`,
-    option: (answer, ctx) => seriesOption(type, answer, ctx),
+    render: (data, ctx) => seriesOption(type, data.answer, ctx),
     check: (spec, attrs) => checkDrawing(type, spec, attrs),
   };
 }

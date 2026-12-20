@@ -4,10 +4,10 @@
 //   npx bi-components bundle entry.js -o build/bi-components-custom.js
 //
 // No chart of ECharts is in it: the page never loads echarts.js.
-import { define, attributes, Component } from 'bi-components/core';
+import { define } from 'bi-components/core';
 import 'bi-components/tags/score-card';
 import 'bi-components/tags/leaderboard-table';
 import 'bi-components/tags/data-table';
 import targetBars from '../custom-components/components/target_bars.js';
 
-define(targetBars({ attributes, Component }));
+define(targetBars());

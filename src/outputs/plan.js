@@ -13,6 +13,7 @@ import { readOutputs, selection, selected } from './select.js';
 import { FILTER_TAGS, definitionAt, isData, partsOf, scopeDocument, verdictOf } from './kinds.js';
 import { queryKey } from './key.js';
 import { queryOf } from '../registry.js';
+import { isKeyFigure } from '../verdicts.js';
 import '../components/declarations.js';
 import { todayIn } from './text.js';
 
@@ -106,7 +107,7 @@ export function componentQueries(node, state) {
   // A component written as a definition (src/registry.js): its query, as in the page
   const spec = queryOf(definition, attrs, state);
   // A key figure asks the period compared beside it, with table and compare
-  const others = definition.outputs?.queries ?? (definition.level === 'figure' ? previousQuery : null);
+  const others = definition.outputs?.queries ?? (isKeyFigure(definition) ? previousQuery : null);
   const more = others ? others(spec, attrs, state) : {};
   return [{ role: 'main', spec }, ...Object.entries(more).filter(([, one]) => one).map(([role, one]) => ({ role, spec: one }))];
 }

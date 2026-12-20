@@ -4758,40 +4758,47 @@
 
 
 <h1 id="components-of-your-own">Components of your own<a class="headerlink" href="#components-of-your-own" title="Permanent link">¶</a></h1><div class="ex-head"><p class="ex-head__setup"><span class="ex-setup"><span class="ex-setup__code">1 · A</span><a class="ex-setup__guide" href="../../../guides/page-or-app/">1 · Your page or app</a><a class="ex-setup__guide" href="../../../guides/on-a-file/">A · On a file</a></span></p><a class="ex-head__shot" href="https://unytics.io/bi-components/examples/custom-components/"><img src="../../../assets/examples/custom-components.jpg" alt="Components of your own: maps, a map on OpenStreetMap tiles, a beeswarm, bars. Open live" width="1200" height="750"><span class="ex-head__open" aria-hidden="true">Open live</span></a></div>
-<p>The API to write a component (<code>BIComponents.define</code>, its levels, <code>ctx</code>, <code>outputs</code>) may change before 2.0: pin the
-version of the library a component is written for.</p>
-<p>Five components written outside the library, in this folder, with its public API only (<code>BIComponents.define</code>,
-<code>BIComponents.attributes</code>, <code>BIComponents.Component</code>). They sit next to the components of the library, share the filters
-of the page, and a click on a country filters the page as a click on a bar does (Ctrl / Cmd + click keeps only it).</p>
+<p>The API to write a component (<code>BIComponents.define</code>, its two types, <code>data</code>, <code>ctx</code>, <code>outputs</code>) may change before 2.0:
+pin the version of the library a component is written for.</p>
+<p>Six components written outside the library, in this folder, with its public API only (<code>BIComponents.define</code>). They sit
+next to the components of the library, share the filters of the page, and a click on a country filters the page as a
+click on a bar does (Ctrl / Cmd + click keeps only it).</p>
 <table>
 <thead>
 <tr>
 <th>Tag</th>
 <th>What it draws</th>
 <th>Drawn with</th>
-<th>Level of <code>define</code></th>
+<th><code>type</code></th>
 <th>In the outputs</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td><code>&lt;my-gauge&gt;</code></td>
+<td>A measure against its maximum</td>
+<td>ECharts (series gauge)</td>
+<td><code>echarts</code></td>
+<td>The same option as an image in an email and a PNG; a table in Slack and Teams</td>
+</tr>
+<tr>
 <td><code>&lt;my-choropleth-map&gt;</code></td>
 <td>The countries of Europe coloured by a measure</td>
-<td>SVG, projected by d3-geo</td>
-<td><code>html</code></td>
-<td>Its own image (<code>outputs.svg</code>) in an email and a PNG; bars in Slack and Teams</td>
+<td>ECharts (series map, the shapes given in <code>maps</code>)</td>
+<td><code>echarts</code></td>
+<td>The same option as an image in an email and a PNG; a table in Slack and Teams</td>
 </tr>
 <tr>
 <td><code>&lt;my-bubble-map&gt;</code></td>
 <td>A circle per country (or per place, with <code>lat</code> and <code>lon</code>), sized by a measure, coloured by a second</td>
-<td>SVG, d3-geo</td>
-<td><code>html</code></td>
+<td>SVG, projected by d3-geo</td>
+<td><code>element</code></td>
 <td>A table of its values; no PNG</td>
 </tr>
 <tr>
 <td><code>&lt;my-tile-map&gt;</code></td>
 <td>The countries coloured by a measure, over the tiles of OpenStreetMap, to pan and zoom</td>
-<td>Leaflet</td>
+<td>Leaflet (<code>mount</code>, <code>update</code>, <code>unmount</code>)</td>
 <td><code>element</code></td>
 <td>A table of its values; no PNG</td>
 </tr>
@@ -4799,14 +4806,14 @@ of the page, and a click on a country filters the page as a click on a bar does 
 <td><code>&lt;my-beeswarm&gt;</code></td>
 <td>One dot per day and country: the spread of a measure, the median marked</td>
 <td>Observable Plot</td>
-<td><code>html</code></td>
+<td><code>element</code></td>
 <td>Bars of the median of each country</td>
 </tr>
 <tr>
 <td><code>&lt;my-target-bars&gt;</code></td>
 <td>Each country against its target, as a progress bar</td>
 <td>HTML and CSS</td>
-<td><code>html</code></td>
+<td><code>element</code></td>
 <td>Bars of the share of each target</td>
 </tr>
 </tbody>
@@ -4824,49 +4831,59 @@ npx<span class="w"> </span>http-server<span class="w"> </span>-p<span class="w">
 <p>The maps work without tiles: the shapes are in <code>vendor/europe.js</code>. Only <code>&lt;my-tile-map&gt;</code> asks tiles, of
 <code>tile.openstreetmap.org</code> (<code>tiles="none"</code>: none).</p>
 <h2 id="how-a-component-is-written">How a component is written<a class="headerlink" href="#how-a-component-is-written" title="Permanent link">¶</a></h2>
-<p>Each file of <code>components/</code> returns a definition from what the library gives (<code>{ attributes, Component }</code>), so that the
-same file runs in the page and in Node (the tests, <code>bi-components validate</code>):</p>
+<p>Each file of <code>components/</code> returns one definition, so that the same file runs in the page, in a bundle and in Node (the
+tests, <code>bi-components validate</code>):</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// components/gauge.js</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
+<span class="w">  </span><span class="nx">tag</span><span class="o">:</span><span class="w"> </span><span class="s1">'my-gauge'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'echarts'</span><span class="p">,</span><span class="w">                                   </span><span class="c1">// render returns an ECharts option</span>
+<span class="w">  </span><span class="nx">summary</span><span class="o">:</span><span class="w"> </span><span class="s1">'A measure against its maximum, as a gauge.'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">attributes</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">measure</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">required</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">},</span><span class="w">                     </span><span class="c1">// the attribute of the library</span>
+<span class="w">    </span><span class="nx">max</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'integer'</span><span class="p">,</span><span class="w"> </span><span class="k">default</span><span class="o">:</span><span class="w"> </span><span class="mf">100</span><span class="p">,</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s1">'The end of the gauge.'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">render</span><span class="o">:</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">value</span><span class="p">,</span><span class="w"> </span><span class="nx">attrs</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">format</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
+<span class="w">    </span><span class="nx">series</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'gauge'</span><span class="p">,</span><span class="w"> </span><span class="nx">max</span><span class="o">:</span><span class="w"> </span><span class="nx">attrs</span><span class="p">.</span><span class="nx">max</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">value</span><span class="w"> </span><span class="p">}],</span><span class="w"> </span><span class="nx">detail</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">formatter</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">number</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">format</span><span class="p">(</span><span class="nx">number</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">  </span><span class="p">}),</span>
+<span class="p">});</span>
+</code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="c1">// components/target_bars.js (shortened)</span>
-<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">attributes</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
 <span class="w">  </span><span class="nx">tag</span><span class="o">:</span><span class="w"> </span><span class="s1">'my-target-bars'</span><span class="p">,</span>
-<span class="w">  </span><span class="nx">manifest</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w">                       </span><span class="c1">// what the reference a model reads and the validator know of it</span>
-<span class="w">    </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s1">'table'</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">summary</span><span class="o">:</span><span class="w"> </span><span class="s1">'Each value of by against its target...'</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">example</span><span class="o">:</span><span class="w"> </span><span class="s1">'&lt;my-target-bars measure="revenue" by="country" targets="France:120000, *:60000"&gt;&lt;/my-target-bars&gt;'</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">requires</span><span class="o">:</span><span class="w"> </span><span class="p">[[</span><span class="s1">'measure'</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="s1">'by'</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="s1">'targets'</span><span class="p">]],</span>
-<span class="w">    </span><span class="nx">attributes</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">attributes</span><span class="p">.</span><span class="nx">SHAPE_QUERY</span><span class="p">,</span><span class="w"> </span><span class="nx">targets</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'text'</span><span class="p">,</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s1">'...'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'element'</span><span class="p">,</span><span class="w">                                   </span><span class="c1">// render returns HTML</span>
+<span class="w">  </span><span class="nx">summary</span><span class="o">:</span><span class="w"> </span><span class="s1">'Each value of by against its target...'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">attributes</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">measure</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">required</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">by</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">required</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">targets</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">required</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s1">'The target of each value, * for the others: targets="France:120000, *:60000".'</span><span class="w"> </span><span class="p">},</span>
 <span class="w">  </span><span class="p">},</span>
-<span class="w">  </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w">                          </span><span class="c1">// what it cannot draw, as data: the page and the validators say it</span>
-<span class="w">    </span><span class="nx">check</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="k">if</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">targets</span><span class="o">:</span><span class="w"> </span><span class="s1">'not matches ...'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">code</span><span class="o">:</span><span class="w"> </span><span class="s1">'invalid-value'</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="s1">'&lt;my-target-bars&gt;: targets is ...'</span><span class="w"> </span><span class="p">}],</span>
-<span class="w">  </span><span class="p">},</span>
-<span class="w">  </span><span class="nx">html</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">css</span><span class="o">:</span><span class="w"> </span><span class="s1">'...'</span><span class="p">,</span>
-<span class="w">    </span><span class="c1">// HTML from the answer; data-value on a row: a click filters the page on it</span>
-<span class="w">    </span><span class="nx">render</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">answer</span><span class="p">,</span><span class="w"> </span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">answer</span><span class="p">.</span><span class="nx">rows</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">row</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`&lt;div data-value='</span><span class="si">${</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">row</span><span class="p">.</span><span class="nx">country</span><span class="p">)</span><span class="si">}</span><span class="sb">'&gt;...&lt;/div&gt;`</span><span class="p">).</span><span class="nx">join</span><span class="p">(</span><span class="s1">''</span><span class="p">),</span>
-<span class="w">  </span><span class="p">},</span>
-<span class="w">  </span><span class="nx">outputs</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w">                        </span><span class="c1">// as data, so that the Python package reads them too</span>
+<span class="w">  </span><span class="c1">// what it cannot draw, as data: the page and the validators say it</span>
+<span class="w">  </span><span class="nx">check</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="k">if</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">targets</span><span class="o">:</span><span class="w"> </span><span class="s1">'not matches ...'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">code</span><span class="o">:</span><span class="w"> </span><span class="s1">'invalid-value'</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="s1">'&lt;my-target-bars&gt;: targets is ...'</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">  </span><span class="nx">css</span><span class="o">:</span><span class="w"> </span><span class="s1">'...'</span><span class="p">,</span>
+<span class="w">  </span><span class="c1">// data-value on a row: a click filters the page on it</span>
+<span class="w">  </span><span class="nx">render</span><span class="o">:</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">rows</span><span class="p">,</span><span class="w"> </span><span class="nx">measure</span><span class="p">,</span><span class="w"> </span><span class="nx">by</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">format</span><span class="p">,</span><span class="w"> </span><span class="nx">escape</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">rows</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">row</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`&lt;div data-value="</span><span class="si">${</span><span class="nx">escape</span><span class="p">(</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">row</span><span class="p">[</span><span class="nx">by</span><span class="p">]))</span><span class="si">}</span><span class="sb">"&gt;...&lt;/div&gt;`</span><span class="p">).</span><span class="nx">join</span><span class="p">(</span><span class="s1">''</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">outputs</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w">                                         </span><span class="c1">// as data, so that the Python package reads them too</span>
 <span class="w">    </span><span class="nx">verdicts</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">slack</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">simplified</span><span class="o">:</span><span class="w"> </span><span class="s1">'is drawn as bars of the share of each target in Slack'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">xlsx</span><span class="o">:</span><span class="w"> </span><span class="s1">'pass'</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">},</span>
 <span class="w">    </span><span class="nx">shape</span><span class="o">:</span><span class="w"> </span><span class="s1">'horizontal-bars'</span><span class="p">,</span><span class="w"> </span><span class="nx">block</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">answer</span><span class="p">,</span><span class="w"> </span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">categories</span><span class="o">:</span><span class="w"> </span><span class="p">[...],</span><span class="w"> </span><span class="nx">series</span><span class="o">:</span><span class="w"> </span><span class="p">[...]</span><span class="w"> </span><span class="p">}),</span>
 <span class="w">  </span><span class="p">},</span>
 <span class="p">});</span>
 </code></pre></div>
-<p>The page loads the library and the components, in any order: a function pushed to <code>window.BIComponentsReady</code> runs
-once the library is there (at once if it already is), given <code>window.BIComponents</code>:</p>
+<p><code>components/index.js</code> defines them all: its default export, <code>({ define }) =&gt; ...</code>, is what the page pushes to
+<code>window.BIComponentsReady</code>, which runs it once the library is there (at once if it already is):</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"../../../dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
 <span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="nx">defineAll</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./components/index.js'</span><span class="p">;</span>
 <span class="w">  </span><span class="p">(</span><span class="nb">window</span><span class="p">.</span><span class="nx">BIComponentsReady</span><span class="w"> </span><span class="o">||=</span><span class="w"> </span><span class="p">[]).</span><span class="nx">push</span><span class="p">(</span><span class="nx">defineAll</span><span class="p">);</span>
 <span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>Three levels of <code>define</code> are used here: <code>html</code> (HTML or SVG from the answer: the maps, the beeswarm, the bars),
-<code>element</code> (a class that keeps its map of Leaflet from one answer to the next) and <code>outputs.svg</code> (the image of the map in
-an email and a PNG, drawn in Node). Every level, <code>ctx</code> and <code>outputs</code>: <a href="../../../reference/define/">Components of your own</a>.</p>
+<p>Both types, <code>data</code>, <code>ctx</code> and <code>outputs</code>: <a href="../../../reference/define/">Components of your own</a>. The tutorial:
+<a href="../../../guides/own-components/">Add your own components</a>.</p>
 <h2 id="the-ai-agent-and-the-validator">The AI agent and the validator<a class="headerlink" href="#the-ai-agent-and-the-validator" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>reference<span class="w"> </span>--components<span class="w"> </span>docs/examples/custom-components/components/index.js<span class="w">   </span><span class="c1"># what a model reads</span>
 npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>page.html<span class="w"> </span>--components<span class="w"> </span>docs/examples/custom-components/components/index.js
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>page.html:1  error  invalid-value  &lt;my-tile-map&gt;: tiles is an https address with {z}, {x} and {y}, or "none": tiles="https://tile.openstreetmap.org/{z}/{x}/{y}.png".
-page.html:2  warning  unknown-attribute  &lt;my-choropleth-map&gt; has no "fitt" attribute: it is ignored. Did you mean "fit"?
+page.html:2  warning  unknown-attribute  &lt;my-choropleth-map&gt; has no "nams" attribute: it is ignored. Did you mean "names"?
 </code></pre></div>
 <h2 id="in-a-sandboxed-frame">In a sandboxed frame<a class="headerlink" href="#in-a-sandboxed-frame" title="Permanent link">¶</a></h2>
 <p><code>embed.html</code> shows the dashboard in <code>embedDashboard</code>. A frame has no network: the Host gives it what it may load.</p>

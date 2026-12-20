@@ -3,8 +3,6 @@ import { sparklinePoints } from './sparkline.js';
 import { isNumberFormat, localizeDigits, readVariation, ruleOf, splitRules, variationBetween } from '../format.js';
 import { answerColumn, comparisonNote, formatOf, labelKey, previousColumn, variationFormat } from '../answer.js';
 import { localeOf } from '../i18n.js';
-import { optionContext } from '../definition_context.js';
-import { queryOf, setLevelClass } from '../registry.js';
 import { previousRange } from '../periods.js';
 import { comparisonMethod, displayName, splitList } from '../query_spec.js';
 import { loadLibrary } from './libraries.js';
@@ -87,7 +85,7 @@ const SPARKLINE_WIDTH = 120;
 const SPARKLINE_HEIGHT = 28;
 
 
-// What a key figure of a definition (src/registry.js, level figure: <score-card>) and a <bi-value> share: the
+// What a key figure (an element of one measure, src/components/element.js: <score-card>) and a <bi-value> share: the
 // queries of the value, of the period compared and of the trend, and what the card writes, as `figure`
 class KeyFigure extends ValueElement {
 
@@ -238,7 +236,7 @@ class KeyFigure extends ValueElement {
     return { lines, previous, width: SPARKLINE_WIDTH, height: SPARKLINE_HEIGHT, title };
   }
 
-  // What a key figure shows, for its definition to write (src/components/score_card.js)
+  // What a key figure shows, for its definition to write (src/components/element.js)
   async figure_of(result, spec) {
     const measure = spec.measures[0];
     const pattern = this.measure_format(result, measure);
@@ -257,72 +255,42 @@ class KeyFigure extends ValueElement {
     };
   }
 
-}
-
-// The element of a definition of level figure: the library asks and computes, the definition writes
-export function figureElement(definition) {
-  return class DefinedFigure extends KeyFigure {
-
-    get css() {
-      return `${definition.figure.css || ''}\n${RULE_CSS}`;
+  // sets="measure": a click writes the view value `measure` with the measure of the card (src/view.js); the card
+  // is chosen while the view has it (or with the attribute selected, which a template writes)
+  update_choice(measure) {
+    const name = this.getAttribute('sets');
+    if (!name) {
+      // (only a card that was a choice has something to take back)
+      if (this.choosing) {
+        this.removeAttribute('data-selected');
+        this.removeAttribute('role');
+      }
+      return;
     }
-
-    // The query of the definition; one row with table, as every value
-    build_spec() {
-      const spec = queryOf(definition, this.attributes_map, this.query_state());
-      return spec.mode === 'table' ? { ...spec, limit: 1 } : spec;
+    const chosen = this.hasAttribute('selected') || String(this.dashboard.filters.getView()[name] ?? '') === measure;
+    this.toggleAttribute('data-selected', chosen);
+    this.setAttribute('role', 'button');
+    this.setAttribute('aria-pressed', String(chosen));
+    if (this.tabIndex < 0) {
+      this.tabIndex = 0;
     }
-
-    async generate_html(result, spec) {
-      const figure = await this.figure_of(result, spec);
-      const ctx = optionContext(result, { spec, attr: (name) => this.getAttribute(name), locale: localeOf(this), lang: this.language });
-      this.contentElement.innerHTML = definition.figure.html(figure, ctx);
-      this.update_choice(spec.measures[0]);
-    }
-
-    // sets="measure": a click writes the view value `measure` with the measure of the card (src/view.js); the card
-    // is chosen while the view has it (or with the attribute selected, which a template writes)
-    get follows_view() {
-      return this.hasAttribute('sets');
-    }
-
-    update_choice(measure) {
-      const name = this.getAttribute('sets');
-      if (!name) {
-        // (only a card that was a choice has something to take back)
-        if (this.choosing) {
-          this.removeAttribute('data-selected');
-          this.removeAttribute('role');
+    if (!this.choosing) {
+      this.choosing = (event) => {
+        if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') {
+          return;
         }
-        return;
-      }
-      const chosen = this.hasAttribute('selected') || String(this.dashboard.filters.getView()[name] ?? '') === measure;
-      this.toggleAttribute('data-selected', chosen);
-      this.setAttribute('role', 'button');
-      this.setAttribute('aria-pressed', String(chosen));
-      if (this.tabIndex < 0) {
-        this.tabIndex = 0;
-      }
-      if (!this.choosing) {
-        this.choosing = (event) => {
-          if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') {
-            return;
-          }
-          event.preventDefault();
-          const sets = this.getAttribute('sets');
-          const own = splitList(this.getAttribute('measure'))[0];
-          if (sets && own) {
-            this.dashboard.filters.setView(sets, own);
-          }
-        };
-        this.addEventListener('click', this.choosing);
-        this.addEventListener('keydown', this.choosing);
-      }
+        event.preventDefault();
+        const sets = this.getAttribute('sets');
+        const own = splitList(this.getAttribute('measure'))[0];
+        if (sets && own) {
+          this.dashboard.filters.setView(sets, own);
+        }
+      };
+      this.addEventListener('click', this.choosing);
+      this.addEventListener('keydown', this.choosing);
     }
+  }
 
-  };
 }
-
-setLevelClass('figure', figureElement);
 
 export { KeyFigure, RULE_CSS, format as formatFigure };

@@ -1,17 +1,29 @@
-// What a definition (src/registry.js) is given to draw: the `ctx` of option(answer, ctx) and of figure.html(figure,
-// ctx). The same object in the page (src/components/echarts.js, with the colours of the theme and the selection of
-// the page) and in the images of the outputs (src/outputs/chart_option.js, light colours, no selection). Every name
-// here is public: a definition outside the library reads them. Pure module.
+// What a definition (src/registry.js) is given to draw: the `data` and the `ctx` of render(data, ctx), for both types.
+// The same objects in the page (src/components/echarts.js and element.js, with the colours of the theme and the
+// selection of the page) and in the images of the outputs (src/outputs/chart_option.js, light colours, no
+// selection). Every name here is public: a definition outside the library reads them. Pure module.
 //
-//   spec                 the query of the component, as asked
-//   by                   the first dimension of by, or null: what a click filters on
-//   attr(name)           an attribute as written, null when absent
+// data (renderData): its answer, read
+//   rows                 the rows of the answer, by the names of its columns
+//   measure, measures    the name of the (first) measure, of every measure: the columns of rows that hold them
+//   by                   the name of the first dimension of by, or null
+//   value, text          the value of the measure in the first row, and as text in its format
+//   attrs                its attributes, typed: a number, true / false, a list (measures, dimensions), else a text;
+//                        the default of the definition when not written
+//   answer, extras       the answer as the engine gave it, and the answers of query.extras by name
+//
+// ctx
+//   format(value)        a value as text, in the format of the measure; format(value, 'orders') in that of a column;
+//                        format(value, { compact: true }), format(value, { column, compact }); format(value, 'pct')
+//                        in a format; the locale of the component
 //   label(column)        the name of a column for people: its label in the answer, else its name
 //   formatOf(column)     the format of a column: format="..." of the tag, else the one of the answer
-//   format(value, format, { compact })   a value as text, in the locale of the component
 //   msg(key, params)     a text of the dictionary (src/i18n.js), in the language of the component
 //   escape(text)         text for HTML: a tooltip formatter of ECharts writes HTML
 //   selection            the values of by selected in the page, as text (none in an image)
+//   selected(value)      is the value of by selected in the page
+//   spec                 the query of the component, as asked
+//   attr(name)           an attribute as written, null when absent
 //   selectable(values, { index })  a click on a mark filters by on values.get(label) (index: the item of an
 //                        array value that holds the label)
 //   selectionOf(dimension)  the values of another dimension selected in the page (the one of a legend)
@@ -29,6 +41,7 @@ import { formatOf as answerFormat } from './answer.js';
 import { msg } from './i18n.js';
 import { splitList } from './query_spec.js';
 import { namesMeasure } from './components/series.js';
+import { typedAttributes } from './definition_shape.js';
 
 // format="eur, margin_rate:pct": the format of a column, else the one of the tag, else the answer's
 export function formatIn(written, answer, name) {
@@ -74,16 +87,30 @@ export function optionContext(answer, {
   spec, attr, locale = 'en', lang = 'en', printing = false, colors = null, selection = [], selectable = () => {}, fade = pureColors.fade, mix = pureColors.mix,
   selectionOf = () => [], legend = () => {}, color = (written, fallback) => (String(written).startsWith('var(') ? fallback : written), width = 600, send = () => {},
 }) {
+  const formatOf = (column) => formatIn(attr('format'), answer, column);
+  const measure = spec?.measures?.[0] ?? null;
+  const columns = new Set([...(answer?.columns || []).map((column) => column?.name), ...(spec?.measures || []), ...(spec?.dimensions || [])]);
+  const texts = selection.map(String);
   return {
     spec,
     by: splitList(attr('by'))[0] || null,
     attr,
     label: (column) => columnLabel(answer, column, { spec, lang }),
-    formatOf: (column) => formatIn(attr('format'), answer, column),
-    format: (value, format, more) => formatValue(value, format, { locale, ...more }),
+    formatOf,
+    // format(value): the format of the measure; format(value, column), format(value, { column, compact }), or a format
+    format(value, ...how) {
+      const [first, more] = how;
+      if (!how.length || (first && typeof first === 'object')) {
+        const { column = measure, ...options } = first || {};
+        return formatValue(value, column === null ? undefined : formatOf(column), { locale, ...options });
+      }
+      const format = typeof first === 'string' && columns.has(first) ? formatOf(first) : first;
+      return formatValue(value, format, { locale, ...more });
+    },
     msg: (key, params) => msg(key, params, lang),
     escape: escapeHtml,
     selection,
+    selected: (value) => texts.includes(String(value)),
     selectable,
     selectionOf,
     legend,
@@ -96,4 +123,46 @@ export function optionContext(answer, {
     locale,
     send,
   };
+}
+
+// The data of render(data, ctx): the answer read (see above). `attributes`: those of its manifest, to type them;
+// `written`: every attribute of the tag as written (param-* too), else those of the manifest read with ctx.attr
+export function renderData(answer, ctx, attributes = {}, written = null) {
+  const spec = ctx.spec || {};
+  const measures = spec.measures ?? [];
+  const measure = measures[0] ?? null;
+  const rows = answer?.rows || [];
+  const value = measure !== null ? rows[0]?.[measure] ?? null : null;
+  const attrs = written ?? Object.fromEntries(Object.keys(attributes).map((name) => [name, ctx.attr(name)]).filter(([, one]) => one !== null));
+  return {
+    rows,
+    measure,
+    measures,
+    by: ctx.by,
+    value,
+    text: measure !== null && value !== null ? ctx.format(value) : null,
+    attrs: typedAttributes(attributes, attrs),
+    answer,
+    extras: answer?.extras || {},
+  };
+}
+
+// The option of a definition of type echarts: render(data, ctx). A click on a mark named by a value of by filters the
+// page on it (a bar, a region of a map); render may say otherwise with ctx.selectable.
+export function echartsOption(definition, answer, ctx, written = null) {
+  const data = renderData(answer, ctx, definition.manifest.attributes, written);
+  if (data.by) {
+    ctx.selectable(new Map(data.rows.map((row) => [String(row[data.by]), row[data.by]])));
+  }
+  return definition.render(data, ctx);
+}
+
+// Registers the maps of a definition of type echarts (maps: { name: GeoJSON }) on the ECharts that draws it: the
+// page's, or the one of the outputs
+export function registerMaps(echarts, definition) {
+  for (const [name, geo] of Object.entries(definition?.maps || {})) {
+    if (!echarts.getMap?.(name)) {
+      echarts.registerMap(name, geo);
+    }
+  }
 }

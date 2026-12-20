@@ -2826,10 +2826,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-write-the-module" class="md-nav__link">
+  <a href="#part-1-your-first-component" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Write the module
+        Part 1: your first component
       
     </span>
   </a>
@@ -2837,21 +2837,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-load-it-with-or-without-a-bundle" class="md-nav__link">
+  <a href="#part-2-distribute-it-in-the-company" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Load it, with or without a bundle
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#3-tell-the-tools" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3. Tell the tools
+        Part 2: distribute it in the company
       
     </span>
   </a>
@@ -4672,10 +4661,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-write-the-module" class="md-nav__link">
+  <a href="#part-1-your-first-component" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Write the module
+        Part 1: your first component
       
     </span>
   </a>
@@ -4683,21 +4672,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-load-it-with-or-without-a-bundle" class="md-nav__link">
+  <a href="#part-2-distribute-it-in-the-company" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Load it, with or without a bundle
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#3-tell-the-tools" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3. Tell the tools
+        Part 2: distribute it in the company
       
     </span>
   </a>
@@ -4736,7 +4714,7 @@
 
 
 <h1 id="add-your-own-components">Add your own components<a class="headerlink" href="#add-your-own-components" title="Permanent link">¶</a></h1>
-<p>A company adds its own tags next to those of the library: a gauge, a map, a table in its house style. Each is a definition of <a href="../../reference/define/"><code>BIComponents.define</code></a>, written once in one module. It shares the filters and the period of the page, the validator checks it, the reference a model reads lists it, and the outputs send it. Neither the library nor the Python package is rebuilt.</p>
+<p>A company adds its own tags next to those of the library: a gauge, a map, a table in its house style. Each is one object given to <a href="../../reference/define/"><code>BIComponents.define</code></a>. It shares the filters and the period of the page, the validator checks it, the reference a model reads lists it, and the outputs send it. Neither the library nor the Python package is rebuilt.</p>
 <figure class="dg-figure">
 <svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="310" viewBox="0 0 340 310" role="img" aria-label="Your components are one module, acme-components.mjs. Four readers take it: your page, which loads bi-components.js and pushes the module to BIComponentsReady; a bundle of your own, built by bi-components bundle; the validator, the reference and the outputs of the command line, with --components, in Node or in the renderer of the Python wheel; and the Python package, which reads the JSON that bi-components manifest writes from it.">
 <style>
@@ -4785,51 +4763,81 @@
 <p><a href="https://unytics.io/bi-components/examples/custom-components/"><img alt="Components of your own" loading="lazy" src="../../assets/examples/custom-components.jpg#only-light" /><img alt="Components of your own" loading="lazy" src="../../assets/examples/custom-components-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
 <p><strong>Components of your own</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">1 · A</span><a class="ex-setup__guide" href="../../guides/page-or-app/">1 · Your page or app</a><a class="ex-setup__guide" href="../../guides/on-a-file/">A · On a file</a></span></p>
-<p>Five components written outside the library with BIComponents.define: two maps, a map on OpenStreetMap tiles, a beeswarm, bars against targets.</p>
+<p>Six components written outside the library with BIComponents.define: a gauge and a map of ECharts, a map of d3-geo, a map on OpenStreetMap tiles, a beeswarm, bars against targets.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/custom-components/">Open live</a> <a class="md-button" href="../../examples/code/custom-components/">How it is built</a></p>
 </div>
 </div>
-<h2 id="1-write-the-module">1. Write the module<a class="headerlink" href="#1-write-the-module" title="Permanent link">¶</a></h2>
-<div class="highlight"><span class="filename">acme-components.mjs</span><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">define</span><span class="p">,</span><span class="w"> </span><span class="nx">attributes</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<h2 id="part-1-your-first-component">Part 1: your first component<a class="headerlink" href="#part-1-your-first-component" title="Permanent link">¶</a></h2>
+<h3 id="a-chart-of-echarts">A chart of ECharts<a class="headerlink" href="#a-chart-of-echarts" title="Permanent link">¶</a></h3>
+<div class="highlight"><span class="filename">acme-components.mjs</span><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">define</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nx">define</span><span class="p">({</span>
-<span class="w">    </span><span class="nx">tag</span><span class="o">:</span><span class="w"> </span><span class="s1">'acme-gauge'</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">manifest</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">      </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s1">'chart'</span><span class="p">,</span><span class="w"> </span><span class="nx">summary</span><span class="o">:</span><span class="w"> </span><span class="s1">'A measure against its maximum, as a gauge.'</span><span class="p">,</span>
-<span class="w">      </span><span class="nx">example</span><span class="o">:</span><span class="w"> </span><span class="s1">'&lt;acme-gauge measure="revenue" max="100000"&gt;&lt;/acme-gauge&gt;'</span><span class="p">,</span>
-<span class="w">      </span><span class="nx">requires</span><span class="o">:</span><span class="w"> </span><span class="p">[[</span><span class="s1">'measure'</span><span class="p">]],</span>
-<span class="w">      </span><span class="nx">attributes</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">attributes</span><span class="p">.</span><span class="nx">SHAPE_CHART</span><span class="p">,</span><span class="w"> </span><span class="nx">max</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'integer'</span><span class="p">,</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s1">'The end of the gauge.'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">tag</span><span class="o">:</span><span class="w"> </span><span class="s1">'acme-gauge'</span><span class="p">,</span><span class="w">                                  </span><span class="c1">// 1. its name, with a prefix of your own</span>
+<span class="w">    </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'echarts'</span><span class="p">,</span><span class="w">                                    </span><span class="c1">// 2. render returns an ECharts option</span>
+<span class="w">    </span><span class="nx">summary</span><span class="o">:</span><span class="w"> </span><span class="s1">'A measure against its maximum, as a gauge.'</span><span class="p">,</span><span class="w">   </span><span class="c1">// 3. what a model reads</span>
+<span class="w">    </span><span class="nx">attributes</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w">                                       </span><span class="c1">// 4. what an author writes on the tag</span>
+<span class="w">      </span><span class="nx">measure</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">required</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nx">max</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'integer'</span><span class="p">,</span><span class="w"> </span><span class="k">default</span><span class="o">:</span><span class="w"> </span><span class="mf">100</span><span class="p">,</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s1">'The end of the gauge.'</span><span class="w"> </span><span class="p">},</span>
 <span class="w">    </span><span class="p">},</span>
-<span class="w">    </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">multi</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="nx">option</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">answer</span><span class="p">,</span><span class="w"> </span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">series</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'gauge'</span><span class="p">,</span><span class="w"> </span><span class="nx">max</span><span class="o">:</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">attr</span><span class="p">(</span><span class="s1">'max'</span><span class="p">))</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="mf">100</span><span class="p">,</span>
-<span class="w">      </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="nx">answer</span><span class="p">.</span><span class="nx">rows</span><span class="p">[</span><span class="mf">0</span><span class="p">]</span><span class="o">?</span><span class="p">.[</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">spec</span><span class="p">.</span><span class="nx">measures</span><span class="p">[</span><span class="mf">0</span><span class="p">]]</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">    </span><span class="nx">render</span><span class="o">:</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">value</span><span class="p">,</span><span class="w"> </span><span class="nx">attrs</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w">                    </span><span class="c1">// 5. the answer in, the option out</span>
+<span class="w">      </span><span class="nx">series</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'gauge'</span><span class="p">,</span><span class="w"> </span><span class="nx">max</span><span class="o">:</span><span class="w"> </span><span class="nx">attrs</span><span class="p">.</span><span class="nx">max</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">value</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">    </span><span class="p">}),</span>
 <span class="w">  </span><span class="p">});</span>
 <span class="p">};</span>
 </code></pre></div>
-<p>The tag starts with a prefix of your own. The default export takes what the library gives, so the same file runs in the page, in a bundle and in Node. The levels (<code>option</code>, <code>html</code>, <code>element</code>...), <code>ctx</code> and <code>outputs</code>: <a href="../../reference/define/">Components of your own</a>.</p>
-<h2 id="2-load-it-with-or-without-a-bundle">2. Load it, with or without a bundle<a class="headerlink" href="#2-load-it-with-or-without-a-bundle" title="Permanent link">¶</a></h2>
-<p><strong>Without a bundle</strong>, the page loads the library as it is, then your module:</p>
+<p>A dashboard then writes <code>&lt;acme-gauge measure="revenue" max="100000"&gt;&lt;/acme-gauge&gt;</code>. Read it line by line:</p>
+<ol>
+<li><code>tag</code>: the name of the element. Start it with a prefix of your own (<code>acme-</code>): the first words of the tags of the library are kept for the library.</li>
+<li><code>type</code>: <code>echarts</code> when it is a chart ECharts draws (a gauge, a sankey, a radar, a map of your GeoJSON), <code>element</code> when it is HTML.</li>
+<li><code>summary</code>: one sentence. A model reads it to choose the tag, and the reference lists it.</li>
+<li><code>attributes</code>: <code>measure</code> is a name of the library, so it comes with its type, its description and the mistakes the validator catches (<code>metric="..."</code>); <code>required: true</code> makes it required. <code>max</code> is yours: it says its type and what it is. The library adds what every component takes: <code>title</code>, <code>where</code>, <code>table</code>, <code>format</code>, <code>height</code>...</li>
+<li><code>render(data, ctx)</code>: the library asks the query of the attributes, then gives <code>data</code>, the answer read: <code>value</code> is the measure of the first row, <code>attrs.max</code> the attribute as a number (<code>100</code> when not written). It returns the option.</li>
+</ol>
+<p>What you did not write, the library does for every <code>echarts</code>: the query, the states (loading, empty, error), the theme, resizing, the downloads, printing, the text for screen readers, the image in an email and the table in Slack.</p>
+<h3 id="html-of-your-own">HTML of your own<a class="headerlink" href="#html-of-your-own" title="Permanent link">¶</a></h3>
+<div class="highlight"><span class="filename">acme-components.mjs (in the same function)</span><pre><span></span><code><span class="nx">define</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">tag</span><span class="o">:</span><span class="w"> </span><span class="s1">'acme-bars'</span><span class="p">,</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'element'</span><span class="p">,</span><span class="w">                    </span><span class="c1">// render returns HTML</span>
+<span class="w">  </span><span class="nx">summary</span><span class="o">:</span><span class="w"> </span><span class="s1">'A measure by a dimension, as bars in HTML. A click on a bar filters the page.'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">attributes</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">measure</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">required</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">by</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">required</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">css</span><span class="o">:</span><span class="w"> </span><span class="s1">'.row { display: grid; grid-template-columns: 8rem 1fr 5rem; gap: .5rem; } .bar { background: var(--bic-primary); }'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">render</span><span class="o">:</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">rows</span><span class="p">,</span><span class="w"> </span><span class="nx">measure</span><span class="p">,</span><span class="w"> </span><span class="nx">by</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">format</span><span class="p">,</span><span class="w"> </span><span class="nx">escape</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">max</span><span class="p">(...</span><span class="nx">rows</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">row</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">row</span><span class="p">[</span><span class="nx">measure</span><span class="p">]));</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">rows</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">row</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`</span>
+<span class="sb">      &lt;div class="row" data-value="</span><span class="si">${</span><span class="nx">escape</span><span class="p">(</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">row</span><span class="p">[</span><span class="nx">by</span><span class="p">]))</span><span class="si">}</span><span class="sb">"&gt;</span>
+<span class="sb">        &lt;span&gt;</span><span class="si">${</span><span class="nx">escape</span><span class="p">(</span><span class="nx">row</span><span class="p">[</span><span class="nx">by</span><span class="p">])</span><span class="si">}</span><span class="sb">&lt;/span&gt;</span>
+<span class="sb">        &lt;span class="bar" style="width: </span><span class="si">${</span><span class="p">(</span><span class="mf">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">row</span><span class="p">[</span><span class="nx">measure</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">max</span><span class="p">).</span><span class="nx">toFixed</span><span class="p">(</span><span class="mf">1</span><span class="p">)</span><span class="si">}</span><span class="sb">%"&gt;&lt;/span&gt;</span>
+<span class="sb">        &lt;span&gt;</span><span class="si">${</span><span class="nx">escape</span><span class="p">(</span><span class="nx">format</span><span class="p">(</span><span class="nx">row</span><span class="p">[</span><span class="nx">measure</span><span class="p">]))</span><span class="si">}</span><span class="sb">&lt;/span&gt;</span>
+<span class="sb">      &lt;/div&gt;`</span><span class="p">).</span><span class="nx">join</span><span class="p">(</span><span class="s1">''</span><span class="p">);</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+</code></pre></div>
+<p><code>rows</code> are the rows of the answer, by the names of their columns: <code>measure</code> and <code>by</code> hold those names (<code>revenue</code>, <code>country</code>). <code>ctx.format</code> writes a value in the format of the measure, <code>ctx.escape</code> makes a text safe in HTML. <code>data-value</code> on a row is enough for a click to filter the page on that value, as a click on a bar of <code>&lt;bar-chart&gt;</code> does.</p>
+<p>An <code>element</code> of one measure and no <code>by</code> is a key figure: <code>data</code> also has <code>text</code> (the value formatted), <code>title</code>, <code>comparison</code> (with <code>compare="previous"</code>) and <code>trend</code> (with <code>sparkline</code>). Everything <code>data</code> and <code>ctx</code> hold, <code>query</code>, <code>check</code>, <code>outputs</code>, <code>mount</code> for a library such as Leaflet: <a href="../../reference/define/">the reference</a>.</p>
+<h3 id="try-it">Try it<a class="headerlink" href="#try-it" title="Permanent link">¶</a></h3>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.30.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
-<span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="nx">defineAcme</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'/js/acme-components.mjs'</span><span class="p">;</span>
+<span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="nx">defineAcme</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./acme-components.mjs'</span><span class="p">;</span>
 <span class="w">  </span><span class="p">(</span><span class="nb">window</span><span class="p">.</span><span class="nx">BIComponentsReady</span><span class="w"> </span><span class="o">||=</span><span class="w"> </span><span class="p">[]).</span><span class="nx">push</span><span class="p">(</span><span class="nx">defineAcme</span><span class="p">);</span>
 <span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">acme-gauge</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">max</span><span class="o">=</span><span class="s">"100000"</span><span class="p">&gt;&lt;/</span><span class="nt">acme-gauge</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">acme-bars</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span><span class="p">&gt;&lt;/</span><span class="nt">acme-bars</span><span class="p">&gt;</span>
 </code></pre></div>
+<p>A function pushed to <code>window.BIComponentsReady</code> runs once the library is there (at once if it already is): the module can load before or after it. A definition written wrong is refused with a message that says what to write.</p>
+<h2 id="part-2-distribute-it-in-the-company">Part 2: distribute it in the company<a class="headerlink" href="#part-2-distribute-it-in-the-company" title="Permanent link">¶</a></h2>
+<p>The same file serves every dashboard, the validator and the outputs: its default export takes <code>{ define }</code>, so it runs in the page, in a bundle and in Node.</p>
+<h3 id="without-a-bundle">Without a bundle<a class="headerlink" href="#without-a-bundle" title="Permanent link">¶</a></h3>
+<p>Every page loads the library as it is, then your file, as in <a href="#try-it">Try it</a>. Host the file next to your dashboards (<code>/js/acme-components.mjs</code>), or publish it as a package of your company.</p>
 <p>A sandboxed frame of <a href="../../reference/embed-dashboard/"><code>embedDashboard</code></a> loads classic scripts only: put the two lines of the module script in <code>acme-frame.js</code>, build it with <code>npx esbuild acme-frame.js --bundle --format=iife --outfile=acme-frame.min.js</code>, and give it in <code>resources</code>.</p>
-<p><strong>With a bundle of your own</strong>, one script holds the core, the components of the library you choose and yours:</p>
-<div class="highlight"><span class="filename">entry.js</span><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">define</span><span class="p">,</span><span class="w"> </span><span class="nx">attributes</span><span class="p">,</span><span class="w"> </span><span class="nx">Component</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/core'</span><span class="p">;</span>
+<h3 id="with-a-bundle">With a bundle<a class="headerlink" href="#with-a-bundle" title="Permanent link">¶</a></h3>
+<p>One script holds the core of the library, the components of the library you choose and yours: a page loads it in place of <code>bi-components.js</code>, and a component left out is never downloaded.</p>
+<div class="highlight"><span class="filename">entry.js</span><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">define</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/core'</span><span class="p">;</span>
 <span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/tags/score-card'</span><span class="p">;</span>
 <span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/tags/bar-chart'</span><span class="p">;</span>
 <span class="k">import</span><span class="w"> </span><span class="nx">defineAcme</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./acme-components.mjs'</span><span class="p">;</span>
 
-<span class="nx">defineAcme</span><span class="p">({</span><span class="w"> </span><span class="nx">define</span><span class="p">,</span><span class="w"> </span><span class="nx">attributes</span><span class="p">,</span><span class="w"> </span><span class="nx">Component</span><span class="w"> </span><span class="p">});</span>
+<span class="nx">defineAcme</span><span class="p">({</span><span class="w"> </span><span class="nx">define</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
-<p><code>npm install bi-components</code>, <code>npm install --save-dev esbuild</code>, then <code>npx bi-components bundle entry.js -o public/bi/bi-components-acme.js</code> writes the bundle, the files it loads and its manifest, <code>bi-components-acme.manifest.json</code>. A page loads the bundle in place of <code>bi-components.js</code>; a Host gives <code>embedDashboard</code> its address (<code>components</code>) and its manifest (<code>bundle</code>). A tag of the library left out is an error, <code>not-in-bundle</code>, that names the import to add. See <a href="../../reference/bundle/">A bundle of your own</a>.</p>
-<h2 id="3-tell-the-tools">3. Tell the tools<a class="headerlink" href="#3-tell-the-tools" title="Permanent link">¶</a></h2>
-<div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>page.html<span class="w"> </span>--components<span class="w"> </span>acme-components.mjs
-npx<span class="w"> </span>bi-components<span class="w"> </span>render<span class="w"> </span>page.html<span class="w"> </span>--components<span class="w"> </span>acme-components.mjs<span class="w"> </span>--answers<span class="w"> </span>answers.json
-npx<span class="w"> </span>bi-components<span class="w"> </span>manifest<span class="w"> </span>--components<span class="w"> </span>acme-components.mjs<span class="w"> </span>&gt;<span class="w"> </span>acme-components.json
-</code></pre></div>
+<p><code>npm install bi-components</code>, <code>npm install --save-dev esbuild</code>, then <code>npx bi-components bundle entry.js -o public/bi/bi-components-acme.js</code> writes the bundle, the files it loads and its manifest, <code>bi-components-acme.manifest.json</code>. A Host gives <code>embedDashboard</code> its address (<code>components</code>) and its manifest (<code>bundle</code>). A tag of the library left out is an error, <code>not-in-bundle</code>, that names the import to add. See <a href="../../reference/bundle/">A bundle of your own</a>.</p>
+<h3 id="tell-the-tools">Tell the tools<a class="headerlink" href="#tell-the-tools" title="Permanent link">¶</a></h3>
 <table>
 <thead>
 <tr>
@@ -4840,7 +4848,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>manifest<span cl
 <tbody>
 <tr>
 <td>Validator, reference, render on the command line</td>
-<td><code>--components acme-components.mjs</code>; with a bundle, <code>--bundle</code> its manifest too</td>
+<td><code>npx bi-components validate page.html --components acme-components.mjs</code> (<code>reference</code>, <code>render</code> the same); with a bundle, <code>--bundle</code> its manifest too</td>
 </tr>
 <tr>
 <td>Render in Python (<code>Artifact.render</code>, <code>plan</code>)</td>
@@ -4848,7 +4856,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>manifest<span cl
 </tr>
 <tr>
 <td>Validator and reference in Python (<code>Artifact.validate</code>, <code>engine.reference</code>, <code>create_mcp_server</code>)</td>
-<td><code>components="acme-components.json"</code>, or the manifest of the bundle</td>
+<td><code>components="acme-components.json"</code>, written by <code>npx bi-components manifest --components acme-components.mjs &gt; acme-components.json</code>, or the manifest of the bundle</td>
 </tr>
 <tr>
 <td>The Host and the conversation loop</td>
@@ -4867,7 +4875,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>manifest<span cl
 </thead>
 <tbody>
 <tr>
-<td>Every level, <code>ctx</code>, <code>query.check</code>, <code>outputs</code></td>
+<td>Both types, <code>data</code> and <code>ctx</code>, <code>check</code>, <code>outputs</code></td>
 <td><a href="../../reference/define/">Components of your own</a></td>
 </tr>
 <tr>
@@ -4875,7 +4883,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>manifest<span cl
 <td><a href="../../reference/bundle/">A bundle of your own</a></td>
 </tr>
 <tr>
-<td>Five components: maps, a beeswarm, bars against targets</td>
+<td>Six components: a gauge, maps, a beeswarm, bars against targets</td>
 <td><a href="../../examples/code/custom-components/">Components of your own · 1 · A</a></td>
 </tr>
 <tr>

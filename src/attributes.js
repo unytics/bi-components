@@ -1,8 +1,8 @@
 // The attributes the data components share, as the manifest describes them (src/manifest.js): one object per attribute,
 // used by every tag that has it, so that componentsReference() describes it once. A definition of a component
-// (src/registry.js, BIComponents.define) builds the attributes of its tag from them:
+// (BIComponents.define, src/definition_shape.js) names those it takes, by their name in LIBRARY:
 //
-//   attributes: { ...ATTRIBUTES.CHART_QUERY, measure: ATTRIBUTES.measures }
+//   attributes: { measure: { required: true }, by: {}, compare: { only: null } }
 //
 // Pure module (no DOM): the browser, Node and the build read it.
 
@@ -53,91 +53,43 @@ const download = { type: 'text', description: 'A download button: download alone
 const selectTool = { type: 'text', internal: true, description: 'Set by <bar-chart-grid> on its charts.' };
 
 
-const QUERY = { table, measure, by, 'sort-by': sortBy, limit, format, title, where, 'date-column': dateColumn, time, compare };
-QUERY.download = download;
-const CHART = { ...QUERY, height, select_tool: selectTool, normalized };
-const SERIES_CHART = {
-  ...CHART, measure: measures, format: seriesFormat, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, stacked, reference,
-  'repeat-by': repeatBy,
-  labels, axis, colors, annotations, tooltip,
-};
-const PIE_CHART = { ...CHART, labels, colors, tooltip };
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
-const MEASURE_REQUIRED = [['measure']];
-
-// The charts of shapes (scatter, histogram, heatmap, funnel, waterfall): the attributes of a query, without time series, comparison or
-// stacking (a heatmap takes time back, with its own meaning)
-const { time: _shapeTime, compare: _shapeCompare, ...SHAPE_QUERY } = QUERY;
-const SHAPE_CHART = { ...SHAPE_QUERY, height };
-// The bins come in their order, a thousand at most
-const { 'sort-by': _histogramSort, 'sort-asc': _histogramSortAsc, limit: _histogramLimit, ...HISTOGRAM_ATTRIBUTES } = SHAPE_CHART;
 
 const maxHeight = { type: 'css-length', description: 'The height from which the table scrolls, under a fixed header.' };
 
-// A table draws the columns it declares: a time series has none
-const { time: _time, ...TABLE_QUERY } = QUERY;
-// A key figure has no time series; its title, its comparison and its format are its own
-const { title: _title, compare: _compare, time: _valueTime, ...VALUE_QUERY } = QUERY;
-// A value in a sentence: one row, no download
-const { by: _valueBy, 'sort-by': _valueSort, limit: _valueLimit, download: _valueDownload, ...SENTENCE_QUERY } = VALUE_QUERY;
 // Shared by <score-card> and <bi-value>
 const valueCompare = { type: 'enum', values: COMPARISONS, open: true, description: 'The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column.' };
 const compareLabel = { type: 'text', description: 'A short text after the change: compare-label="vs last year".' };
 // Shared by <score-card>, <bi-value> and <data-table>: how the change of their measures reads
 const variation = { type: 'enum', values: VARIATIONS, description: 'How the change reads: ratio (+6.7%, default), or absolute, in the unit of the measure: +2.0 pts for a pct, +3 for a count.' };
 const good = { type: 'enum', values: ['up', 'down', 'none'], description: 'Which change is good news, in green: up (default), down for a cost or a churn rate, none for no colour.' };
+// What a key figure reads beside its value (an element of one measure: src/components/element.js)
+const sparkline = { type: 'enum', values: GRANULARITIES, description: 'A small line under the value, per grain as time (without a value: the date_granularity option, else month).' };
+const sparklineCompare = { type: 'boolean', description: 'With sparkline, compare and named measures: the period compared too, dashed behind the line.' };
+const delta = { type: 'boolean', description: 'With compare: the change in the unit of the measure before its ratio, +€5,951 +3.2%.' };
+const compact = { type: 'boolean', description: 'A big value shortened, €190.5K for €190,466 (from 10,000), with a named format.' };
+
+// The attributes of the library by their name: a definition names one (attributes: { measure: { required: true } })
+// and takes its type, its description and its mistakes (src/definition_shape.js). `measures` is the attribute measure
+// with several values. A key figure (an element of kind value) takes compare and format as key figures read them.
+const LIBRARY = {
+  table, measure, measures, by, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, 'sort-by': sortBy, limit,
+  format, title, where, 'date-column': dateColumn, time, compare, height, download, colors, labels, stacked, reference,
+  axis, tooltip, annotations, 'repeat-by': repeatBy, 'compare-label': compareLabel, variation, good, sparkline,
+  'sparkline-compare': sparklineCompare, delta, compact,
+};
+const VALUE_LIBRARY = { ...LIBRARY, compare: valueCompare, format: valueFormat };
 
 export {
   GRANULARITIES,
-  COMPARISONS,
   MEASURE_MISTAKES,
   BY_MISTAKES,
-  table,
-  MEASURE,
-  measure,
-  measures,
-  by,
-  breakdownBy,
-  sortBy,
-  limit,
-  FORMAT,
-  format,
-  seriesFormat,
-  tableFormat,
   valueFormat,
-  title,
-  where,
-  dateColumn,
-  repeatBy,
-  breakdownLimit,
   normalized,
-  time,
-  compare,
-  height,
-  stacked,
-  reference,
-  annotations,
-  labels,
-  axis,
-  colors,
-  tooltip,
-  download,
   selectTool,
-  QUERY,
-  CHART,
-  SERIES_CHART,
-  PIE_CHART,
   horizontal,
-  MEASURE_REQUIRED,
-  SHAPE_QUERY,
-  SHAPE_CHART,
-  HISTOGRAM_ATTRIBUTES,
   maxHeight,
-  TABLE_QUERY,
-  VALUE_QUERY,
-  SENTENCE_QUERY,
   valueCompare,
-  compareLabel,
-  variation,
-  good,
+  LIBRARY,
+  VALUE_LIBRARY,
 };

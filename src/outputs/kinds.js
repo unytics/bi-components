@@ -6,7 +6,7 @@
 // src/components/<tag>/declaration.js): nothing here names a tag of the library but the layout tags, so that a component cannot be
 // forgotten by the outputs.
 import { definitionOf, definitions } from '../registry.js';
-import { KINDS, channelVerdicts, problemsOf, verdictsOf } from '../verdicts.js';
+import { KINDS, channelVerdicts, isKeyFigure, problemsOf, verdictsOf } from '../verdicts.js';
 import { elements } from './tree.js';
 import '../components/declarations.js';
 
@@ -109,7 +109,7 @@ export const isData = (node) => DATA_KINDS.includes(kindOf(node));
 // else 'kpi' for a key figure, else null (a chart of its option, or a table of its answer)
 export function blockOf(node) {
   const definition = definitionAt(node);
-  return definition ? definition.outputs?.block ?? (definition.level === 'figure' ? 'kpi' : null) : null;
+  return definition ? definition.outputs?.block ?? (isKeyFigure(definition) ? 'kpi' : null) : null;
 }
 // A key figure (<score-card>, <bi-value>): a block of key figures, or a figure in a text
 export const isFigure = (node) => ['kpi', 'value'].includes(blockOf(node));
@@ -169,20 +169,20 @@ export function verdictTable() {
   return Object.fromEntries(tags.map((tag) => [tag, Object.fromEntries(KINDS.map((kind) => [kind, verdictOf({ tag, attrs: {} }, kind).level]))]));
 }
 
-// What the outputs do with each component, as data, for the Python package (bi_components.outputs): { tag: { level,
+// What the outputs do with each component, as data, for the Python package (bi_components.outputs): { tag: { type,
 // verdicts (the entry of each channel, src/verdicts.js), shape, block ('kpi', 'value', 'table' or 'chart'), parts
 // (true when the outputs draw other components in its place), problems, check (query.check: what it cannot draw,
 // src/checks.js) } }, the layout tags with their verdicts only.
 // The manifest of dist/ writes it for the library, `bi-components manifest --components` for components of a page.
 export function componentsData(list = definitions(), { layout = true } = {}) {
-  const data = layout ? Object.fromEntries(Object.entries(LAYOUT_VERDICTS).map(([tag, verdicts]) => [tag, { level: 'layout', verdicts: Object.fromEntries(KINDS.map((kind) => [kind, verdicts[kind] ?? verdicts['*']])) }])) : {};
+  const data = layout ? Object.fromEntries(Object.entries(LAYOUT_VERDICTS).map(([tag, verdicts]) => [tag, { type: 'layout', verdicts: Object.fromEntries(KINDS.map((kind) => [kind, verdicts[kind] ?? verdicts['*']])) }])) : {};
   for (const definition of list) {
     const { shape = null, block = null, parts, problems = [] } = definition.outputs || {};
     data[definition.tag] = {
-      level: definition.level,
+      type: definition.type,
       verdicts: channelVerdicts(definition),
       shape,
-      block: typeof block === 'string' ? block : block || shape || definition.level === 'option' || definition.outputs?.svg ? 'chart' : definition.level === 'figure' ? 'kpi' : null,
+      block: typeof block === 'string' ? block : block || shape || definition.type === 'echarts' || definition.outputs?.svg ? 'chart' : isKeyFigure(definition) ? 'kpi' : null,
       parts: typeof parts === 'function',
       problems,
       check: definition.query?.check ?? [],

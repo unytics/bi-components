@@ -1,4 +1,4 @@
-// <heatmap-chart>: its declaration (declaration.js) and its drawing, an ECharts option (level option,
+// <heatmap-chart>: its declaration (declaration.js) and its drawing, an ECharts option (type echarts,
 // echarts.js).
 import declaration from './declaration.js';
 import { heatmapAxes, heatmapCells } from '../chart_shapes.js';
@@ -7,7 +7,7 @@ import '../echarts.js';
 
 const drawing = {
   tag: 'heatmap-chart',
-  option(answer, ctx) {
+  render({ answer }, ctx) {
     const { spec, escape } = ctx;
     const measure = spec.measures[0];
     const { x, y, first } = heatmapAxes({ by: ctx.attr('by') }, spec);

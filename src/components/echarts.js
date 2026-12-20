@@ -13,8 +13,8 @@ import { echartsLocale as localeFor, checkSeriesOptions } from './series.js';
 import { drawPanels, panelsCss } from './panels.js';
 import { describeChart } from '../describe.js';
 import { localeOf } from '../i18n.js';
-import { formatIn, optionContext } from '../definition_context.js';
-import { queryOf, setLevelClass, takesSeveral } from '../registry.js';
+import { echartsOption, formatIn, optionContext, registerMaps } from '../definition_context.js';
+import { queryOf, setTypeClass, takesSeveral } from '../registry.js';
 
 
 // ---------------------------------------------------------------------------
@@ -237,8 +237,8 @@ function inert(chart) {
 }
 
 // The ECharts chart of the page: its instance (one, or one per panel with repeat-by), its theme, its size, its clicks
-// on a value of by, its downloads, its print and its states. A definition of level option is drawn by the class
-// chartElement(definition) makes of it (below); a definition of level element may extend that class (<histogram-chart>).
+// on a value of by, its downloads, its print and its states. A definition of type echarts is drawn by the class
+// chartElement(definition) makes of it (below); a drawing of the library may extend that class (<histogram-chart>).
 export class EChart extends ChartElement {
 
   // repeat-by="region": one small chart per value (src/components/panels.js)
@@ -453,8 +453,8 @@ export class EChart extends ChartElement {
 }
 
 
-// The class of a definition that draws an ECharts option (src/registry.js, level option): the chart of the library,
-// with the option of the definition. Also the base of a definition of level element that draws with ECharts.
+// The class of a definition of type echarts (src/registry.js): the chart of the library, with the option render
+// returns. Also the base of a drawing of the library that draws with ECharts and needs more (<histogram-chart>).
 export function chartElement(definition) {
   // A tag that draws the values of by cannot draw without it
   const needsBy = (definition.manifest.requires || []).some((group) => group.length === 1 && group[0] === 'by');
@@ -462,7 +462,7 @@ export function chartElement(definition) {
   return class DefinedChart extends EChart {
 
     get multi_measures() {
-      return takesSeveral(definition, this.attributes_object);
+      return takesSeveral(definition);
     }
 
     get default_sort() {
@@ -512,7 +512,8 @@ export function chartElement(definition) {
       this.label_index = undefined;
       this.legend_values = undefined;
       this.legend_dimension = undefined;
-      return definition.option(result, this.option_context(result, spec));
+      registerMaps(echarts, definition);
+      return echartsOption(definition, result, this.option_context(result, spec), this.attributes_object);
     }
 
     // The `ctx` of the option (src/definition_context.js): the colours of the theme, read when the option asks
@@ -602,6 +603,6 @@ export function chartElement(definition) {
   };
 }
 
-setLevelClass('option', chartElement);
+setTypeClass('echarts', chartElement);
 
 export { echarts };

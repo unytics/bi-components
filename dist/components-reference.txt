@@ -58,13 +58,13 @@ Shared attributes: as <pie-chart>.
 
 <scatter-chart measure="revenue, margin_rate" by="store" size="orders" color="region"></scatter-chart>
 <scatter-chart>: One point per value of by, placed by two measures, X then Y. 2000 points at most, unless limit says otherwise.
-Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, download, height.
+Shared attributes: table, measure, by, where, date-column, title, format, download, height, sort-by, limit.
 - size: A third measure: the area of each point.
 - color: A column that describes by (the region of a store): one color per value, with a legend.
 
 <histogram-chart table="orders" by="revenue" bins="20"></histogram-chart>
 <histogram-chart>: How the values of a number spread: one bar per bin, its rows counted (or a measure). The engine computes the bins.
-Shared attributes: table, format, title, where, date-column, download, height.
+Shared attributes: table, where, date-column, title, format, download, height.
 - measure: What each bar shows: count(*) by default with table; without table, required: a measure that counts, such as orders.
 - by: The number to cut into bins: an amount, a duration.
 - bins: About how many bins (20): the width is a round number read from the bounds of by. Only with table.
@@ -72,7 +72,7 @@ Shared attributes: table, format, title, where, date-column, download, height.
 
 <heatmap-chart by="weekday, hour" measure="orders"></heatmap-chart>
 <heatmap-chart>: A measure for each pair of values of two dimensions, as shades of a color.
-Shared attributes: table, measure, sort-by, limit, format, title, where, date-column, download, height.
+Shared attributes: table, measure, where, date-column, title, format, download, height, sort-by, limit.
 - by: Two dimensions, X then Y: by="weekday, hour". Or one, with time: by="store" time="month". A click filters on the first.
 - time (day | week | month | quarter | year): With one dimension in by: time on X, the values of by on Y.
 
@@ -89,7 +89,7 @@ Shared attributes: as <scatter-chart>.
 
 <score-card measure="revenue" compare="year" compare-label="vs last year" sparkline="month" target="1200000:Budget"></score-card>
 <score-card>: A key figure with its title and, on demand, its variation, its trend and its progress to a target.
-Shared attributes: table, measure, by, sort-by, limit, format, where, date-column, download, title, compare, variation.
+Shared attributes: table, measure, by, title, compare, variation, where, date-column, format, download, sort-by, limit.
 - compare-label: A short text after the change: compare-label="vs last year".
 - good (up | down | none): Which change is good news, in green: up (default), down for a cost or a churn rate, none for no colour.
 - sparkline (day | week | month | quarter | year): A small line under the value, per grain as time (without a value: the date_granularity option, else month).
