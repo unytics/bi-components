@@ -7,7 +7,11 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { stripTexts } from '../bin/strip_texts.mjs';
 import { pageOptions } from '../bin/bundle.mjs';
-import declared from '../src/components/bar-chart/declaration.js';
+import '../src/components/declarations.js';
+import { definitionOf } from '../src/registry.js';
+
+// The manifest of a declaration, as the registry reads it
+const declared = definitionOf('bar-chart');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -23,10 +27,10 @@ test('stripTexts: the texts become empty, what the outputs read undefined; the r
     "  attributes: { title: { type: 'text', description: '' } }, text: 'summary: kept', re: /summary: [}]/ };",
   ].join('\n'));
   // The outputs keep what they do with each component (dist/bi-components-outputs.js)
-  assert.match(stripTexts(source, { keepOutputs: true }), /summary: '', .*outputs: \{ verdicts: \{ email: 'pass' \} \}, mistakes: \['metric'\]/s);
-  // ... and leave out the rules of query.check, which the page keeps (its components show them)
-  const query = "const q = { query: { multi: true, check: [{ if: { by: 'count>1' }, code: 'invalid-value', message: 'One.' }] } };";
-  assert.equal(stripTexts(query, { keepOutputs: true }), 'const q = { query: { multi: true, check: void 0 } };');
+  assert.match(stripTexts(source, { keepOutputs: true }), /summary: '', .*outputs: \{ verdicts: \{ email: 'pass' \} \}, mistakes: void 0/s);
+  // ... and leave out the rules of check, which the page keeps (its components show them)
+  const query = "const q = { query: { breakdownLimit: 6 }, check: [{ if: { by: 'count>1' }, code: 'invalid-value', message: 'One.' }] };";
+  assert.equal(stripTexts(query, { keepOutputs: true }), 'const q = { query: { breakdownLimit: 6 }, check: void 0 };');
   assert.equal(stripTexts(query), query);
 });
 

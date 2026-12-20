@@ -1,10 +1,9 @@
 // A component defined outside the library (BIComponents.define, src/registry.js): the reference a model reads knows
 // it, the validator checks it as any tag, the plan of the outputs asks its query and the outputs draw it, with the
-// defaults of its level (an image of its option, a table of its answer in a message). And what define refuses.
+// defaults of its type (an image of its option, a table of its answer in a message). And what define refuses.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { define, definitionOf, queryOf } from '../src/registry.js';
-import * as ATTRIBUTES from '../src/attributes.js';
 import { MANIFEST, componentsReference } from '../src/manifest.js';
 import { validateDashboard } from '../src/validate.js';
 import { planOutputs, renderOutputs, verdictTable } from '../src/outputs/index.js';
@@ -12,49 +11,54 @@ import { planOutputs, renderOutputs, verdictTable } from '../src/outputs/index.j
 // A gauge: one measure, drawn by ECharts, with its own check
 const GAUGE = define({
   tag: 'acme-gauge',
-  manifest: {
-    kind: 'chart',
-    summary: 'One measure on a dial, from 0 to max.',
-    example: '<acme-gauge measure="nps" max="100"></acme-gauge>',
-    requires: [['measure']],
-    attributes: {
-      ...ATTRIBUTES.SHAPE_CHART,
-      max: { type: 'integer', description: 'The end of the dial (100).' },
-    },
+  type: 'echarts',
+  summary: 'One measure on a dial, from 0 to max.',
+  example: '<acme-gauge measure="nps" max="100"></acme-gauge>',
+  attributes: {
+    measure: { required: true },
+    max: { type: 'integer', default: 100, description: 'The end of the dial (100).' },
   },
-  query: {
-    check: [{ if: { max: ['written', 'not number>0'] }, code: 'invalid-value', message: 'max takes a number above 0: max="100".' }],
-  },
-  option(answer, ctx) {
-    const measure = ctx.spec.measures[0];
-    const value = answer.rows[0]?.[measure] ?? null;
+  check: [{ if: { max: ['written', 'not number>0'] }, code: 'invalid-value', message: 'max takes a number above 0: max="100".' }],
+  render({ value, measure, attrs }, ctx) {
     return {
       series: [{
         type: 'gauge',
         min: 0,
-        max: Number(ctx.attr('max')) || 100,
+        max: attrs.max,
         itemStyle: { color: ctx.colors.primary },
-        detail: { formatter: () => ctx.format(value, ctx.formatOf(measure)), color: ctx.colors.text },
+        detail: { formatter: () => ctx.format(value), color: ctx.colors.text },
         data: [{ value, name: ctx.label(measure) }],
       }],
     };
   },
 });
 
-// A key figure of its own, and an element the outputs cannot draw
+// A key figure of its own, and an element that asks no query, which the outputs cannot draw
 define({
   tag: 'acme-big-number',
-  manifest: { kind: 'value', summary: 'A figure, very large.', example: '<acme-big-number measure="revenue"></acme-big-number>', requires: [['measure']], attributes: { ...ATTRIBUTES.VALUE_QUERY } },
-  figure: { css: '.big { font-size: 4em; }', html: (figure, ctx) => `<p class="big">${ctx.escape(figure.value)}</p>` },
+  type: 'element',
+  summary: 'A figure, very large.',
+  attributes: { measure: { required: true } },
+  css: '.big { font-size: 4em; }',
+  render: ({ text }, ctx) => `<p class="big">${ctx.escape(text)}</p>`,
 });
 define({
   tag: 'acme-notes',
-  manifest: { kind: 'explore', summary: 'Notes on the page.', example: '<acme-notes></acme-notes>', attributes: { title: ATTRIBUTES.title } },
-  element: class {},
+  type: 'element',
+  summary: 'Notes on the page.',
+  query: false,
+  attributes: { title: {} },
+  mount(el) {
+    el.textContent = 'Notes';
+  },
 });
 
 test('define: the manifest and the reference a model reads know the new tags', () => {
   assert.equal(MANIFEST.tags['acme-gauge'], GAUGE.manifest);
+  assert.deepEqual(GAUGE.manifest.requires, [['measure']]);
+  assert.equal(GAUGE.manifest.kind, 'chart');
+  assert.equal(definitionOf('acme-big-number').manifest.kind, 'value');
+  assert.equal(definitionOf('acme-notes').manifest.kind, 'explore');
   const reference = componentsReference();
   assert.match(reference, /<acme-gauge measure="nps" max="100"><\/acme-gauge>\n<acme-gauge>: One measure on a dial, from 0 to max\./);
   assert.match(reference, /- max: The end of the dial \(100\)\./);
@@ -82,7 +86,7 @@ test('define: its query is the same in the page and in the plan of the outputs',
   assert.deepEqual(plan.queries[0].components, ['#g']);
 });
 
-test('define: the outputs draw it with the defaults of its level', async () => {
+test('define: the outputs draw it with the defaults of its type', async () => {
   const table = verdictTable();
   assert.deepEqual(table['acme-gauge'], { email: 'pass', teams: 'simplified', slack: 'simplified', google_chat: 'simplified', xlsx: 'pass', png: 'pass' });
   assert.deepEqual(table['acme-big-number'], { email: 'pass', teams: 'pass', slack: 'pass', google_chat: 'pass', xlsx: 'pass', png: 'refused' });
@@ -117,7 +121,7 @@ test('define: the outputs draw it with the defaults of its level', async () => {
 });
 
 test('define: what it refuses, with what to write instead', () => {
-  const base = { manifest: { kind: 'chart', summary: 's', example: 'e', attributes: {} }, option: () => ({}) };
+  const base = { type: 'echarts', summary: 's', render: () => ({}) };
   assert.throws(() => define({ ...base, tag: 'gauge' }), /is not the name of a custom element/);
   assert.throws(() => define({ ...base, tag: 'acme-gauge' }), /<acme-gauge> is already defined/);
   assert.throws(() => define({ ...base, tag: 'score-card' }), /<score-card> is already defined/);
@@ -125,7 +129,17 @@ test('define: what it refuses, with what to write instead', () => {
   assert.throws(() => define({ ...base, tag: 'bar-gauge' }), /starts with "bar-", a prefix of the library.*acme-gauge/);
   assert.throws(() => define({ ...base, tag: 'bi-gauge' }), /prefix of the library/);
   assert.throws(() => define({ ...base, tag: 'data-gauge' }), /prefix of the library/);
-  assert.throws(() => define({ ...base, tag: 'acme-x', manifest: { ...base.manifest, kind: 'layout' } }), /manifest\.kind is one of chart, value, table, explore, filter/);
-  assert.throws(() => define({ ...base, tag: 'acme-y', figure: { html: () => '' } }), /draws with one of option.*it has option and figure/);
-  assert.throws(() => define({ tag: 'acme-z', manifest: base.manifest }), /it has none/);
+  assert.throws(() => define({ ...base, tag: 'acme-x', kind: 'layout' }), /kind is one of chart, value, table, explore, filter/);
+  assert.throws(() => define({ ...base, tag: 'acme-x', type: 'chart' }), /type is 'echarts' .* or 'element'/);
+  assert.throws(() => define({ ...base, tag: 'acme-x', mount: () => {} }), /a definition of type echarts has no mount/);
+  assert.throws(() => define({ ...base, tag: 'acme-x', attributes: { zoom: { type: 'integer' } } }), /attributes\.zoom is not an attribute of the library: it needs a description/);
+  assert.throws(() => define({ ...base, tag: 'acme-x', attributes: { measure: { type: 'measure' } } }), /written with its type: it replaces the attribute of the library, and needs a description/);
+  assert.throws(() => define({ tag: 'acme-z', type: 'echarts', summary: 's' }), /render/);
+  // An earlier shape: refused with the new form
+  assert.throws(() => define({ tag: 'acme-old', manifest: { kind: 'chart', summary: 's', example: 'e', attributes: {} }, option: () => ({}) }), /manifest is not written any more.*type: 'echarts'/);
+  assert.throws(() => define({ tag: 'acme-old', type: 'echarts', summary: 's', option: () => ({}) }), /option\(answer, ctx\) is now type: 'echarts' with render\(data, ctx\)/);
+  assert.throws(() => define({ tag: 'acme-old', type: 'element', summary: 's', figure: { html: () => '' } }), /figure: .* is now type: 'element'/);
+  assert.throws(() => define({ tag: 'acme-old', type: 'element', summary: 's', requires: ['score-card'], render: () => '' }), /requires is now uses/);
+  assert.throws(() => define({ tag: 'acme-old', type: 'echarts', summary: 's', query: { multi: true }, render: () => ({}) }), /query\.multi is now attributes: \{ measures: \{\} \}/);
+  assert.throws(() => define({ tag: 'acme-old', type: 'element', summary: 's', query: { none: true }, render: () => '' }), /query: \{ none: true \} is now query: false/);
 });

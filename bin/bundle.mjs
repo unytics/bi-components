@@ -16,8 +16,8 @@
 //
 // The components of the entry are read in Node too, to write the manifest: the entry is bundled a second time for
 // Node, where bi-components/core gives define (the registry of this process) and bi-components/tags/<tag> the
-// declaration only. A module of components must then not use the page when it is imported (draw in its level; import a
-// library that needs the page inside it). The tags a composition requires (requires of measures-explorer...) must be in
+// declaration only. A module of components must then not use the page when it is imported (draw in render; import a
+// library that needs the page inside it). The tags a component writes (uses of measures-explorer...) must be in
 // the bundle: else it fails, with the imports to add.
 //
 // esbuild is a dependency of the project that builds the bundle, not of the library: npm install --save-dev esbuild.
@@ -185,9 +185,7 @@ function nodePlugin(entry) {
           return {
             contents: [
               `import { define } from ${registry};`,
-              `import * as attributes from ${JSON.stringify(fileUrl('src/attributes.js'))};`,
-              'export class Component {}',
-              'const api = { define, attributes, Component };',
+              'const api = { define };',
               'const window = globalThis.window ??= {};',
               'const waiting = Array.isArray(window.BIComponentsReady) ? window.BIComponentsReady : [];',
               'window.BIComponents = api;',
@@ -198,7 +196,7 @@ function nodePlugin(entry) {
           };
         }
         if (args.path === 'core') {
-          return { contents: `export { define } from ${registry};\nexport * as attributes from ${JSON.stringify(fileUrl('src/attributes.js'))};\nexport { Component } from 'bic:setup';\n`, loader: 'js' };
+          return { contents: `export { define } from ${registry};\n`, loader: 'js' };
         }
         const tag = args.path.slice('tag:'.length);
         return {
@@ -244,7 +242,7 @@ async function readDefinitions(esbuild, entry) {
     if (error.errors) {
       throw new BundleError(buildMessages(error));
     }
-    throw new BundleError(`${entry}: reading its components in Node failed: ${error.message}. A module of components must not use the page when it is imported: draw in its level (option, html, element), and import a library that needs the page inside it (await import(...)).`);
+    throw new BundleError(`${entry}: reading its components in Node failed: ${error.message}. A module of components must not use the page when it is imported: draw in render (or mount), and import a library that needs the page inside it (await import(...)).`);
   }
   finally {
     rmSync(file, { force: true });
@@ -255,11 +253,11 @@ async function readDefinitions(esbuild, entry) {
   return definitions().filter((definition) => !definition.builtin && !before.has(definition.tag));
 }
 
-// What a composition requires and the bundle lacks: the lines of the message
+// The tags a component writes (uses) that the bundle lacks: the lines of the message
 function missingRequired(definitionsOfBundle, available) {
   const lines = [];
   for (const definition of definitionsOfBundle) {
-    const missing = (definition.requires || []).filter((tag) => !available.has(tag));
+    const missing = (definition.uses || []).filter((tag) => !available.has(tag));
     if (missing.length) {
       const imports = missing.map((tag) => (BUILTIN_TAGS.includes(tag) ? `import 'bi-components/tags/${tag}';` : `the module that defines <${tag}>`));
       lines.push(`<${definition.tag}> draws with ${missing.map((tag) => `<${tag}>`).join(', ')}, not in the bundle: add ${imports.join(' ')}`);

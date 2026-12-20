@@ -1,8 +1,8 @@
 // <period-table measure="revenue" time="month" compare="previous" by="country">
 //
-// The declaration of a definition (src/registry.js) at the level html: a measure by period, a column per period, its
+// The declaration of a definition (src/registry.js) of type element: a measure by period, a column per period, its
 // drawing index.js. Pure module.
-import { valueCompare as compareAttribute, dateColumn, format, limit, measure, table, time, title, where } from '../../attributes.js';
+import { valueCompare } from '../../attributes.js';
 import { comparisonMethod, splitList } from '../../query_spec.js';
 import { LEADERBOARD_ROWS, previousSpec } from '../explorer_model.js';
 
@@ -24,30 +24,28 @@ const omit = (object, key) => Object.fromEntries(Object.entries(object || {}).fi
 
 export default {
   tag: 'period-table',
-  level: 'html',
-  manifest: {
-    kind: 'table',
-    summary: 'A measure by period, a column per period: the total and its change, then the period before and the change, or a row per value of a dimension (a click filters the page).',
-    example: '<period-table measure="revenue" time="month" compare="previous" by="country"></period-table>',
-    requires: [['measure']],
-    attributes: {
-      table,
-      measure,
-      time: { ...time, description: 'The period of a column: day, week, month (by default), quarter or year.' },
-      by: { type: 'dimension', description: 'A row per value of this dimension, its first values by the measure, then the selected ones. A click on a row filters the page.' },
-      limit: { ...limit, description: 'The values of by shown (7).' },
-      compare: compareAttribute,
-      format,
-      title,
-      where,
-      'date-column': dateColumn,
-    },
+  type: 'element',
+  summary: 'A measure by period, a column per period: the total and its change, then the period before and the change, or a row per value of a dimension (a click filters the page).',
+  example: '<period-table measure="revenue" time="month" compare="previous" by="country"></period-table>',
+  attributes: {
+    table: {},
+    measure: { required: true },
+    time: { description: 'The period of a column: day, week, month (by default), quarter or year.' },
+    by: { type: 'dimension', description: 'A row per value of this dimension, its first values by the measure, then the selected ones. A click on a row filters the page.' },
+    limit: { description: 'The values of by shown (7).' },
+    compare: valueCompare,
+    format: {},
+    title: {},
+    where: {},
+    'date-column': {},
+    'sort-by': false,
+    download: false,
   },
 
+  check: [
+    { if: { measure: 'count>1' }, code: 'several-measures', message: '<period-table> shows one measure: measure="{measure}".' },
+  ],
   query: {
-    check: [
-      { if: { measure: 'count>1' }, code: 'several-measures', message: '<period-table> shows one measure: measure="{measure}".' },
-    ],
     // The total by period
     spec(spec) {
       return { ...spec, dimensions: none(spec), sort_by: null, limit: null };

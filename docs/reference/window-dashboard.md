@@ -65,7 +65,7 @@ The page dispatches `dashboard-ready` on `document` each time a connector instal
 | `setMessages(lang, texts)` | Adds or replaces texts of the interface for a language: `BIComponents.setMessages('fr', { 'table.search': 'Chercher' })`. See [the dictionary](theme.md#the-dictionary). |
 | `messages` | The shipped texts, by language (`en`, `fr`): `BIComponents.messages.en['table.search']`. |
 | `librariesFolder(folder)` | The folder `echarts.js` and `ssf.js` are loaded from, set before the first chart; with no argument, the folder in use (`null` for jsDelivr). See [Where `echarts.js` and `ssf.js` come from](install.md#where-echartsjs-and-ssfjs-come-from). |
-| `define(definition)`, `attributes`, `Component` | Defines a component of your own, the attributes the components share, the base class of the level `element`: see [Components of your own](define.md). |
+| `define(definition)` | Defines a component of your own: see [Components of your own](define.md). |
 | `definitions()`, `onDefine(listener)` | The components the page defined itself (`define`, a bundle of your own), each as it was written, and a listener of those defined later. Not the components of the library. |
 | `builtins()` | The tags of the components of the library the page holds: all of them, or those of a [bundle of your own](bundle.md). |
 

@@ -8,7 +8,7 @@ bundle holds, every one when it is not written (docs/reference/bundle.md):
 
     {"contract": 2, "library_version": "1.30.0",
      "tags": {"acme-gauge": {"kind", "summary", "example", "requires", "attributes"}},
-     "components": {"acme-gauge": {"level", "verdicts", "shape", "block", "parts", "problems"}}}
+     "components": {"acme-gauge": {"type", "verdicts", "shape", "block", "parts", "problems"}}}
 
 `tags` is the entry of each tag in the manifest (the validator and the reference of a model read it), `components`
 what the outputs do with it (outputs/_kinds.py), as `bi-components.manifest.json` writes both for the library. The
@@ -23,7 +23,7 @@ from typing import Any
 
 from .contract import CONTRACT
 
-COMPONENT_KEYS = ("level", "verdicts", "shape", "block", "parts", "problems")
+COMPONENT_KEYS = ("type", "verdicts", "shape", "block", "parts", "problems")
 
 
 def read_components(source: Any) -> dict:
@@ -57,6 +57,8 @@ def read_components(source: Any) -> dict:
     for tag, entry in components.items():
         if not isinstance(entry, dict) or not isinstance(entry.get("verdicts"), dict) or not isinstance(tags[tag], dict):
             raise ValueError(f"components=: <{tag}> needs its manifest in \"tags\" and {{{', '.join(COMPONENT_KEYS)}}} in \"components\"")
+        if "level" in entry:
+            raise ValueError(f"components=: <{tag}> has level, written by an earlier version (type now): write the file again with bi-components manifest --components file.mjs")
     return data
 
 

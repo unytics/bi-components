@@ -3,13 +3,13 @@
 // the same block. tests/fixtures/validate_dashboard.json holds the cases both validators (JavaScript, Python) share.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blockAttributes, definitionBlocks, oldDefinitions, readBlock } from '../src/definition_blocks.js';
+import { definitionBlocks, oldDefinitions, readBlock } from '../src/definition_blocks.js';
 import { SHARED_ATTRIBUTES, componentsReference, DEFINE_TEXT } from '../src/manifest.js';
 import { validateDashboard } from '../src/validate.js';
 import { planOutputs, renderOutputs, checkOutputs, parseTree } from '../src/outputs/index.js';
 import { checkOutputs as checkInPage } from '../src/outputs/check.js';
 
-const BARS = '<script type="application/json" data-bi-definition>{"tag": "my-bars", "manifest": {"kind": "table", "summary": "s", "example": "e", "attributes": ["SHAPE_QUERY"]}}</script>';
+const BARS = '<script type="application/json" data-bi-definition>{"tag": "my-bars", "type": "element", "summary": "s", "attributes": {"measure": {"required": true}, "by": {}}}</script>';
 
 test('definition blocks: the blocks of a page, never in a comment, nor a script of JSON without the attribute', () => {
   const html = [
@@ -21,18 +21,27 @@ test('definition blocks: the blocks of a page, never in a comment, nor a script 
   assert.deepEqual(definitionBlocks(html).map((block) => JSON.parse(block.text).tag), ['x-upper', 'my-bars']);
 });
 
-test('definition blocks: the attributes of the library are named, in a list merged in order', () => {
-  const { definition, problems } = readBlock('{"tag": "my-gauge", "manifest": {"kind": "chart", "summary": "s", "example": "e", "attributes": ["SHAPE_CHART", {"max": {"type": "integer", "description": "The end."}, "height": {"type": "text", "description": "Mine."}}]}, "query": {"multi": false}}', { attributes: SHARED_ATTRIBUTES });
+test('definition blocks: the attributes of the library are named, the keys written over them, a type replaces them', () => {
+  const { definition, problems } = readBlock('{"tag": "my-gauge", "type": "echarts", "summary": "s", "attributes": {"measure": {"required": true}, "max": {"type": "integer", "description": "The end."}, "height": {"type": "text", "description": "Mine."}, "download": false, "title": {"default": "NPS"}}}', { attributes: SHARED_ATTRIBUTES });
   assert.deepEqual(problems, []);
-  assert.deepEqual(definition.manifest.attributes.measure, SHARED_ATTRIBUTES.SHAPE_CHART.measure);
+  assert.equal(definition.type, 'echarts');
+  assert.equal(definition.manifest.kind, 'chart');
+  assert.equal(definition.manifest.example, '<my-gauge measure="revenue"></my-gauge>');
+  assert.deepEqual(definition.manifest.requires, [['measure']]);
+  assert.equal(definition.manifest.attributes.measure, SHARED_ATTRIBUTES.LIBRARY.measure);
   assert.deepEqual(definition.manifest.attributes.height, { type: 'text', description: 'Mine.' });
+  assert.deepEqual(definition.manifest.attributes.title, { ...SHARED_ATTRIBUTES.LIBRARY.title, default: 'NPS' });
+  assert.ok(!('download' in definition.manifest.attributes));
+  assert.deepEqual(Object.keys(definition.manifest.attributes), ['measure', 'max', 'height', 'title', 'table', 'where', 'date-column', 'format']);
   assert.equal(definition.query.multi, false);
-  assert.throws(() => blockAttributes(['measure'], SHARED_ATTRIBUTES), /"measure" is not a group of BIComponents.attributes: .*SHAPE_CHART/);
+  // The code is in the script; an earlier shape says what to write
+  assert.match(readBlock('{"tag": "my-gauge", "type": "echarts", "summary": "s", "render": 1}', { attributes: SHARED_ATTRIBUTES }).problems[0], /write render in define\(\{ tag: 'my-gauge', render \}\) of its script/);
+  assert.match(readBlock('{"tag": "my-gauge", "manifest": {}}', { attributes: SHARED_ATTRIBUTES }).problems[0], /manifest is not written any more/);
 });
 
-test('definition blocks: a script whose manifest is in the code is an earlier form, refused; define() of another library is not one', () => {
+test('definition blocks: a script whose data is in the code is an earlier form, refused; define() of another library is not one', () => {
   const html = `<script>
-  (window.BIComponentsReady ||= []).push(({ define }) => define({ tag: 'my-bars', manifest: { kind: 'table' } }));
+  (window.BIComponentsReady ||= []).push(({ define }) => define({ tag: 'my-bars', type: 'element', summary: 'Bars.', render: () => '' }));
 </script>
 <script>define(['jquery'], function ($) { return {}; });</script>
 <script src="components.js"></script>`;
@@ -53,7 +62,7 @@ test('definition blocks: the reference a model reads says how to write one only 
 
 test('definition blocks: the outputs made on a server draw a table of their data, a page reads them from its registry', async () => {
   const html = `${BARS}
-<script>(window.BIComponentsReady ||= []).push(({ define }) => define({ tag: 'my-bars', html: { render: () => '' } }));</script>
+<script>(window.BIComponentsReady ||= []).push(({ define }) => define({ tag: 'my-bars', render: () => '' }));</script>
 <my-bars id="bars" measure="revenue" by="country"></my-bars>
 <output-email include="#bars"></output-email>
 <output-png include="#bars"></output-png>`;

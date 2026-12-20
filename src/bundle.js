@@ -27,5 +27,9 @@ export function readBundle(bundle) {
   if (!isObject(bundle.tags) || !isObject(bundle.components) || Object.keys(bundle.tags).some((tag) => !isObject(bundle.tags[tag]) || !isObject(bundle.components[tag]))) {
     throw new TypeError(`bundle is ${SHAPE}: each tag of "tags" with its entry in "components"`);
   }
+  const old = Object.keys(bundle.components).find((tag) => bundle.components[tag].level !== undefined);
+  if (old) {
+    throw new TypeError(`bundle: <${old}> has level, written by an earlier version (type now): build it again with this version, bi-components bundle (or bi-components manifest --components)`);
+  }
   return { builtins: [...builtins], absent: library.filter((tag) => !builtins.includes(tag)), tags: bundle.tags, components: bundle.components };
 }

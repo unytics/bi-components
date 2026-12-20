@@ -33,7 +33,7 @@ Checks a dashboard as [`validateDashboard`](validate.md#validatedashboardhtml-op
 | `--tables file.json` | `{ "table": ["column", ...] }`: the tables and columns of the SQL expressions. |
 | `--date-columns orders=date,returns=day` | The date column of the tables the page does not declare (`dateColumns`), or a JSON file `{ "table": "column" }` for a date column written with a comma. |
 | `--capabilities file.json` | The [capabilities](query-contract.md#capabilities) of the engine (its answer to `{ "contract": 2, "mode": "capabilities" }`, refused if it is of another contract, or what it holds): its modes, comparisons and params are checked, and its dictionary and tables are used when `--dictionary`, `--measures` and `--tables` are not given. |
-| `--components file.mjs` | A module whose default export, `({ define, attributes, Component }) => ...`, defines [components of your own](define.md): their tags and attributes are checked as those of the library. `bi-components reference --components file.mjs` prints the reference a model reads, with them. |
+| `--components file.mjs` | A module whose default export, `({ define }) => ...`, defines [components of your own](define.md): their tags and attributes are checked as those of the library. `bi-components reference --components file.mjs` prints the reference a model reads, with them. |
 | `--bundle file.manifest.json` | The manifest of a [bundle of your own](bundle.md): its components are known, and a component of the library it does not hold is an error (`not-in-bundle`). `bi-components reference --bundle` prints the reference of its components. |
 | `--json` | Print `{ ok, errors, warnings }` as JSON, instead of one line per problem. |
 

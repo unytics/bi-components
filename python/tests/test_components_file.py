@@ -45,7 +45,7 @@ class ComponentsFileTest(unittest.TestCase):
         self.assertEqual(self.data["contract"], CONTRACT)
         self.assertIn("my-choropleth-map", self.data["tags"])
         entry = self.data["components"]["my-choropleth-map"]
-        self.assertEqual(entry["level"], "html")
+        self.assertEqual(entry["type"], "echarts")
         self.assertEqual(set(entry["verdicts"]), {"email", "teams", "slack", "google_chat", "xlsx", "png"})
         self.assertNotIn("bar-chart", self.data["tags"])
 
@@ -56,7 +56,7 @@ class ComponentsFileTest(unittest.TestCase):
         report = Artifact(html).validate(components=self.data)
         messages = [item["message"] for item in report["errors"] + report["warnings"]]
         self.assertTrue(any('needs a "measure" attribute' in message for message in messages), messages)
-        self.assertTrue(any("without the map" in message for message in messages), messages)
+        self.assertTrue(any("is written as a table of its data in Slack" in message for message in messages), messages)
 
     def test_a_path_or_its_text_reads_the_same(self):
         text = json.dumps(self.data)
@@ -71,6 +71,13 @@ class ComponentsFileTest(unittest.TestCase):
                 read_components(data)
             self.assertIn("bi-components manifest --components", str(caught.exception))
             self.assertIn(f"contract {CONTRACT}", str(caught.exception))
+
+    def test_a_file_of_an_earlier_version_says_level_and_is_refused(self):
+        tag = next(iter(self.data["components"]))
+        data = {**self.data, "components": {**self.data["components"], tag: {**self.data["components"][tag], "level": "option"}}}
+        with self.assertRaises(ValueError) as caught:
+            read_components(data)
+        self.assertIn(f"<{tag}> has level, written by an earlier version (type now)", str(caught.exception))
 
     def test_a_tag_of_the_library_cannot_be_redefined(self):
         data = json.loads(json.dumps(self.data))

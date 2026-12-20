@@ -734,8 +734,8 @@ class ChartElement extends HTMLElement {
     try {
       // A required filter without a value: no query, a message instead. A component that shows the dimension
       // of that filter is one way to choose a value: it is not held back.
-      // Frozen figures wait for no filter.
-      const missing = this.frozen ? [] : (this.dashboard.filters.missing?.() || []).filter(({ key }) => key !== this.by);
+      // Frozen figures wait for no filter, nor a component without a query of its own (its parts do).
+      const missing = this.frozen || this.waits_for_filters === false ? [] : (this.dashboard.filters.missing?.() || []).filter(({ key }) => key !== this.by);
       if (missing.length) {
         const { key, label } = missing[0];
         this.last_result = undefined;

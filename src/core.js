@@ -40,8 +40,6 @@ import { MESSAGES, setMessages } from './i18n.js';
 
 window.BIComponents = Object.assign(window.BIComponents || {}, { setMessages, messages: MESSAGES });
 
-// What a module of a bundle of your own uses to define its components, as window.BIComponents gives them:
-//   import { define, attributes } from 'bi-components/core';
+// What a module of a bundle of your own uses to define its components, as window.BIComponents gives it:
+//   import { define } from 'bi-components/core';
 export { define } from './registry.js';
-export * as attributes from './attributes.js';
-export { Component } from './components/defined.js';

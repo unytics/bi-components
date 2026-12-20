@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { define } from '../src/registry.js';
-import * as attributes from '../src/attributes.js';
 import { componentsReference } from '../src/manifest.js';
 import { validateDashboard } from '../src/validate.js';
 import { planOutputs, renderOutputs, verdictTable } from '../src/outputs/index.js';
@@ -16,8 +15,8 @@ import { buildSrcdoc } from '../src/connectors/host-bridge.js';
 import defineAll from '../docs/examples/custom-components/components/index.js';
 
 const FOLDER = new URL('../docs/examples/custom-components/', import.meta.url);
-const TAGS = ['my-choropleth-map', 'my-bubble-map', 'my-beeswarm', 'my-target-bars', 'my-tile-map'];
-const defined = defineAll({ define, attributes });
+const TAGS = ['my-choropleth-map', 'my-bubble-map', 'my-beeswarm', 'my-target-bars', 'my-tile-map', 'my-gauge'];
+const defined = defineAll({ define });
 
 const COUNTRIES = { France: [64036, 0.327], Germany: [47935, 0.282], Spain: [30021, 0.318], Italy: [32340, 0.382], Belgium: [16133, 0.326], Atlantis: [10, 0.1] };
 // The answers of the plan of a document: a row per country, a row per country and day for a time series
@@ -45,7 +44,9 @@ test('custom components: defined with the public API, in the reference a model r
   }
   assert.match(reference, /<my-target-bars measure="revenue" by="country" targets="France:120000, \*:60000"><\/my-target-bars>/);
   assert.match(reference, /- targets: The target of each value, \* for the others/);
-  assert.match(reference, /- fit \(values \| europe\): The area shown/);
+  // The example made from the required attributes; an attribute of the library that a definition describes again
+  assert.match(reference, /<my-gauge measure="revenue"><\/my-gauge>/);
+  assert.match(reference, /- names: Values of by that are not English names of countries/);
 });
 
 test('custom components: the validator accepts the example pages and reports what is wrong, with their own words', () => {
@@ -55,12 +56,12 @@ test('custom components: the validator accepts the example pages and reports wha
     assert.deepEqual(result.warnings.filter((warning) => warning.tag?.startsWith('my-') && warning.code !== 'output-simplified'), [], file);
   }
   const wrong = validateDashboard(`
-    <my-choropleth-map measure="revenue" by="country" fitt="europe"></my-choropleth-map>
+    <my-choropleth-map measure="revenue" by="country" namez="Deutschland:Germany"></my-choropleth-map>
     <my-target-bars measure="revenue" by="country" targets="France=12"></my-target-bars>
     <my-tile-map measure="revenue" by="country" tiles="http://example.com/tiles"></my-tile-map>
     <my-bubble-map measure="revenue, orders, units" by="country"></my-bubble-map>
     <my-beeswarm measure="revenue"></my-beeswarm>`);
-  assert.deepEqual(wrong.warnings.filter((warning) => warning.code === 'unknown-attribute').map((warning) => warning.message), ['<my-choropleth-map> has no "fitt" attribute: it is ignored. Did you mean "fit"?']);
+  assert.deepEqual(wrong.warnings.filter((warning) => warning.code === 'unknown-attribute').map((warning) => warning.message), ['<my-choropleth-map> has no "namez" attribute: it is ignored. Did you mean "names"?']);
   assert.deepEqual(wrong.errors.map((error) => error.message), [
     '<my-target-bars>: targets is a list of value:target: targets="France:120000, *:60000".',
     '<my-tile-map>: tiles is an https address with {z}, {x} and {y}, or "none": tiles="https://tile.openstreetmap.org/{z}/{x}/{y}.png".',
@@ -97,11 +98,11 @@ test('custom components: what the outputs do with each', async () => {
     <output-png include="#map"></output-png>`;
   const rendered = await renderOutputs(html, answersOf(planOutputs(html, { today: '2026-12-01' })), { now: '2026-12-01T07:00:00Z' });
   const file = (name) => rendered.files.find((one) => one.name === name);
-  // Slack: bars of the map and of the targets (Slack draws them), a table of the bubbles and of the tile map
+  // Slack: a table of the map (an echarts definition without outputs.block) and of the bubbles and the tile map, bars
+  // of the targets (outputs.block: Slack draws them)
   const slack = JSON.parse(new TextDecoder().decode(file('slack.json').bytes));
-  assert.deepEqual(slack.blocks.map((block) => block.type), ['header', 'context', 'data_visualization', 'context', 'table', 'data_visualization', 'context', 'table']);
-  const [map, targets] = slack.blocks.filter((block) => block.type === 'data_visualization');
-  assert.deepEqual(map.chart.series[0].data.map((point) => point.label), ['France', 'Germany', 'Italy', 'Spain', 'Belgium', 'Atlantis']);
+  assert.deepEqual(slack.blocks.map((block) => block.type), ['header', 'context', 'section', 'table', 'table', 'data_visualization', 'context', 'table']);
+  const [targets] = slack.blocks.filter((block) => block.type === 'data_visualization');
   assert.deepEqual(targets.chart.series[0].data.slice(0, 2).map((point) => [point.label, point.value]), [['France', 0.5], ['Germany', 1.198]]);
   // The email: the map as an image, the bubbles and the tile map as tables, no error
   const email = new TextDecoder().decode(file('email.html').bytes);
@@ -117,16 +118,33 @@ test('custom components: what the outputs do with each', async () => {
 
 test('outputs.svg: the image of a definition that draws its own SVG, and what it refuses', () => {
   const answer = { columns: [{ name: 'country' }, { name: 'revenue' }], rows: [{ country: 'France', revenue: 2 }, { country: 'Spain', revenue: 1 }], meta: {} };
-  const block = { tag: 'my-choropleth-map', attrs: { measure: 'revenue', by: 'country' }, spec: { measures: ['revenue'], dimensions: ['country'] }, ...answer };
+  define({
+    tag: 'my-svg-bars', type: 'element', summary: 's', attributes: { measure: { required: true }, by: {} },
+    render: () => '',
+    outputs: { svg: (data, ctx, { width, height }) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${data.rows.map((row, at) => `<rect y="${at * 20}" width="${row.revenue * 100}" height="10"></rect>`).join('')}</svg>` },
+  });
+  const block = { tag: 'my-svg-bars', attrs: { measure: 'revenue', by: 'country' }, spec: { measures: ['revenue'], dimensions: ['country'] }, ...answer };
   const svg = definedSvg(block, { width: 600, height: 300 });
   assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="600" height="300"/);
-  assert.equal((svg.match(/<path d="M/g) || []).length > 40, true);
+  assert.equal((svg.match(/<rect /g) || []).length, 2);
   assert.equal(definedSvg({ ...block, tag: 'bar-chart' }, { width: 600, height: 300 }), null);
   define({
-    tag: 'my-broken-image', manifest: { kind: 'chart', summary: 's', example: 'e', attributes: {} },
-    html: { render: () => '' }, outputs: { svg: () => '<div></div>' },
+    tag: 'my-broken-image', type: 'element', summary: 's',
+    render: () => '', outputs: { svg: () => '<div></div>' },
   });
   assert.throws(() => definedSvg({ ...block, tag: 'my-broken-image' }, { width: 600, height: 300 }), /<my-broken-image>: outputs\.svg returns the text of an <svg> element, not "<div><\/div>\.\.\."/);
+});
+
+test('the choropleth of type echarts is an image of its option, its map registered, with no svg of its own', async () => {
+  const { chartSvg } = await import('../src/outputs/png.js');
+  const { nodePlatform } = await import('../src/outputs/png_node.js');
+  const { echarts } = await nodePlatform();
+  const answer = { columns: [{ name: 'country' }, { name: 'revenue', format: 'eur' }], rows: [{ country: 'France', revenue: 64036 }, { country: 'Spain', revenue: 30021 }], meta: {} };
+  const block = { tag: 'my-choropleth-map', attrs: { measure: 'revenue', by: 'country' }, spec: { measures: ['revenue'], dimensions: ['country'] }, ...answer };
+  assert.equal(definedSvg(block, { width: 600, height: 300 }), null);
+  const svg = chartSvg(echarts, block, { width: 1200, height: 600 });
+  assert.ok((svg.match(/<path /g) || []).length > 40);
+  assert.match(svg, /€64K/);
 });
 
 test('outputs: a definition of kind table is written, as <leaderboard-table>', async () => {

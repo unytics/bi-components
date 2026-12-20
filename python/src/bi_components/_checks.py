@@ -1,4 +1,4 @@
-"""What a component cannot draw, as data: the rules of `query.check` of a definition.
+"""What a component cannot draw, as data: the rules of `check` of a definition.
 
 The same as `src/checks.js`, line for line: the validator reads the rules of each component from the manifest
 (`components[tag].check`: the library, a bundle, `bi-components manifest --components`) or from the
@@ -101,13 +101,13 @@ def _wrong_condition(condition: Any) -> str | None:
 
 
 def check_problem(rules: Any) -> str | None:
-    """What is wrong with the rules of query.check written by hand, or None."""
+    """What is wrong with the rules of check written by hand, or None."""
     if not isinstance(rules, list):
-        return "query.check is data: a list of rules [{ if: { measure: 'count>1' }, code: 'several-measures', message: '...' }] (docs/reference/define.md), not a function."
+        return "check is data: a list of rules [{ if: { measure: 'count>1' }, code: 'several-measures', message: '...' }] (docs/reference/define.md), not a function."
     for rule in rules:
         well_formed = isinstance(rule, dict) and isinstance(rule.get("code"), str) and isinstance(rule.get("message"), str) and "if" in rule
         wrong = _wrong_condition(rule["if"]) if well_formed else _dump(rule)
         if wrong:
-            return (f"query.check: {wrong} is not a rule {{ if, code, message }}: if is {{ attribute: test }} (all of them) or a list of those "
+            return (f"check: {wrong} is not a rule {{ if, code, message }}: if is {{ attribute: test }} (all of them) or a list of those "
                     "(one of them), a test is written, absent, count>1, number>0, integer, matches <pattern>, or not <test>.")
     return None

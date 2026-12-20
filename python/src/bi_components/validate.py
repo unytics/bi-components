@@ -753,7 +753,7 @@ def _validate_dashboard(
             "kind": manifest_of["kind"], "summary": manifest_of["summary"], "example": manifest_of["example"],
             "requires": manifest_of.get("requires") or [], "attributes": manifest_of["attributes"], "inline": True,
         }
-        defined_components[tag_name] = {"level": "element", "verdicts": INLINE_VERDICTS, "shape": None, "block": None, "parts": False, "problems": [],
+        defined_components[tag_name] = {"type": "element", "verdicts": INLINE_VERDICTS, "shape": None, "block": None, "parts": False, "problems": [],
                                         "check": definition["query"].get("check") or []}
     for offset in old_definitions(text):
         error("invalid-definition", line_at(offset), None, None, OLD_DEFINITION)

@@ -5,6 +5,6 @@ import choroplethMap from './choropleth_map.js';
 import targetBars from './target_bars.js';
 import tileMap from './tile_map.js';
 
-(window.BIComponentsReady ||= []).push(({ define, attributes, Component }) => {
-  [choroplethMap, targetBars, tileMap].forEach((make) => define(make({ attributes, Component })));
+(window.BIComponentsReady ||= []).push(({ define }) => {
+  [choroplethMap, targetBars, tileMap].forEach((make) => define(make()));
 });

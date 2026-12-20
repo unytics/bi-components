@@ -3,7 +3,7 @@
 <div class="ex-card__body" markdown>
 **Components of your own** <span class="ex-card__tag">1 · A</span>
 
-Five components written outside the library with BIComponents.define: two maps, a map on OpenStreetMap tiles, a beeswarm, bars against targets.
+Six components written outside the library with BIComponents.define: a gauge and a map of ECharts, a map of d3-geo, a map on OpenStreetMap tiles, a beeswarm, bars against targets.
 
 [Open live](https://unytics.io/bi-components/examples/custom-components/){ .md-button .md-button--primary } [How it is built](../examples/code/custom-components.md){ .md-button }
 </div>

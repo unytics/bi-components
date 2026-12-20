@@ -1,10 +1,10 @@
-// <leaderboard-table>: its declaration (declaration.js) and its drawing, at the level html.
+// <leaderboard-table>: its declaration (declaration.js) and its drawing, an element (src/components/element.js).
 import declaration from './declaration.js';
 import { splitList } from '../../query_spec.js';
 import { comparisonNote } from '../../answer.js';
 import { barWidths, LEADERBOARD_ROWS, leaderboardRows, looksAdditive, mergePrevious, sortRows, TABLE_ROWS } from '../explorer_model.js';
 import { drawBuiltin } from '../../registry.js';
-import '../html_element.js';
+import '../element.js';
 
 const ICONS = {
   check: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3L13 4.5"/></svg>',
@@ -73,120 +73,118 @@ const tone = (delta, text) => (!/[1-9]/.test(text) ? '' : isNumber(delta) && del
 
 const drawing = {
   tag: 'leaderboard-table',
-  html: {
-    css: CSS,
-    render(answer, ctx) {
-      const { spec, extras } = ctx;
-      const by = ctx.by;
-      const measure = spec.measures[0];
-      const columns = spec.measures.slice(1);
-      // With table, the comparison is computed here: the same query on the period before, merged
-      const merged = (one, previous, dimensions) => (one && previous ? mergePrevious(one, previous.rows || [], { measures: spec.measures, dimensions }) : one);
-      const main = merged(answer, extras.previous, [by]);
-      const totalAnswer = merged(extras.total, extras.total_previous, []);
-      const selectedAnswer = merged(extras.selected, extras.selected_previous, [by]);
-      const method = spec.period_comparison_method || (extras.previous ? 'table' : null);
-      const total = totalAnswer?.rows?.[0]?.[measure] ?? null;
-      const selection = ctx.selectionOf(by);
-      const size = ctx.attr('columns') ? TABLE_ROWS : (parseInt(ctx.attr('limit'), 10) || LEADERBOARD_ROWS);
-      const values = (main.rows || []).map((row) => row[measure]);
-      const additive = looksAdditive([{ values, total }]);
-      let { rows, more } = leaderboardRows({
-        rows: main.rows || [], extra: selectedAnswer?.rows || [], answer: main, dimension: by, measure, total, size,
-        selected: selection.mode === 'include' ? selection.values : [], additive,
-      });
-      // Sorted here on what the engine does not sort (the share, the change)
-      const sortVariable = ctx.variableOf('sort-by');
-      const [key = measure, direction = 'desc'] = (ctx.attr('sort-by') || '').trim().split(/\s+/).filter(Boolean);
-      const keys = { [measure]: 'measure', [by]: 'value', share: 'share', delta: 'delta', ratio: 'ratio' };
-      if (['share', 'delta', 'ratio'].includes(key) || (key === measure && direction === 'asc')) {
-        rows = sortRows(rows, keys[key], direction === 'asc');
+  css: CSS,
+  render({ answer }, ctx) {
+    const { spec, extras } = ctx;
+    const by = ctx.by;
+    const measure = spec.measures[0];
+    const columns = spec.measures.slice(1);
+    // With table, the comparison is computed here: the same query on the period before, merged
+    const merged = (one, previous, dimensions) => (one && previous ? mergePrevious(one, previous.rows || [], { measures: spec.measures, dimensions }) : one);
+    const main = merged(answer, extras.previous, [by]);
+    const totalAnswer = merged(extras.total, extras.total_previous, []);
+    const selectedAnswer = merged(extras.selected, extras.selected_previous, [by]);
+    const method = spec.period_comparison_method || (extras.previous ? 'table' : null);
+    const total = totalAnswer?.rows?.[0]?.[measure] ?? null;
+    const selection = ctx.selectionOf(by);
+    const size = ctx.attr('columns') ? TABLE_ROWS : (parseInt(ctx.attr('limit'), 10) || LEADERBOARD_ROWS);
+    const values = (main.rows || []).map((row) => row[measure]);
+    const additive = looksAdditive([{ values, total }]);
+    let { rows, more } = leaderboardRows({
+      rows: main.rows || [], extra: selectedAnswer?.rows || [], answer: main, dimension: by, measure, total, size,
+      selected: selection.mode === 'include' ? selection.values : [], additive,
+    });
+    // Sorted here on what the engine does not sort (the share, the change)
+    const sortVariable = ctx.variableOf('sort-by');
+    const [key = measure, direction = 'desc'] = (ctx.attr('sort-by') || '').trim().split(/\s+/).filter(Boolean);
+    const keys = { [measure]: 'measure', [by]: 'value', share: 'share', delta: 'delta', ratio: 'ratio' };
+    if (['share', 'delta', 'ratio'].includes(key) || (key === measure && direction === 'asc')) {
+      rows = sortRows(rows, keys[key], direction === 'asc');
+    }
+    const widths = barWidths(rows.map((one) => one.measure));
+    const format = ctx.formatOf(measure);
+    const note = method ? comparisonNote(main, measure) : null;
+    const noted = (text) => (note ? `${text}\n${note}` : text);
+    const label = ctx.attr('title') || ctx.label(by);
+    const sets = ctx.attr('sets');
+    const head = sets
+      ? `<button type="button" class="lb-head" data-set="${ctx.escape(sets)}" data-to="${ctx.escape(by)}" title="${ctx.escape(ctx.msg('explorer.open_dimension', { dimension: label }))}">${ctx.escape(label)}</button>`
+      : `<span class="lb-head">${ctx.escape(label)}</span>`;
+    // A header that sorts: it writes the view value sort-by reads
+    const sortable = (name, text, className, hint) => {
+      const arrow = key === name ? (direction === 'asc' ? '↑' : '↓') : '';
+      if (!sortVariable) {
+        return `<th class="${className}"${hint ? ` title="${ctx.escape(hint)}"` : ''}>${ctx.escape(text)}${arrow && name === measure ? arrow : ''}</th>`;
       }
-      const widths = barWidths(rows.map((one) => one.measure));
-      const format = ctx.formatOf(measure);
-      const note = method ? comparisonNote(main, measure) : null;
-      const noted = (text) => (note ? `${text}\n${note}` : text);
-      const label = ctx.attr('title') || ctx.label(by);
-      const sets = ctx.attr('sets');
-      const head = sets
-        ? `<button type="button" class="lb-head" data-set="${ctx.escape(sets)}" data-to="${ctx.escape(by)}" title="${ctx.escape(ctx.msg('explorer.open_dimension', { dimension: label }))}">${ctx.escape(label)}</button>`
-        : `<span class="lb-head">${ctx.escape(label)}</span>`;
-      // A header that sorts: it writes the view value sort-by reads
-      const sortable = (name, text, className, hint) => {
-        const arrow = key === name ? (direction === 'asc' ? '↑' : '↓') : '';
-        if (!sortVariable) {
-          return `<th class="${className}"${hint ? ` title="${ctx.escape(hint)}"` : ''}>${ctx.escape(text)}${arrow && name === measure ? arrow : ''}</th>`;
-        }
-        const next = `${name} ${key === name && direction === 'desc' ? 'asc' : name === by && key !== name ? 'asc' : 'desc'}`;
-        return `<th class="${className}" aria-sort="${key === name ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}"><button type="button" class="lb-sort" data-set="${ctx.escape(sortVariable)}" data-to="${ctx.escape(next)}" data-key="${ctx.escape(name)}"${hint ? ` title="${ctx.escape(hint)}"` : ''}>${ctx.escape(text)}<span aria-hidden="true">${arrow}</span></button></th>`;
-      };
-      const searchVariable = ctx.variableOf('search');
-      const tools = ctx.attr('tools') !== null && ctx.attr('tools') !== 'false';
-      const toolbar = searchVariable || tools ? `
-        <div class="lb-tools" part="tools">
-          ${searchVariable ? `<input type="search" class="lb-search" data-set="${ctx.escape(searchVariable)}" value="${ctx.escape(ctx.attr('search') || '')}" placeholder="${ctx.escape(ctx.msg('filter.search'))}" aria-label="${ctx.escape(ctx.msg('explorer.search', { dimension: label }))}">` : ''}
-          ${tools ? `
-            <button type="button" class="lb-button" data-action="select-all" ${rows.length ? '' : 'disabled'}>${ctx.escape(ctx.msg('explorer.select_all'))}</button>
-            <button type="button" class="lb-button" data-action="exclude" aria-pressed="${selection.mode === 'exclude'}">${ctx.escape(ctx.msg('explorer.exclude'))}</button>` : ''}
-        </div>` : '';
-      const body = rows.map((one, position) => {
-        const state = ctx.rowState(by, one.value);
-        const below = one.below && !rows[position - 1]?.below;
-        const classes = ['lb-row', state.checked ? 'selected' : '', state.excluded ? 'excluded' : '', below ? 'below' : ''].filter(Boolean).join(' ');
-        const name = one.value === null || one.value === undefined ? '∅' : String(one.value);
-        const row = main.rows.find((item) => String(item[by]) === String(one.value)) || {};
-        const mark = state.checked ? ICONS.check : selection.mode === 'exclude' && state.excluded ? ICONS.cross : '';
-        return `
-          <tr class="${classes}" tabindex="0" data-value="${ctx.escape(JSON.stringify(one.value ?? null))}" data-dimension="${ctx.escape(by)}" aria-pressed="${state.checked}" aria-label="${ctx.escape(ctx.msg(state.checked ? 'explorer.unselect' : 'explorer.select', { value: name }))}">
-            <td class="lb-gutter" aria-hidden="true">${mark}</td>
-            <td class="lb-dim"><span class="lb-bar" style="width: ${Math.round(widths[position] * 1000) / 10}%"></span><span class="lb-name" title="${ctx.escape(name)}">${ctx.escape(name)}</span></td>
-            <td class="lb-num" title="${ctx.escape(number(ctx, one.measure, format, { full: true }))}">${ctx.escape(number(ctx, one.measure, format))}</td>
-            ${additive ? `<td class="lb-num lb-muted">${isNumber(one.share) ? ctx.escape(ctx.numberFormat(one.share, 'pct')) : '—'}</td>` : ''}
-            ${method ? `
-              <td class="lb-num lb-change ${tone(one.delta, number(ctx, one.delta, format, { sign: true }))}" title="${ctx.escape(ctx.msg('explorer.previous_value', { value: number(ctx, one.previous, format, { full: true }) }))}">${ctx.escape(number(ctx, one.delta, format, { sign: true }))}</td>
-              <td class="lb-num ${tone(one.delta, ratio(ctx, one.ratio))}">${ctx.escape(ratio(ctx, one.ratio))}</td>` : ''}
-            ${columns.map((name) => `<td class="lb-num">${ctx.escape(number(ctx, row[name], ctx.formatOf(name)))}</td>`).join('')}
-          </tr>
-        `;
-      }).join('');
+      const next = `${name} ${key === name && direction === 'desc' ? 'asc' : name === by && key !== name ? 'asc' : 'desc'}`;
+      return `<th class="${className}" aria-sort="${key === name ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}"><button type="button" class="lb-sort" data-set="${ctx.escape(sortVariable)}" data-to="${ctx.escape(next)}" data-key="${ctx.escape(name)}"${hint ? ` title="${ctx.escape(hint)}"` : ''}>${ctx.escape(text)}<span aria-hidden="true">${arrow}</span></button></th>`;
+    };
+    const searchVariable = ctx.variableOf('search');
+    const tools = ctx.attr('tools') !== null && ctx.attr('tools') !== 'false';
+    const toolbar = searchVariable || tools ? `
+      <div class="lb-tools" part="tools">
+        ${searchVariable ? `<input type="search" class="lb-search" data-set="${ctx.escape(searchVariable)}" value="${ctx.escape(ctx.attr('search') || '')}" placeholder="${ctx.escape(ctx.msg('filter.search'))}" aria-label="${ctx.escape(ctx.msg('explorer.search', { dimension: label }))}">` : ''}
+        ${tools ? `
+          <button type="button" class="lb-button" data-action="select-all" ${rows.length ? '' : 'disabled'}>${ctx.escape(ctx.msg('explorer.select_all'))}</button>
+          <button type="button" class="lb-button" data-action="exclude" aria-pressed="${selection.mode === 'exclude'}">${ctx.escape(ctx.msg('explorer.exclude'))}</button>` : ''}
+      </div>` : '';
+    const body = rows.map((one, position) => {
+      const state = ctx.rowState(by, one.value);
+      const below = one.below && !rows[position - 1]?.below;
+      const classes = ['lb-row', state.checked ? 'selected' : '', state.excluded ? 'excluded' : '', below ? 'below' : ''].filter(Boolean).join(' ');
+      const name = one.value === null || one.value === undefined ? '∅' : String(one.value);
+      const row = main.rows.find((item) => String(item[by]) === String(one.value)) || {};
+      const mark = state.checked ? ICONS.check : selection.mode === 'exclude' && state.excluded ? ICONS.cross : '';
       return `
-        ${toolbar}
-        <div class="${columns.length ? 'lb-scroll' : ''}">
-        <table class="${columns.length ? 'lb-wide' : ''}" part="table">
-          <thead>
-            <tr>
-              <th class="lb-gutter" aria-hidden="true"></th>
-              ${sortVariable && columns.length ? sortable(by, label, 'lb-dim', ctx.msg('explorer.sort', { label })) : `<th class="lb-dim">${head}</th>`}
-              ${sortable(measure, columns.length ? ctx.label(measure) : '#', 'lb-num lb-value', ctx.msg('explorer.sort', { label: ctx.label(measure) }))}
-              ${additive ? sortable('share', '%', 'lb-num lb-share', ctx.msg('explorer.share')) : ''}
-              ${method ? `${sortable('delta', 'Δ', 'lb-num lb-change', noted(ctx.msg('explorer.change')))}${sortable('ratio', 'Δ%', 'lb-num lb-ratio', noted(ctx.msg('explorer.change_ratio')))}` : ''}
-              ${columns.map((name) => sortable(name, ctx.label(name), 'lb-num', ctx.msg('explorer.sort', { label: ctx.label(name) }))).join('')}
-            </tr>
-          </thead>
-          <tbody>${body}</tbody>
-        </table>
-        </div>
-        ${!rows.length ? `<p class="lb-empty">${ctx.escape(ctx.msg('explorer.no_values'))}</p>` : ''}
-        ${more && sets ? `<button type="button" class="lb-more" data-set="${ctx.escape(sets)}" data-to="${ctx.escape(by)}">${ctx.escape(ctx.msg('explorer.expand'))}</button>` : ''}
+        <tr class="${classes}" tabindex="0" data-value="${ctx.escape(JSON.stringify(one.value ?? null))}" data-dimension="${ctx.escape(by)}" aria-pressed="${state.checked}" aria-label="${ctx.escape(ctx.msg(state.checked ? 'explorer.unselect' : 'explorer.select', { value: name }))}">
+          <td class="lb-gutter" aria-hidden="true">${mark}</td>
+          <td class="lb-dim"><span class="lb-bar" style="width: ${Math.round(widths[position] * 1000) / 10}%"></span><span class="lb-name" title="${ctx.escape(name)}">${ctx.escape(name)}</span></td>
+          <td class="lb-num" title="${ctx.escape(number(ctx, one.measure, format, { full: true }))}">${ctx.escape(number(ctx, one.measure, format))}</td>
+          ${additive ? `<td class="lb-num lb-muted">${isNumber(one.share) ? ctx.escape(ctx.numberFormat(one.share, 'pct')) : '—'}</td>` : ''}
+          ${method ? `
+            <td class="lb-num lb-change ${tone(one.delta, number(ctx, one.delta, format, { sign: true }))}" title="${ctx.escape(ctx.msg('explorer.previous_value', { value: number(ctx, one.previous, format, { full: true }) }))}">${ctx.escape(number(ctx, one.delta, format, { sign: true }))}</td>
+            <td class="lb-num ${tone(one.delta, ratio(ctx, one.ratio))}">${ctx.escape(ratio(ctx, one.ratio))}</td>` : ''}
+          ${columns.map((name) => `<td class="lb-num">${ctx.escape(number(ctx, row[name], ctx.formatOf(name)))}</td>`).join('')}
+        </tr>
       `;
+    }).join('');
+    return `
+      ${toolbar}
+      <div class="${columns.length ? 'lb-scroll' : ''}">
+      <table class="${columns.length ? 'lb-wide' : ''}" part="table">
+        <thead>
+          <tr>
+            <th class="lb-gutter" aria-hidden="true"></th>
+            ${sortVariable && columns.length ? sortable(by, label, 'lb-dim', ctx.msg('explorer.sort', { label })) : `<th class="lb-dim">${head}</th>`}
+            ${sortable(measure, columns.length ? ctx.label(measure) : '#', 'lb-num lb-value', ctx.msg('explorer.sort', { label: ctx.label(measure) }))}
+            ${additive ? sortable('share', '%', 'lb-num lb-share', ctx.msg('explorer.share')) : ''}
+            ${method ? `${sortable('delta', 'Δ', 'lb-num lb-change', noted(ctx.msg('explorer.change')))}${sortable('ratio', 'Δ%', 'lb-num lb-ratio', noted(ctx.msg('explorer.change_ratio')))}` : ''}
+            ${columns.map((name) => sortable(name, ctx.label(name), 'lb-num', ctx.msg('explorer.sort', { label: ctx.label(name) }))).join('')}
+          </tr>
+        </thead>
+        <tbody>${body}</tbody>
+      </table>
+      </div>
+      ${!rows.length ? `<p class="lb-empty">${ctx.escape(ctx.msg('explorer.no_values'))}</p>` : ''}
+      ${more && sets ? `<button type="button" class="lb-more" data-set="${ctx.escape(sets)}" data-to="${ctx.escape(by)}">${ctx.escape(ctx.msg('explorer.expand'))}</button>` : ''}
+    `;
+  },
+  // An empty answer is a leaderboard without values: it says so in its table
+  empty: false,
+  // Its title is the head of its first column
+  title: false,
+  actions: {
+    'select-all': (_, page) => {
+      const element = _.event.target.getRootNode().host;
+      const by = splitList(element.getAttribute('by'))[0];
+      const values = Array.from(element.shadowRoot.querySelectorAll('tr[data-value]')).map((row) => JSON.parse(row.dataset.value));
+      page.selection.selectAll(page.dashboard, by, values);
     },
-    // An empty answer is a leaderboard without values: it says so in its table
-    empty: false,
-    // Its title is the head of its first column
-    title: false,
-    actions: {
-      'select-all': (_, page) => {
-        const element = _.event.target.getRootNode().host;
-        const by = splitList(element.getAttribute('by'))[0];
-        const values = Array.from(element.shadowRoot.querySelectorAll('tr[data-value]')).map((row) => JSON.parse(row.dataset.value));
-        page.selection.selectAll(page.dashboard, by, values);
-      },
-      exclude: async (_, page) => {
-        const element = _.event.target.getRootNode().host;
-        const by = splitList(element.getAttribute('by'))[0];
-        const table = element.getAttribute('table');
-        await page.selection.switchMode(page.dashboard, by, { table, measure: table ? null : splitList(element.getAttribute('measure'))[0] });
-      },
+    exclude: async (_, page) => {
+      const element = _.event.target.getRootNode().host;
+      const by = splitList(element.getAttribute('by'))[0];
+      const table = element.getAttribute('table');
+      await page.selection.switchMode(page.dashboard, by, { table, measure: table ? null : splitList(element.getAttribute('measure'))[0] });
     },
   },
 };

@@ -1,7 +1,7 @@
 // <my-bubble-map measure="revenue, web_share" by="country">: a circle per value, sized by the first measure and
 // coloured by the second. Where a circle stands: lat="..." lon="..." name two dimensions that hold coordinates; else
-// the value of by is a country, placed at the centre of its largest polygon. Level html of BIComponents.define, the
-// same geography as <my-choropleth-map> (geo.js); a click on a circle filters the page.
+// the value of by is a country, placed at the centre of its largest polygon. An element whose render returns SVG, on
+// the shapes of <my-choropleth-map> (geo.js); a click on a circle filters the page.
 import { background, centreOf, isNumber, namesOf, paletteOf, pathOf, projectionFor, shapeOf } from './geo.js';
 
 const WIDTH = 640;
@@ -21,14 +21,11 @@ const CSS = `
   .missing { margin: .25rem 0 0; font-size: .8125rem; color: var(--bic-muted, inherit); }
 `;
 
-const split = (text) => String(text || '').split(',').map((part) => part.trim()).filter(Boolean);
-
-function layout(answer, ctx, { width, height }) {
-  const [size, color] = ctx.spec.measures;
-  const by = ctx.by;
-  const [lat, lon] = [ctx.attr('lat'), ctx.attr('lon')];
-  const names = namesOf(ctx.attr('names'));
-  const rows = (answer.rows || []).filter((row) => isNumber(row[size]) && row[size] > 0);
+function layout({ rows: all, measures, by, attrs }, { width, height }) {
+  const [size, color] = measures;
+  const { lat, lon } = attrs;
+  const names = namesOf(attrs.names);
+  const rows = all.filter((row) => isNumber(row[size]) && row[size] > 0);
   const points = rows.map((row) => {
     const shape = lat && lon ? null : shapeOf(row[by], names);
     const where = lat && lon ? (isNumber(Number(row[lon])) && isNumber(Number(row[lat])) ? [Number(row[lon]), Number(row[lat])] : null) : shape ? centreOf(shape) : null;
@@ -47,64 +44,60 @@ function layout(answer, ctx, { width, height }) {
   };
 }
 
-export default ({ attributes }) => ({
+export default () => ({
   tag: 'my-bubble-map',
-  manifest: {
-    kind: 'chart',
-    summary: 'A map of Europe with a circle per value of by, sized by the first measure, coloured by the second if any. The values are countries, or lat and lon name dimensions with coordinates. A click on a circle filters the page.',
-    example: '<my-bubble-map measure="revenue, web_share" by="country"></my-bubble-map>',
-    requires: [['measure'], ['by']],
-    attributes: {
-      ...attributes.SHAPE_QUERY,
-      measure: { ...attributes.measures, description: 'One or two measures: the size of the circles, then their colour (measure="revenue, web_share").' },
-      by: { type: 'dimension', description: 'What a circle is: a country (France), or a place when lat and lon are given.' },
-      lat: { type: 'dimension', description: 'A dimension that holds the latitude of each value of by (with lon).' },
-      lon: { type: 'dimension', description: 'A dimension that holds the longitude of each value of by (with lat).' },
-      names: { type: 'text', description: 'Values of by that are not English names of countries: names="Deutschland:Germany".' },
-    },
+  type: 'element',
+  kind: 'chart',
+  summary: 'A map of Europe with a circle per value of by, sized by the first measure, coloured by the second if any. The values are countries, or lat and lon name dimensions with coordinates. A click on a circle filters the page.',
+  example: '<my-bubble-map measure="revenue, web_share" by="country"></my-bubble-map>',
+  attributes: {
+    // measures: the attribute measure with several values
+    measures: { required: true, description: 'One or two measures: the size of the circles, then their colour (measure="revenue, web_share").' },
+    by: { required: true, type: 'dimension', description: 'What a circle is: a country (France), or a place when lat and lon are given.' },
+    lat: { type: 'dimension', description: 'A dimension that holds the latitude of each value of by (with lon).' },
+    lon: { type: 'dimension', description: 'A dimension that holds the longitude of each value of by (with lat).' },
+    names: { description: 'Values of by that are not English names of countries: names="Deutschland:Germany".' },
   },
+  check: [
+    { if: { measure: 'count>2' }, code: 'invalid-value', message: '<my-bubble-map> takes two measures at most, the size then the colour: measure="revenue, orders".' },
+    { if: [{ lat: 'count>0', lon: 'count=0' }, { lat: 'count=0', lon: 'count>0' }], code: 'invalid-value', message: '<my-bubble-map>: lat and lon go together: lat="latitude" lon="longitude".' },
+  ],
   query: {
-    multi: true,
-    check: [
-      { if: { measure: 'count>2' }, code: 'invalid-value', message: '<my-bubble-map> takes two measures at most, the size then the colour: measure="revenue, orders".' },
-      { if: [{ lat: 'count>0', lon: 'count=0' }, { lat: 'count=0', lon: 'count>0' }], code: 'invalid-value', message: '<my-bubble-map>: lat and lon go together: lat="latitude" lon="longitude".' },
-    ],
     // The coordinates are asked with the values: they are dimensions of the query
     spec(spec, attrs) {
       const extra = attrs.lat && attrs.lon ? [attrs.lat.trim(), attrs.lon.trim()] : [];
       return extra.length ? { ...spec, dimensions: [...(spec.dimensions || []), ...extra] } : spec;
     },
   },
-  html: {
-    css: CSS,
-    render(answer, ctx) {
-      const { size, color, by, placed, missing, path, projection, radius, tone, low, high, largest } = layout(answer, ctx, { width: WIDTH, height: HEIGHT });
-      const colors = paletteOf(ctx, { image: false });
-      const selection = ctx.selectionOf(by);
-      const [sizeFormat, colorFormat] = [ctx.formatOf(size), color ? ctx.formatOf(color) : null];
-      const circles = placed.map((point) => {
-        const [x, y] = projection(point.where);
-        const state = ctx.rowState(by, point.value);
-        const className = state.checked ? 'selected' : state.excluded && selection.values.length ? 'excluded' : '';
-        const t = tone(point.color);
-        const text = [`${point.value}`, `${ctx.label(size)}: ${ctx.format(point.size, sizeFormat)}`, color ? `${ctx.label(color)}: ${ctx.format(point.color, colorFormat)}` : null].filter(Boolean).join('\n');
-        return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius(point.size).toFixed(1)}" class="${className}" style="fill: ${t === null ? colors.primary : colors.ramp(t)}" data-value="${ctx.escape(JSON.stringify(point.value))}" tabindex="0" role="button" aria-pressed="${state.checked}" aria-label="${ctx.escape(text.replace(/\n/g, ', '))}"><title>${ctx.escape(text)}</title></circle>
-          <text x="${x.toFixed(1)}" y="${(y + radius(point.size) + 11).toFixed(1)}" text-anchor="middle">${ctx.escape(String(point.value))}</text>`;
-      }).join('');
-      return `
-        <svg class="map" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="group" aria-label="${ctx.escape(`${ctx.label(size)} by ${ctx.label(by)}`)}">
-          ${background(path, { fill: colors.land, stroke: colors.border })}
-          ${circles}
-        </svg>
-        <div class="legend">
-          ${placed.length ? `<span>${ctx.escape(`Area: ${ctx.label(size)} (largest ${ctx.format(largest, sizeFormat, { compact: true })})`)}</span>` : ''}
-          ${color && isNumber(low) ? `<span>${ctx.escape(ctx.format(low, colorFormat))} <i class="ramp"></i> ${ctx.escape(`${ctx.format(high, colorFormat)} ${ctx.label(color)}`)}</span>` : ''}
-        </div>
-        ${missing.length ? `<p class="missing">No place for: ${missing.map((point) => ctx.escape(String(point.value))).join(', ')}</p>` : ''}
-      `;
-    },
+  css: CSS,
+
+  render(data, ctx) {
+    const { format, label, escape, stateOf, selection } = ctx;
+    const { size, color, by, placed, missing, path, projection, radius, tone, low, high, largest } = layout(data, { width: WIDTH, height: HEIGHT });
+    const colors = paletteOf(ctx, { image: false });
+    const circles = placed.map((point) => {
+      const [x, y] = projection(point.where);
+      const state = stateOf(point.value);
+      const className = state.checked ? 'selected' : state.excluded && selection.length ? 'excluded' : '';
+      const t = tone(point.color);
+      const text = [`${point.value}`, `${label(size)}: ${format(point.size, size)}`, color ? `${label(color)}: ${format(point.color, color)}` : null].filter(Boolean).join('\n');
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius(point.size).toFixed(1)}" class="${className}" style="fill: ${t === null ? colors.primary : colors.ramp(t)}" data-value="${escape(JSON.stringify(point.value))}" tabindex="0" role="button" aria-pressed="${state.checked}" aria-label="${escape(text.replace(/\n/g, ', '))}"><title>${escape(text)}</title></circle>
+        <text x="${x.toFixed(1)}" y="${(y + radius(point.size) + 11).toFixed(1)}" text-anchor="middle">${escape(String(point.value))}</text>`;
+    }).join('');
+    return `
+      <svg class="map" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="group" aria-label="${escape(`${label(size)} by ${label(by)}`)}">
+        ${background(path, { fill: colors.land, stroke: colors.border })}
+        ${circles}
+      </svg>
+      <div class="legend">
+        ${placed.length ? `<span>${escape(`Area: ${label(size)} (largest ${format(largest, { column: size, compact: true })})`)}</span>` : ''}
+        ${color && isNumber(low) ? `<span>${escape(format(low, color))} <i class="ramp"></i> ${escape(`${format(high, color)} ${label(color)}`)}</span>` : ''}
+      </div>
+      ${missing.length ? `<p class="missing">No place for: ${missing.map((point) => escape(String(point.value))).join(', ')}</p>` : ''}
+    `;
   },
-  // No image of its own: a table of its values in every output (the default of the level html would refuse them)
+
+  // No image of its own: a table of its values in every output (an element without outputs.svg has no image)
   outputs: {
     verdicts: {
       email: { simplified: 'is written as a table of its values in an email' },

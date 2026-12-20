@@ -4,7 +4,7 @@
 // whose registry holds them (bi-components-outputs.js).
 import { definitionOf } from '../registry.js';
 import { readBlock } from '../definition_blocks.js';
-import * as ATTRIBUTES from '../attributes.js';
+import { LIBRARY, VALUE_LIBRARY } from '../attributes.js';
 
 // A component a document defines in its own <script>: the outputs draw a table of its data, as they do for a
 // definition without an image of its own; never an image
@@ -16,7 +16,7 @@ const INLINE_VERDICTS = {
 };
 
 const inlineDefinition = ({ tag, manifest, query }) => ({
-  tag, level: 'element', builtin: false, inline: true,
+  tag, type: 'element', builtin: false, inline: true,
   manifest: { kind: manifest.kind === 'chart' ? 'chart' : 'table', attributes: {}, requires: [] },
   query: { multi: query.multi ?? true, check: query.check },
   outputs: { verdicts: INLINE_VERDICTS },
@@ -24,7 +24,7 @@ const inlineDefinition = ({ tag, manifest, query }) => ({
 
 // A component of a bundle of your own whose module is not loaded here: what its manifest says of it in the outputs
 const bundleDefinition = (tag, entry, component) => ({
-  tag, level: component.level, builtin: false,
+  tag, type: component.type, builtin: false,
   manifest: { kind: entry.kind, attributes: {}, requires: [] },
   query: { multi: true, check: component.check },
   outputs: { verdicts: component.verdicts, shape: component.shape, block: component.block ?? undefined, problems: component.problems },
@@ -33,7 +33,7 @@ const bundleDefinition = (tag, entry, component) => ({
 const isBlock = (node) => node.tag === 'script' && (node.attrs.type || '').trim().toLowerCase() === 'application/json' && node.attrs['data-bi-definition'] !== undefined;
 
 // The definitions of the blocks of a document, those without a problem
-const blocksOf = (nodes) => nodes.filter(isBlock).map((node) => readBlock(node.children.map((child) => child.text ?? '').join(''), { attributes: ATTRIBUTES }).definition).filter(Boolean);
+const blocksOf = (nodes) => nodes.filter(isBlock).map((node) => readBlock(node.children.map((child) => child.text ?? '').join(''), { attributes: { LIBRARY, VALUE_LIBRARY } }).definition).filter(Boolean);
 
 // The `defined` of scopeDocument: nodes -> Map(tag -> definition)
 // - bundle: { absent, tags, components }, readBundle of src/bundle.js or `bundle` of bundleManifest (src/manifest.js)

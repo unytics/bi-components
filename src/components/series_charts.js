@@ -1,7 +1,8 @@
 // <bar-chart>, <line-chart>, <area-chart>, <pie-chart> and <doughnut-chart>: the charts of series, one declaration
-// each from one factory (src/registry.js, level option). Their drawing is one option too, src/components/series_option.js,
+// each from one factory (src/registry.js, type echarts). Their drawing is one option too, src/components/series_option.js,
 // and their block in the outputs src/components/series_block.js. Pure module.
-import { MEASURE_REQUIRED, PIE_CHART, SERIES_CHART, horizontal } from '../attributes.js';
+import { horizontal, normalized, selectTool } from '../attributes.js';
+import { SERIES_STYLES } from '../format.js';
 import { splitList } from '../query_spec.js';
 
 const SINGLE = ['pie', 'doughnut'];
@@ -18,18 +19,25 @@ const DROPS = { drops: ['reference', 'annotations'] };
 const SPARKLINE = { simplified: 'is drawn as a sparkline of text in Google Chat, with its first and last values' };
 const SHARES = { simplified: 'is drawn as text bars of shares in Google Chat' };
 
+// The attributes of a chart of series (the attributes of the library, src/attributes.js): one measure, or several
+const chart = (measure) => ({
+  table: {}, ...measure, by: {}, 'sort-by': {}, limit: {}, format: {}, title: {}, where: {}, 'date-column': {}, time: {}, compare: {}, download: {},
+  height: {}, select_tool: selectTool, normalized,
+});
+const SERIES = {
+  ...chart({ measures: { required: true } }), format: { draws: SERIES_STYLES }, 'breakdown-by': {}, 'breakdown-limit': {}, stacked: {}, reference: {},
+  'repeat-by': {}, labels: {}, axis: {}, colors: {}, annotations: {}, tooltip: {},
+};
+const PIE = { ...chart({ measure: { required: true } }), labels: {}, colors: {}, tooltip: {} };
+
 const TYPES = {
   bar: {
     name: { en: 'Bar chart', fr: 'Graphique en barres' },
     total: true,
     shape: 'bars',
-    manifest: {
-      kind: 'chart',
-      summary: 'Compares a measure across the values of a dimension.',
-      example: '<bar-chart measure="revenue, margin_rate" by="region" format="revenue:eur, margin_rate:pct:line:right" sort-by="revenue desc" limit="10"></bar-chart>',
-      requires: MEASURE_REQUIRED,
-      attributes: { ...SERIES_CHART, horizontal },
-    },
+    summary: 'Compares a measure across the values of a dimension.',
+    example: '<bar-chart measure="revenue, margin_rate" by="region" format="revenue:eur, margin_rate:pct:line:right" sort-by="revenue desc" limit="10"></bar-chart>',
+    attributes: { ...SERIES, horizontal },
     // Horizontal bars are rankings: biggest values first (with several measures, of the first one); otherwise the
     // order of the dimension (time, categories A -> Z)
     sort: (attrs) => (attrs.horizontal !== undefined && attrs.horizontal !== null && attrs.horizontal !== 'false'
@@ -49,38 +57,26 @@ const TYPES = {
   line: {
     name: { en: 'Line chart', fr: 'Graphique en courbes' },
     shape: 'lines',
-    manifest: {
-      kind: 'chart',
-      summary: 'A trend over time.',
-      example: '<line-chart measure="revenue" time="month" compare="year" reference="100000:Target"></line-chart>',
-      requires: MEASURE_REQUIRED,
-      attributes: { ...SERIES_CHART },
-    },
+    summary: 'A trend over time.',
+    example: '<line-chart measure="revenue" time="month" compare="year" reference="100000:Target"></line-chart>',
+    attributes: SERIES,
     verdicts: { ...FILES, teams: { simplified: [DROPS] }, slack: { simplified: [DROPS] }, google_chat: SPARKLINE },
   },
   area: {
     name: { en: 'Area chart', fr: 'Graphique en aires' },
     shape: 'areas',
-    manifest: {
-      kind: 'chart',
-      summary: 'A line chart whose series are filled: volumes over time, and with stacked their sum or their shares.',
-      example: '<area-chart measure="revenue" time="month" breakdown-by="channel" stacked="percent"></area-chart>',
-      requires: MEASURE_REQUIRED,
-      attributes: { ...SERIES_CHART },
-    },
+    summary: 'A line chart whose series are filled: volumes over time, and with stacked their sum or their shares.',
+    example: '<area-chart measure="revenue" time="month" breakdown-by="channel" stacked="percent"></area-chart>',
+    attributes: SERIES,
     verdicts: { ...FILES, teams: { simplified: ['is drawn as a line in Teams (no filled areas)', DROPS] }, slack: { simplified: [DROPS] }, google_chat: SPARKLINE },
   },
   pie: {
     name: { en: 'Pie chart', fr: 'Graphique en secteurs' },
     total: true,
     shape: 'pie',
-    manifest: {
-      kind: 'chart',
-      summary: 'The share of each value of a dimension.',
-      example: '<pie-chart measure="revenue" by="channel"></pie-chart>',
-      requires: MEASURE_REQUIRED,
-      attributes: { ...PIE_CHART },
-    },
+    summary: 'The share of each value of a dimension.',
+    example: '<pie-chart measure="revenue" by="channel"></pie-chart>',
+    attributes: PIE,
     // The biggest slices first
     sort: (attrs) => ({ sort_by: attrs.measure, sort_ascending: false }),
     verdicts: { ...FILES, teams: 'pass', slack: 'pass', google_chat: SHARES },
@@ -89,13 +85,9 @@ const TYPES = {
     name: { en: 'Doughnut chart', fr: 'Graphique en anneau' },
     total: true,
     shape: 'doughnut',
-    manifest: {
-      kind: 'chart',
-      summary: 'A pie chart with a hole.',
-      example: '<doughnut-chart measure="revenue" by="channel"></doughnut-chart>',
-      requires: MEASURE_REQUIRED,
-      attributes: { ...PIE_CHART },
-    },
+    summary: 'A pie chart with a hole.',
+    example: '<doughnut-chart measure="revenue" by="channel"></doughnut-chart>',
+    attributes: PIE,
     verdicts: { ...FILES, teams: 'pass', slack: { simplified: 'is drawn as a pie in Slack' }, google_chat: SHARES },
   },
 };
@@ -104,14 +96,15 @@ const TYPES = {
 const byOrder = (attrs) => ({ sort_by: attrs.by || null, sort_ascending: true });
 
 export function seriesChart(type) {
-  const { name, total = false, shape, manifest, sort = byOrder, verdicts } = TYPES[type];
+  const { name, total = false, shape, summary, example, attributes, sort = byOrder, verdicts } = TYPES[type];
   return {
     tag: `${type}-chart`,
-    level: 'option',
+    type: 'echarts',
+    summary,
+    example,
+    attributes,
     describe: { name, total, measures: (spec, attrs) => spec.measures.slice(0, drawnCount(type, attrs)) },
-    manifest,
     query: {
-      multi: !SINGLE.includes(type),
       sort,
       // tooltip="orders": more measures in the same query, shown in the tooltip and not drawn
       spec(spec, attrs) {

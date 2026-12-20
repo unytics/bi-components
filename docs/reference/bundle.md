@@ -17,13 +17,13 @@ Host and the outputs which components it holds. The guide, with or without a bun
 
 ``` js
 // entry.js
-import { define, attributes, Component } from 'bi-components/core';
+import { define } from 'bi-components/core';
 import 'bi-components/tags/score-card';
 import 'bi-components/tags/data-table';
 import 'bi-components/tags/line-chart';
 import defineAcme from './acme-components.mjs';
 
-defineAcme({ define, attributes, Component });   // the module --components of the command line takes
+defineAcme({ define });   // the module --components of the command line takes
 ```
 
 ``` bash
@@ -42,12 +42,12 @@ npx bi-components bundle entry.js -o public/bi/bi-components-acme.js
 
 Each component of the library is one entry, `bi-components/tags/<tag>`, for the twenty data components
 (`bar-chart`, `score-card`, `data-table`, `measures-explorer`...). The filters, the tabs, the layout tags,
-`<bi-markdown>` and the outputs are in the core. A composition that draws with other tags
+`<bi-markdown>` and the outputs are in the core. A component that draws with other tags (`uses`)
 (`<measures-explorer>`, `<bar-chart-grid>`) needs them in the bundle: else `bi-components bundle` fails, and says which
 imports to add. esbuild is a dependency of your project: the library does not install it.
 
 The entry is also read in Node, to write the manifest: a module of components must not use the page when it is
-imported (draw in its level, import a library that needs the page inside it).
+imported (import a library that needs the page inside `render` or `mount`).
 
 ## Use it
 

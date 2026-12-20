@@ -75,7 +75,7 @@ Checks the HTML of a dashboard: missing attributes, tags not closed, wrong value
 
 Options:
   --components file.mjs          Components defined outside the library (BIComponents.define): a module whose default
-                                 export is a function ({ define, attributes, Component }) that defines them. Repeat it
+                                 export is a function ({ define }) that defines them. Repeat it
                                  for several. Their tags, attributes and checks are then known.
   --bundle file.manifest.json    The manifest of a bundle of your own (bi-components bundle writes it next to the
                                  bundle): its components are known, and a component of the library it does not hold

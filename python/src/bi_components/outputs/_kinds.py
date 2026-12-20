@@ -113,7 +113,7 @@ def is_data(tag: str, manifest: dict | None = None) -> bool:
 
 
 def is_layout(tag: str, manifest: dict | None = None) -> bool:
-    return (_component(tag, manifest) or {}).get("level") == "layout"
+    return (_component(tag, manifest) or {}).get("type") == "layout"
 
 
 def block_of(tag: str, manifest: dict | None = None) -> str | None:

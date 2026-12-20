@@ -41,9 +41,10 @@
 // - only: 'table', as for an attribute: the tag asks the engine for its tables, which only an engine that takes SQL
 //   expressions answers
 
-import * as ATTRIBUTES from './attributes.js';
-import { valueFormat } from './attributes.js';
+import { LIBRARY, VALUE_LIBRARY, valueFormat } from './attributes.js';
 import { definitionOf, definitions, onDefine, reservePrefixes } from './registry.js';
+// (each definition checked, the declarations of the library included: they are declared by the next imports)
+import './definition_check.js';
 import { readBundle } from './bundle.js';
 import { BUILTIN } from './components/declarations.js';
 
@@ -286,9 +287,10 @@ const addDefined = (definition) => {
 definitions().forEach(addDefined);
 onDefine(addDefined);
 
-// The attributes the components share (src/attributes.js), as data: a definition written in a script of a dashboard
-// spreads them (...attributes.SHAPE_CHART), and the validators read them from here (bi-components.manifest.json)
-export const SHARED_ATTRIBUTES = Object.fromEntries(Object.entries(ATTRIBUTES).filter(([, value]) => typeof value !== 'function'));
+// The attributes of the library by their name (src/attributes.js), as data: a definition names those it takes
+// (attributes: { measure: { required: true } }, src/definition_shape.js), and the validators read them from here
+// (bi-components.manifest.json): LIBRARY, and VALUE_LIBRARY for a key figure
+export const SHARED_ATTRIBUTES = { LIBRARY, VALUE_LIBRARY };
 
 // The manifest of the library for a bundle of your own, or with components of your own (src/bundle.js): the tags of
 // those components, and not the components of the library the bundle does not hold (its `bundle.absent`: the validator
@@ -326,18 +328,18 @@ const shown = (item) => !item.internal;
 export const DEFINE_TEXT = [
   '## Components of your own',
   '',
-  'When no tag fits, define one in the dashboard: its tag, manifest and query as JSON, then a script that draws it, then its tag:',
+  'When no tag fits, define one in the dashboard: its data as JSON, then a script that draws it, then its tag:',
   '<script type="application/json" data-bi-definition>',
-  '{"tag": "my-gauge", "manifest": {"kind": "chart", "summary": "A measure as a gauge.", "example": "<my-gauge measure=\\"nps\\"></my-gauge>",',
-  '  "requires": [["measure"]], "attributes": ["SHAPE_CHART", {"max": {"type": "integer", "description": "The end of the gauge."}}]},',
-  ' "query": {"multi": false}}',
+  '{"tag": "my-gauge", "type": "echarts", "summary": "A measure against its maximum, as a gauge.",',
+  ' "attributes": {"measure": {"required": true}, "max": {"type": "integer", "default": 100, "description": "The end of the gauge."}}}',
   '</script>',
   "<script>(window.BIComponentsReady ||= []).push(({ define }) => define({ tag: 'my-gauge',",
-  "  option: (answer, ctx) => ({ series: [{ type: 'gauge', max: Number(ctx.attr('max')) || 100, data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),",
+  "  render: ({ value, attrs }, { format }) => ({ series: [{ type: 'gauge', max: attrs.max, data: [{ value }], detail: { formatter: (n) => format(n) } }] }),",
   '}));</script>',
   '- tag: a prefix of your own (my-), never the first word of a tag above. The same tag in the JSON and in define().',
-  '- attributes: an object of { type, description }, or a list of those and of the groups SHAPE_QUERY, SHAPE_CHART, QUERY. The validator checks them.',
-  '- option(answer, ctx) returns an ECharts option, or html: { render(answer, ctx) } returns HTML. answer.rows answers the query of its attributes; ctx.spec.measures, ctx.by, ctx.attr(name), ctx.format(value, format).',
+  '- type: "echarts" (render returns an ECharts option) or "element" (render returns HTML).',
+  '- attributes: a name above (measure, measures, by, time, compare...) takes that attribute: {} or {"required": true}; another name needs {"type", "description"} (integer, boolean, text, enum with "values"), "default" optional. table, where, title, format, download come with any query.',
+  '- render(data, ctx): data.rows (by the names of the columns), data.value and data.text (the measure in the first row), data.measure, data.by, data.attrs (typed); ctx.format(value), ctx.label(column), ctx.escape(text).',
   '- The outputs made by the server (email, Teams, Slack, PNG) show its data as a table only: a tag above, when one fits, is drawn there too.',
 ].join('\n');
 

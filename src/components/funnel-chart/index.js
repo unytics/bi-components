@@ -1,4 +1,4 @@
-// <funnel-chart>: its declaration (declaration.js) and its drawing, an ECharts option (level option,
+// <funnel-chart>: its declaration (declaration.js) and its drawing, an ECharts option (type echarts,
 // echarts.js).
 import declaration from './declaration.js';
 import { funnelSteps, namesOf } from '../chart_shapes.js';
@@ -7,7 +7,7 @@ import '../echarts.js';
 
 const drawing = {
   tag: 'funnel-chart',
-  option(answer, ctx) {
+  render({ answer }, ctx) {
     const { spec, by } = ctx;
     const steps = funnelSteps(answer.rows, { measures: spec.measures, by, labels: namesOf(spec.measures, ctx) });
     const format = (index) => ctx.formatOf(by ? spec.measures[0] : spec.measures[index]);

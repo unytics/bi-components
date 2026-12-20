@@ -19,12 +19,14 @@ const built = existsSync(path.join(ROOT, 'dist', 'bi-components.js'));
 const folder = mkdtempSync(path.join(os.tmpdir(), 'bi-components-bundle-test-'));
 test.after(() => rmSync(folder, { recursive: true, force: true }));
 
-const STORE_MAP = `import { define, attributes } from 'bi-components/core';
+const STORE_MAP = `import { define } from 'bi-components/core';
 define({
   tag: 'acme-store-map',
-  manifest: { kind: 'chart', summary: 'The stores on a map.', example: '<acme-store-map measure="revenue"></acme-store-map>', requires: [['measure']],
-    attributes: { ...attributes.SHAPE_QUERY, zoom: { type: 'integer', description: 'The zoom.' } } },
-  html: { render: (answer) => '<svg></svg>' },
+  type: 'element',
+  kind: 'chart',
+  summary: 'The stores on a map.',
+  attributes: { measure: { required: true }, zoom: { type: 'integer', description: 'The zoom.' } },
+  render: (data) => '<svg></svg>',
 });
 `;
 const write = (name, text) => {
@@ -38,7 +40,7 @@ test('bundle: the components the entry imports, its own, and a manifest the vali
   const entry = write('entry.js', "import 'bi-components/core';\nimport 'bi-components/tags/score-card';\nimport 'bi-components/tags/data-table';\nimport './store_map.js';\n");
   const { file, manifestFile, manifest } = await buildBundle({ entry, outfile: path.join(folder, 'out', 'bi-components-acme.js') });
   assert.deepEqual([manifest.contract, manifest.builtins, Object.keys(manifest.tags)], [2, ['score-card', 'data-table'], ['acme-store-map']]);
-  assert.equal(manifest.components['acme-store-map'].level, 'html');
+  assert.equal(manifest.components['acme-store-map'].type, 'element');
   assert.deepEqual(JSON.parse(readFileSync(manifestFile, 'utf8')), manifest);
   // The files it loads from its folder are beside it
   for (const beside of ['echarts.js', 'ssf.js', 'bi-components-outputs.js', 'layout.css', 'inter.woff2']) {
@@ -58,8 +60,8 @@ test('bundle: the components the entry imports, its own, and a manifest the vali
   assert.match(reference, /<acme-store-map>: The stores on a map\./);
   assert.doesNotMatch(reference, /^<bar-chart>:/m);
   assert.match(reference, /^<score-card>:/m);
-  // The outputs: a component of the library it does not hold is asked nothing, and drawn nowhere (its own, of level
-  // html without an image of its own, is drawn by the live page only)
+  // The outputs: a component of the library it does not hold is asked nothing, and drawn nowhere (its own, an
+  // element without an image of its own, is drawn by the live page only)
   const document = `${html}\n<output-email></output-email>`;
   const plan = planOutputs(document, { today: '2026-12-14', bundle: manifest });
   assert.deepEqual(plan.queries.flatMap((query) => query.components), ['score-card:1']);
@@ -109,19 +111,22 @@ test('bundle: its manifest is saved and read by other versions: another contract
   assert.throws(() => readBundle({ ...manifest, contract: undefined }), /bundle: the file has no contract/);
   assert.throws(() => readBundle({ ...manifest, builtins: ['gauge-chart'] }), /builtins is the list of the components of the library the bundle holds/);
   assert.throws(() => bundleManifest({ ...manifest, tags: { 'score-card': {} }, components: { 'score-card': {} } }), /<score-card> is a tag of the library/);
+  // A file of 1.30 says level, type now
+  assert.throws(() => readBundle({ ...manifest, tags: { 'acme-gauge': {} }, components: { 'acme-gauge': { level: 'option', verdicts: {} } } }), /<acme-gauge> has level, written by an earlier version \(type now\): build it again/);
   // Without builtins (bi-components manifest --components): every component of the library
   assert.deepEqual(readBundle({ contract: 2, tags: {}, components: {} }).absent, []);
 });
 
 test('bundle: the render draws an image of a component of the bundle with its module only, and says so without it', { skip: !built && 'npm run build first' }, async () => {
-  const module = write('gauge.mjs', `export default ({ define, attributes }) => define({
+  const module = write('gauge.mjs', `export default ({ define }) => define({
   tag: 'acme-gauge',
-  manifest: { kind: 'chart', summary: 'A gauge.', example: '<acme-gauge measure="revenue"></acme-gauge>', requires: [['measure']], attributes: { ...attributes.SHAPE_CHART } },
-  query: { multi: false },
-  option: (answer, ctx) => ({ series: [{ type: 'gauge', data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),
+  type: 'echarts',
+  summary: 'A gauge.',
+  attributes: { measure: { required: true } },
+  render: ({ value }) => ({ series: [{ type: 'gauge', data: [{ value }] }] }),
 });
 `);
-  const entry = write('gauge_entry.js', `import { define, attributes, Component } from 'bi-components/core';\nimport 'bi-components/tags/score-card';\nimport gauge from './gauge.mjs';\ngauge({ define, attributes, Component });\n`);
+  const entry = write('gauge_entry.js', `import { define } from 'bi-components/core';\nimport 'bi-components/tags/score-card';\nimport gauge from './gauge.mjs';\ngauge({ define });\n`);
   const { manifestFile } = await buildBundle({ entry, outfile: path.join(folder, 'gauge', 'bi-components-gauge.js') });
   const cli = (...args) => spawnSync(process.execPath, [path.join(ROOT, 'bin', 'bi-components.mjs'), ...args], { encoding: 'utf8', cwd: folder });
   const page = write('gauge.html', '<acme-gauge table="orders" measure="sum(revenue)"></acme-gauge>\n<output-email subject="Revenue"></output-email>\n');

@@ -1,5 +1,5 @@
 // <bi-value measure="revenue" compare="year" compare-label="vs last year">: its declaration (declaration.js)
-// and its drawing, at the level element: a key figure of the library (KeyFigure, score_cards.js) written as inline text,
+// and its drawing, of type element: a key figure of the library (KeyFigure, score_cards.js) written as inline text,
 // with states of its own (a value in a sentence has no overlay, no title, no skeleton), which a figure cannot do.
 import declaration from './declaration.js';
 import { escapeHtml } from '../../format.js';

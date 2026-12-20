@@ -1,5 +1,5 @@
 // <waterfall-chart measure="revenue_2025, price_effect, volume_effect" total="Revenue 2026">: its declaration
-// (declaration.js) and its drawing, an ECharts option (level option, echarts.js). The steps come
+// (declaration.js) and its drawing, an ECharts option (type echarts, echarts.js). The steps come
 // from the pure functions of chart_shapes.js.
 import declaration from './declaration.js';
 import { displayName } from '../../query_spec.js';
@@ -71,4 +71,4 @@ function option(answer, ctx) {
   };
 }
 
-drawBuiltin(declaration, { tag: 'waterfall-chart', option });
+drawBuiltin(declaration, { tag: 'waterfall-chart', render: ({ answer }, ctx) => option(answer, ctx) });

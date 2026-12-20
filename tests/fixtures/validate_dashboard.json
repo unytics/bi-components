@@ -6896,18 +6896,18 @@
    "options": {
     "setup": "sandbox"
    },
-   "html": "<script type=\"application/json\" data-bi-definition>\n{ \"tag\": \"my-gauge\",\n  \"manifest\": { \"kind\": \"chart\", \"summary\": \"A measure as a gauge.\", \"example\": \"<my-gauge measure=\\\"nps\\\"></my-gauge>\", \"requires\": [[\"measure\"]],\n    \"attributes\": [\"SHAPE_CHART\", { \"max\": { \"type\": \"integer\", \"description\": \"The end of the gauge.\" } }] },\n  \"query\": { \"multi\": false, \"check\": [{ \"if\": { \"max\": [\"written\", \"not number>0\"] }, \"code\": \"invalid-value\", \"message\": \"max takes a number above 0: max=\\\"100\\\".\" }] } }\n</script>\n<script>\n(window.BIComponentsReady ||= []).push(({ define }) => define({\n  tag: 'my-gauge',\n  option: (answer, ctx) => ({ series: [{ type: 'gauge', max: Number(ctx.attr('max')) || 100, data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),\n}));\n</script>\n<my-gauge measure=\"nps\" max=\"80\"></my-gauge>\n<my-gauge measure=\"nps\" maxi=\"80\" height=\"tall\"></my-gauge>\n<my-gauge max=\"80\"></my-gauge>\n<my-gauge measure=\"nps\" max=\"0\"></my-gauge>\n",
+   "html": "<script type=\"application/json\" data-bi-definition>\n{ \"tag\": \"my-gauge\", \"type\": \"echarts\", \"summary\": \"A measure as a gauge.\",\n  \"attributes\": { \"measure\": { \"required\": true }, \"max\": { \"type\": \"integer\", \"default\": 100, \"description\": \"The end of the gauge.\" } },\n  \"check\": [{ \"if\": { \"max\": [\"written\", \"not number>0\"] }, \"code\": \"invalid-value\", \"message\": \"max takes a number above 0: max=\\\"100\\\".\" }] }\n</script>\n<script>\n(window.BIComponentsReady ||= []).push(({ define }) => define({\n  tag: 'my-gauge',\n  render: ({ value, attrs }) => ({ series: [{ type: 'gauge', max: attrs.max, data: [{ value }] }] }),\n}));\n</script>\n<my-gauge measure=\"nps\" max=\"80\"></my-gauge>\n<my-gauge measure=\"nps\" maxi=\"80\" height=\"tall\"></my-gauge>\n<my-gauge max=\"80\"></my-gauge>\n<my-gauge measure=\"nps\" max=\"0\"></my-gauge>\n",
    "errors": [
     {
      "code": "missing-attribute",
-     "line": 15,
+     "line": 14,
      "tag": "my-gauge",
      "attribute": "measure",
-     "message": "<my-gauge> needs a \"measure\" attribute. As in <my-gauge measure=\"nps\"></my-gauge>"
+     "message": "<my-gauge> needs a \"measure\" attribute. As in <my-gauge measure=\"revenue\"></my-gauge>"
     },
     {
      "code": "invalid-value",
-     "line": 16,
+     "line": 15,
      "tag": "my-gauge",
      "message": "max takes a number above 0: max=\"100\"."
     }
@@ -6915,7 +6915,7 @@
    "warnings": [
     {
      "code": "unknown-attribute",
-     "line": 14,
+     "line": 13,
      "tag": "my-gauge",
      "attribute": "maxi",
      "message": "<my-gauge> has no \"maxi\" attribute: it is ignored. Did you mean \"max\"?"
@@ -6925,7 +6925,7 @@
   {
    "name": "a component defined in the page: what define refuses in its block",
    "options": {},
-   "html": "<script type=\"application/json\" data-bi-definition>{ \"tag\": \"bar-gauge\", \"manifest\": { \"kind\": \"chart\", \"summary\": \"s\", \"example\": \"<bar-gauge></bar-gauge>\", \"attributes\": {} } }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"score-card\", \"manifest\": { \"kind\": \"value\", \"summary\": \"s\", \"example\": \"e\", \"attributes\": {} } }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme-list\", \"manifest\": { \"kind\": \"list\", \"summary\": \"s\", \"attributes\": [\"CHART_SHAPE\"] }, \"option\": {}, \"query\": { \"sort\": \"x\", \"multi\": 2 } }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme_bad\", \"manifest\": { \"kind\": \"table\", \"summary\": \"s\", \"example\": \"e\", \"attributes\": { \"x\": { \"description\": \"no type\" } } } }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme-twice\", \"manifest\": { \"kind\": \"table\", \"summary\": \"s\", \"example\": \"e\", \"attributes\": {} } }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme-twice\", \"manifest\": { \"kind\": \"table\", \"summary\": \"s\", \"example\": \"e\", \"attributes\": {} } }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme-checks\", \"manifest\": { \"kind\": \"table\", \"summary\": \"s\", \"example\": \"e\", \"requires\": \"measure\", \"attributes\": {} }, \"query\": { \"check\": [{ \"if\": { \"by\": \"many\" }, \"code\": \"invalid-value\", \"message\": \"m\" }] } }</script>\n<script type=\"application/json\" data-bi-definition>{ tag: 'acme-js' }</script>\n<script type=\"application/json\" data-bi-definition>[\"acme-list\"]</script>\n<acme-twice></acme-twice>\n",
+   "html": "<script type=\"application/json\" data-bi-definition>{ \"tag\": \"bar-gauge\", \"type\": \"echarts\", \"summary\": \"s\" }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"score-card\", \"type\": \"element\", \"summary\": \"s\" }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme-list\", \"type\": \"element\", \"kind\": \"list\", \"summary\": \"s\", \"render\": \"x\", \"query\": { \"sort\": \"x\", \"breakdownLimit\": 0 } }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme_bad\", \"type\": \"element\", \"summary\": \"s\", \"attributes\": { \"x\": { \"type\": \"integer\" } } }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme-twice\", \"type\": \"element\", \"summary\": \"s\" }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme-twice\", \"type\": \"element\", \"summary\": \"s\" }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme-checks\", \"type\": \"element\", \"summary\": \"s\", \"attributes\": { \"by\": { \"required\": \"and time\" } }, \"check\": [{ \"if\": { \"by\": \"many\" }, \"code\": \"invalid-value\", \"message\": \"m\" }] }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme-old\", \"manifest\": { \"kind\": \"chart\", \"summary\": \"s\", \"attributes\": {} }, \"query\": { \"multi\": true } }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme-pie\", \"type\": \"chart\", \"summary\": \"s\" }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme-map\", \"type\": \"echarts\", \"summary\": \"s\", \"query\": false }</script>\n<script type=\"application/json\" data-bi-definition>{ \"tag\": \"acme-zoom\", \"type\": \"echarts\", \"summary\": \"s\", \"attributes\": { \"zoom\": { \"type\": \"integer\" }, \"measure\": { \"type\": \"measure\" } } }</script>\n<script type=\"application/json\" data-bi-definition>{ tag: 'acme-js' }</script>\n<script type=\"application/json\" data-bi-definition>[\"acme-list\"]</script>\n<acme-twice></acme-twice>\n",
    "errors": [
     {
      "code": "invalid-definition",
@@ -6943,25 +6943,7 @@
      "code": "invalid-definition",
      "line": 3,
      "tag": "acme-list",
-     "message": "BIComponents.define refuses <acme-list>: its block holds tag, manifest and query: write option in define({ tag: 'acme-list', option }) of its script."
-    },
-    {
-     "code": "invalid-definition",
-     "line": 3,
-     "tag": "acme-list",
-     "message": "BIComponents.define refuses <acme-list>: manifest.kind is one of chart, value, table, explore, filter, not \"list\"."
-    },
-    {
-     "code": "invalid-definition",
-     "line": 3,
-     "tag": "acme-list",
-     "message": "BIComponents.define refuses <acme-list>: manifest needs example."
-    },
-    {
-     "code": "invalid-definition",
-     "line": 3,
-     "tag": "acme-list",
-     "message": "BIComponents.define refuses <acme-list>: manifest.attributes: \"CHART_SHAPE\" is not a group of BIComponents.attributes: CHART, HISTOGRAM_ATTRIBUTES, PIE_CHART, QUERY, SENTENCE_QUERY, SERIES_CHART, SHAPE_CHART, SHAPE_QUERY, TABLE_QUERY, VALUE_QUERY."
+     "message": "BIComponents.define refuses <acme-list>: its block holds tag, type, kind, summary, example, attributes, check, query, uses, scope: write render in define({ tag: 'acme-list', render }) of its script."
     },
     {
      "code": "invalid-definition",
@@ -6971,21 +6953,9 @@
     },
     {
      "code": "invalid-definition",
-     "line": 3,
-     "tag": "acme-list",
-     "message": "BIComponents.define refuses <acme-list>: query.multi is true or false: several measures or one."
-    },
-    {
-     "code": "invalid-definition",
      "line": 4,
      "tag": "acme_bad",
      "message": "BIComponents.define refuses <acme_bad>: its tag is not the name of a custom element: lower case words joined by \"-\", such as acme-gauge."
-    },
-    {
-     "code": "invalid-definition",
-     "line": 4,
-     "tag": "acme_bad",
-     "message": "BIComponents.define refuses <acme_bad>: manifest.attributes is {\"name\": {\"type\", \"description\"}}, or a list of groups of BIComponents.attributes and such objects: \"x\" has no type."
     },
     {
      "code": "invalid-definition",
@@ -6997,36 +6967,54 @@
      "code": "invalid-definition",
      "line": 7,
      "tag": "acme-checks",
-     "message": "BIComponents.define refuses <acme-checks>: manifest.requires is a list of groups of attributes, one of each group required: [[\"measure\"], [\"by\"]]."
-    },
-    {
-     "code": "invalid-definition",
-     "line": 7,
-     "tag": "acme-checks",
-     "message": "BIComponents.define refuses <acme-checks>: query.check: [\"many\"] is not a rule { if, code, message }: if is { attribute: test } (all of them) or a list of those (one of them), a test is written, absent, count>1, number>0, integer, matches <pattern>, or not <test>."
+     "message": "BIComponents.define refuses <acme-checks>: check: [\"many\"] is not a rule { if, code, message }: if is { attribute: test } (all of them) or a list of those (one of them), a test is written, absent, count>1, number>0, integer, matches <pattern>, or not <test>."
     },
     {
      "code": "invalid-definition",
      "line": 8,
-     "message": "A <script type=\"application/json\" data-bi-definition> is not JSON: write its tag, manifest and query as JSON, names and texts in double quotes, no comment and no trailing comma."
+     "tag": "acme-old",
+     "message": "BIComponents.define refuses <acme-old>: manifest is not written any more: kind, summary, example and attributes go at the top of the definition, and requires is required: true on an attribute: { tag, type: 'echarts', summary, attributes: { measure: { required: true } }, render }."
     },
     {
      "code": "invalid-definition",
      "line": 9,
-     "message": "A <script type=\"application/json\" data-bi-definition> holds one object with its tag: {\"tag\": \"my-gauge\", \"manifest\": {...}, \"query\": {...}}."
+     "tag": "acme-pie",
+     "message": "BIComponents.define refuses <acme-pie>: type is 'echarts' (render returns an ECharts option) or 'element' (render returns HTML), not \"chart\"."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 10,
+     "tag": "acme-map",
+     "message": "BIComponents.define refuses <acme-map>: a component of type echarts draws its answer: query: false is for an element."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 11,
+     "tag": "acme-zoom",
+     "message": "BIComponents.define refuses <acme-zoom>: attributes.zoom is not an attribute of the library: it needs a description, what a model reads: { type: 'integer', description: 'The end of the gauge.' }."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 12,
+     "message": "A <script type=\"application/json\" data-bi-definition> is not JSON: write its data as JSON, names and texts in double quotes, no comment and no trailing comma."
+    },
+    {
+     "code": "invalid-definition",
+     "line": 13,
+     "message": "A <script type=\"application/json\" data-bi-definition> holds one object with its tag: {\"tag\": \"my-gauge\", \"type\": \"echarts\", \"summary\": \"...\", \"attributes\": {...}}."
     }
    ],
    "warnings": []
   },
   {
-   "name": "a component defined in a script, its manifest in the code: refused, with what to write; other define() are not definitions",
+   "name": "a component defined in a script, its data in the code: refused, with what to write; other define() are not definitions",
    "options": {},
-   "html": "<script type=\"module\">\nconst { define, attributes } = window.BIComponents;\ndefine({ tag: 'acme-map', manifest: { kind: 'chart', summary: 'A map of the stores.', example: '<acme-map></acme-map>', attributes: { zoom: { type: 'integer', description: 'The zoom.' } } }, element: class extends BIComponents.Component {} });\n</script>\n<script>\ndefine(['jquery'], function ($) { return { manifest: 1 }; });\ncustomElements.define('x-clock', class extends HTMLElement {});\n</script>\n<script type=\"application/json\">{\"tag\": \"acme-data\", \"manifest\": {}}</script>\n<acme-map measure=\"stores\"></acme-map>\n<x-clock></x-clock>\n",
+   "html": "<script type=\"module\">\nconst { define } = window.BIComponents;\ndefine({ tag: 'acme-map', type: 'echarts', summary: 'A map of the stores.', attributes: { zoom: { type: 'integer', description: 'The zoom.' } }, render: () => ({}) });\n</script>\n<script>\ndefine(['jquery'], function ($) { return { manifest: 1 }; });\ncustomElements.define('x-clock', class extends HTMLElement {});\n</script>\n<script type=\"application/json\">{\"tag\": \"acme-data\", \"summary\": \"s\"}</script>\n<acme-map measure=\"stores\"></acme-map>\n<x-clock></x-clock>\n",
    "errors": [
     {
      "code": "invalid-definition",
      "line": 1,
-     "message": "This script defines a component with its manifest in the code, which the validators do not read. Write its tag, manifest and query as JSON in a <script type=\"application/json\" data-bi-definition> before it: {\"tag\": \"my-gauge\", \"manifest\": {\"kind\": \"chart\", \"summary\": \"...\", \"example\": \"...\", \"attributes\": {...}}}, and keep in define({ tag: 'my-gauge', option }) what draws it (docs/reference/define.md)."
+     "message": "This script defines a component with its data in the code, which the validators do not read. Write its data as JSON in a <script type=\"application/json\" data-bi-definition> before it: {\"tag\": \"my-gauge\", \"type\": \"echarts\", \"summary\": \"...\", \"attributes\": {\"measure\": {\"required\": true}}}, and keep in define({ tag: 'my-gauge', render }) what draws it (docs/reference/define.md)."
     }
    ],
    "warnings": [
@@ -7151,7 +7139,7 @@
      },
      "components": {
       "acme-store-map": {
-       "level": "html",
+       "type": "element",
        "verdicts": {
         "email": {
          "simplified": "is a table of its data in {channel}"
@@ -8248,7 +8236,7 @@
    "errors": [
     {
      "code": "output-refused",
-     "line": 60,
+     "line": 64,
      "tag": "output-png",
      "attribute": "include",
      "message": "<output-png> draws charts, and its selection has none: include a chart (include=\"#countries\").",
@@ -8276,19 +8264,25 @@
     },
     {
      "code": "unknown-tag",
-     "line": 47,
+     "line": 49,
      "tag": "my-tile-map",
      "message": "<my-tile-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-tag",
-     "line": 49,
+     "line": 50,
+     "tag": "my-gauge",
+     "message": "<my-gauge> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 53,
      "tag": "my-beeswarm",
      "message": "<my-beeswarm> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-tag",
-     "line": 50,
+     "line": 54,
      "tag": "my-target-bars",
      "message": "<my-target-bars> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }

@@ -1,19 +1,20 @@
 # Components of your own
 
-The API to write a component (`BIComponents.define`, its levels, `ctx`, `outputs`) may change before 2.0: pin the
-version of the library a component is written for.
+The API to write a component (`BIComponents.define`, its two types, `data`, `ctx`, `outputs`) may change before 2.0:
+pin the version of the library a component is written for.
 
-Five components written outside the library, in this folder, with its public API only (`BIComponents.define`,
-`BIComponents.attributes`, `BIComponents.Component`). They sit next to the components of the library, share the filters
-of the page, and a click on a country filters the page as a click on a bar does (Ctrl / Cmd + click keeps only it).
+Six components written outside the library, in this folder, with its public API only (`BIComponents.define`). They sit
+next to the components of the library, share the filters of the page, and a click on a country filters the page as a
+click on a bar does (Ctrl / Cmd + click keeps only it).
 
-| Tag | What it draws | Drawn with | Level of `define` | In the outputs |
+| Tag | What it draws | Drawn with | `type` | In the outputs |
 |---|---|---|---|---|
-| `<my-choropleth-map>` | The countries of Europe coloured by a measure | SVG, projected by d3-geo | `html` | Its own image (`outputs.svg`) in an email and a PNG; bars in Slack and Teams |
-| `<my-bubble-map>` | A circle per country (or per place, with `lat` and `lon`), sized by a measure, coloured by a second | SVG, d3-geo | `html` | A table of its values; no PNG |
-| `<my-tile-map>` | The countries coloured by a measure, over the tiles of OpenStreetMap, to pan and zoom | Leaflet | `element` | A table of its values; no PNG |
-| `<my-beeswarm>` | One dot per day and country: the spread of a measure, the median marked | Observable Plot | `html` | Bars of the median of each country |
-| `<my-target-bars>` | Each country against its target, as a progress bar | HTML and CSS | `html` | Bars of the share of each target |
+| `<my-gauge>` | A measure against its maximum | ECharts (series gauge) | `echarts` | The same option as an image in an email and a PNG; a table in Slack and Teams |
+| `<my-choropleth-map>` | The countries of Europe coloured by a measure | ECharts (series map, the shapes given in `maps`) | `echarts` | The same option as an image in an email and a PNG; a table in Slack and Teams |
+| `<my-bubble-map>` | A circle per country (or per place, with `lat` and `lon`), sized by a measure, coloured by a second | SVG, projected by d3-geo | `element` | A table of its values; no PNG |
+| `<my-tile-map>` | The countries coloured by a measure, over the tiles of OpenStreetMap, to pan and zoom | Leaflet (`mount`, `update`, `unmount`) | `element` | A table of its values; no PNG |
+| `<my-beeswarm>` | One dot per day and country: the spread of a measure, the median marked | Observable Plot | `element` | Bars of the median of each country |
+| `<my-target-bars>` | Each country against its target, as a progress bar | HTML and CSS | `element` | Bars of the share of each target |
 
 ![The static setup: the page holds the components, DuckDB-WASM answers in the browser](https://unytics.io/bi-components/assets/diagrams/static.svg)
 
@@ -34,37 +35,50 @@ The maps work without tiles: the shapes are in `vendor/europe.js`. Only `<my-til
 
 ## How a component is written
 
-Each file of `components/` returns a definition from what the library gives (`{ attributes, Component }`), so that the
-same file runs in the page and in Node (the tests, `bi-components validate`):
+Each file of `components/` returns one definition, so that the same file runs in the page, in a bundle and in Node (the
+tests, `bi-components validate`):
+
+```js
+// components/gauge.js
+export default () => ({
+  tag: 'my-gauge',
+  type: 'echarts',                                   // render returns an ECharts option
+  summary: 'A measure against its maximum, as a gauge.',
+  attributes: {
+    measure: { required: true },                     // the attribute of the library
+    max: { type: 'integer', default: 100, description: 'The end of the gauge.' },
+  },
+  render: ({ value, attrs }, { format }) => ({
+    series: [{ type: 'gauge', max: attrs.max, data: [{ value }], detail: { formatter: (number) => format(number) } }],
+  }),
+});
+```
 
 ```js
 // components/target_bars.js (shortened)
-export default ({ attributes }) => ({
+export default () => ({
   tag: 'my-target-bars',
-  manifest: {                       // what the reference a model reads and the validator know of it
-    kind: 'table',
-    summary: 'Each value of by against its target...',
-    example: '<my-target-bars measure="revenue" by="country" targets="France:120000, *:60000"></my-target-bars>',
-    requires: [['measure'], ['by'], ['targets']],
-    attributes: { ...attributes.SHAPE_QUERY, targets: { type: 'text', description: '...' } },
+  type: 'element',                                   // render returns HTML
+  summary: 'Each value of by against its target...',
+  attributes: {
+    measure: { required: true },
+    by: { required: true },
+    targets: { required: true, description: 'The target of each value, * for the others: targets="France:120000, *:60000".' },
   },
-  query: {                          // what it cannot draw, as data: the page and the validators say it
-    check: [{ if: { targets: 'not matches ...' }, code: 'invalid-value', message: '<my-target-bars>: targets is ...' }],
-  },
-  html: {
-    css: '...',
-    // HTML from the answer; data-value on a row: a click filters the page on it
-    render: (answer, ctx) => answer.rows.map((row) => `<div data-value='${JSON.stringify(row.country)}'>...</div>`).join(''),
-  },
-  outputs: {                        // as data, so that the Python package reads them too
+  // what it cannot draw, as data: the page and the validators say it
+  check: [{ if: { targets: 'not matches ...' }, code: 'invalid-value', message: '<my-target-bars>: targets is ...' }],
+  css: '...',
+  // data-value on a row: a click filters the page on it
+  render: ({ rows, measure, by }, { format, escape }) => rows.map((row) => `<div data-value="${escape(JSON.stringify(row[by]))}">...</div>`).join(''),
+  outputs: {                                         // as data, so that the Python package reads them too
     verdicts: { slack: { simplified: 'is drawn as bars of the share of each target in Slack' }, xlsx: 'pass' /* ... */ },
     shape: 'horizontal-bars', block: (answer, ctx) => ({ categories: [...], series: [...] }),
   },
 });
 ```
 
-The page loads the library and the components, in any order: a function pushed to `window.BIComponentsReady` runs
-once the library is there (at once if it already is), given `window.BIComponents`:
+`components/index.js` defines them all: its default export, `({ define }) => ...`, is what the page pushes to
+`window.BIComponentsReady`, which runs it once the library is there (at once if it already is):
 
 ```html
 <script src="../../../dist/bi-components.js" defer></script>
@@ -74,9 +88,8 @@ once the library is there (at once if it already is), given `window.BIComponents
 </script>
 ```
 
-Three levels of `define` are used here: `html` (HTML or SVG from the answer: the maps, the beeswarm, the bars),
-`element` (a class that keeps its map of Leaflet from one answer to the next) and `outputs.svg` (the image of the map in
-an email and a PNG, drawn in Node). Every level, `ctx` and `outputs`: [Components of your own](../../reference/define.md).
+Both types, `data`, `ctx` and `outputs`: [Components of your own](../../reference/define.md). The tutorial:
+[Add your own components](../../guides/own-components.md).
 
 ## The AI agent and the validator
 
@@ -87,7 +100,7 @@ npx bi-components validate page.html --components docs/examples/custom-component
 
 ```text
 page.html:1  error  invalid-value  <my-tile-map>: tiles is an https address with {z}, {x} and {y}, or "none": tiles="https://tile.openstreetmap.org/{z}/{x}/{y}.png".
-page.html:2  warning  unknown-attribute  <my-choropleth-map> has no "fitt" attribute: it is ignored. Did you mean "fit"?
+page.html:2  warning  unknown-attribute  <my-choropleth-map> has no "nams" attribute: it is ignored. Did you mean "names"?
 ```
 
 ## In a sandboxed frame

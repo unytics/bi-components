@@ -12,26 +12,21 @@
 
   <template id="dashboard-template">
     <script type="application/json" data-bi-definition>
-    { "tag": "my-gauge",
-      "manifest": { "kind": "chart", "summary": "A measure as a gauge.", "example": "<my-gauge measure=\"nps\"></my-gauge>", "requires": [["measure"]],
-        "attributes": ["SHAPE_CHART", { "max": { "type": "integer", "description": "The end of the gauge." } }] },
-      "query": { "multi": false } }
+    { "tag": "my-gauge", "type": "echarts", "summary": "A measure as a gauge.",
+      "attributes": { "measure": { "required": true }, "max": { "type": "integer", "default": 100, "description": "The end of the gauge." } } }
     </script>
     <script type="application/json" data-bi-definition>
-    { "tag": "my-channel-bars",
-      "manifest": { "kind": "table", "summary": "A measure by a dimension, as bars in HTML.", "example": "<my-channel-bars measure=\"orders\" by=\"channel\"></my-channel-bars>",
-        "requires": [["measure"], ["by"]], "attributes": ["SHAPE_QUERY"] } }
+    { "tag": "my-channel-bars", "type": "element", "summary": "A measure by a dimension, as bars in HTML.",
+      "attributes": { "measure": { "required": true }, "by": { "required": true } } }
     </script>
     <script>
     (window.BIComponentsReady ||= []).push(({ define }) => define({
       tag: 'my-gauge',
-      option: (answer, ctx) => ({ series: [{ type: 'gauge', max: Number(ctx.attr('max')) || 100, data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),
+      render: ({ value, attrs }) => ({ series: [{ type: 'gauge', max: attrs.max, data: [{ value }] }] }),
     }));
     (window.BIComponentsReady ||= []).push(({ define }) => define({
       tag: 'my-channel-bars',
-      html: {
-        render: (answer, ctx) => answer.rows.map((row) => `<div class="row" data-value="${ctx.escape(JSON.stringify(row[ctx.by]))}">${ctx.escape(String(row[ctx.by]))}: ${ctx.format(row[ctx.spec.measures[0]], 'int')}</div>`).join(''),
-      },
+      render: ({ rows, measure, by }, { escape, format }) => rows.map((row) => `<div class="row" data-value="${escape(JSON.stringify(row[by]))}">${escape(String(row[by]))}: ${escape(format(row[measure]))}</div>`).join(''),
     }));
     </script>
     <score-card measure="orders"></score-card>

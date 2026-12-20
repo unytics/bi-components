@@ -1,6 +1,6 @@
 // <active-filters labels="country:Country, channel:Channel"></active-filters>
 //
-// Its declaration (declaration.js) and its drawing, at the level html: the filters of the page as
+// Its declaration (declaration.js) and its drawing, an element without a query of its own: the filters of the page as
 // pills. A click on the name of a list turns it into an exclusion and back (src/selection.js: the checked values become the excluded
 // ones), the cross removes a filter, "Clear filters" removes them all. An excluded dimension asks its values, to say
 // which ones are left out.
@@ -9,7 +9,8 @@ import { splitList } from '../../query_spec.js';
 import { titleify } from '../../format.js';
 import { excludedDimensions } from '../../selection.js';
 import { drawBuiltin } from '../../registry.js';
-import '../html_element.js';
+import '../element.js';
+import { MAX_VALUES } from '../explorer_model.js';
 
 const ICONS = {
   funnel: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12L9.5 8.5V13L6.5 14V8.5Z"/></svg>',
@@ -38,56 +39,62 @@ const CSS = `
 // labels="country:Country, channel:Channel": the names of the dimensions, else from their names
 const labelsOf = (written) => Object.fromEntries(splitList(written).map((entry) => entry.split(':').map((part) => part.trim())).filter(([name]) => name));
 
+// The values of an excluded dimension, to say which ones the filter leaves out
+const valuesOf = (name, ctx) => ctx.query({
+  ...(ctx.attr('table') ? { table: ctx.attr('table'), mode: 'table' } : {}),
+  measures: [], dimensions: [name], filters: {}, date_range: null, sort_by: name, sort_ascending: true, limit: MAX_VALUES + 1,
+}).catch(() => null);
+
 const drawing = {
   tag: 'active-filters',
-  html: {
-    css: CSS,
-    render(answer, ctx) {
-      const labels = labelsOf(ctx.attr('labels'));
-      const switches = ctx.attr('exclude') !== 'false';
-      const excluded = excludedDimensions(ctx.view);
-      const pills = Object.entries(ctx.filters).map(([dimension, filter]) => {
-        const label = labels[dimension] || titleify(dimension).trim();
-        const condition = filter && typeof filter === 'object' && !Array.isArray(filter);
-        let text;
-        let mode = 'include';
-        if (condition) {
-          text = 'contains' in filter ? ctx.msg('filter.contains', { text: filter.contains })
-            : (filter.between || []).map((end) => (end === null || end === undefined ? '…' : String(end))).join(' – ');
+  css: CSS,
+  async render(data, ctx) {
+    const labels = labelsOf(ctx.attr('labels'));
+    const switches = ctx.attr('exclude') !== 'false';
+    const excluded = excludedDimensions(ctx.view);
+    const asked = excluded.filter((name) => ctx.filters[name] !== undefined);
+    const answers = Object.fromEntries(await Promise.all(asked.map(async (name) => [name, await valuesOf(name, ctx)])));
+    const pills = Object.entries(ctx.filters).map(([dimension, filter]) => {
+      const label = labels[dimension] || titleify(dimension).trim();
+      const condition = filter && typeof filter === 'object' && !Array.isArray(filter);
+      let text;
+      let mode = 'include';
+      if (condition) {
+        text = 'contains' in filter ? ctx.msg('filter.contains', { text: filter.contains })
+          : (filter.between || []).map((end) => (end === null || end === undefined ? '…' : String(end))).join(' – ');
+      }
+      else {
+        let values = [].concat(filter).map(String);
+        if (excluded.includes(dimension)) {
+          mode = 'exclude';
+          const all = answers[dimension]?.rows?.map((row) => String(row[dimension]));
+          values = all ? all.filter((value) => !values.includes(value)) : values;
         }
-        else {
-          let values = [].concat(filter).map(String);
-          if (excluded.includes(dimension)) {
-            mode = 'exclude';
-            const all = ctx.extras[dimension]?.rows?.map((row) => String(row[dimension]));
-            values = all ? all.filter((value) => !values.includes(value)) : values;
-          }
-          text = values.length <= 3 ? values.join(', ') : `${values.slice(0, 2).join(', ')} ${ctx.msg('explorer.others', { n: values.length - 2 })}`;
-        }
-        const toggle = switches && !condition;
-        return `
-          <span class="af-pill${mode === 'exclude' ? ' exclude' : ''}" part="pill" data-dimension="${ctx.escape(dimension)}">
-            ${toggle ? `<button type="button" class="af-body" data-action="mode" data-dimension="${ctx.escape(dimension)}" title="${ctx.escape(ctx.msg(mode === 'exclude' ? 'explorer.include' : 'explorer.exclude'))}">` : '<span class="af-body">'}
-              ${mode === 'exclude' ? `<span class="af-mode">${ctx.escape(ctx.msg('explorer.excluded'))}</span>` : ''}
-              <b>${ctx.escape(label)}</b> <span>${ctx.escape(text)}</span>
-            ${toggle ? '</button>' : '</span>'}
-            <button type="button" class="af-remove" data-action="remove" data-dimension="${ctx.escape(dimension)}" aria-label="${ctx.escape(ctx.msg('filter.remove', { value: label }))}">${ICONS.cross}</button>
-          </span>
-        `;
-      });
+        text = values.length <= 3 ? values.join(', ') : `${values.slice(0, 2).join(', ')} ${ctx.msg('explorer.others', { n: values.length - 2 })}`;
+      }
+      const toggle = switches && !condition;
       return `
-        <div class="af" part="filters">
-          ${ICONS.funnel}
-          ${pills.length ? pills.join('') : `<span class="af-muted">${ctx.escape(ctx.msg('explorer.no_filters'))}</span>`}
-          ${pills.length ? `<button type="button" class="af-clear" data-action="clear">${ctx.escape(ctx.msg('explorer.clear'))}</button>` : ''}
-        </div>
+        <span class="af-pill${mode === 'exclude' ? ' exclude' : ''}" part="pill" data-dimension="${ctx.escape(dimension)}">
+          ${toggle ? `<button type="button" class="af-body" data-action="mode" data-dimension="${ctx.escape(dimension)}" title="${ctx.escape(ctx.msg(mode === 'exclude' ? 'explorer.include' : 'explorer.exclude'))}">` : '<span class="af-body">'}
+            ${mode === 'exclude' ? `<span class="af-mode">${ctx.escape(ctx.msg('explorer.excluded'))}</span>` : ''}
+            <b>${ctx.escape(label)}</b> <span>${ctx.escape(text)}</span>
+          ${toggle ? '</button>' : '</span>'}
+          <button type="button" class="af-remove" data-action="remove" data-dimension="${ctx.escape(dimension)}" aria-label="${ctx.escape(ctx.msg('filter.remove', { value: label }))}">${ICONS.cross}</button>
+        </span>
       `;
-    },
-    actions: {
-      mode: ({ data, event }, page) => page.selection.switchMode(page.dashboard, data.dimension, { table: event.target.getRootNode().host.getAttribute('table') }),
-      remove: ({ data }, page) => page.selection.removeFilter(page.dashboard, data.dimension),
-      clear: (_, page) => page.selection.clearFilters(page.dashboard),
-    },
+    });
+    return `
+      <div class="af" part="filters">
+        ${ICONS.funnel}
+        ${pills.length ? pills.join('') : `<span class="af-muted">${ctx.escape(ctx.msg('explorer.no_filters'))}</span>`}
+        ${pills.length ? `<button type="button" class="af-clear" data-action="clear">${ctx.escape(ctx.msg('explorer.clear'))}</button>` : ''}
+      </div>
+    `;
+  },
+  actions: {
+    mode: ({ data, event }, page) => page.selection.switchMode(page.dashboard, data.dimension, { table: event.target.getRootNode().host.getAttribute('table') }),
+    remove: ({ data }, page) => page.selection.removeFilter(page.dashboard, data.dimension),
+    clear: (_, page) => page.selection.clearFilters(page.dashboard),
   },
 };
 

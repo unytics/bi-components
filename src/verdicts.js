@@ -58,18 +58,21 @@ const IMAGE = { email: 'pass', xlsx: 'pass', png: 'pass', '*': { simplified: 'is
 const FIGURE = { '*': 'pass', png: { refused: 'is not a chart: <output-png> draws charts only' } };
 const PAGE = { '*': { refused: 'is drawn by the live page only: a static output cannot draw it' } };
 
-export function levelVerdicts(definition) {
-  if (definition.level === 'option' || typeof definition.outputs?.svg === 'function') {
+export function typeVerdicts(definition) {
+  if (definition.type === 'echarts' || typeof definition.outputs?.svg === 'function') {
     return IMAGE;
   }
-  return definition.level === 'figure' ? FIGURE : PAGE;
+  return isKeyFigure(definition) ? FIGURE : PAGE;
 }
 
-// The entry of each channel, its own else that of '*', else those of its level: what the manifest of dist/ and the
+// A key figure: an element of one measure (kind value), whose value, comparison and trend the library asks
+export const isKeyFigure = (definition) => definition.type === 'element' && definition.manifest?.kind === 'value' && !definition.query?.none;
+
+// The entry of each channel, its own else that of '*', else those of its type: what the manifest of dist/ and the
 // file of `bi-components manifest` write, for the Python package
 export function channelVerdicts(definition) {
   const own = definition.outputs?.verdicts || {};
-  const level = levelVerdicts(definition);
+  const level = typeVerdicts(definition);
   return Object.fromEntries(KINDS.map((kind) => [kind, own[kind] ?? own['*'] ?? level[kind] ?? level['*']]));
 }
 

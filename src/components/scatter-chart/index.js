@@ -1,5 +1,5 @@
 // <scatter-chart by="store" measure="revenue, margin_rate" size="orders" color="region">: its declaration
-// (declaration.js) and its drawing, an ECharts option (level option, echarts.js). The points come
+// (declaration.js) and its drawing, an ECharts option (type echarts, echarts.js). The points come
 // from the pure functions of chart_shapes.js.
 import declaration from './declaration.js';
 import { displayName } from '../../query_spec.js';
@@ -79,4 +79,4 @@ function option(answer, ctx) {
   };
 }
 
-drawBuiltin(declaration, { tag: 'scatter-chart', option });
+drawBuiltin(declaration, { tag: 'scatter-chart', render: ({ answer }, ctx) => option(answer, ctx) });

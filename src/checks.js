@@ -1,4 +1,4 @@
-// What a component cannot draw, as data: the rules of `query.check` of a definition (src/registry.js). The page, the
+// What a component cannot draw, as data: the rules of `check` of a definition (src/registry.js). The page, the
 // validator and the outputs read them here; the Python package reads the same rules (bi_components._checks), from the
 // manifest of dist/, the file of `bi-components manifest`, or the <script data-bi-definition> of a page. Pure module.
 //
@@ -95,15 +95,15 @@ const validPattern = (test) => {
   }
 };
 
-// What is wrong with the rules of query.check written by hand, or null
+// What is wrong with the rules of check written by hand, or null
 export function checkProblem(rules) {
   if (!Array.isArray(rules)) {
-    return 'query.check is data: a list of rules [{ if: { measure: \'count>1\' }, code: \'several-measures\', message: \'...\' }] (docs/reference/define.md), not a function.';
+    return 'check is data: a list of rules [{ if: { measure: \'count>1\' }, code: \'several-measures\', message: \'...\' }] (docs/reference/define.md), not a function.';
   }
   for (const rule of rules) {
     const wrong = isObject(rule) && typeof rule.code === 'string' && typeof rule.message === 'string' && rule.if !== undefined ? wrongCondition(rule.if) : JSON.stringify(rule);
     if (wrong) {
-      return `query.check: ${wrong} is not a rule { if, code, message }: if is { attribute: test } (all of them) or a list of those (one of them), a test is written, absent, count>1, number>0, integer, matches <pattern>, or not <test>.`;
+      return `check: ${wrong} is not a rule { if, code, message }: if is { attribute: test } (all of them) or a list of those (one of them), a test is written, absent, count>1, number>0, integer, matches <pattern>, or not <test>.`;
     }
   }
   return null;

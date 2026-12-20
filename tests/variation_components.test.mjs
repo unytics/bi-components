@@ -18,6 +18,7 @@ function element(tag, attributes = {}) {
   const made = Object.create(customElements.get(tag).prototype);
   made.getAttribute = (name) => attributes[name] ?? null;
   made.hasAttribute = (name) => Object.hasOwn(attributes, name);
+  Object.defineProperty(made, 'attributes', { value: Object.entries(attributes).map(([name, value]) => ({ name, value })) });
   made.contentElement = { innerHTML: '', querySelector: () => null, replaceChildren(...nodes) { this.nodes = nodes; }, removeAttribute() {}, setAttribute() {} };
   made.dashboard = { filters: { get: () => undefined, getOptions: () => ({}) } };
   return made;

@@ -1,5 +1,5 @@
 // <histogram-chart table="orders" by="amount" bins="20">, <histogram-chart by="basket_amount" measure="orders" bin-width="50">:
-// its declaration (declaration.js) and its drawing, at the level element: the ECharts chart of the
+// its declaration (declaration.js) and its drawing, a class of the library: the ECharts chart of the
 // library (chartElement, echarts.js), which asks the bounds of by before its bins (bins="20" with table) and filters a
 // range on a click, neither of which an option can do. The engine computes the bins (`bins` of the query): the browser
 // never has the rows.
@@ -11,9 +11,10 @@ import { displayName } from '../../query_spec.js';
 import { axisTitle } from '../series.js';
 import { HISTOGRAM_BINS, binFilter, binWidth, boundsQuery, histogramBars, measureName, readBounds, selectedBin } from '../chart_shapes.js';
 import { chartElement, themePalette } from '../echarts.js';
-import { drawBuiltin } from '../../registry.js';
+import { declareBuiltin, drawBuiltin } from '../../registry.js';
 
-class HistogramChart extends chartElement(declaration) {
+// (the class of the charts of ECharts, made from the declaration as the registry reads it)
+class HistogramChart extends chartElement(declareBuiltin(declaration)) {
 
   // A click on a bar filters `by` on its bin, { between: [start, end] }; a click on the selected bar clears it.
   // (The click of the chart filters on a value: a bin is a range.)

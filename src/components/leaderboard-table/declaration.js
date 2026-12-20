@@ -1,6 +1,6 @@
 // <leaderboard-table measure="revenue" by="country" compare="previous" limit="7">
 //
-// The declaration of a definition (src/registry.js) at the level html, its drawing index.js: the values of a dimension ranked by a measure, a bar behind each,
+// The declaration of a definition (src/registry.js) of type element, its drawing index.js: the values of a dimension ranked by a measure, a bar behind each,
 // its share of the total when the measure adds up, and its change against the period compared. A click on a value
 // filters the page (src/selection.js): it goes in or out of the filter, Ctrl / Cmd + click keeps only it. Its own
 // dimension's filter is left out of its query, so that it keeps showing every value, the selected ones checked and
@@ -13,7 +13,7 @@
 // - tools: "Select all" and "Exclude" buttons above (src/selection.js).
 //
 // Inspired by the leaderboards of the Explore dashboards of Rill (https://www.rilldata.com), re-implemented here.
-import { valueCompare as compareAttribute, dateColumn, format, limit, measure, measures, table, title, where } from '../../attributes.js';
+import { MEASURE_MISTAKES, valueCompare } from '../../attributes.js';
 import { comparisonMethod, splitList } from '../../query_spec.js';
 import { LEADERBOARD_ROWS, TABLE_ROWS, previousSpec } from '../explorer_model.js';
 
@@ -32,35 +32,31 @@ const sizeOf = (attrs) => parseInt(attrs.limit, 10) || LEADERBOARD_ROWS;
 
 export default {
   tag: 'leaderboard-table',
-  level: 'html',
-  manifest: {
-    kind: 'table',
-    summary: 'The values of a dimension ranked by a measure: a bar each, the share of the total, the change against the period compared. A click filters the page, Ctrl / Cmd + click keeps only that value.',
-    example: '<leaderboard-table measure="revenue" by="country" compare="previous" limit="7"></leaderboard-table>',
-    requires: [['measure'], ['by']],
-    attributes: {
-      table,
-      measure,
-      by: { type: 'dimension', description: 'The dimension ranked. Its own filter is left out of the query: every value stays, the selected ones checked.' },
-      columns: { ...measures, description: 'Other measures as columns, after the change: columns="orders, avg_order_value".' },
-      limit: { ...limit, description: 'The values shown (7); the selected values beyond them are added under a rule.' },
-      compare: compareAttribute,
-      'sort-by': { type: 'text', description: 'The order: sort-by="revenue desc" (the measure, biggest first). sort-by="$sort|revenue desc" makes the headers sort, writing the view value sort.' },
-      search: { type: 'text', description: 'search="$search": a search box that writes the view value search; the engine answers the values that contain it.' },
-      sets: { type: 'text', description: 'A view value the title writes with by when clicked: sets="dimension".' },
-      tools: { type: 'boolean', description: 'Select all and Exclude buttons above the table.' },
-      format,
-      title,
-      where,
-      'date-column': dateColumn,
-    },
+  type: 'element',
+  summary: 'The values of a dimension ranked by a measure: a bar each, the share of the total, the change against the period compared. A click filters the page, Ctrl / Cmd + click keeps only that value.',
+  example: '<leaderboard-table measure="revenue" by="country" compare="previous" limit="7"></leaderboard-table>',
+  attributes: {
+    table: {},
+    measure: { required: true },
+    by: { type: 'dimension', required: true, description: 'The dimension ranked. Its own filter is left out of the query: every value stays, the selected ones checked.' },
+    columns: { type: 'measures', mistakes: MEASURE_MISTAKES, description: 'Other measures as columns, after the change: columns="orders, avg_order_value".' },
+    limit: { description: 'The values shown (7); the selected values beyond them are added under a rule.' },
+    compare: valueCompare,
+    'sort-by': { type: 'text', description: 'The order: sort-by="revenue desc" (the measure, biggest first). sort-by="$sort|revenue desc" makes the headers sort, writing the view value sort.' },
+    search: { type: 'text', description: 'search="$search": a search box that writes the view value search; the engine answers the values that contain it.' },
+    sets: { type: 'text', description: 'A view value the title writes with by when clicked: sets="dimension".' },
+    tools: { type: 'boolean', description: 'Select all and Exclude buttons above the table.' },
+    format: {},
+    title: {},
+    where: {},
+    'date-column': {},
+    download: false,
   },
 
+  check: [
+    { if: { measure: 'count>1' }, code: 'several-measures', message: '<leaderboard-table> ranks by one measure: measure="{measure}", and the others in columns="...".' },
+  ],
   query: {
-    multi: true,
-    check: [
-      { if: { measure: 'count>1' }, code: 'several-measures', message: '<leaderboard-table> ranks by one measure: measure="{measure}", and the others in columns="...".' },
-    ],
     // The measure first, then the columns; the order of sort-by on a column it shows, else the measure, biggest first
     sort(attrs) {
       return { sort_by: splitList(attrs.measure)[0] || null, sort_ascending: false };

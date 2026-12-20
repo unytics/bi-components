@@ -2,8 +2,8 @@
 // One small bar chart per dimension (and one line chart per grain of `time`), all cross-filtering each other.
 // Without `by` (table mode only), every text column of the table gets its chart.
 //
-// Its declaration (declaration.js) and its drawing, at the level element: it asks the text columns
-// of its table first, and writes <bar-chart> and <line-chart> in its shadow root (requires of its declaration: the page
+// Its declaration (declaration.js) and its drawing, of type element: it asks the text columns
+// of its table first, and writes <bar-chart> and <line-chart> in its shadow root (uses of its declaration: the page
 // defines them).
 import declaration, { FORWARDED } from './declaration.js';
 import { ChartElement, escapeHtml } from '../base_chart.js';

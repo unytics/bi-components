@@ -1,0 +1,1113 @@
+{
+ "description": "The shape of a definition, read by src/definition_shape.js (readShape) and python/src/bi_components/_definition_shape.py (read_shape): the same manifest and query, or the same error, case by case. The definitions are written by hand; the results by `node scripts/definition-shape-fixture.mjs`.",
+ "shared": {
+  "LIBRARY": {
+   "table": {
+    "type": "table",
+    "description": "The table to query."
+   },
+   "measure": {
+    "type": "measure",
+    "mistakes": [
+     "metric"
+    ],
+    "description": "What to compute."
+   },
+   "measures": {
+    "type": "measures",
+    "mistakes": [
+     "metric"
+    ],
+    "description": "What to compute, one or several."
+   },
+   "by": {
+    "type": "dimension",
+    "mistakes": [
+     "group-by"
+    ],
+    "description": "The dimension to split by."
+   },
+   "time": {
+    "type": "enum",
+    "values": [
+     "day",
+     "week",
+     "month"
+    ],
+    "description": "The grain of a time series."
+   },
+   "sort-by": {
+    "type": "text",
+    "description": "The sort."
+   },
+   "limit": {
+    "type": "integer",
+    "description": "How many rows."
+   },
+   "format": {
+    "type": "formats",
+    "description": "The formats."
+   },
+   "title": {
+    "type": "text",
+    "description": "The title."
+   },
+   "where": {
+    "type": "where",
+    "description": "A filter."
+   },
+   "date-column": {
+    "type": "dimension",
+    "description": "The date column."
+   },
+   "height": {
+    "type": "css-length",
+    "default": "320px",
+    "description": "The height."
+   },
+   "download": {
+    "type": "boolean",
+    "description": "A button to download."
+   },
+   "compare": {
+    "type": "enum",
+    "values": [
+     "previous",
+     "year"
+    ],
+    "only": "table",
+    "description": "A comparison."
+   }
+  },
+  "VALUE_LIBRARY": {
+   "table": {
+    "type": "table",
+    "description": "The table to query."
+   },
+   "measure": {
+    "type": "measure",
+    "mistakes": [
+     "metric"
+    ],
+    "description": "What to compute."
+   },
+   "measures": {
+    "type": "measures",
+    "mistakes": [
+     "metric"
+    ],
+    "description": "What to compute, one or several."
+   },
+   "by": {
+    "type": "dimension",
+    "mistakes": [
+     "group-by"
+    ],
+    "description": "The dimension to split by."
+   },
+   "time": {
+    "type": "enum",
+    "values": [
+     "day",
+     "week",
+     "month"
+    ],
+    "description": "The grain of a time series."
+   },
+   "sort-by": {
+    "type": "text",
+    "description": "The sort."
+   },
+   "limit": {
+    "type": "integer",
+    "description": "How many rows."
+   },
+   "format": {
+    "type": "formats",
+    "description": "The formats."
+   },
+   "title": {
+    "type": "text",
+    "description": "The title."
+   },
+   "where": {
+    "type": "where",
+    "description": "A filter."
+   },
+   "date-column": {
+    "type": "dimension",
+    "description": "The date column."
+   },
+   "height": {
+    "type": "css-length",
+    "default": "320px",
+    "description": "The height."
+   },
+   "download": {
+    "type": "boolean",
+    "description": "A button to download."
+   },
+   "compare": {
+    "type": "enum",
+    "values": [
+     "previous",
+     "year",
+     "target"
+    ],
+    "description": "What the figure is compared with."
+   }
+  }
+ },
+ "cases": [
+  {
+   "name": "echarts: one measure, the attributes a query takes, height",
+   "definition": {
+    "tag": "acme-gauge",
+    "type": "echarts",
+    "summary": "A gauge.",
+    "attributes": {
+     "measure": {
+      "required": true
+     },
+     "max": {
+      "type": "integer",
+      "default": 100,
+      "description": "The end."
+     }
+    }
+   },
+   "manifest": {
+    "kind": "chart",
+    "summary": "A gauge.",
+    "example": "<acme-gauge measure=\"revenue\"></acme-gauge>",
+    "requires": [
+     [
+      "measure"
+     ]
+    ],
+    "attributes": {
+     "measure": {
+      "type": "measure",
+      "mistakes": [
+       "metric"
+      ],
+      "description": "What to compute."
+     },
+     "max": {
+      "type": "integer",
+      "default": 100,
+      "description": "The end."
+     },
+     "table": {
+      "type": "table",
+      "description": "The table to query."
+     },
+     "where": {
+      "type": "where",
+      "description": "A filter."
+     },
+     "date-column": {
+      "type": "dimension",
+      "description": "The date column."
+     },
+     "title": {
+      "type": "text",
+      "description": "The title."
+     },
+     "format": {
+      "type": "formats",
+      "description": "The formats."
+     },
+     "download": {
+      "type": "boolean",
+      "description": "A button to download."
+     },
+     "height": {
+      "type": "css-length",
+      "default": "320px",
+      "description": "The height."
+     }
+    }
+   },
+   "query": {
+    "multi": false
+   }
+  },
+  {
+   "name": "element with by: a table, sort-by and limit",
+   "definition": {
+    "tag": "acme-bars",
+    "type": "element",
+    "summary": "Bars.",
+    "attributes": {
+     "measure": {
+      "required": true
+     },
+     "by": {
+      "required": "or time"
+     },
+     "time": {}
+    }
+   },
+   "manifest": {
+    "kind": "table",
+    "summary": "Bars.",
+    "example": "<acme-bars measure=\"revenue\" by=\"country\"></acme-bars>",
+    "requires": [
+     [
+      "measure"
+     ],
+     [
+      "by",
+      "time"
+     ]
+    ],
+    "attributes": {
+     "measure": {
+      "type": "measure",
+      "mistakes": [
+       "metric"
+      ],
+      "description": "What to compute."
+     },
+     "by": {
+      "type": "dimension",
+      "mistakes": [
+       "group-by"
+      ],
+      "description": "The dimension to split by."
+     },
+     "time": {
+      "type": "enum",
+      "values": [
+       "day",
+       "week",
+       "month"
+      ],
+      "description": "The grain of a time series."
+     },
+     "table": {
+      "type": "table",
+      "description": "The table to query."
+     },
+     "where": {
+      "type": "where",
+      "description": "A filter."
+     },
+     "date-column": {
+      "type": "dimension",
+      "description": "The date column."
+     },
+     "title": {
+      "type": "text",
+      "description": "The title."
+     },
+     "format": {
+      "type": "formats",
+      "description": "The formats."
+     },
+     "download": {
+      "type": "boolean",
+      "description": "A button to download."
+     },
+     "sort-by": {
+      "type": "text",
+      "description": "The sort."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "How many rows."
+     }
+    }
+   },
+   "query": {
+    "multi": false
+   }
+  },
+  {
+   "name": "element with one measure: a value, its compare",
+   "definition": {
+    "tag": "acme-big",
+    "type": "element",
+    "summary": "A figure.",
+    "attributes": {
+     "measure": {
+      "required": true
+     },
+     "compare": {}
+    }
+   },
+   "manifest": {
+    "kind": "value",
+    "summary": "A figure.",
+    "example": "<acme-big measure=\"revenue\"></acme-big>",
+    "requires": [
+     [
+      "measure"
+     ]
+    ],
+    "attributes": {
+     "measure": {
+      "type": "measure",
+      "mistakes": [
+       "metric"
+      ],
+      "description": "What to compute."
+     },
+     "compare": {
+      "type": "enum",
+      "values": [
+       "previous",
+       "year",
+       "target"
+      ],
+      "description": "What the figure is compared with."
+     },
+     "table": {
+      "type": "table",
+      "description": "The table to query."
+     },
+     "where": {
+      "type": "where",
+      "description": "A filter."
+     },
+     "date-column": {
+      "type": "dimension",
+      "description": "The date column."
+     },
+     "title": {
+      "type": "text",
+      "description": "The title."
+     },
+     "format": {
+      "type": "formats",
+      "description": "The formats."
+     },
+     "download": {
+      "type": "boolean",
+      "description": "A button to download."
+     }
+    }
+   },
+   "query": {
+    "multi": false
+   }
+  },
+  {
+   "name": "element with measures: several, a table",
+   "definition": {
+    "tag": "acme-list",
+    "type": "element",
+    "summary": "A list.",
+    "attributes": {
+     "measures": {
+      "required": true
+     }
+    }
+   },
+   "manifest": {
+    "kind": "table",
+    "summary": "A list.",
+    "example": "<acme-list measure=\"revenue, orders\"></acme-list>",
+    "requires": [
+     [
+      "measure"
+     ]
+    ],
+    "attributes": {
+     "measure": {
+      "type": "measures",
+      "mistakes": [
+       "metric"
+      ],
+      "description": "What to compute, one or several."
+     },
+     "table": {
+      "type": "table",
+      "description": "The table to query."
+     },
+     "where": {
+      "type": "where",
+      "description": "A filter."
+     },
+     "date-column": {
+      "type": "dimension",
+      "description": "The date column."
+     },
+     "title": {
+      "type": "text",
+      "description": "The title."
+     },
+     "format": {
+      "type": "formats",
+      "description": "The formats."
+     },
+     "download": {
+      "type": "boolean",
+      "description": "A button to download."
+     }
+    }
+   },
+   "query": {
+    "multi": true
+   }
+  },
+  {
+   "name": "element without a query: explore, nothing implied",
+   "definition": {
+    "tag": "acme-panel",
+    "type": "element",
+    "summary": "A panel.",
+    "query": false,
+    "uses": [
+     "score-card"
+    ],
+    "scope": "page",
+    "attributes": {
+     "title": {}
+    }
+   },
+   "manifest": {
+    "kind": "explore",
+    "summary": "A panel.",
+    "example": "<acme-panel></acme-panel>",
+    "attributes": {
+     "title": {
+      "type": "text",
+      "description": "The title."
+     }
+    }
+   },
+   "query": {
+    "none": true
+   }
+  },
+  {
+   "name": "keys over a library attribute; null removes one; false leaves one out",
+   "definition": {
+    "tag": "acme-y",
+    "type": "element",
+    "summary": "s",
+    "kind": "chart",
+    "attributes": {
+     "measure": {
+      "required": true,
+      "description": "Mine."
+     },
+     "compare": {
+      "only": null
+     },
+     "download": false,
+     "height": {}
+    }
+   },
+   "manifest": {
+    "kind": "chart",
+    "summary": "s",
+    "example": "<acme-y measure=\"revenue\"></acme-y>",
+    "requires": [
+     [
+      "measure"
+     ]
+    ],
+    "attributes": {
+     "measure": {
+      "type": "measure",
+      "mistakes": [
+       "metric"
+      ],
+      "description": "Mine."
+     },
+     "compare": {
+      "type": "enum",
+      "values": [
+       "previous",
+       "year"
+      ],
+      "description": "A comparison."
+     },
+     "height": {
+      "type": "css-length",
+      "default": "320px",
+      "description": "The height."
+     },
+     "table": {
+      "type": "table",
+      "description": "The table to query."
+     },
+     "where": {
+      "type": "where",
+      "description": "A filter."
+     },
+     "date-column": {
+      "type": "dimension",
+      "description": "The date column."
+     },
+     "title": {
+      "type": "text",
+      "description": "The title."
+     },
+     "format": {
+      "type": "formats",
+      "description": "The formats."
+     }
+    }
+   },
+   "query": {
+    "multi": false
+   }
+  },
+  {
+   "name": "written with a type: it replaces the library attribute",
+   "definition": {
+    "tag": "acme-z",
+    "type": "element",
+    "summary": "s",
+    "attributes": {
+     "time": {
+      "type": "enum",
+      "values": [
+       "day",
+       "week"
+      ],
+      "default": "day",
+      "required": true,
+      "description": "A dot per day or week."
+     }
+    }
+   },
+   "manifest": {
+    "kind": "table",
+    "summary": "s",
+    "example": "<acme-z time=\"day\"></acme-z>",
+    "requires": [
+     [
+      "time"
+     ]
+    ],
+    "attributes": {
+     "time": {
+      "type": "enum",
+      "values": [
+       "day",
+       "week"
+      ],
+      "default": "day",
+      "description": "A dot per day or week."
+     },
+     "table": {
+      "type": "table",
+      "description": "The table to query."
+     },
+     "where": {
+      "type": "where",
+      "description": "A filter."
+     },
+     "date-column": {
+      "type": "dimension",
+      "description": "The date column."
+     },
+     "title": {
+      "type": "text",
+      "description": "The title."
+     },
+     "format": {
+      "type": "formats",
+      "description": "The formats."
+     },
+     "download": {
+      "type": "boolean",
+      "description": "A button to download."
+     }
+    }
+   },
+   "query": {
+    "multi": false
+   }
+  },
+  {
+   "name": "the example written, check and query kept",
+   "definition": {
+    "tag": "acme-w",
+    "type": "echarts",
+    "summary": "s",
+    "example": "<acme-w measure=\"nps\"></acme-w>",
+    "attributes": {
+     "measure": {}
+    },
+    "check": [
+     {
+      "if": {
+       "measure": "count>1"
+      },
+      "code": "c",
+      "message": "m"
+     }
+    ],
+    "query": {
+     "breakdownLimit": 6
+    }
+   },
+   "manifest": {
+    "kind": "chart",
+    "summary": "s",
+    "example": "<acme-w measure=\"nps\"></acme-w>",
+    "attributes": {
+     "measure": {
+      "type": "measure",
+      "mistakes": [
+       "metric"
+      ],
+      "description": "What to compute."
+     },
+     "table": {
+      "type": "table",
+      "description": "The table to query."
+     },
+     "where": {
+      "type": "where",
+      "description": "A filter."
+     },
+     "date-column": {
+      "type": "dimension",
+      "description": "The date column."
+     },
+     "title": {
+      "type": "text",
+      "description": "The title."
+     },
+     "format": {
+      "type": "formats",
+      "description": "The formats."
+     },
+     "download": {
+      "type": "boolean",
+      "description": "A button to download."
+     },
+     "height": {
+      "type": "css-length",
+      "default": "320px",
+      "description": "The height."
+     }
+    }
+   },
+   "query": {
+    "breakdownLimit": 6,
+    "multi": false,
+    "check": [
+     {
+      "if": {
+       "measure": "count>1"
+      },
+      "code": "c",
+      "message": "m"
+     }
+    ]
+   }
+  },
+  {
+   "name": "an attribute of its own with a default in the example",
+   "definition": {
+    "tag": "acme-v",
+    "type": "element",
+    "summary": "s",
+    "attributes": {
+     "zoom": {
+      "type": "integer",
+      "default": 4,
+      "required": true,
+      "description": "The zoom."
+     },
+     "mode": {
+      "type": "enum",
+      "values": [
+       "a",
+       "b"
+      ],
+      "required": true,
+      "description": "The mode."
+     }
+    }
+   },
+   "manifest": {
+    "kind": "table",
+    "summary": "s",
+    "example": "<acme-v zoom=\"4\" mode=\"a\"></acme-v>",
+    "requires": [
+     [
+      "zoom"
+     ],
+     [
+      "mode"
+     ]
+    ],
+    "attributes": {
+     "zoom": {
+      "type": "integer",
+      "default": 4,
+      "description": "The zoom."
+     },
+     "mode": {
+      "type": "enum",
+      "values": [
+       "a",
+       "b"
+      ],
+      "description": "The mode."
+     },
+     "table": {
+      "type": "table",
+      "description": "The table to query."
+     },
+     "where": {
+      "type": "where",
+      "description": "A filter."
+     },
+     "date-column": {
+      "type": "dimension",
+      "description": "The date column."
+     },
+     "title": {
+      "type": "text",
+      "description": "The title."
+     },
+     "format": {
+      "type": "formats",
+      "description": "The formats."
+     },
+     "download": {
+      "type": "boolean",
+      "description": "A button to download."
+     }
+    }
+   },
+   "query": {
+    "multi": false
+   }
+  },
+  {
+   "name": "refused: manifest",
+   "definition": {
+    "tag": "acme-old",
+    "manifest": {
+     "kind": "chart"
+    }
+   },
+   "error": "<acme-old>: manifest is not written any more: kind, summary, example and attributes go at the top of the definition, and requires is required: true on an attribute: { tag, type: 'echarts', summary, attributes: { measure: { required: true } }, render }."
+  },
+  {
+   "name": "refused: requires",
+   "definition": {
+    "tag": "acme-old",
+    "type": "element",
+    "summary": "s",
+    "requires": [
+     "score-card"
+    ]
+   },
+   "error": "<acme-old>: requires is now uses: the tags render writes."
+  },
+  {
+   "name": "refused: query.multi",
+   "definition": {
+    "tag": "acme-old",
+    "type": "element",
+    "summary": "s",
+    "query": {
+     "multi": true
+    }
+   },
+   "error": "<acme-old>: query.multi is now attributes: { measures: {} } for several measures."
+  },
+  {
+   "name": "refused: query.none",
+   "definition": {
+    "tag": "acme-old",
+    "type": "element",
+    "summary": "s",
+    "query": {
+     "none": true
+    }
+   },
+   "error": "<acme-old>: query: { none: true } is now query: false."
+  },
+  {
+   "name": "refused: query.check",
+   "definition": {
+    "tag": "acme-old",
+    "type": "element",
+    "summary": "s",
+    "query": {
+     "check": []
+    }
+   },
+   "error": "<acme-old>: query.check is now check, at the top."
+  },
+  {
+   "name": "refused: level",
+   "definition": {
+    "tag": "acme-old",
+    "type": "element",
+    "summary": "s",
+    "level": "html"
+   },
+   "error": "<acme-old>: level is now type: 'echarts' or 'element'."
+  },
+  {
+   "name": "refused: a type that is not one",
+   "definition": {
+    "tag": "acme-t",
+    "type": "chart",
+    "summary": "s"
+   },
+   "error": "<acme-t>: type is 'echarts' (render returns an ECharts option) or 'element' (render returns HTML), not \"chart\"."
+  },
+  {
+   "name": "refused: no type",
+   "definition": {
+    "tag": "acme-t",
+    "summary": "s"
+   },
+   "error": "<acme-t>: type is 'echarts' (render returns an ECharts option) or 'element' (render returns HTML), not undefined."
+  },
+  {
+   "name": "refused: a key of the other type",
+   "definition": {
+    "tag": "acme-t",
+    "type": "echarts",
+    "summary": "s",
+    "css": "x"
+   },
+   "error": "<acme-t>: a definition of type echarts has no css: it takes tag, type, kind, summary, example, attributes, check, query, uses, scope, render, maps, describe, outputs."
+  },
+  {
+   "name": "refused: no summary",
+   "definition": {
+    "tag": "acme-t",
+    "type": "echarts"
+   },
+   "error": "<acme-t>: summary is what it shows, in one sentence: what a model reads."
+  },
+  {
+   "name": "refused: an example that is not text",
+   "definition": {
+    "tag": "acme-t",
+    "type": "echarts",
+    "summary": "s",
+    "example": 1
+   },
+   "error": "<acme-t>: example is the tag as a dashboard writes it: example: '<acme-t measure=\"revenue\"></acme-t>'."
+  },
+  {
+   "name": "refused: query of another shape",
+   "definition": {
+    "tag": "acme-t",
+    "type": "echarts",
+    "summary": "s",
+    "query": [
+     1
+    ]
+   },
+   "error": "<acme-t>: query is false (no query of its own), or what changes the query its attributes make: { sort, spec, extras, breakdownLimit }."
+  },
+  {
+   "name": "refused: a key query has not",
+   "definition": {
+    "tag": "acme-t",
+    "type": "echarts",
+    "summary": "s",
+    "query": {
+     "group": 1
+    }
+   },
+   "error": "<acme-t>: query has no group: it takes sort, spec, extras, breakdownLimit."
+  },
+  {
+   "name": "refused: breakdownLimit",
+   "definition": {
+    "tag": "acme-t",
+    "type": "echarts",
+    "summary": "s",
+    "query": {
+     "breakdownLimit": 0
+    }
+   },
+   "error": "<acme-t>: query.breakdownLimit is a whole number above 0."
+  },
+  {
+   "name": "refused: echarts without a query",
+   "definition": {
+    "tag": "acme-t",
+    "type": "echarts",
+    "summary": "s",
+    "query": false
+   },
+   "error": "<acme-t>: a component of type echarts draws its answer: query: false is for an element."
+  },
+  {
+   "name": "refused: a kind that is not one",
+   "definition": {
+    "tag": "acme-t",
+    "type": "element",
+    "summary": "s",
+    "kind": "list"
+   },
+   "error": "<acme-t>: kind is one of chart, value, table, explore, filter: it is derived from the type and the attributes when not written."
+  },
+  {
+   "name": "refused: uses",
+   "definition": {
+    "tag": "acme-t",
+    "type": "element",
+    "summary": "s",
+    "uses": "score-card"
+   },
+   "error": "<acme-t>: uses is the list of the tags render writes: uses: ['score-card', 'line-chart']."
+  },
+  {
+   "name": "refused: scope",
+   "definition": {
+    "tag": "acme-t",
+    "type": "element",
+    "summary": "s",
+    "scope": "own"
+   },
+   "error": "<acme-t>: scope is 'page' (the view values its HTML names are those of the page), or not written (its own)."
+  },
+  {
+   "name": "refused: attributes of another shape",
+   "definition": {
+    "tag": "acme-t",
+    "type": "element",
+    "summary": "s",
+    "attributes": [
+     "measure"
+    ]
+   },
+   "error": "<acme-t>: attributes is { name: { required, type, default, description } }: attributes: { measure: { required: true } }."
+  },
+  {
+   "name": "refused: measure and measures",
+   "definition": {
+    "tag": "acme-t",
+    "type": "element",
+    "summary": "s",
+    "attributes": {
+     "measure": {},
+     "measures": {}
+    }
+   },
+   "error": "<acme-t>: attributes has measure (one) or measures (several), not both."
+  },
+  {
+   "name": "refused: an attribute that is not an object",
+   "definition": {
+    "tag": "acme-t",
+    "type": "element",
+    "summary": "s",
+    "attributes": {
+     "title": "x"
+    }
+   },
+   "error": "<acme-t>: attributes.title is an object: { required: true }, { type: 'integer', default: 100, description: '...' }, or false to leave it out."
+  },
+  {
+   "name": "refused: false on an attribute not implied",
+   "definition": {
+    "tag": "acme-t",
+    "type": "element",
+    "summary": "s",
+    "query": false,
+    "attributes": {
+     "download": false
+    }
+   },
+   "error": "<acme-t>: attributes.download is an object: { required: true }, { type: 'integer', default: 100, description: '...' }."
+  },
+  {
+   "name": "refused: a type that is not text",
+   "definition": {
+    "tag": "acme-t",
+    "type": "element",
+    "summary": "s",
+    "attributes": {
+     "zoom": {
+      "type": 3,
+      "description": "d"
+     }
+    }
+   },
+   "error": "<acme-t>: attributes.zoom.type is a text: 'integer', 'boolean', 'text', 'enum', 'measure', 'dimension'..."
+  },
+  {
+   "name": "refused: an attribute of its own without description",
+   "definition": {
+    "tag": "acme-t",
+    "type": "element",
+    "summary": "s",
+    "attributes": {
+     "zoom": {
+      "type": "integer"
+     }
+    }
+   },
+   "error": "<acme-t>: attributes.zoom is not an attribute of the library: it needs a description, what a model reads: { type: 'integer', description: 'The end of the gauge.' }."
+  },
+  {
+   "name": "refused: a library attribute replaced without description",
+   "definition": {
+    "tag": "acme-t",
+    "type": "element",
+    "summary": "s",
+    "attributes": {
+     "by": {
+      "type": "dimension"
+     }
+    }
+   },
+   "error": "<acme-t>: attributes.by is written with its type: it replaces the attribute of the library, and needs a description, what a model reads. Without type, the keys written change that of the library."
+  },
+  {
+   "name": "refused: required of another shape",
+   "definition": {
+    "tag": "acme-t",
+    "type": "element",
+    "summary": "s",
+    "attributes": {
+     "by": {
+      "required": "and time"
+     }
+    }
+   },
+   "error": "<acme-t>: attributes.by.required is true, or 'or <attribute>' for one of two: by: { required: 'or time' }."
+  },
+  {
+   "name": "refused: required with an attribute it has not",
+   "definition": {
+    "tag": "acme-t",
+    "type": "element",
+    "summary": "s",
+    "attributes": {
+     "by": {
+      "required": "or time"
+     }
+    }
+   },
+   "error": "<acme-t>: attributes: \"time\" is required with by or time but is not an attribute: add it, time: {}."
+  },
+  {
+   "name": "refused: required null",
+   "definition": {
+    "tag": "acme-t",
+    "type": "element",
+    "summary": "s",
+    "attributes": {
+     "by": {
+      "required": null
+     }
+    }
+   },
+   "error": "<acme-t>: attributes.by.required is true, or 'or <attribute>' for one of two: by: { required: 'or time' }."
+  }
+ ]
+}

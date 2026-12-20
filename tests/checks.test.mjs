@@ -31,12 +31,11 @@ test('checks: the first rule broken, {name} of an attribute it tests replaced by
 
 test('checks: rules written wrong are refused, a function too, with what to write', () => {
   assert.equal(checkProblem(RULES), null);
-  assert.match(checkProblem(() => {}), /^query.check is data: a list of rules/);
-  assert.match(checkProblem([{ if: { by: 'many' }, code: 'x', message: 'm' }]), /^query.check: \["many"\] is not a rule/);
+  assert.match(checkProblem(() => {}), /^check is data: a list of rules/);
+  assert.match(checkProblem([{ if: { by: 'many' }, code: 'x', message: 'm' }]), /^check: \["many"\] is not a rule/);
   assert.match(checkProblem([{ if: { by: 'matches (' }, code: 'x', message: 'm' }]), /is not a rule/);
   assert.match(checkProblem([{ if: { by: 'written' }, message: 'm' }]), /is not a rule/);
   assert.throws(() => define({
-    tag: 'acme-checked', manifest: { kind: 'table', summary: 's', example: 'e', attributes: {} },
-    query: { check: (attrs) => attrs }, html: { render: () => '' },
-  }), /BIComponents.define: <acme-checked>: query.check is data/);
+    tag: 'acme-checked', type: 'element', summary: 's', check: (attrs) => attrs, render: () => '',
+  }), /BIComponents.define: <acme-checked>: check is data/);
 });

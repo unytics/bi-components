@@ -2,30 +2,24 @@
 // <funnel-chart by="step" measure="users">: one step per value, biggest first or in the order of sort-by; a click
 // filters on it.
 //
-// The declaration of a definition (src/registry.js) at the level of ECharts: its drawing is
+// The declaration of a definition (src/registry.js) of type echarts: its drawing is
 // index.js. Pure module.
-import { MEASURE_REQUIRED, SHAPE_CHART, measures } from '../../attributes.js';
 import { splitList } from '../../query_spec.js';
 
 export default {
   tag: 'funnel-chart',
-  level: 'option',
+  type: 'echarts',
+  summary: 'The steps of a process, each with its share of the first: one measure per step, or one measure by a dimension (biggest first, or in the order of sort-by).',
+  example: '<funnel-chart measure="visits, carts, orders"></funnel-chart>',
+  attributes: { table: {}, measures: { required: true }, by: {} },
   describe: { name: { en: 'Funnel chart', fr: 'Entonnoir' } },
-  manifest: {
-    kind: 'chart',
-    summary: 'The steps of a process, each with its share of the first: one measure per step, or one measure by a dimension (biggest first, or in the order of sort-by).',
-    example: '<funnel-chart measure="visits, carts, orders"></funnel-chart>',
-    requires: MEASURE_REQUIRED,
-    attributes: { ...SHAPE_CHART, measure: measures },
-  },
 
+  check: [
+    { if: { measure: 'count>1', by: 'count>0' }, code: 'several-measures', message: '<funnel-chart> with by takes one measure: by="step" measure="users". Without by, each measure is a step: measure="visits, carts, orders".' },
+    { if: { measure: 'count=1', by: 'count=0' }, code: 'several-measures', message: '<funnel-chart> without by takes a measure per step: measure="visits, carts, orders". With one measure, add by="step".' },
+  ],
   query: {
-    multi: true,
     sort: (attrs) => ({ sort_by: splitList(attrs.measure)[0] || null, sort_ascending: false }),
-    check: [
-      { if: { measure: 'count>1', by: 'count>0' }, code: 'several-measures', message: '<funnel-chart> with by takes one measure: by="step" measure="users". Without by, each measure is a step: measure="visits, carts, orders".' },
-      { if: { measure: 'count=1', by: 'count=0' }, code: 'several-measures', message: '<funnel-chart> without by takes a measure per step: measure="visits, carts, orders". With one measure, add by="step".' },
-    ],
     // With by, one measure; without, one row holding every step
     spec: (spec, attrs) => (splitList(attrs.by).length ? { ...spec, measures: spec.measures.slice(0, 1) } : spec),
   },

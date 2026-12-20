@@ -236,26 +236,26 @@ export interface ScatterChartAttributes {
   measure?: string;
   /** The dimension to split by. Clicking one of its values filters the other components. */
   by?: string;
-  /** A measure or a dimension, with an optional direction: sort-by="revenue desc". */
-  sortBy?: string;
-  /** The number of rows. */
-  limit?: number | string;
-  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
-  format?: string;
-  /** A title above the component. */
-  title?: string;
-  /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
-  where?: string;
-  /** The column the period of the page and time apply to, when it is not the one of the table. */
-  dateColumn?: string;
-  /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
-  download?: string | true;
-  /** The height of the chart (400px). */
-  height?: string;
   /** A third measure: the area of each point. */
   size?: string;
   /** A column that describes by (the region of a store): one color per value, with a legend. */
   color?: string;
+  /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
+  where?: string;
+  /** The column the period of the page and time apply to, when it is not the one of the table. */
+  dateColumn?: string;
+  /** A title above the component. */
+  title?: string;
+  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
+  format?: string;
+  /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
+  download?: string | true;
+  /** The height of the chart (400px). */
+  height?: string;
+  /** A measure or a dimension, with an optional direction: sort-by="revenue desc". */
+  sortBy?: string;
+  /** The number of rows. */
+  limit?: number | string;
 }
 
 /** <histogram-chart>: How the values of a number spread: one bar per bin, its rows counted (or a measure). The engine computes the bins. */
@@ -266,22 +266,22 @@ export interface HistogramChartAttributes {
   measure?: string;
   /** The number to cut into bins: an amount, a duration. */
   by?: string;
-  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
-  format?: string;
-  /** A title above the component. */
-  title?: string;
-  /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
-  where?: string;
-  /** The column the period of the page and time apply to, when it is not the one of the table. */
-  dateColumn?: string;
-  /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
-  download?: string | true;
-  /** The height of the chart (400px). */
-  height?: string;
   /** About how many bins (20): the width is a round number read from the bounds of by. */
   bins?: number | string;
   /** The width of each bin: bin-width="50". Required without table. */
   binWidth?: string;
+  /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
+  where?: string;
+  /** The column the period of the page and time apply to, when it is not the one of the table. */
+  dateColumn?: string;
+  /** A title above the component. */
+  title?: string;
+  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
+  format?: string;
+  /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
+  download?: string | true;
+  /** The height of the chart (400px). */
+  height?: string;
 }
 
 /** <heatmap-chart>: A measure for each pair of values of two dimensions, as shades of a color. */
@@ -292,24 +292,24 @@ export interface HeatmapChartAttributes {
   measure?: string;
   /** Two dimensions, X then Y: by="weekday, hour". Or one, with time: by="store" time="month". A click filters on the first. */
   by?: string;
-  /** A measure or a dimension, with an optional direction: sort-by="revenue desc". */
-  sortBy?: string;
-  /** The number of rows. */
-  limit?: number | string;
-  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
-  format?: string;
-  /** A title above the component. */
-  title?: string;
+  /** With one dimension in by: time on X, the values of by on Y. */
+  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | (string & {});
   /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
+  /** A title above the component. */
+  title?: string;
+  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
+  format?: string;
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
   /** The height of the chart (400px). */
   height?: string;
-  /** With one dimension in by: time on X, the values of by on Y. */
-  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | (string & {});
+  /** A measure or a dimension, with an optional direction: sort-by="revenue desc". */
+  sortBy?: string;
+  /** The number of rows. */
+  limit?: number | string;
 }
 
 /** <funnel-chart>: The steps of a process, each with its share of the first: one measure per step, or one measure by a dimension (biggest first, or in the order of sort-by). */
@@ -320,22 +320,22 @@ export interface FunnelChartAttributes {
   measure?: string;
   /** The dimension to split by. Clicking one of its values filters the other components. */
   by?: string;
-  /** A measure or a dimension, with an optional direction: sort-by="revenue desc". */
-  sortBy?: string;
-  /** The number of rows. */
-  limit?: number | string;
-  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
-  format?: string;
-  /** A title above the component. */
-  title?: string;
   /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
+  /** A title above the component. */
+  title?: string;
+  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
+  format?: string;
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
   /** The height of the chart (400px). */
   height?: string;
+  /** A measure or a dimension, with an optional direction: sort-by="revenue desc". */
+  sortBy?: string;
+  /** The number of rows. */
+  limit?: number | string;
 }
 
 /** <waterfall-chart>: A bridge: a start, then changes up and down, and their total. Or one change per value of by, in its order. */
@@ -346,24 +346,24 @@ export interface WaterfallChartAttributes {
   measure?: string;
   /** The dimension to split by. Clicking one of its values filters the other components. */
   by?: string;
-  /** A measure or a dimension, with an optional direction: sort-by="revenue desc". */
-  sortBy?: string;
-  /** The number of rows. */
-  limit?: number | string;
-  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
-  format?: string;
-  /** A title above the component. */
-  title?: string;
+  /** A last bar with the sum: total alone, or total="Revenue 2026" to name it. */
+  total?: string | true;
   /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
+  /** A title above the component. */
+  title?: string;
+  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
+  format?: string;
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
   /** The height of the chart (400px). */
   height?: string;
-  /** A last bar with the sum: total alone, or total="Revenue 2026" to name it. */
-  total?: string | true;
+  /** A measure or a dimension, with an optional direction: sort-by="revenue desc". */
+  sortBy?: string;
+  /** The number of rows. */
+  limit?: number | string;
 }
 
 /** <score-card>: A key figure with its title and, on demand, its variation, its trend and its progress to a target. */
@@ -374,18 +374,6 @@ export interface ScoreCardAttributes {
   measure?: string;
   /** The dimension to split by. Clicking one of its values filters the other components. */
   by?: string;
-  /** A measure or a dimension, with an optional direction: sort-by="revenue desc". */
-  sortBy?: string;
-  /** The number of rows. */
-  limit?: number | string;
-  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
-  format?: string;
-  /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
-  where?: string;
-  /** The column the period of the page and time apply to, when it is not the one of the table. */
-  dateColumn?: string;
-  /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
-  download?: string | true;
   /** A title above the component. */
   title?: string;
   /** The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column. */
@@ -410,6 +398,18 @@ export interface ScoreCardAttributes {
   sets?: string;
   /** With sets: the card is the one chosen, whatever the view says (a template writes it on its default). */
   selected?: boolean;
+  /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
+  where?: string;
+  /** The column the period of the page and time apply to, when it is not the one of the table. */
+  dateColumn?: string;
+  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
+  format?: string;
+  /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
+  download?: string | true;
+  /** A measure or a dimension, with an optional direction: sort-by="revenue desc". */
+  sortBy?: string;
+  /** The number of rows. */
+  limit?: number | string;
 }
 
 /** <bi-value>: A figure in a sentence: in <bi-markdown>, a <p>, a <li>, a heading or a cell. The value, its change, or both. */
@@ -444,6 +444,8 @@ export interface DataTableAttributes {
   measure?: string;
   /** One or several dimensions: by="country, channel". A click on a row filters on the first. */
   by?: string;
+  /** Columns that describe a dimension: attributes="city, manager". */
+  attributes?: string;
   /** A measure or a dimension, with an optional direction: sort-by="revenue desc". */
   sortBy?: string;
   /** The number of rows. */
@@ -460,8 +462,6 @@ export interface DataTableAttributes {
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
-  /** Columns that describe a dimension: attributes="city, manager". */
-  attributes?: string;
   /** The height from which the table scrolls, under a fixed header. */
   maxHeight?: string;
   /** How the change reads: ratio (+6.7%, default), or absolute, in the unit of the measure: +2.0 pts for a pct, +3 for a count. */

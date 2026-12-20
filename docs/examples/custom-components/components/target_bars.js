@@ -1,6 +1,6 @@
 // <my-target-bars measure="revenue" by="country" targets="France:120000, *:60000">: each value of by against its
-// target, as a progress bar: how far it is, a mark at the target, green once reached. No library: HTML and CSS, the
-// level html of BIComponents.define. Each row carries data-value: a click filters the page.
+// target, as a progress bar: how far it is, a mark at the target, green once reached. No library: HTML and CSS, an
+// element whose render returns HTML. Each row carries data-value: a click filters the page.
 
 const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
 
@@ -38,54 +38,48 @@ function targetsOf(written) {
   return targets;
 }
 
-function rowsOf(answer, ctx) {
-  const measure = ctx.spec.measures[0];
-  const targets = targetsOf(ctx.attr('targets'));
-  return (answer.rows || []).filter((row) => isNumber(row[measure])).map((row) => {
-    const target = targets[String(row[ctx.by]).toLowerCase()] ?? targets['*'] ?? null;
-    return { value: row[ctx.by], number: row[measure], target, ratio: target ? row[measure] / target : null };
+// The rows with their target and the share of it
+function rowsOf({ rows, measure, by, attrs }) {
+  const targets = targetsOf(attrs.targets);
+  return rows.filter((row) => isNumber(row[measure])).map((row) => {
+    const target = targets[String(row[by]).toLowerCase()] ?? targets['*'] ?? null;
+    return { value: row[by], number: row[measure], target, ratio: target ? row[measure] / target : null };
   });
 }
 
-export default ({ attributes }) => ({
+export default () => ({
   tag: 'my-target-bars',
-  manifest: {
-    kind: 'table',
-    summary: 'Each value of by against its target: a progress bar, a mark at the target, green once reached, and the share of the target. A click on a row filters the page.',
-    example: '<my-target-bars measure="revenue" by="country" targets="France:120000, *:60000"></my-target-bars>',
-    requires: [['measure'], ['by'], ['targets']],
-    attributes: {
-      ...attributes.SHAPE_QUERY,
-      targets: { type: 'text', description: 'The target of each value, * for the others: targets="France:120000, Germany:90k, *:60000".' },
-    },
+  type: 'element',
+  summary: 'Each value of by against its target: a progress bar, a mark at the target, green once reached, and the share of the target. A click on a row filters the page.',
+  example: '<my-target-bars measure="revenue" by="country" targets="France:120000, *:60000"></my-target-bars>',
+  attributes: {
+    measure: { required: true },
+    by: { required: true },
+    targets: { required: true, description: 'The target of each value, * for the others: targets="France:120000, Germany:90k, *:60000".' },
   },
-  query: {
-    // Each pair is a value, ":" and a number (12k, 1.5m)
-    check: [{ if: { targets: 'not matches ^(\\s*(,|$)|[^,]*[^,]:\\s*-?[0-9.]+\\s*[kmKM]?\\s*(,|$))*$' }, code: 'invalid-value', message: '<my-target-bars>: targets is a list of value:target: targets="France:120000, *:60000".' }],
+  // Each pair is a value, ":" and a number (12k, 1.5m)
+  check: [{ if: { targets: 'not matches ^(\\s*(,|$)|[^,]*[^,]:\\s*-?[0-9.]+\\s*[kmKM]?\\s*(,|$))*$' }, code: 'invalid-value', message: '<my-target-bars>: targets is a list of value:target: targets="France:120000, *:60000".' }],
+  css: CSS,
+
+  // data: the rows of the answer, the measure, by, the attributes; ctx: format, label, escape, the selection
+  render(data, { format, label, escape, stateOf, selection }) {
+    const rows = rowsOf(data);
+    const scale = Math.max(1, ...rows.map((row) => row.ratio ?? 0)) * 1.05;
+    const body = rows.map((row) => {
+      const state = stateOf(row.value);
+      const classes = ['row', row.ratio >= 1 ? 'reached' : '', state.checked ? 'selected' : '', state.excluded && selection.length ? 'excluded' : ''].filter(Boolean).join(' ');
+      const width = row.ratio === null ? 0 : (100 * row.ratio) / scale;
+      const text = row.target === null ? format(row.number) : `${format(row.number)} of ${format(row.target)}`;
+      return `<div class="${classes}" data-value="${escape(JSON.stringify(row.value))}" tabindex="0" role="button" aria-pressed="${state.checked}" aria-label="${escape(`${row.value}: ${text}`)}">
+          <span class="name" title="${escape(String(row.value))}">${escape(String(row.value))}</span>
+          <span class="track" title="${escape(text)}"><span class="fill" style="width: ${width.toFixed(1)}%"></span>${row.target === null ? '' : `<span class="goal" style="left: ${(100 / scale).toFixed(1)}%"></span>`}</span>
+          <span class="figure"><b>${row.ratio === null ? '—' : escape(format(row.ratio, 'pct'))}</b> <small>${escape(text)}</small></span>
+        </div>`;
+    }).join('');
+    const reached = rows.filter((row) => row.ratio >= 1).length;
+    return `<div class="rows">${body}</div><p class="note">${reached} of ${rows.length} at target · ${escape(label(data.measure))}</p>`;
   },
-  html: {
-    css: CSS,
-    render(answer, ctx) {
-      const measure = ctx.spec.measures[0];
-      const format = ctx.formatOf(measure);
-      const rows = rowsOf(answer, ctx);
-      const scale = Math.max(1, ...rows.map((row) => row.ratio ?? 0)) * 1.05;
-      const selection = ctx.selectionOf(ctx.by);
-      const body = rows.map((row) => {
-        const state = ctx.rowState(ctx.by, row.value);
-        const classes = ['row', row.ratio >= 1 ? 'reached' : '', state.checked ? 'selected' : '', state.excluded && selection.values.length ? 'excluded' : ''].filter(Boolean).join(' ');
-        const width = row.ratio === null ? 0 : (100 * row.ratio) / scale;
-        const text = row.target === null ? ctx.format(row.number, format) : `${ctx.format(row.number, format)} of ${ctx.format(row.target, format)}`;
-        return `<div class="${classes}" data-value="${ctx.escape(JSON.stringify(row.value))}" tabindex="0" role="button" aria-pressed="${state.checked}" aria-label="${ctx.escape(`${row.value}: ${text}`)}">
-            <span class="name" title="${ctx.escape(String(row.value))}">${ctx.escape(String(row.value))}</span>
-            <span class="track" title="${ctx.escape(text)}"><span class="fill" style="width: ${width.toFixed(1)}%"></span>${row.target === null ? '' : `<span class="goal" style="left: ${(100 / scale).toFixed(1)}%"></span>`}</span>
-            <span class="figure"><b>${row.ratio === null ? '—' : ctx.escape(ctx.format(row.ratio, 'pct'))}</b> <small>${ctx.escape(text)}</small></span>
-          </div>`;
-      }).join('');
-      const reached = rows.filter((row) => row.ratio >= 1).length;
-      return `<div class="rows">${body}</div><p class="note">${reached} of ${rows.length} at target · ${ctx.escape(ctx.label(measure))}</p>`;
-    },
-  },
+
   outputs: {
     verdicts: {
       email: { simplified: 'is drawn as bars of the share of each target in an email' },
@@ -98,10 +92,11 @@ export default ({ attributes }) => ({
     // The share of the target of each value, as bars the channels draw themselves
     shape: 'horizontal-bars',
     block(answer, ctx) {
-      const rows = rowsOf(answer, ctx).filter((row) => row.ratio !== null);
+      const measure = ctx.spec.measures[0];
+      const rows = rowsOf({ rows: answer.rows || [], measure, by: ctx.by, attrs: { targets: ctx.attr('targets') } }).filter((row) => row.ratio !== null);
       return {
         categories: rows.map((row) => ctx.labelText(row.value)),
-        series: [{ name: `${ctx.label(ctx.spec.measures[0])}, share of target`, kind: 'main', values: rows.map((row) => Math.round(row.ratio * 1000) / 1000), format: 'pct' }],
+        series: [{ name: `${ctx.label(measure)}, share of target`, kind: 'main', values: rows.map((row) => Math.round(row.ratio * 1000) / 1000), format: 'pct' }],
       };
     },
   },

@@ -9,12 +9,11 @@ import { fileURLToPath } from 'node:url';
 import { validateDashboard } from '../src/validate.js';
 import { MANIFEST } from '../src/manifest.js';
 import { define } from '../src/registry.js';
-import * as attributes from '../src/attributes.js';
 import defineCustomComponents from '../docs/examples/custom-components/components/index.js';
 
 // The components an example defines outside the library (BIComponents.define): its pages are checked with them, as
 // `bi-components validate --components` does
-defineCustomComponents({ define, attributes });
+defineCustomComponents({ define });
 
 const ROOT = new URL('../', import.meta.url);
 const read = (file) => readFileSync(new URL(file, ROOT), 'utf8');

@@ -27,13 +27,13 @@ npx bi-components bundle docs/examples/custom-bundle/entry.js -o docs/examples/c
 
 ```js
 // entry.js
-import { define, attributes, Component } from 'bi-components/core';
+import { define } from 'bi-components/core';
 import 'bi-components/tags/score-card';
 import 'bi-components/tags/leaderboard-table';
 import 'bi-components/tags/data-table';
 import targetBars from '../custom-components/components/target_bars.js';
 
-define(targetBars({ attributes, Component }));
+define(targetBars());
 ```
 
 `bi-components/core` is the dashboard, the filters, the connectors, the tabs and the outputs, without any data

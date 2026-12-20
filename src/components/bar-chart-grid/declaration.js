@@ -1,10 +1,10 @@
 // <bar-chart-grid table="orders" measure="count(*)" by="channel, country" time="month" horizontal limit="8">: one bar chart
 // per dimension (and one line chart per grain of time), all cross-filtering each other.
 //
-// The declaration of a definition (src/registry.js) at the level element: its drawing is the class of
+// The declaration of a definition (src/registry.js) of type element: its drawing is a class of the library,
 // index.js, which asks the text columns of its table when by is absent and draws its charts
 // in its shadow root. The outputs draw its parts, a <bar-chart> per dimension of by. Pure module.
-import { BY_MISTAKES, GRANULARITIES, compare, dateColumn, format, horizontal, limit, measure, sortBy, table, title, where } from '../../attributes.js';
+import { BY_MISTAKES, GRANULARITIES, horizontal } from '../../attributes.js';
 import { splitList } from '../../query_spec.js';
 
 const on = (value) => value !== null && value !== undefined && value !== 'false';
@@ -16,29 +16,27 @@ const cannot = { refused: 'cannot be drawn in {channel}: take it out of include,
 
 export default {
   tag: 'bar-chart-grid',
-  level: 'element',
+  type: 'element',
+  kind: 'explore',
   // The tags it draws: the page defines them (src/components/index.js)
-  requires: ['bar-chart', 'line-chart'],
-  manifest: {
-    kind: 'explore',
-    summary: 'One bar chart per dimension, to explore a table.',
-    example: '<bar-chart-grid table="orders" measure="count(*)" by="channel, country" horizontal limit="8"></bar-chart-grid>',
-    semanticExample: '<bar-chart-grid measure="orders" by="channel, country" horizontal limit="8"></bar-chart-grid>',
-    requires: [['measure']],
-    attributes: {
-      table,
-      measure,
-      by: { type: 'dimensions', mistakes: BY_MISTAKES, description: 'The dimensions, one chart each. With table and without by: every text column.' },
-      time: { type: 'enum', list: true, values: GRANULARITIES, description: 'One line chart per grain: time="month", or time="week, month". With table, on the date column.' },
-      'sort-by': sortBy,
-      limit,
-      horizontal,
-      format,
-      title,
-      where,
-      'date-column': dateColumn,
-      compare,
-    },
+  uses: ['bar-chart', 'line-chart'],
+  summary: 'One bar chart per dimension, to explore a table.',
+  example: '<bar-chart-grid table="orders" measure="count(*)" by="channel, country" horizontal limit="8"></bar-chart-grid>',
+  semanticExample: '<bar-chart-grid measure="orders" by="channel, country" horizontal limit="8"></bar-chart-grid>',
+  attributes: {
+    table: {},
+    measure: { required: true },
+    by: { type: 'dimensions', mistakes: BY_MISTAKES, description: 'The dimensions, one chart each. With table and without by: every text column.' },
+    time: { type: 'enum', list: true, values: GRANULARITIES, description: 'One line chart per grain: time="month", or time="week, month". With table, on the date column.' },
+    'sort-by': {},
+    limit: {},
+    horizontal,
+    format: {},
+    title: {},
+    where: {},
+    'date-column': {},
+    compare: {},
+    download: false,
   },
   outputs: {
     verdicts: { email: 'pass', xlsx: 'pass', png: 'pass', teams: cannot, slack: cannot, google_chat: cannot },
