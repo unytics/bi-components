@@ -83,6 +83,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The public entries point to dist/lib/ (scripts/build_lib.mjs), and tests read dist/: build first
+      - run: npm run build
       - run: npm test
 
   # On the oldest Python the package supports and on the latest: the tests of the package on both, the examples on

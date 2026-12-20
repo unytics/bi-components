@@ -89,8 +89,9 @@ jobs:
       # no other workflow, so tests.yml does not run on the commit of the release: these steps are its tests. The
       # bump changes only version numbers and CHANGELOG.md, on a main tests.yml has already tested.
       - run: npm ci
-      - run: npm test
+      # The public entries point to dist/lib/ (scripts/build_lib.mjs), and tests read dist/: build first
       - run: npm run build
+      - run: npm test
       - name: The tests of the Python package, with the pure renderer
         env:
           BIC_RENDERER: js
