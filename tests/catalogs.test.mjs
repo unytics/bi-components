@@ -203,12 +203,16 @@ test('installing bi-components pulls none of A2UI, Lit, React, Zod, json-render 
     assert.ok(pkg.peerDependencies[name], name);
     assert.equal(pkg.peerDependenciesMeta[name]?.optional, true, name);
   }
-  assert.equal(pkg.exports['./a2ui'], './packages/a2ui/index.js');
-  assert.equal(pkg.exports['./json-render/react'], './packages/json-render/react.js');
-  assert.equal(pkg.exports['./markdoc'], './packages/markdoc/index.js');
+  // Built from packages/ without what draws the components (scripts/build_lib.mjs)
+  assert.equal(pkg.exports['./a2ui'], './dist/lib/a2ui.js');
+  assert.equal(pkg.exports['./json-render/react'], './dist/lib/json-render-react.js');
+  assert.equal(pkg.exports['./markdoc'], './dist/lib/markdoc.js');
   assert.equal(pkg.exports['./markdoc/schema.json'], './packages/markdoc/bi-components.markdoc.json');
   // The pure modules import no framework: an agent in Node checks messages with bi-components alone
   for (const file of ['packages/a2ui/index.js', 'packages/catalog_core.js']) {
     assert.doesNotMatch(read(file), /from '(@a2ui|lit|zod|react|@json-render)/, file);
+  }
+  for (const file of ['dist/lib/a2ui.js']) {
+    assert.doesNotMatch(read(file), /from "(@a2ui|lit|zod|react|@json-render)/, file);
   }
 });

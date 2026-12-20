@@ -125,11 +125,14 @@ installDashboard(dashboard);
 
 A connector in the browser runs in the viewer's browser: a filter it adds for the rights (`rowLevelFilters`, `restrictFilters`) is security only when the query is checked again on a server, or when the engine applies the rights of a token it verifies itself (Cube, Supabase). Anyone can change what runs in their own page.
 
-[`createDashboard`](https://github.com/unytics/bi-components/blob/main/src/dashboard.js) provides everything else: the filters, the period, the options, the theme and the subscriptions. Add `download: saveFile` (from [`src/export.js`](https://github.com/unytics/bi-components/blob/main/src/export.js)) next to `query` for the components to offer their [download](../reference/components.md#download) button; without it they show none. The [existing connectors](https://github.com/unytics/bi-components/tree/main/src/connectors) are the examples to read. The [Supabase connector](https://github.com/unytics/bi-components/blob/main/src/connectors/supabase.js) is one, built on the layer: its engine checks each query, then calls `answerQuery(spec, engine, run)`. Load your connector with the modules of the components, instead of `bi-components.js`, which would install its own: `src/components/index.js` loads them all, `src/components/bar_chart.js` one only (a module per tag):
+[`createDashboard`](https://github.com/unytics/bi-components/blob/main/src/dashboard.js) provides everything else: the filters, the period, the options, the theme and the subscriptions. Add `download: saveFile` (from [`src/export.js`](https://github.com/unytics/bi-components/blob/main/src/export.js)) next to `query` for the components to offer their [download](../reference/components.md#download) button; without it they show none. The [existing connectors](https://github.com/unytics/bi-components/tree/main/src/connectors) are the examples to read. The [Supabase connector](https://github.com/unytics/bi-components/blob/main/src/connectors/supabase.js) is one, built on the layer: its engine checks each query, then calls `answerQuery(spec, engine, run)`. Load your connector with the modules of the library, instead of `bi-components.js`, which would install its own: `src/core.js` (the page, the filters, the classes the components are drawn with), then the components, `src/components/index.js` for them all or `src/components/bar-chart/index.js` for one (a module per tag):
 
 ``` html
 <script type="module" src="my-connector.js"></script>
-<script type="module" src="https://unytics.io/bi-components/src/components/index.js"></script>
+<script type="module">
+  import 'https://unytics.io/bi-components/src/core.js';
+  import 'https://unytics.io/bi-components/src/components/index.js';
+</script>
 ```
 
 ## Test it

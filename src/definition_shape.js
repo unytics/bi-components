@@ -45,7 +45,7 @@ const isObject = (value) => value !== null && typeof value === 'object' && !Arra
 // What a component that asks a query takes without writing it
 export const QUERY_COMMON = ['table', 'where', 'date-column', 'title', 'format', 'download'];
 // What an earlier shape writes, said with the new form: a message, or null
-export function oldShape(definition) {
+export function oldShape(definition, { builtin = false } = {}) {
   // The keys of an earlier shape, and what to write instead (the page says it too; src/definition_check.js the rest)
   const OLD_KEYS = {
     manifest: "manifest is not written any more: kind, summary, example and attributes go at the top of the definition, and requires is required: true on an attribute: { tag, type: 'echarts', summary, attributes: { measure: { required: true } }, render }.",
@@ -63,7 +63,8 @@ export function oldShape(definition) {
     check: 'query.check is now check, at the top.',
     none: 'query: { none: true } is now query: false.',
   };
-  const key = Object.keys(OLD_KEYS).find((one) => definition[one] !== undefined);
+  // (element: a class, still written by the tables of the library)
+  const key = Object.keys(OLD_KEYS).find((one) => definition[one] !== undefined && !(builtin && one === 'element'));
   if (key) {
     return OLD_KEYS[key];
   }

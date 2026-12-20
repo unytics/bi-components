@@ -74,11 +74,8 @@ same pull request:
 
 | File | What | Checked by |
 |---|---|---|
-| `src/components/<tag>/declaration.js` | tag, level, manifest, query (`check` as rules), describe, outputs | `tests/components_folders.test.mjs`, `tests/manifest.test.mjs` |
-| `src/components/<tag>/index.js` | `drawBuiltin(declaration, { tag, <level> })`, shared helpers only | `tests/components_folders.test.mjs` |
-| `src/components/<tag>/outputs.js` (optional) | `drawOutputs(declaration, { tag, block })`, when the channels draw it themselves | `tests/outputs.test.mjs` |
-| `src/components/declarations.js`, `src/components/index.js` | one line each, its place in the list: the order of the manifest, of the reference and of the table of the outputs | `tests/components_folders.test.mjs` |
-| `src/outputs/blocks.js` | one line, with `outputs.js` | `tests/outputs.test.mjs` |
+| `src/components/<tag>/index.js` | its definition, one object: `export default defineBuiltin({ tag, type, summary, attributes, query, outputs, render... })`, shared helpers only; the keys the build leaves out (`render`, `css`, `click`, `query.answer`, `outputs.block`...) written literally | `tests/components_folders.test.mjs`, `tests/define_keys.test.mjs`, `tests/manifest.test.mjs`, `tests/outputs.test.mjs` |
+| `src/components/index.js` | one line, its place in the list: the order of the manifest, of the reference and of the table of the outputs | `tests/components_folders.test.mjs` |
 | `src/i18n.js` | its texts, in English and in French | `tests/i18n.test.mjs` |
 | `packages/core.js` (`TAGS`), `packages/react/index.js` and `index.d.ts`, `packages/vue/index.js` and `index.d.ts` | its wrapper | `tests/wrappers.test.mjs` |
 | `python/src/bi_components/_attributes.py` (`chart_query`) | only when its `query.spec` changes the query: the same in Python | `tests/fixtures/validate_dashboard.json` |

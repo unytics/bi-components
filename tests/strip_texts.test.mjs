@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { stripTexts } from '../bin/strip_texts.mjs';
 import { pageOptions } from '../bin/bundle.mjs';
-import '../src/components/declarations.js';
+import '../src/components/index.js';
 import { definitionOf } from '../src/registry.js';
 
 // The manifest of a declaration, as the registry reads it

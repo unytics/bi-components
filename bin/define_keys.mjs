@@ -1,4 +1,4 @@
-// PROTOTYPE (one object per component). A component is one object, the definition `define` takes: its data (tag,
+// A component is one object, the definition `define` takes: its data (tag,
 // summary, attributes, query, outputs.verdicts...) and what draws it (render, css, click...). Each bundle runs part of
 // it only: the Host and the validators read the data, the outputs the data and outputs.block, the page the data and
 // what draws. definitionKeysPlugin(target) removes from each definition, before esbuild reads the module, the keys
@@ -9,6 +9,11 @@
 // defineBuiltin({...})). The keys removed are those written literally on it, on its query and on its outputs: there, a
 // spread (...drawing) or a computed key ([name]: ...) could hide one, so the build fails rather than keep it unseen.
 // Deeper, nothing is removed and anything goes (attributes: { ...SERIES, horizontal }).
+//
+// The modules of the components of the library (src/components/<tag>/index.js) are pruned too (prune: true): what
+// only the keys removed used goes, its top-level functions and constants and its imports, so that the modules only
+// the drawing imports are not loaded at all (the bundler would keep what they run when loaded: a module of the page
+// that reads window, a class of an element).
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse } from 'acorn';
@@ -92,6 +97,95 @@ function removals(object, drop, prefix, tag, target) {
   return ranges;
 }
 
+// Every name a node reads (over-counted: the names of properties too, which only keeps more)
+function namesIn(node, names = new Set()) {
+  if (!node || typeof node.type !== 'string') {
+    return names;
+  }
+  if (node.type === 'Identifier') {
+    names.add(node.name);
+  }
+  for (const value of Object.values(node)) {
+    if (Array.isArray(value)) {
+      value.forEach((child) => namesIn(child, names));
+    }
+    else if (value && typeof value === 'object' && typeof value.type === 'string') {
+      namesIn(value, names);
+    }
+  }
+  return names;
+}
+
+// The names a top-level statement declares, if it only declares (a function, a class, constants)
+function declared(node) {
+  if (node.type === 'FunctionDeclaration' || node.type === 'ClassDeclaration') {
+    return [node.id.name];
+  }
+  if (node.type === 'VariableDeclaration' && node.declarations.every((one) => one.id.type === 'Identifier')) {
+    return node.declarations.map((one) => one.id.name);
+  }
+  return null;
+}
+
+// A module without the top-level declarations and imports nothing reads any more
+export function prune(source) {
+  const tree = parse(source, { ecmaVersion: 'latest', sourceType: 'module' });
+  const declarations = new Map();
+  const roots = [];
+  for (const node of tree.body) {
+    const names = node.type === 'ImportDeclaration' ? null : declared(node);
+    if (names) {
+      names.forEach((name) => declarations.set(name, node));
+    }
+    else if (node.type !== 'ImportDeclaration') {
+      roots.push(node);
+    }
+  }
+  const live = new Set(roots);
+  const read = new Set();
+  const queue = [...roots];
+  while (queue.length) {
+    for (const name of namesIn(queue.pop())) {
+      if (read.has(name)) {
+        continue;
+      }
+      read.add(name);
+      const node = declarations.get(name);
+      if (node && !live.has(node)) {
+        live.add(node);
+        queue.push(node);
+      }
+    }
+  }
+  const cuts = [];
+  for (const node of tree.body) {
+    if (node.type === 'ImportDeclaration') {
+      if (!node.specifiers.length) {
+        continue;
+      }
+      const kept = node.specifiers.filter((one) => read.has(one.local.name));
+      if (!kept.length) {
+        cuts.push([node.start, node.end, '']);
+      }
+      else if (kept.length < node.specifiers.length) {
+        const fallback = kept.find((one) => one.type === 'ImportDefaultSpecifier');
+        const named = kept.filter((one) => one.type === 'ImportSpecifier').map((one) => (one.imported.name === one.local.name ? one.local.name : `${one.imported.name} as ${one.local.name}`));
+        const namespace = kept.find((one) => one.type === 'ImportNamespaceSpecifier');
+        const what = [fallback?.local.name, namespace ? `* as ${namespace.local.name}` : null, named.length ? `{ ${named.join(', ')} }` : null].filter(Boolean).join(', ');
+        cuts.push([node.start, node.end, `import ${what} from ${JSON.stringify(node.source.value)};`]);
+      }
+    }
+    else if (declared(node) && !live.has(node)) {
+      cuts.push([node.start, node.end, '']);
+    }
+  }
+  let out = source;
+  for (const [start, end, text] of cuts.sort((a, b) => b[0] - a[0])) {
+    out = out.slice(0, start) + text + out.slice(end);
+  }
+  return out;
+}
+
 // The text of a module without the keys `target` leaves out of its definitions
 export function stripDefinitionKeys(source, target) {
   const drop = TARGETS[target];
@@ -121,16 +215,18 @@ export function stripDefinitionKeys(source, target) {
   return out;
 }
 
-// The esbuild plugin: the modules of `filter` without the keys `target` leaves out of their definitions, and the
-// texts of the library's (stripTexts) when `texts` says so ({ keepOutputs } as stripTexts takes, or false)
-export const definitionKeysPlugin = (target, { filter, texts = false } = {}) => ({
+// The esbuild plugin: the modules of `filter` without the keys `target` leaves out of their definitions, pruned when
+// `prune` says so, and without the texts of the library's (stripTexts) when `texts` says so ({ keepOutputs } as
+// stripTexts takes, or false)
+export const definitionKeysPlugin = (target, { filter, texts = false, prune: pruned = false } = {}) => ({
   name: 'bi-components-definition-keys',
   setup(build) {
     build.onLoad({ filter }, async (args) => {
       const source = await readFile(args.path, 'utf8');
       try {
-        const stripped = stripDefinitionKeys(source, target);
-        return { contents: texts ? stripTexts(stripped, texts) : stripped, loader: 'js', resolveDir: path.dirname(args.path) };
+        const keys = stripDefinitionKeys(source, target);
+        const texted = texts ? stripTexts(keys, texts) : keys;
+        return { contents: pruned && texted !== source ? prune(texted) : texted, loader: 'js', resolveDir: path.dirname(args.path) };
       }
       catch (error) {
         const loc = error.node?.loc?.start || error.loc;
@@ -141,6 +237,6 @@ export const definitionKeysPlugin = (target, { filter, texts = false } = {}) => 
   },
 });
 
-// The components of the library written as one definition (src/components/<tag>/index.js), in the package at `root`
+// The components of the library (src/components/<tag>/index.js), in the package at `root`
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const componentModules = (root) => new RegExp(`^${escape(path.resolve(root))}[\\\\/]src[\\\\/]components[\\\\/][^\\\\/]+[\\\\/]index\\.js$`);

@@ -36,8 +36,8 @@ export async function buildBundle() {
     minify: true,
     legalComments: 'eof',
     loader: { '.wasm': 'binary', '.otf': 'binary' },
-    // (PROTOTYPE: the components written as one definition, without what draws in the page)
-    plugins: [definitionKeysPlugin('outputs', { filter: componentModules(ROOT) })],
+    // The components of the library without what draws in the page (bin/define_keys.mjs)
+    plugins: [definitionKeysPlugin('outputs', { filter: componentModules(ROOT), prune: true })],
     define: { __BIC_VERSION__: JSON.stringify(VERSION) },
     // png_node.js reads its files from import.meta.url only without the assets the entry gives it
     logOverride: { 'empty-import-meta': 'silent' },

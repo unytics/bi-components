@@ -89,7 +89,7 @@ function attributesProblem(written, { type, asks, builtin }, library) {
 // texts a page bundle leaves out (bin/strip_texts.mjs).
 export function shapeProblem(definition, shared, { builtin = false } = {}) {
   const { tag, type } = definition;
-  const old = oldShape(definition);
+  const old = oldShape(definition, { builtin });
   if (old) {
     return old;
   }

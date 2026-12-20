@@ -6,8 +6,10 @@
 // BIComponents.librariesFolder() written after the components (a bundle that imports them first) still counts.
 import { JSDELIVR, LIBRARIES_META, createLoader, fallbackNotice, librariesFolder } from '../libraries.js';
 
-const script = document.currentScript;
-export const embedded = document.querySelector('meta[name="bi-components"]')?.content === 'embedded';
+// (no document in Node, where the modules of the components load too, to be read: nothing is drawn there)
+const page = typeof document !== 'undefined';
+const script = page ? document.currentScript : null;
+export const embedded = page && document.querySelector('meta[name="bi-components"]')?.content === 'embedded';
 
 let setting = null;   // BIComponents.librariesFolder(url)
 let decided = null;   // { folder, from }, fixed when the first library is looked for
@@ -47,7 +49,7 @@ function loadScript(url) {
 }
 
 // loadLibrary('echarts') -> Promise of window.echarts
-export const loadLibrary = createLoader({ win: window, folder: where, loadScript });
+export const loadLibrary = createLoader({ win: page ? window : {}, folder: where, loadScript });
 
 // BIComponents.librariesFolder('/assets/bi-components/'): where echarts.js and ssf.js are, for a page whose
 // bi-components.js is inside a bundle (or anywhere else). Called right after the import, in the same script: the
@@ -73,4 +75,6 @@ export function setLibrariesFolder(...args) {
   setting = String(value);
   return next.folder;
 }
-window.BIComponents = Object.assign(window.BIComponents || {}, { librariesFolder: setLibrariesFolder });
+if (page) {
+  window.BIComponents = Object.assign(window.BIComponents || {}, { librariesFolder: setLibrariesFolder });
+}

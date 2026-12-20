@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { MESSAGES, languageOf, localeOf, msg, setMessages } from '../src/i18n.js';
 import { definitionOf } from '../src/registry.js';
-import '../src/components/declarations.js';
+import '../src/components/index.js';
 
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
 

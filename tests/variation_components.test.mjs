@@ -9,6 +9,8 @@ globalThis.HTMLElement ??= class {};
 globalThis.customElements ??= { define: (name, element) => { defined[name] = element; }, get: (name) => defined[name], whenDefined: async () => {} };
 globalThis.window ??= globalThis;
 globalThis.document ??= { createElement: () => ({ setAttribute() {} }), querySelector: () => null, querySelectorAll: () => [], documentElement: { lang: 'en' }, addEventListener() {}, baseURI: 'http://localhost/' };
+// The class of the type element (src/core.js loads it in a page), then the components
+await import('../src/components/element.js');
 await import('../src/components/score-card/index.js');
 await import('../src/components/bi-value/index.js');
 await import('../src/components/data-table/index.js');

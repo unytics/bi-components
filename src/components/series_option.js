@@ -396,12 +396,3 @@ function selectTool(ctx) {
     feature: { myTool1: { show: true, title: 'Select', icon: SELECT_ICON, onclick: () => ctx.send('custom-select', dimension) } },
   } : undefined;
 }
-
-// The drawing of a chart of series: { tag, option, check } (check: before the query, in the page only)
-export function seriesDrawing(type) {
-  return {
-    tag: `${type}-chart`,
-    render: (data, ctx) => seriesOption(type, data.answer, ctx),
-    check: (spec, attrs) => checkDrawing(type, spec, attrs),
-  };
-}

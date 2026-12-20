@@ -30,9 +30,10 @@ import { build, transform } from 'esbuild';
 import { ECHARTS_MODULE, installed, leaveImportsToTheBrowser, pageOptions } from '../bin/bundle.mjs';
 import { DEFINE_TEXT, MANIFEST, SHARED_ATTRIBUTES, componentsReference } from '../src/manifest.js';
 import { componentsData } from '../src/outputs/kinds.js';
-import { BUILTIN_TAGS } from '../src/components/declarations.js';
+import { BUILTIN_TAGS } from '../src/components/index.js';
 import { stripTextsPlugin } from '../bin/strip_texts.mjs';
 import { componentModules, definitionKeysPlugin } from '../bin/define_keys.mjs';
+import { buildLib, measureEntries } from './build_lib.mjs';
 import { wrapperTypes } from './wrapper_types.mjs';
 import { a2uiCatalog } from '../packages/a2ui/index.js';
 import { markdocSchema } from '../packages/markdoc/index.js';
@@ -57,10 +58,10 @@ async function writeLibraries(outdir) {
 const version = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 const banner = (what) => `/*! BI Components ${version} (${what}) | MIT | https://github.com/unytics/bi-components */`;
 const common = { bundle: true, minify: true, target: 'es2020', legalComments: 'inline', logLevel: 'warning', absWorkingDir: ROOT };
-// PROTOTYPE: the components written as one definition (src/components/<tag>/index.js), without what this bundle does
-// not run (bin/define_keys.mjs): the Host, the chat kit and the engine read the declarations alone
+// The components of the library (src/components/<tag>/index.js) without what this bundle does not run
+// (bin/define_keys.mjs): the Host, the chat kit and the engine read their data alone
 const COMPONENTS = componentModules(ROOT);
-const hostOptions = { ...common, plugins: [definitionKeysPlugin('host', { filter: COMPONENTS })] };
+const hostOptions = { ...common, plugins: [definitionKeysPlugin('host', { filter: COMPONENTS, prune: true })] };
 
 export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   installed(ECHARTS_MODULE);  // the version of ECharts written in the code is the one installed (loaded on demand)
@@ -107,7 +108,7 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
     outfile: path.join(outdir, LIBRARIES.outputs.file),
     format: 'iife',
     // What the outputs do with each component, without the texts a model reads (they draw, and say nothing of them)
-    plugins: [definitionKeysPlugin('outputs', { filter: COMPONENTS, texts: { keepOutputs: true } }), stripTextsPlugin(ROOT, { keepOutputs: true })],
+    plugins: [definitionKeysPlugin('outputs', { filter: COMPONENTS, texts: { keepOutputs: true }, prune: true }), stripTextsPlugin(ROOT, { keepOutputs: true })],
     banner: { js: banner('the tabs of the outputs of a page: email, Teams, Slack, Google Chat, Excel, PNG; loaded by bi-components.js') },
   });
   const duckdbEngine = path.join(outdir, 'bi-components-duckdb.js');
@@ -129,6 +130,8 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   const markdoc = `${JSON.stringify(markdocSchema(), null, 2)}\n`;
   writeFileSync(path.join(ROOT, 'packages', 'markdoc', 'bi-components.markdoc.json'), markdoc);
   writeFileSync(path.join(outdir, 'bi-components.markdoc.json'), markdoc);
+  // The public entries that read the components (bi-components/manifest, /validate, /render...), without what draws
+  await buildLib(ROOT, path.join(outdir, 'lib'));
   await writeLibraries(outdir);
   // The layout of a dashboard page (src/layout.css): linked by a page of your own, given to every frame by embedDashboard
   copyFileSync(path.join(ROOT, 'src', 'layout.css'), path.join(outdir, 'layout.css'));
@@ -148,6 +151,7 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
 // ---------------------------------------------------------------------------
 
 export const SIZES_FILE = path.join(ROOT, 'scripts', 'sizes.json');
+export const ENTRY_SIZES_FILE = path.join(ROOT, 'scripts', 'entry_sizes.json');
 export const WATCHED = 'bi-components.js';
 export const TOLERANCE = 0.05;
 const MEASURED = ['bi-components.js', ...Object.values(LIBRARIES).map((library) => library.file), 'bi-components-host.js', 'bi-components-duckdb.js', 'bi-components-chat.js', 'layout.css', 'chat.css'];
@@ -180,7 +184,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log('Also built bi-components.manifest.json, components-reference.txt, bi-components.catalog.json (A2UI), bi-components.markdoc.json (Markdoc) and packages/attributes.d.ts');
   if (process.argv.includes('--sizes')) {
     writeFileSync(SIZES_FILE, `${JSON.stringify(sizes, null, 2)}\n`);
-    console.log(`Recorded in ${path.relative(ROOT, SIZES_FILE)}`);
+    // What an application bundles of each public entry of dist/lib/ (tests/public_entries.test.mjs)
+    const entries = Object.fromEntries(Object.entries(await measureEntries(ROOT)).map(([name, { bytes, gzip }]) => [name, { bytes, gzip }]));
+    writeFileSync(ENTRY_SIZES_FILE, `${JSON.stringify(entries, null, 2)}\n`);
+    console.log(`Recorded in ${path.relative(ROOT, SIZES_FILE)} and ${path.relative(ROOT, ENTRY_SIZES_FILE)}`);
   }
   else {
     const problem = sizeProblem(sizes, JSON.parse(readFileSync(SIZES_FILE, 'utf8')));

@@ -332,12 +332,17 @@ Artifact(html).render(engine, rights=None, components=["acme-components.mjs"])  
 
 ## How the library writes its own
 
-Each data component of the library is one folder, `src/components/<tag>/`: `declaration.js` (the data of its
-definition, as above, and `outputs`), `index.js` (`drawBuiltin(declaration, { tag, render })`: what draws it, which
-only the page loads) and, for some, `outputs.js` (the block of the outputs, which only the outputs load). So the
-validator, the Host and the outputs carry no drawing code. A file of your own stays one object.
+Each data component of the library is one object, the one `define` takes, in one file:
+`src/components/<tag>/index.js`, `export default defineBuiltin({ tag, type, summary, attributes, query, outputs,
+render, ... })`. Two keys are the library's only: `element` (a class: the tables) and `pageCheck(spec, attrs)` (what
+its drawing cannot draw, checked by the page before the query). The build gives each bundle the keys it runs
+(`bin/define_keys.mjs`): the Host and the validators the data, the outputs the data and `outputs.block`, the page the
+data and what draws. So the validator, the Host and the outputs carry no drawing code, and neither do the entries of
+the package an application bundles (`bi-components/manifest`, `/validate`, `/render`...: `dist/lib/`). A key the build
+leaves out is written on the object itself, on its `query` or its `outputs`, never through a spread or a computed
+name there: the build fails on those, with the line.
 
-Every chart, value and composition of the library is written so, with the keys above. The tables (`<data-table>`,
-`<table-columns>`, `<tables-list>`) still are classes of the library, until they are written so too. The filters
+Every chart, value, table and composition of the library is written so. The tables (`<data-table>`, `<table-columns>`,
+`<tables-list>`) give a class of the library as `element`. The filters
 (`<period-filter>`, `<value-filter>`, `<option-filter>`), `<tab-group>` and `<bi-markdown>` are not data components: they
 ask no answer to draw, and stay classes of the library.

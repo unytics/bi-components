@@ -19,7 +19,6 @@ import { msg } from '../i18n.js';
 import { elements, textOf, clean } from './tree.js';
 import { selection, allowedIn } from './select.js';
 import { definitionAt, isChart, blockOf, partsOf as partsDrawn, FILTER_TAGS, DEFAULT_ROWS, CHANNEL_ROWS, isContent, verdictOf, componentName } from './kinds.js';
-import './blocks.js';
 import { componentQueries } from './plan.js';
 import { queryKey } from './key.js';
 import { dayText, dateTimeText, selectionLine } from './text.js';

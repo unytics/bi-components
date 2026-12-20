@@ -41,8 +41,9 @@ npx bi-components bundle entry.js -o public/bi/bi-components-acme.js
 | `echarts.js`, `ssf.js`, `bi-components-outputs.js`, `layout.css`, `inter.woff2` | What it loads from its folder. `echarts.js` only when a chart is drawn: a bundle without one never loads it. |
 
 Each component of the library is one entry, `bi-components/tags/<tag>`, for the twenty data components
-(`bar-chart`, `score-card`, `data-table`, `measures-explorer`...). The filters, the tabs, the layout tags,
-`<bi-markdown>` and the outputs are in the core. A component that draws with other tags (`uses`)
+(`bar-chart`, `score-card`, `data-table`, `measures-explorer`...): its definition only. The filters, the tabs, the
+layout tags, `<bi-markdown>`, the outputs and the classes the components are drawn with (ECharts, HTML) are in the
+core: a bundle imports `bi-components/core` first, else no tag is drawn. A component that draws with other tags (`uses`)
 (`<measures-explorer>`, `<bar-chart-grid>`) needs them in the bundle: else `bi-components bundle` fails, and says which
 imports to add. esbuild is a dependency of your project: the library does not install it.
 

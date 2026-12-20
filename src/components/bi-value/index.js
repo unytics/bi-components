@@ -1,20 +1,47 @@
-// <bi-value measure="revenue" compare="year" compare-label="vs last year">: its declaration (declaration.js) and its
-// drawing, of type element, inline: one figure in a sentence, of <bi-markdown> or of any text of the page. The value,
-// its change against the period of comparison (a sign and a percentage, no arrow: the sign is text, never a colour
-// alone), or both, as `show` says; words for screen readers beside it.
-import declaration from './declaration.js';
+// <bi-value measure="revenue" compare="year" compare-label="vs last year">: one figure in a sentence, of <bi-markdown> or
+// of any text of the page.
+//
+// One definition (src/registry.js) of type element, inline: a text in the sentence with no card, no title, no
+// overlay. The value, its change against the period of comparison (a sign and a percentage, no arrow: the sign is
+// text, never a colour alone), or both, as `show` says; words for screen readers beside it.
+import { defineBuiltin } from '../../registry.js';
+import { previousQuery } from '../previous_query.js';
 import { comparisonNote } from '../../answer.js';
-import { drawBuiltin } from '../../registry.js';
 import { formatFigure, previousValue, variationOf } from '../score_cards.js';
-import '../element.js';
 
 const CSS = `
   .bic-change.good { color: var(--bic-success, #0b7a3e); }
   .bic-change.bad { color: var(--bic-error, #c62a1f); }
 `;
 
-drawBuiltin(declaration, {
+export default defineBuiltin({
   tag: 'bi-value',
+  type: 'element',
+  summary: 'A figure in a sentence: in <bi-markdown>, a <p>, a <li>, a heading or a cell. The value, its change, or both.',
+  example: '<bi-value measure="revenue" format="eur" compare="year" compare-label="vs last year"></bi-value>',
+  attributes: {
+    table: {},
+    measure: { required: true },
+    format: {},
+    where: {},
+    'date-column': {},
+    compare: {},
+    show: { type: 'enum', values: ['value', 'change', 'both', 'previous'], description: 'What it writes: the value (default), the change (+4.2% then compare-label), both (default with compare: "€851,204 (+4.2% vs last year)"), or the value of the period compared.' },
+    'compare-label': {},
+    variation: {},
+    good: {},
+    // (a value in a sentence: no title, no download)
+    title: false,
+    download: false,
+  },
+  outputs: {
+    verdicts: { '*': 'pass', png: { refused: 'is not a chart: <output-png> draws charts only' } },
+    // A figure in the text of a message, and in the key figures of the file
+    block: 'value',
+    queries: previousQuery,
+  },
+
+  // What draws it, in the page only
   inline: true,
   css: CSS,
   async render({ answer, measure, value, text, format, rule }, ctx) {

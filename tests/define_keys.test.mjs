@@ -1,4 +1,4 @@
-// PROTOTYPE (one object per component): bin/define_keys.mjs leaves out of each definition the keys a bundle does not
+// bin/define_keys.mjs leaves out of each definition the keys a bundle does not
 // run, and refuses a definition where a spread or a computed key could hide one.
 import test from 'node:test';
 import assert from 'node:assert/strict';
