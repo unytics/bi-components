@@ -21,9 +21,9 @@ The job `prepare`, on the head of `main`:
 
 Then the job `wheels` builds the wheels of the six platforms from that commit (`wheels.yml`, with `ref`), and the job `release` builds `dist/` (`bi-components.js`, `bi-components-host.js`, and `echarts.js` and `ssf.js`, which `bi-components.js` loads from its folder) from the same commit, then:
 
-- publishes the package `bi-components` on npm, served by jsDelivr at `https://cdn.jsdelivr.net/npm/bi-components@1.25.0/dist/bi-components.js`. No token: npm trusts this workflow (Trusted Publishing, set on npmjs.com in the settings of the package), and attaches provenance to the version;
+- publishes the package `bi-components` on npm, served by jsDelivr at `https://cdn.jsdelivr.net/npm/bi-components@<version>/dist/bi-components.js`. No token: npm trusts this workflow (Trusted Publishing, set on npmjs.com in the settings of the package), and attaches provenance to the version;
 - publishes the Python package `bi-components` on PyPI (`pip install bi-components`), built and published with [uv](https://docs.astral.sh/uv/): `uv build python`, then `uv publish`. No token either: PyPI trusts this workflow (Trusted Publishing, set on pypi.org in the settings of the project). The package takes its version from `package.json` (one number for npm and PyPI) and carries `dist/bi-components.js`, `dist/bi-components-host.js`, `dist/echarts.js` and `dist/ssf.js`, built just before;
-- creates the GitHub release on the tag `v1.25.0`, with the section of the changelog as notes. The tag also serves the modules of `src/`: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.25.0/src/...`;
+- creates the GitHub release on the tag `v<version>`, with the section of the changelog as notes. The tag also serves the modules of `src/`: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v<version>/src/...`;
 - starts `publish-docs.yml`, `deploy-example-apps.yml` and `deploy-streamlit-and-cube.yml` on `main` (the push of the release started none), once the version their pages point to is on npm.
 
 A run that failed half way can be run again with the same version: when the tag exists, or `main` is already at the version, nothing is bumped again and the run goes on from that commit; each publication skips what is already published (a version on npm, files on PyPI, a release).

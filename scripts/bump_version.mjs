@@ -108,6 +108,11 @@ export function bump(root, from, to, { write = false } = {}) {
   const left = [];
   for (const file of filesWith(root, from)) {
     const before = readFileSync(path.join(root, file), 'utf8');
+    // The release pushes with the GITHUB_TOKEN, which may not change a file of .github/workflows/: none names the version
+    if (file.startsWith('.github/workflows/')) {
+      left.push(...occurrences(before, from).map((place) => ({ ...place, file, text: `the release may not change .github/workflows/: write <version> there, not the version (${place.text})` })));
+      continue;
+    }
     const { text, count } = bumpText(file, before, from, to);
     if (count) {
       changed.push({ file, count });
