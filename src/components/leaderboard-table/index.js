@@ -37,6 +37,11 @@ const ICONS = {
 };
 const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
 
+function omit(object, key) {
+  const { [key]: _, ...rest } = object || {};
+  return rest;
+}
+
 const CSS = `
   :host { display: block; container-type: inline-size; --lb-tint: color-mix(in srgb, var(--bic-primary, #0e7490) 13%, transparent);
     --lb-tint-strong: color-mix(in srgb, var(--bic-primary, #0e7490) 26%, transparent);

@@ -162,8 +162,9 @@ function firstRenderDone() {
 }
 
 // HTMLElement where there is one: the modules of the components also load in Node (the validators, the outputs, the
-// manifest), where nothing is drawn
-const Element = typeof HTMLElement === 'undefined' ? class {} : HTMLElement;
+// manifest), where nothing is drawn. `extends HTMLElement` written as such: Babel in loose mode (Docusaurus, Create
+// React App) constructs a native class only when it reads its name there, and would call HTMLElement as a function
+const Element = typeof HTMLElement === 'undefined' ? class {} : class extends HTMLElement {};
 
 class ChartElement extends Element {
 

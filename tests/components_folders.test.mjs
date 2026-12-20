@@ -60,3 +60,77 @@ test('components: the words of the texts name the data of a definition only, nev
     }
   }
 });
+
+// The names a module reads that it neither declares nor imports, nor the page or Node gives: a helper left in another
+// file reads as undefined only when its line runs (a function of query, a click), so neither an import nor a render
+// says it. Loose on scopes (a name declared anywhere in the file counts), strict on what is missing.
+const PAGE_GLOBALS = new Set(['window', 'document', 'HTMLElement', 'customElements', 'navigator', 'location', 'getComputedStyle',
+  'requestAnimationFrame', 'cancelAnimationFrame', 'ResizeObserver', 'IntersectionObserver', 'MutationObserver', 'CSS',
+  'Node', 'Element', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'DOMParser', 'Image', 'matchMedia', 'getSelection',
+  'devicePixelRatio', 'HTMLInputElement', 'HTMLSelectElement', 'SVGElement', 'ShadowRoot', 'DocumentFragment', 'undefined']);
+
+function unboundNames(source) {
+  const declared = new Set();
+  const read = new Set();
+  const bind = (node) => {
+    if (!node) {
+      return;
+    }
+    if (node.type === 'Identifier') {
+      declared.add(node.name);
+    }
+    else if (node.type === 'ObjectPattern') {
+      node.properties.forEach((property) => bind(property.type === 'RestElement' ? property.argument : property.value));
+    }
+    else if (node.type === 'ArrayPattern') {
+      node.elements.forEach(bind);
+    }
+    else if (node.type === 'RestElement') {
+      bind(node.argument);
+    }
+    else if (node.type === 'AssignmentPattern') {
+      bind(node.left);
+    }
+  };
+  const named = (parent, key) => (parent.type === 'MemberExpression' && key === 'property' && !parent.computed)
+    || (['Property', 'MethodDefinition', 'PropertyDefinition'].includes(parent.type) && key === 'key' && !parent.computed)
+    || ['LabeledStatement', 'BreakStatement', 'ContinueStatement', 'ExportSpecifier', 'ImportSpecifier'].includes(parent.type) && key !== 'local';
+  const walk = (node, parent, key) => {
+    if (!node || typeof node.type !== 'string') {
+      return;
+    }
+    if (node.type === 'Identifier') {
+      if (!parent || !named(parent, key)) {
+        read.add(node.name);
+      }
+      return;
+    }
+    if (node.type === 'VariableDeclarator') {
+      bind(node.id);
+    }
+    if (/Function/.test(node.type)) {
+      bind(node.id);
+      node.params.forEach(bind);
+    }
+    if (/^Class/.test(node.type) || /^Import(Default|Namespace)?Specifier$/.test(node.type)) {
+      bind(node.id || node.local);
+    }
+    if (node.type === 'CatchClause') {
+      bind(node.param);
+    }
+    for (const [name, child] of Object.entries(node)) {
+      (Array.isArray(child) ? child : [child]).forEach((each) => each && typeof each === 'object' && walk(each, node, name));
+    }
+  };
+  walk(parse(source, { ecmaVersion: 'latest', sourceType: 'module' }));
+  return [...read].filter((name) => !declared.has(name) && !(name in globalThis) && !PAGE_GLOBALS.has(name));
+}
+
+test('components: every name a definition reads is declared or imported in its file', () => {
+  for (const tag of folders) {
+    const own = `src/components/${tag}/index.js`;
+    assert.deepEqual(unboundNames(read(own)), [], `${own} reads names it neither declares nor imports`);
+  }
+  // The check finds a helper left behind
+  assert.deepEqual(unboundNames('export default { query: { extras: (spec, by) => omit(spec.filters, by) } };'), ['omit']);
+});
