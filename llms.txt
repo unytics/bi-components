@@ -18,6 +18,7 @@
 - [Sales dashboard · 2 · A](https://unytics.io/bi-components/examples/code/sales-dashboard-sandbox/)
 - [Measures explorer · 1 · A](https://unytics.io/bi-components/examples/code/measures-explorer/)
 - [Components of your own · 1 · A](https://unytics.io/bi-components/examples/code/custom-components/)
+- [A bundle of your own · 1 · A](https://unytics.io/bi-components/examples/code/custom-bundle/)
 
 ## Examples · In a conversation · Your own chat
 
@@ -89,6 +90,7 @@
 - [In your app](https://unytics.io/bi-components/guides/in-your-app/)
 - [Theme, layout, formats, language](https://unytics.io/bi-components/guides/customization/)
 - [Custom charts and scripts](https://unytics.io/bi-components/guides/custom-charts/)
+- [Add your own components](https://unytics.io/bi-components/guides/own-components/)
 
 ## Guides · In your apps · One dashboard, every output
 

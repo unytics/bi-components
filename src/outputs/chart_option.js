@@ -193,6 +193,10 @@ export function chartOption(block, { width = DEFAULT_WIDTH, height, locale = 'en
   if (definition?.option) {
     return definedOption(definition, block, { locale });
   }
+  // A component of a bundle of your own whose module was not given: its manifest says it is an image, the module draws it
+  if (!definition) {
+    throw new Error(`No image for <${block.tag}>: the module that draws it is not loaded. Give it to the render: --components <module> of bi-components render, components=[...] of Artifact.render in Python.`);
+  }
   throw new Error(`No image for <${block.tag}>`);
 }
 

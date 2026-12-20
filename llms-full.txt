@@ -188,7 +188,7 @@ Write the dashboard once, then one output tag per channel. Your server renders t
 
     *Dashboards in your product*: one script, answered by your API, themed like your app.
 
-    [Your page or app](guides/page-or-app.md) · [React, Vue, Svelte](reference/frameworks.md) · [Components](reference/components.md)
+    [Your page or app](guides/page-or-app.md) · [React, Vue, Svelte](reference/frameworks.md) · [Components](reference/components.md) · [Your own components](guides/own-components.md)
 
 -   **AI builders**
 
@@ -262,6 +262,17 @@ One tag that explores every measure of a file of measures, by every dimension.
 Five components written outside the library with BIComponents.define: two maps, a map on OpenStreetMap tiles, a beeswarm, bars against targets.
 
 [Open live](https://unytics.io/bi-components/examples/custom-components/){ .md-button .md-button--primary } [How it is built](../examples/code/custom-components.md){ .md-button }
+</div>
+</div>
+
+<div class="ex-card" markdown>
+[![A bundle of your own](../assets/examples/custom-bundle.jpg#only-light){ loading=lazy }![A bundle of your own](../assets/examples/custom-bundle-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/custom-bundle/)
+<div class="ex-card__body" markdown>
+**A bundle of your own** <span class="ex-card__tag">1 · A</span>
+
+One script built by bi-components bundle: the core, three components of the library and one of your own, with its manifest.
+
+[Open live](https://unytics.io/bi-components/examples/custom-bundle/){ .md-button .md-button--primary } [How it is built](../examples/code/custom-bundle.md){ .md-button }
 </div>
 </div>
 
@@ -1119,13 +1130,18 @@ export default ({ attributes }) => ({
     requires: [['measure'], ['by'], ['targets']],
     attributes: { ...attributes.SHAPE_QUERY, targets: { type: 'text', description: '...' } },
   },
-  query: { check(attrs) { /* throws what it cannot draw: the page and the validator say it */ } },
+  query: {                          // what it cannot draw, as data: the page and the validators say it
+    check: [{ if: { targets: 'not matches ...' }, code: 'invalid-value', message: '<my-target-bars>: targets is ...' }],
+  },
   html: {
     css: '...',
     // HTML from the answer; data-value on a row: a click filters the page on it
     render: (answer, ctx) => answer.rows.map((row) => `<div data-value='${JSON.stringify(row.country)}'>...</div>`).join(''),
   },
-  outputs: { shape: 'horizontal-bars', block: (answer, ctx) => ({ categories: [...], series: [...] }), verdicts: ... },
+  outputs: {                        // as data, so that the Python package reads them too
+    verdicts: { slack: { simplified: 'is drawn as bars of the share of each target in Slack' }, xlsx: 'pass' /* ... */ },
+    shape: 'horizontal-bars', block: (answer, ctx) => ({ categories: [...], series: [...] }),
+  },
 });
 ```
 
@@ -1185,6 +1201,70 @@ shows it) and forbids heavy use. For real traffic, use a tile provider or a serv
 The texts of the licences: `vendor/LICENSES.txt`. The bundles were made with esbuild from the npm packages:
 `export * from 'd3-geo'` (minified, ESM); `export { plot, dot, dodgeY, ruleX, ruleY, text, tickX } from
 '@observablehq/plot'`; Leaflet's `dist/leaflet-src.esm.js` minified, its `leaflet.css` as a string.
+
+---
+
+Page: A bundle of your own · 1 · A
+Address: https://unytics.io/bi-components/examples/code/custom-bundle/
+
+# A bundle of your own
+
+A page that loads its own bundle in place of `dist/bi-components.js`: the core of the library, three of its components
+(`<score-card>`, `<leaderboard-table>`, `<data-table>`) and `<my-target-bars>`, a component of
+[Components of your own](https://unytics.io/bi-components/examples/code/custom-components/). No chart of ECharts is in it: the page never loads
+`echarts.js`, and the bundle is about 122 kB compressed, against 140 kB for every component.
+
+![The static setup: the page holds the components, DuckDB-WASM answers in the browser](https://unytics.io/bi-components/assets/diagrams/static.svg)
+
+## Run it
+
+From the root of the repository:
+
+```bash
+npm ci && npm run build && npm run build:examples
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000/docs/examples/custom-bundle/. `npm run build:examples` runs `build.mjs`, which builds
+`build/bi-components-custom.js` as a company builds its own:
+
+```bash
+npx bi-components bundle docs/examples/custom-bundle/entry.js -o docs/examples/custom-bundle/build/bi-components-custom.js
+```
+
+## The entry
+
+```js
+// entry.js
+import { define, attributes, Component } from 'bi-components/core';
+import 'bi-components/tags/score-card';
+import 'bi-components/tags/leaderboard-table';
+import 'bi-components/tags/data-table';
+import targetBars from '../custom-components/components/target_bars.js';
+
+define(targetBars({ attributes, Component }));
+```
+
+`bi-components/core` is the dashboard, the filters, the connectors, the tabs and the outputs, without any data
+component. Each `bi-components/tags/<tag>` adds one component of the library. A component of your own is defined
+with `define` of the core, as `BIComponents.define` in a page.
+
+## What the bundle writes beside it
+
+`build/` holds the bundle, the files it loads from its folder (`layout.css`, the tabs of the outputs, `echarts.js` when a
+chart is drawn) and its manifest, `bi-components-custom.manifest.json`: the components of the library it holds
+(`builtins`) and its own. The validator, the reference a model reads and the outputs read it:
+
+```bash
+npx bi-components validate page.html --bundle docs/examples/custom-bundle/build/bi-components-custom.manifest.json
+npx bi-components reference --bundle docs/examples/custom-bundle/build/bi-components-custom.manifest.json
+```
+
+A `<bar-chart>` in a page of this bundle is an error: "`<bar-chart>` is not available in this bundle: write one of its
+components (`<score-card>`, `<data-table>`, `<leaderboard-table>`, `<my-target-bars>`), or build the bundle again with
+`import 'bi-components/tags/bar-chart'`." In Python, `components=` takes the same file.
+
+Everything about bundles: [A bundle of your own](../../reference/bundle.md).
 
 ---
 
@@ -2966,6 +3046,7 @@ The same tags work with every answer: only the source tag changes, and Claude ne
 ## Next
 
 - Every tag, live: [Components](../reference/components.md)
+- Tags of your own, next to those of the library: [Add your own components](own-components.md)
 - Every example, with how it works and how it is built: [Examples](../examples/README.md)
 
 ---
@@ -3075,6 +3156,7 @@ The tags are HTML elements: React, Vue and Svelte render them as they are, with 
 | A single-page app | [In a single-page application](../reference/frameworks.md#in-a-single-page-application) |
 | A PDF on the server | [Print](../reference/components.md#a-pdf-on-the-server) |
 | Your own chart on the same data | [Custom charts and scripts](custom-charts.md) |
+| Tags of your own, for every dashboard | [Add your own components](own-components.md) |
 | Pin a version, host the files yourself | [Install and versions](../reference/install.md) |
 
 ---
@@ -4771,7 +4853,7 @@ When no component fits, write the chart yourself. A script gets the same two thi
 - **`window.dashboard`**: runs queries, holds the filters, the period and the theme;
 - **ECharts**: [Apache ECharts](https://echarts.apache.org/), with a theme named `app` that follows the colors of the page. `await BIComponents.echarts()` gives it.
 
-To make it a tag that a model writes, the validator checks and the outputs send: [Components of your own](../reference/define.md).
+To make it a tag that a model writes, the validator checks and the outputs send: [Add your own components](own-components.md).
 
 ## A chart of your own
 
@@ -4881,6 +4963,147 @@ The same script, with two differences:
 - **A failure is reported to the Host**, through `onRuntimeError`, which is how a generated script gets corrected.
 
 See [Generative AI](../reference/generative-ai.md#the-system-prompt) to teach a model these few lines. Every member of `window.dashboard` is listed in the [`window.dashboard` reference](../reference/window-dashboard.md#windowdashboard).
+
+---
+
+Page: Add your own components
+Address: https://unytics.io/bi-components/guides/own-components/
+
+# Add your own components
+
+A company adds its own tags next to those of the library: a gauge, a map, a table in its house style. Each is a definition of [`BIComponents.define`](../reference/define.md), written once in one module. It shares the filters and the period of the page, the validator checks it, the reference a model reads lists it, and the outputs send it. Neither the library nor the Python package is rebuilt.
+
+<figure class="dg-figure">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="310" viewBox="0 0 340 310" role="img" aria-label="Your components are one module, acme-components.mjs. Four readers take it: your page, which loads bi-components.js and pushes the module to BIComponentsReady; a bundle of your own, built by bi-components bundle; the validator, the reference and the outputs of the command line, with --components, in Node or in the renderer of the Python wheel; and the Python package, which reads the JSON that bi-components manifest writes from it.">
+<style>
+/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
+.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
+/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
+@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
+[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
+.dg text{fill:currentColor;font-size:13px}
+.dg .dg-q{font-size:18px;font-weight:700}
+.dg .dg-title{font-weight:600}
+.dg .dg-note{fill:var(--dg-muted)}
+.dg .dg-label{fill:var(--dg-cy);font-weight:600}
+.dg .dg-warn{font-weight:600}
+.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
+.dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
+.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
+.dg .dg-zone{fill:var(--dg-zone);stroke:none}
+.dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
+.dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
+.dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
+.dg .dg-head{fill:currentColor}
+.dg .dg-head.dg-back{fill:var(--dg-cy)}
+.dg .dg-bar{fill:var(--dg-cy)}
+.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
+</style>
+<defs><marker id="own-components-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker></defs>
+<rect class="dg-yours" x="10" y="8" width="320" height="48" rx="8"/><text class="dg-title dg-mono" x="22" y="29">acme-components.mjs</text><text class="dg-note" x="22" y="47">your definitions, one module</text>
+<path class="dg-arrow" d="M26 56V274"/>
+<path class="dg-arrow" d="M26 100H48" marker-end="url(#own-components-a)"/>
+<path class="dg-arrow" d="M26 158H48" marker-end="url(#own-components-a)"/>
+<path class="dg-arrow" d="M26 216H48" marker-end="url(#own-components-a)"/>
+<path class="dg-arrow" d="M26 274H48" marker-end="url(#own-components-a)"/>
+<rect class="dg-box" x="50" y="76" width="280" height="48" rx="8"/><text class="dg-title" x="62" y="96">Your page</text><text class="dg-note" x="62" y="115">bi-components.js + BIComponentsReady</text>
+<rect class="dg-box" x="50" y="134" width="280" height="48" rx="8"/><text class="dg-title" x="62" y="154">Or a bundle of your own</text><text class="dg-note" x="62" y="173">bi-components bundle entry.js</text>
+<rect class="dg-box" x="50" y="192" width="280" height="48" rx="8"/><text class="dg-title" x="62" y="212">Validator, reference, outputs</text><text class="dg-note" x="62" y="231">--components: Node or bic-render</text>
+<rect class="dg-box" x="50" y="250" width="280" height="48" rx="8"/><text class="dg-title" x="62" y="270">Python: validate, reference</text><text class="dg-note" x="62" y="289">the JSON of bi-components manifest</text>
+</svg>
+</figure>
+
+**Choose it when** no tag of the library draws what you need, for every dashboard of your company. A chart for one page only: [Custom charts and scripts](custom-charts.md). A component a model writes inside one dashboard: [In the dashboard itself](../reference/define.md#in-the-dashboard-itself).
+
+<div class="ex-card" markdown>
+[![Components of your own](../assets/examples/custom-components.jpg#only-light){ loading=lazy }![Components of your own](../assets/examples/custom-components-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/custom-components/)
+<div class="ex-card__body" markdown>
+**Components of your own** <span class="ex-card__tag">1 · A</span>
+
+Five components written outside the library with BIComponents.define: two maps, a map on OpenStreetMap tiles, a beeswarm, bars against targets.
+
+[Open live](https://unytics.io/bi-components/examples/custom-components/){ .md-button .md-button--primary } [How it is built](../examples/code/custom-components.md){ .md-button }
+</div>
+</div>
+
+## 1. Write the module
+
+``` js title="acme-components.mjs"
+export default ({ define, attributes }) => {
+  define({
+    tag: 'acme-gauge',
+    manifest: {
+      kind: 'chart', summary: 'A measure against its maximum, as a gauge.',
+      example: '<acme-gauge measure="revenue" max="100000"></acme-gauge>',
+      requires: [['measure']],
+      attributes: { ...attributes.SHAPE_CHART, max: { type: 'integer', description: 'The end of the gauge.' } },
+    },
+    query: { multi: false },
+    option: (answer, ctx) => ({ series: [{ type: 'gauge', max: Number(ctx.attr('max')) || 100,
+      data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),
+  });
+};
+```
+
+The tag starts with a prefix of your own. The default export takes what the library gives, so the same file runs in the page, in a bundle and in Node. The levels (`option`, `html`, `element`...), `ctx` and `outputs`: [Components of your own](../reference/define.md).
+
+## 2. Load it, with or without a bundle
+
+**Without a bundle**, the page loads the library as it is, then your module:
+
+``` html
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.25.0/dist/bi-components.js" defer></script>
+<script type="module">
+  import defineAcme from '/js/acme-components.mjs';
+  (window.BIComponentsReady ||= []).push(defineAcme);
+</script>
+<acme-gauge measure="revenue" max="100000"></acme-gauge>
+```
+
+A sandboxed frame of [`embedDashboard`](../reference/embed-dashboard.md) loads classic scripts only: put the two lines of the module script in `acme-frame.js`, build it with `npx esbuild acme-frame.js --bundle --format=iife --outfile=acme-frame.min.js`, and give it in `resources`.
+
+**With a bundle of your own**, one script holds the core, the components of the library you choose and yours:
+
+``` js title="entry.js"
+import { define, attributes, Component } from 'bi-components/core';
+import 'bi-components/tags/score-card';
+import 'bi-components/tags/bar-chart';
+import defineAcme from './acme-components.mjs';
+
+defineAcme({ define, attributes, Component });
+```
+
+`npm install bi-components`, `npm install --save-dev esbuild`, then `npx bi-components bundle entry.js -o public/bi/bi-components-acme.js` writes the bundle, the files it loads and its manifest, `bi-components-acme.manifest.json`. A page loads the bundle in place of `bi-components.js`; a Host gives `embedDashboard` its address (`components`) and its manifest (`bundle`). A tag of the library left out is an error, `not-in-bundle`, that names the import to add. See [A bundle of your own](../reference/bundle.md).
+
+## 3. Tell the tools
+
+``` bash
+npx bi-components validate page.html --components acme-components.mjs
+npx bi-components render page.html --components acme-components.mjs --answers answers.json
+npx bi-components manifest --components acme-components.mjs > acme-components.json
+```
+
+| Tool | Gets your components from |
+|---|---|
+| Validator, reference, render on the command line | `--components acme-components.mjs`; with a bundle, `--bundle` its manifest too |
+| Render in Python (`Artifact.render`, `plan`) | `components=["acme-components.mjs"]`: the renderer of the wheel (`bic-render`) loads it, with no Node |
+| Validator and reference in Python (`Artifact.validate`, `engine.reference`, `create_mcp_server`) | `components="acme-components.json"`, or the manifest of the bundle |
+| The Host and the conversation loop | `bundle` of `embedDashboard` and `createConversation`: the manifest of the bundle, or that JSON |
+
+The JSON is data: write it again whenever a definition changes, as the bundle. The images of the outputs need the module: a manifest alone draws your components as tables, and `render` refuses an image it cannot draw.
+
+## Go further
+
+| To | See |
+|---|---|
+| Every level, `ctx`, `query.check`, `outputs` | [Components of your own](../reference/define.md) |
+| The entry, the files and the manifest of a bundle | [A bundle of your own](../reference/bundle.md) |
+| Five components: maps, a beeswarm, bars against targets | [Components of your own · 1 · A](../examples/code/custom-components.md) |
+| A bundle of three components of the library and one of your own | [A bundle of your own · 1 · A](../examples/code/custom-bundle.md) |
+| A component a model defines in a dashboard | [In the dashboard itself](../reference/define.md#in-the-dashboard-itself) |
+| Every option of the commands | [Command line](../reference/cli.md) |
 
 ---
 
@@ -6220,7 +6443,7 @@ Renders the [outputs](outputs.md) a document declares, in three steps. It sends 
 | `--json` | Print `{ ok, report, files }` (files base64-encoded) instead of writing files. |
 | `--stdin` | Read one request `{ "command": "plan" \| "render", "html", "answers", "options" }` on the standard input, and write one JSON result. |
 | `--components file.mjs` | A module that defines [components of your own](define.md), loaded before the plan or the render (repeat it). |
-| `--bundle file.json` | The manifest of a [bundle of your own](bundle.md): a component of the library it does not hold is asked nothing and drawn nowhere. |
+| `--bundle file.json` | The manifest of a [bundle of your own](bundle.md): a component of the library it does not hold is asked nothing and drawn nowhere. Its own components are written as their manifest says; an image of one (email, PNG) needs the module that draws it, with `--components`. |
 
 ``` bash
 npx bi-components render plan page.html --today 2026-12-14 --timezone Europe/Paris > plan.json
@@ -6671,10 +6894,11 @@ Every tag, with its attributes. The tags are the same in the three [setups](../g
 | [Tables](#tables) | `<data-table>` `<leaderboard-table>` `<period-table>` |
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<active-filters>` `<url-state>` |
 | [Text](#text) | `<bi-markdown>` |
-| [Layout](#layout) | `<tab-group>` |
+| [Layout](#layout) | `<bi-row>` `<tab-group>` |
 | [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` |
 | [Explore a table](#explore-a-table) | `<measures-explorer>` `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
 | [Outputs](#outputs) | `<output-email>` `<output-teams>` `<output-slack>` `<output-google-chat>` `<output-xlsx>` `<output-png>` |
+| Yours | Tags of your own prefix, next to these: [Add your own components](../guides/own-components.md) |
 
 The examples of this page are live. They form one dashboard, a page on a [CSV file](../guides/on-a-file.md) of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.
 
@@ -8359,6 +8583,8 @@ Simplified, and how:
 
 Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), `<url-state>`, the sources, scripts.
 
+A component of your own says what each channel does with it in `outputs` of its [definition](define.md#outputs): without it, a chart is an image of its option in the email and a PNG, and a table of its data in a message. A render on a server draws it once given its module (`--components`, `components=[...]` in Python); one a dashboard defines in its own `<script>` is a table of its data. See [Add your own components](../guides/own-components.md).
+
 A `<histogram-chart table="...">` needs `bin-width`, and a `<bar-chart-grid>` needs `by`, in any output: a static output asks its queries once.
 
 ## The validator
@@ -8720,16 +8946,16 @@ Their weight, in version 1.25.0:
 
 | File | Size | Compressed (gzip) |
 |---|---|---|
-| `bi-components.js` | 402 kB | 132 kB |
+| `bi-components.js` | 420 kB | 141 kB |
 | `echarts.js` | 1,122 kB | 369 kB |
 | `ssf.js` | 24 kB | 8 kB |
-| `bi-components-host.js` | 236 kB | 84 kB |
-| `bi-components-duckdb.js` | 80 kB | 28 kB |
+| `bi-components-host.js` | 247 kB | 89 kB |
+| `bi-components-duckdb.js` | 79 kB | 28 kB |
 | `layout.css` | 19 kB | 4 kB |
 | `chat.css` | 31 kB | 8 kB |
 | `bi-components-chat.js` | 34 kB | 12 kB |
 
-A page of score cards and tables downloads 132 kB compressed (140 kB with a spreadsheet format), and a page with charts 501 kB. The build fails when `bi-components.js` grows by more than 5% (`scripts/sizes.json` in the repository).
+A page of score cards and tables downloads 141 kB compressed (149 kB with a spreadsheet format), and a page with charts 510 kB. The build fails when `bi-components.js` grows by more than 5% (`scripts/sizes.json` in the repository).
 
 **Keep the files together.** `bi-components.js` loads `echarts.js` and `ssf.js` from the folder it comes from. Copy the whole `dist/` folder, not one file: a chart next to a `bi-components.js` copied alone shows *bi-components.js loads echarts.js from the same folder: copy it next to it*.
 
@@ -9468,6 +9694,7 @@ const report = problems.map((problem) => `line ${problem.line}: ${problem.messag
 | `capabilities` | What the engine answered to `{ mode: 'capabilities' }`, from [`fetchCapabilities`](query-contract.md#reading-it): the modes, comparisons and params it accepts are checked, and its dictionary and tables are used when `dictionary` and `tables` are not given. `null` (an engine that does not answer): nothing more is checked. |
 | `frozenOnly` | `true` for a visual of the conversation (the result of `show_dashboard`): every component that shows data reads a result of `query_data` (`table="q_..."`), and the page has no filter (`not-frozen`, `frozen-filter`). In Python: `frozen_only=True`. |
 | `figures` | `true` for a page a model wrote: a number typed in the text of a `<bi-markdown>` is a warning (`markdown-figure`), since a `<bi-value>` would ask the engine. In Python: `figures=True`. A page written by hand is not warned. |
+| `bundle` | The manifest of a [bundle of your own](bundle.md), or the file of [`bi-components manifest`](cli.md#manifest): its components are checked as those of the library, and a component of the library the bundle does not hold is an error (`not-in-bundle`). In Python: `components=`. |
 
 Every option is optional: the checks that need one are skipped without it. A `dictionary`, `tables`, `dateColumns` or `capabilities` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
 
@@ -9587,7 +9814,8 @@ click on one of its values filters the page, the validator checks its attributes
 reads](generative-ai.md) lists it, and the [outputs](outputs.md) send it. Several components of the library are written
 this way: every data component, from `<bar-chart>` to `<measures-explorer>`. The example
 [Components of your own](../examples/code/custom-components.md) has five: two maps of d3-geo, a map on
-OpenStreetMap tiles, a beeswarm of Observable Plot, bars in plain HTML.
+OpenStreetMap tiles, a beeswarm of Observable Plot, bars in plain HTML. The guide, with or without a bundle of your own:
+[Add your own components](../guides/own-components.md).
 
 !!! warning "What may change before 2.0"
     Until 2.0 a minor version may change this API, as the rest of the library: the section of each version in the
@@ -9812,7 +10040,7 @@ What the [outputs](outputs.md) (email, Teams, Slack, Google Chat, XLSX, PNG) do 
 ``` bash
 npx bi-components validate page.html --components acme-components.mjs
 npx bi-components reference --components acme-components.mjs
-npx bi-components render page.html --components acme-components.mjs    # and bic-render, the same option
+npx bi-components render page.html --components acme-components.mjs --answers answers.json   # bic-render too
 npx bi-components manifest --components acme-components.mjs > acme-components.json
 ```
 
@@ -9870,12 +10098,13 @@ Address: https://unytics.io/bi-components/reference/bundle/
 dashboards, or that uses a few of the library only, builds its own: one classic script with the core of the library
 (the dashboard, the filters, the connectors, the tabs, the outputs, `BIComponents.define`), the components of the
 library it chooses, and its own. Its manifest, written beside it, tells the validator, the reference a model reads, the
-Host and the outputs which components it holds.
+Host and the outputs which components it holds. The guide, with or without a bundle:
+[Add your own components](../guides/own-components.md).
 
 ![A bundle of your own: the core, the components you choose, yours](../assets/diagrams/page.svg)
 
 !!! warning "May change before 2.0"
-    New in 1.28.0. The entries `bi-components/core` and `bi-components/tags/<tag>` may change in a minor version
+    The entries `bi-components/core` and `bi-components/tags/<tag>` may change in a minor version
     before 2.0: pin the version of the library a bundle is built with.
 
 ## Build it
@@ -9886,9 +10115,9 @@ import { define, attributes, Component } from 'bi-components/core';
 import 'bi-components/tags/score-card';
 import 'bi-components/tags/data-table';
 import 'bi-components/tags/line-chart';
-import { storeMap } from './acme-store-map.js';
+import defineAcme from './acme-components.mjs';
 
-define(storeMap({ attributes, Component }));
+defineAcme({ define, attributes, Component });   // the module --components of the command line takes
 ```
 
 ``` bash
@@ -9936,7 +10165,7 @@ The validator, the reference and the outputs read the manifest everywhere:
 
 | Where | How |
 |---|---|
-| Command line | `bi-components validate page.html --bundle bi-components-acme.manifest.json`, the same for `reference` and `render`. |
+| Command line | `bi-components validate page.html --bundle bi-components-acme.manifest.json`, the same for `reference` and `render`. The manifest holds data, not what draws: to draw an image of one of your components (email, PNG), `render` takes its module too, `--components acme-components.mjs`, as `components=[...]` of `Artifact.render` in Python. |
 | JavaScript | `validateDashboard(html, { bundle })`, `componentsReference(bundleManifest(bundle))`, `planOutputs(html, { bundle })` of `bi-components/render`. |
 | Python | `components=` takes the manifest of a bundle as that of `bi-components manifest`: `Artifact(html).validate(components="bi-components-acme.manifest.json")`, `engine.reference(components=...)`, `create_mcp_server(engine, components=...)`. |
 

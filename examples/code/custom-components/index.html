@@ -16,7 +16,7 @@
         <link rel="prev" href="../measures-explorer/">
       
       
-        <link rel="next" href="../ai-sdk/">
+        <link rel="next" href="../custom-bundle/">
       
       
         
@@ -789,6 +789,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom-bundle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A bundle of your own · 1 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2839,6 +2867,34 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../../../guides/own-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add your own components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
     
     
     
@@ -2851,10 +2907,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5_5" >
         
           
-          <label class="md-nav__link" for="__nav_3_5_4" id="__nav_3_5_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_3_5_5" id="__nav_3_5_5_label" tabindex="0">
             
   
   
@@ -2872,8 +2928,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_5_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_3_5_4">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4780,13 +4836,18 @@ same file runs in the page and in Node (the tests, <code>bi-components validate<
 <span class="w">    </span><span class="nx">requires</span><span class="o">:</span><span class="w"> </span><span class="p">[[</span><span class="s1">'measure'</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="s1">'by'</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="s1">'targets'</span><span class="p">]],</span>
 <span class="w">    </span><span class="nx">attributes</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">attributes</span><span class="p">.</span><span class="nx">SHAPE_QUERY</span><span class="p">,</span><span class="w"> </span><span class="nx">targets</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'text'</span><span class="p">,</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s1">'...'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 <span class="w">  </span><span class="p">},</span>
-<span class="w">  </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">check</span><span class="p">(</span><span class="nx">attrs</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* throws what it cannot draw: the page and the validator say it */</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w">                          </span><span class="c1">// what it cannot draw, as data: the page and the validators say it</span>
+<span class="w">    </span><span class="nx">check</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="k">if</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">targets</span><span class="o">:</span><span class="w"> </span><span class="s1">'not matches ...'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">code</span><span class="o">:</span><span class="w"> </span><span class="s1">'invalid-value'</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="s1">'&lt;my-target-bars&gt;: targets is ...'</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">  </span><span class="p">},</span>
 <span class="w">  </span><span class="nx">html</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">css</span><span class="o">:</span><span class="w"> </span><span class="s1">'...'</span><span class="p">,</span>
 <span class="w">    </span><span class="c1">// HTML from the answer; data-value on a row: a click filters the page on it</span>
 <span class="w">    </span><span class="nx">render</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">answer</span><span class="p">,</span><span class="w"> </span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">answer</span><span class="p">.</span><span class="nx">rows</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">row</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`&lt;div data-value='</span><span class="si">${</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">row</span><span class="p">.</span><span class="nx">country</span><span class="p">)</span><span class="si">}</span><span class="sb">'&gt;...&lt;/div&gt;`</span><span class="p">).</span><span class="nx">join</span><span class="p">(</span><span class="s1">''</span><span class="p">),</span>
 <span class="w">  </span><span class="p">},</span>
-<span class="w">  </span><span class="nx">outputs</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">shape</span><span class="o">:</span><span class="w"> </span><span class="s1">'horizontal-bars'</span><span class="p">,</span><span class="w"> </span><span class="nx">block</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">answer</span><span class="p">,</span><span class="w"> </span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">categories</span><span class="o">:</span><span class="w"> </span><span class="p">[...],</span><span class="w"> </span><span class="nx">series</span><span class="o">:</span><span class="w"> </span><span class="p">[...]</span><span class="w"> </span><span class="p">}),</span><span class="w"> </span><span class="nx">verdicts</span><span class="o">:</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">outputs</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w">                        </span><span class="c1">// as data, so that the Python package reads them too</span>
+<span class="w">    </span><span class="nx">verdicts</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">slack</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">simplified</span><span class="o">:</span><span class="w"> </span><span class="s1">'is drawn as bars of the share of each target in Slack'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">xlsx</span><span class="o">:</span><span class="w"> </span><span class="s1">'pass'</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">shape</span><span class="o">:</span><span class="w"> </span><span class="s1">'horizontal-bars'</span><span class="p">,</span><span class="w"> </span><span class="nx">block</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">answer</span><span class="p">,</span><span class="w"> </span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">categories</span><span class="o">:</span><span class="w"> </span><span class="p">[...],</span><span class="w"> </span><span class="nx">series</span><span class="o">:</span><span class="w"> </span><span class="p">[...]</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">  </span><span class="p">},</span>
 <span class="p">});</span>
 </code></pre></div>
 <p>The page loads the library and the components, in any order: a function pushed to <code>window.BIComponentsReady</code> runs

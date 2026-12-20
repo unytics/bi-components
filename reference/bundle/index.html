@@ -685,6 +685,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/custom-bundle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A bundle of your own · 1 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2730,6 +2758,34 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../../guides/own-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add your own components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
     
     
     
@@ -2742,10 +2798,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5_5" >
         
           
-          <label class="md-nav__link" for="__nav_3_5_4" id="__nav_3_5_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_3_5_5" id="__nav_3_5_5_label" tabindex="0">
             
   
   
@@ -2763,8 +2819,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_5_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_3_5_4">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4662,11 +4718,12 @@
 dashboards, or that uses a few of the library only, builds its own: one classic script with the core of the library
 (the dashboard, the filters, the connectors, the tabs, the outputs, <code>BIComponents.define</code>), the components of the
 library it chooses, and its own. Its manifest, written beside it, tells the validator, the reference a model reads, the
-Host and the outputs which components it holds.</p>
+Host and the outputs which components it holds. The guide, with or without a bundle:
+<a href="../../guides/own-components/">Add your own components</a>.</p>
 <p><img alt="A bundle of your own: the core, the components you choose, yours" src="../../assets/diagrams/page.svg" /></p>
 <div class="admonition warning">
 <p class="admonition-title">May change before 2.0</p>
-<p>New in 1.28.0. The entries <code>bi-components/core</code> and <code>bi-components/tags/&lt;tag&gt;</code> may change in a minor version
+<p>The entries <code>bi-components/core</code> and <code>bi-components/tags/&lt;tag&gt;</code> may change in a minor version
 before 2.0: pin the version of the library a bundle is built with.</p>
 </div>
 <h2 id="build-it">Build it<a class="headerlink" href="#build-it" title="Permanent link">¶</a></h2>
@@ -4675,9 +4732,9 @@ before 2.0: pin the version of the library a bundle is built with.</p>
 <span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/tags/score-card'</span><span class="p">;</span>
 <span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/tags/data-table'</span><span class="p">;</span>
 <span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/tags/line-chart'</span><span class="p">;</span>
-<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">storeMap</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./acme-store-map.js'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">defineAcme</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./acme-components.mjs'</span><span class="p">;</span>
 
-<span class="nx">define</span><span class="p">(</span><span class="nx">storeMap</span><span class="p">({</span><span class="w"> </span><span class="nx">attributes</span><span class="p">,</span><span class="w"> </span><span class="nx">Component</span><span class="w"> </span><span class="p">}));</span>
+<span class="nx">defineAcme</span><span class="p">({</span><span class="w"> </span><span class="nx">define</span><span class="p">,</span><span class="w"> </span><span class="nx">attributes</span><span class="p">,</span><span class="w"> </span><span class="nx">Component</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// the module --components of the command line takes</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>bi-components
 npm<span class="w"> </span>install<span class="w"> </span>--save-dev<span class="w"> </span>esbuild
@@ -4735,7 +4792,7 @@ imported (draw in its level, import a library that needs the page inside it).</p
 <tbody>
 <tr>
 <td>Command line</td>
-<td><code>bi-components validate page.html --bundle bi-components-acme.manifest.json</code>, the same for <code>reference</code> and <code>render</code>.</td>
+<td><code>bi-components validate page.html --bundle bi-components-acme.manifest.json</code>, the same for <code>reference</code> and <code>render</code>. The manifest holds data, not what draws: to draw an image of one of your components (email, PNG), <code>render</code> takes its module too, <code>--components acme-components.mjs</code>, as <code>components=[...]</code> of <code>Artifact.render</code> in Python.</td>
 </tr>
 <tr>
 <td>JavaScript</td>

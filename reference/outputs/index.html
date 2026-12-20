@@ -685,6 +685,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/custom-bundle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A bundle of your own · 1 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2730,6 +2758,34 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../../guides/own-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add your own components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
     
     
     
@@ -2742,10 +2798,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5_5" >
         
           
-          <label class="md-nav__link" for="__nav_3_5_4" id="__nav_3_5_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_3_5_5" id="__nav_3_5_5_label" tabindex="0">
             
   
   
@@ -2763,8 +2819,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_5_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_3_5_4">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5083,6 +5139,7 @@
 <li><strong>Every card</strong>: a <code>&lt;data-table&gt;</code> with <code>breakdown-by</code> is flattened (the breakdown becomes a column), subtotals are left out; a key figure loses its sparkline.</li>
 </ul>
 <p>Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), <code>&lt;url-state&gt;</code>, the sources, scripts.</p>
+<p>A component of your own says what each channel does with it in <code>outputs</code> of its <a href="../define/#outputs">definition</a>: without it, a chart is an image of its option in the email and a PNG, and a table of its data in a message. A render on a server draws it once given its module (<code>--components</code>, <code>components=[...]</code> in Python); one a dashboard defines in its own <code>&lt;script&gt;</code> is a table of its data. See <a href="../../guides/own-components/">Add your own components</a>.</p>
 <p>A <code>&lt;histogram-chart table="..."&gt;</code> needs <code>bin-width</code>, and a <code>&lt;bar-chart-grid&gt;</code> needs <code>by</code>, in any output: a static output asks its queries once.</p>
 <h2 id="the-validator">The validator<a class="headerlink" href="#the-validator" title="Permanent link">¶</a></h2>
 <p><code>validateDashboard</code> (JavaScript) and <code>Artifact.validate</code> (Python) check the outputs of a page with the rest: same codes, same messages, with an <code>output</code> key naming the output (its id, else its kind). The checks that need the answers (sizes, rows) are made by the render.</p>
