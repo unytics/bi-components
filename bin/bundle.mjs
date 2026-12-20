@@ -20,7 +20,7 @@
 // library that needs the page inside it). The tags a component writes (uses of measures-explorer...) must be in
 // the bundle: else it fails, with the imports to add.
 //
-// esbuild is a dependency of the project that builds the bundle, not of the library: npm install --save-dev esbuild.
+// esbuild and acorn are dependencies of the project that builds the bundle, not of the library: npm install --save-dev esbuild acorn.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
@@ -219,7 +219,7 @@ async function loadEsbuild() {
       // the next place
     }
   }
-  throw new BundleError('bi-components bundle builds with esbuild, a dependency of your project: npm install --save-dev esbuild');
+  throw new BundleError('bi-components bundle builds with esbuild, a dependency of your project: npm install --save-dev esbuild acorn');
 }
 
 // The messages of a failed build of esbuild, one line each
@@ -345,8 +345,8 @@ Builds a page bundle of your own: the core of the library and the components the
 
 Writes, in the folder of the bundle: the bundle; its manifest, bi-components-<name>.manifest.json, for the validator
 (--bundle), the reference of a model, the outputs and the Python package (components=); and the files it loads from
-its folder (echarts.js, ssf.js, bi-components-outputs.js, layout.css, inter.woff2). Needs esbuild in your project:
-npm install --save-dev esbuild.
+its folder (echarts.js, ssf.js, bi-components-outputs.js, layout.css, inter.woff2). Needs esbuild and acorn in your project:
+npm install --save-dev esbuild acorn.
 
 Options:
   -o, --out file.js              The bundle to write, named bi-components-<name>.js

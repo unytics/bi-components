@@ -85,10 +85,14 @@
     "@json-render/core": ">=0.23",
     "@json-render/react": ">=0.23",
     "@markdoc/markdoc": ">=0.7",
-    "esbuild": ">=0.20"
+    "esbuild": ">=0.20",
+    "acorn": ">=8"
   },
   "peerDependenciesMeta": {
     "esbuild": {
+      "optional": true
+    },
+    "acorn": {
       "optional": true
     },
     "react": {

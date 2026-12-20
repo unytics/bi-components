@@ -16,8 +16,32 @@
 // that reads window, a class of an element).
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { parse } from 'acorn';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { stripTexts } from './strip_texts.mjs';
+
+// acorn reads the definitions: a dependency of the build (of the library, or of the project that runs
+// bi-components bundle), loaded only when a build runs, so that the other commands of the CLI need nothing installed
+const PACKAGE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let parse = null;
+export async function loadParser() {
+  for (const from of [PACKAGE, process.cwd()]) {
+    try {
+      parse ??= (await import(pathToFileURL(createRequire(path.join(from, 'package.json')).resolve('acorn')).href)).parse;
+      return parse;
+    }
+    catch {
+      // the next place
+    }
+  }
+  throw new Error('bi-components bundle reads the definitions of the components with acorn, a dependency of your project: npm install --save-dev acorn');
+}
+const parsed = (source, options) => {
+  if (!parse) {
+    throw new Error('await loadParser() before reading a definition');
+  }
+  return parse(source, options);
+};
 
 // What draws, in the page only (CODE_KEYS of src/definition_shape.js but describe and outputs, and the two keys of the
 // library: element, a class, and pageCheck, the checks of the page before the query)
@@ -129,7 +153,7 @@ function declared(node) {
 
 // A module without the top-level declarations and imports nothing reads any more
 export function prune(source) {
-  const tree = parse(source, { ecmaVersion: 'latest', sourceType: 'module' });
+  const tree = parsed(source, { ecmaVersion: 'latest', sourceType: 'module' });
   const declarations = new Map();
   const roots = [];
   for (const node of tree.body) {
@@ -195,7 +219,7 @@ export function stripDefinitionKeys(source, target) {
   if (!/\bdefine(Builtin)?\s*\(/.test(source)) {
     return source;
   }
-  const tree = parse(source, { ecmaVersion: 'latest', sourceType: 'module', locations: true });
+  const tree = parsed(source, { ecmaVersion: 'latest', sourceType: 'module', locations: true });
   const ranges = [];
   for (const call of defineCalls(tree)) {
     const [definition] = call.arguments;
@@ -224,6 +248,7 @@ export const definitionKeysPlugin = (target, { filter, texts = false, prune: pru
     build.onLoad({ filter }, async (args) => {
       const source = await readFile(args.path, 'utf8');
       try {
+        await loadParser();
         const keys = stripDefinitionKeys(source, target);
         const texted = texts ? stripTexts(keys, texts) : keys;
         return { contents: pruned && texted !== source ? prune(texted) : texted, loader: 'js', resolveDir: path.dirname(args.path) };

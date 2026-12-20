@@ -28,7 +28,7 @@ defineAcme({ define });   // the module --components of the command line takes
 
 ``` bash
 npm install bi-components
-npm install --save-dev esbuild
+npm install --save-dev esbuild acorn
 npx bi-components bundle entry.js -o public/bi/bi-components-acme.js
 ```
 
@@ -45,7 +45,8 @@ Each component of the library is one entry, `bi-components/tags/<tag>`, for the 
 layout tags, `<bi-markdown>`, the outputs and the classes the components are drawn with (ECharts, HTML) are in the
 core: a bundle imports `bi-components/core` first, else no tag is drawn. A component that draws with other tags (`uses`)
 (`<measures-explorer>`, `<bar-chart-grid>`) needs them in the bundle: else `bi-components bundle` fails, and says which
-imports to add. esbuild is a dependency of your project: the library does not install it.
+imports to add. esbuild and acorn (which reads the definitions of the components) are dependencies of your project:
+the library does not install them.
 
 The entry is also read in Node, to write the manifest: a module of components must not use the page when it is
 imported (import a library that needs the page inside `render` or `mount`).

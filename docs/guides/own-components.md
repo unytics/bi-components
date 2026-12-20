@@ -106,7 +106,7 @@ import defineAcme from './acme-components.mjs';
 defineAcme({ define });
 ```
 
-`npm install bi-components`, `npm install --save-dev esbuild`, then `npx bi-components bundle entry.js -o public/bi/bi-components-acme.js` writes the bundle, the files it loads and its manifest, `bi-components-acme.manifest.json`. A Host gives `embedDashboard` its address (`components`) and its manifest (`bundle`). A tag of the library left out is an error, `not-in-bundle`, that names the import to add. See [A bundle of your own](../reference/bundle.md).
+`npm install bi-components`, `npm install --save-dev esbuild acorn`, then `npx bi-components bundle entry.js -o public/bi/bi-components-acme.js` writes the bundle, the files it loads and its manifest, `bi-components-acme.manifest.json`. A Host gives `embedDashboard` its address (`components`) and its manifest (`bundle`). A tag of the library left out is an error, `not-in-bundle`, that names the import to add. See [A bundle of your own](../reference/bundle.md).
 
 ### Tell the tools
 

@@ -60,8 +60,8 @@ test('the exports of the package point to files that exist', () => {
     }
   }
   assert.ok(pkg.files.includes('packages'));
-  assert.deepEqual(Object.keys(pkg.peerDependenciesMeta).sort(), ['@a2ui/web_core', '@json-render/core', '@json-render/react', '@markdoc/markdoc', 'esbuild', 'lit', 'react', 'vue', 'zod']);
-  assert.ok(Object.values(pkg.peerDependenciesMeta).every((meta) => meta.optional), 'React, Vue, A2UI, Lit, Zod, json-render, Markdoc and esbuild (bi-components bundle) are never installed with the package');
+  assert.deepEqual(Object.keys(pkg.peerDependenciesMeta).sort(), ['@a2ui/web_core', '@json-render/core', '@json-render/react', '@markdoc/markdoc', 'acorn', 'esbuild', 'lit', 'react', 'vue', 'zod']);
+  assert.ok(Object.values(pkg.peerDependenciesMeta).every((meta) => meta.optional), 'React, Vue, A2UI, Lit, Zod, json-render, Markdoc, esbuild and acorn (bi-components bundle) are never installed with the package');
 });
 
 test('each wrapper module and its types declare every component', () => {

@@ -7,7 +7,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { TARGETS, componentModules, definitionKeysPlugin, stripDefinitionKeys } from '../bin/define_keys.mjs';
+import { TARGETS, componentModules, definitionKeysPlugin, loadParser, stripDefinitionKeys } from '../bin/define_keys.mjs';
+
+await loadParser();
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = (tag) => readFileSync(path.join(ROOT, 'src', 'components', tag, 'index.js'), 'utf8');
@@ -81,4 +83,9 @@ test('define keys: dist/, the Host and the outputs carry none of the drawing of 
     assert.equal(text.includes('polyline.previous'), has, `${file}: the CSS of <score-card>`);
     assert.equal(text.includes('type:"custom"'), has, `${file}: the option of <histogram-chart>`);
   }
+});
+
+test('define keys: the CLI loads acorn only to build, so the other commands need no dependency installed', () => {
+  // bin/bundle.mjs is imported by bin/bi-components.mjs for every command: acorn must not be imported at its top
+  assert.doesNotMatch(readFileSync(path.join(ROOT, 'bin', 'define_keys.mjs'), 'utf8'), /^import .* from 'acorn'/m);
 });

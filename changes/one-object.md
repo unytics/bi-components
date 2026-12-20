@@ -25,3 +25,13 @@ imports `bi-components/core` still shares one registry.
 | Before | After |
 |---|---|
 | `"./manifest": "./src/manifest.js"` (and the others above, from `src/` or `packages/`) | `"./manifest": "./dist/lib/manifest.js"`: from a clone of the repository, run `npm run build` first |
+
+### Changed: `bi-components bundle` needs acorn
+
+The command reads the definitions of the components of the library with acorn, to leave out of the page what only the
+outputs draw. Like esbuild, acorn is a dependency of the project that builds the bundle: the library does not install
+it. The other commands of the CLI need neither.
+
+| Before | After |
+|---|---|
+| `npm install --save-dev esbuild` | `npm install --save-dev esbuild acorn` |
