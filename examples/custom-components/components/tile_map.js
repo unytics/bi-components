@@ -1,6 +1,6 @@
 // <my-tile-map measure="revenue" by="country">: the countries coloured by a measure, over the tiles of a map
 // (OpenStreetMap by default), that one pans and zooms. Leaflet (BSD-2-Clause) builds its own DOM and keeps it from one
-// answer to the next: mount builds the map once, update draws each answer, unmount removes it.
+// answer to the next: update builds the map on its first call and changes it at each answer, unmount removes it.
 //
 // tiles="none": the shapes alone, no request out (a sandboxed frame without `images`). In a sandboxed frame of
 // embedDashboard, the Host allows the tiles with images: ['https://tile.openstreetmap.org/'].
@@ -36,19 +36,19 @@ export default () => ({
   }],
   css: `${LEAFLET_CSS}\n${CSS}`,
 
-  async mount(el, { attrs }) {
-    // Leaflet reads window when it loads: imported here, in the page only (the definition loads in Node too)
-    el.L = await import('../vendor/leaflet.js');
-    el.innerHTML = '<div class="tiles"></div><div class="legend"></div>';
-    el.map = el.L.map(el.querySelector('.tiles'), { scrollWheelZoom: false, zoomSnap: 0.25 });
-    if (attrs.tiles !== 'none') {
-      el.L.tileLayer(attrs.tiles, { maxZoom: 18, attribution: attrs.attribution }).addTo(el.map);
+  async update(el, { rows, measure, by, attrs }, { format, label, escape, mix, stateOf, selection }) {
+    // The first time: the map. Leaflet reads window when it loads: imported here, in the page only (the definition
+    // loads in Node too)
+    if (!el.map) {
+      el.L = await import('../vendor/leaflet.js');
+      el.innerHTML = '<div class="tiles"></div><div class="legend"></div>';
+      el.map = el.L.map(el.querySelector('.tiles'), { scrollWheelZoom: false, zoomSnap: 0.25 });
+      if (attrs.tiles !== 'none') {
+        el.L.tileLayer(attrs.tiles, { maxZoom: 18, attribution: attrs.attribution }).addTo(el.map);
+      }
+      el.resizing = new ResizeObserver(() => el.map.invalidateSize());
+      el.resizing.observe(el.querySelector('.tiles'));
     }
-    el.resizing = new ResizeObserver(() => el.map.invalidateSize());
-    el.resizing.observe(el.querySelector('.tiles'));
-  },
-
-  update(el, { rows, measure, by, attrs }, { format, label, escape, mix, stateOf, selection }) {
     el.style.setProperty('--map-height', attrs.height);
     // The colour of the theme, as a value: Leaflet writes it in an attribute, where var() does not work
     const legend = el.querySelector('.legend');
@@ -87,10 +87,10 @@ export default () => ({
       : '';
   },
 
+  // When it leaves the page (the next update gets a new el)
   unmount(el) {
-    el.resizing?.disconnect();
-    el.map?.remove();
-    Object.assign(el, { map: null, layer: null, fitted: false });
+    el.resizing.disconnect();
+    el.map.remove();
   },
 
   // The outputs cannot pan tiles: a table of its values in the messages and the email, no PNG

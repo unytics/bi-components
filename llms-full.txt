@@ -1094,7 +1094,7 @@ click on a bar does (Ctrl / Cmd + click keeps only it).
 | `<my-gauge>` | A measure against its maximum | ECharts (series gauge) | `echarts` | The same option as an image in an email and a PNG; a table in Slack and Teams |
 | `<my-choropleth-map>` | The countries of Europe coloured by a measure | ECharts (series map, the shapes given in `maps`) | `echarts` | The same option as an image in an email and a PNG; a table in Slack and Teams |
 | `<my-bubble-map>` | A circle per country (or per place, with `lat` and `lon`), sized by a measure, coloured by a second | SVG, projected by d3-geo | `element` | A table of its values; no PNG |
-| `<my-tile-map>` | The countries coloured by a measure, over the tiles of OpenStreetMap, to pan and zoom | Leaflet (`mount`, `update`, `unmount`) | `element` | A table of its values; no PNG |
+| `<my-tile-map>` | The countries coloured by a measure, over the tiles of OpenStreetMap, to pan and zoom | Leaflet (`update`, `unmount`) | `element` | A table of its values; no PNG |
 | `<my-beeswarm>` | One dot per day and country: the spread of a measure, the median marked | Observable Plot | `element` | Bars of the median of each country |
 | `<my-target-bars>` | Each country against its target, as a progress bar | HTML and CSS | `element` | Bars of the share of each target |
 
@@ -5094,7 +5094,7 @@ define({
 
 `rows` are the rows of the answer, by the names of their columns: `measure` and `by` hold those names (`revenue`, `country`). `ctx.format` writes a value in the format of the measure, `ctx.escape` makes a text safe in HTML. `data-value` on a row is enough for a click to filter the page on that value, as a click on a bar of `<bar-chart>` does.
 
-An `element` of one measure and no `by` is a key figure: `data` also has `text` (the value formatted), `title`, `comparison` (with `compare="previous"`) and `trend` (with `sparkline`). Everything `data` and `ctx` hold, `query`, `check`, `outputs`, `mount` for a library such as Leaflet: [the reference](../reference/define.md).
+An `element` of one measure and no `by` is a key figure: `data` also has `text` (the value formatted), `title`, `comparison` (with `compare="previous"`) and `trend` (with `sparkline`). Everything `data` and `ctx` hold, `query`, `check`, `outputs`, `update` for a library such as Leaflet: [the reference](../reference/define.md#go-further).
 
 ### Try it
 
@@ -9891,43 +9891,21 @@ BIComponents.define({
 | `element` | HTML: a text, or a Node (SVG of d3, a plot of Observable Plot...) | Asks the query, shows the states, downloads (CSV, XLSX), prints, lays the new HTML over the old one (what stays keeps its focus and its state) and wires the marks below: a click on `data-value` filters the page |
 
 What ECharts does not draw, or what is not a chart (a table in a house style, bars in HTML, a key figure, a map of
-tiles), is an `element`. An `element` that keeps what a library built from one answer to the next (a map of Leaflet)
-writes `mount(el, ctx)` once and `update(el, data, ctx)` for each answer, and `unmount(el)`, in place of `render`.
+tiles), is an `element`. One rule: **`render` describes the HTML; `update` changes a display another library built**
+(a map of Leaflet, [below](#update-and-unmount)).
 
-The marks of the HTML of an `element`:
-
-- `data-value="<JSON of a value>"` (and `data-dimension`, else the first of `by`): a click filters the page,
-  Ctrl / Cmd + click keeps only that value; Enter or Space on a focused element too;
-- `data-set="name" data-to="value"`: a click writes a [view value](components.md#view-values), without `data-to` it
-  removes it; on a `<select>` or an `<input>`, its value;
-- `data-action="name"`: a click calls `actions[name]({ data, event }, page)` of the definition, `page` being
-  `{ dashboard, filters, view, query, selection }`.
-
-## The keys
+## The essentials
 
 | Key | |
 |---|---|
 | `tag` | The name of the element, lower case words joined by `-`, starting with a prefix of your own (`acme-gauge`): the first words of the tags of the library (`bar-`, `score-`, `source-`, `bi-`...) are kept for the library |
 | `type` | `'echarts'` or `'element'` |
 | `summary` | What it shows, in one sentence: what a model reads |
-| `attributes` | Its attributes (below) |
+| `attributes` | Its attributes ([below](#attributes)) |
 | `render(data, ctx)` | What it draws (above) |
-| `example` | One tag, for a model. Without it, the tag and its required attributes with usual values |
-| `kind` | How the outputs and the validator treat it: `chart`, `value`, `table`, `explore` or `filter`. Derived: an `echarts` is a `chart`; an `element` with one `measure` a `value`, with `by` or `measures` a `table`, without a query an `explore` |
-| `check` | What it cannot draw, as rules (below): the page shows the message of the first broken, the validators report it |
-| `query` | `false`: no query of its own (it draws from its attributes, the view, or other tags). Else what changes the query of its attributes: `sort(attrs)` (`{ sort_by, sort_ascending }`), `spec(spec, attrs)` (the query changed: a dimension more, a limit), `extras(spec, attrs, state)` (other queries by name, read in `data.extras`, `null` for one that failed), `breakdownLimit` |
 | `css` | `element`: the CSS of its shadow root |
-| `actions` | `element`: the functions of `data-action` |
-| `mount(el, ctx)`, `update(el, data, ctx)`, `unmount(el)` | `element`: for a library that builds its own DOM. `mount` gets `ctx.attrs` |
-| `uses`, `scope`, `escape(attrs, view)` | `element`: the tags its HTML writes (the page says which one it has not loaded), `'page'` to share its view values with the page (below), what Escape writes in its view |
-| `maps` | `echarts`: `{ name: GeoJSON }`, registered on ECharts before `render`, in the page and in the images |
-| `outputs` | What the outputs do with it (below) |
-| `describe` | `echarts`: `{ name: { en, fr }, total, measures(spec, attrs) }`, the name of the chart for screen readers |
 
-A definition written in an earlier shape (`manifest`, `option`, `html`, `figure`, `compose`, `requires`, a class) is
-refused, with the form to write instead.
-
-## `attributes`
+### `attributes`
 
 ``` js
 attributes: {
@@ -9952,9 +9930,9 @@ them, `height` for `echarts`, `sort-by` and `limit` with `by`. `false` leaves on
 
 `required: true` makes it required; `required: 'or time'`, one of the two.
 
-## `data` and `ctx`
+### `data` and `ctx`
 
-`render(data, ctx)` is given the answer, read:
+`render(data, ctx)` is given the answer of the query its attributes make, read:
 
 | `data` | |
 |---|---|
@@ -9962,30 +9940,135 @@ them, `height` for `echarts`, `sort-by` and `limit` with `by`. `false` leaves on
 | `measure`, `measures`, `by` | The name of the (first) measure, of every measure, of the first dimension of `by` (or `null`): the columns of `rows` |
 | `value`, `text` | The value of the measure in the first row, and as text in its format |
 | `attrs` | Its attributes, typed: a number, `true` / `false`, a list (`measures`, `dimensions`), else a text; the `default` when not written |
-| `answer`, `extras` | The answer as the engine gave it, the answers of `query.extras` by name |
 | `title`, `comparison`, `trend`, `rule` | `element` of one measure (`kind` `value`): the library asks the period compared (`compare`) and the trend (`sparkline`) too. `comparison` is `{ value, text, tone, label, spoken }`, `tone` being `good` or `bad` |
 
 | `ctx` | |
 |---|---|
 | `format(value)` | A value as text, in the format of the measure; `format(value, 'orders')` in that of a column, `format(value, 'pct')` in a format, `format(value, { compact: true })` |
-| `label(column)`, `formatOf(column)` | The name of a column for people, its format |
-| `escape(text)`, `msg(key, params)` | Text for HTML, a text of the [dictionary](theme.md#the-dictionary) |
-| `attr(name)`, `spec` | An attribute as written (`null` when absent), the query asked |
-| `selection`, `selected(value)` | The values of `by` selected in the page |
-| `colors`, `color(written, fallback)`, `fade(color, alpha)`, `mix(t, from, to)`, `printing`, `width`, `locale` | The colours of the theme, a colour of an attribute (`var(--name)` read from the page), whether it is drawn for paper or an image, the width in pixels |
-| `selectable(values, { index })`, `selectionOf(dimension)`, `legend(values, dimension)`, `send(type, detail)` | `echarts`: what a click on a mark filters, the values of another dimension selected, a legend that filters, an event from the element |
-| `stateOf(value, dimension)`, `select(value, event)` | `element`: `{ checked, excluded }` of a value, a click that filters on it |
-| `view`, `page`, `filters`, `dateRange`, `options`, `attrs`, `query(spec)`, `capabilities()`, `lang` | `element`: its view values and those of the page, the state of the page, its attributes, an answer of another query (kept while the spec does not change), the capabilities of the engine |
+| `label(column)` | The name of a column for people |
+| `escape(text)` | Text for HTML: what an `element` writes, a tooltip of ECharts |
+| `msg(key, params)` | A text of the [dictionary](theme.md#the-dictionary), in the language of the component |
+| `colors` | `{ palette, text, background, primary, accent, success, error }` of the theme |
 
-### View values of a composition
+The rest of `ctx` is [further down](#the-rest-of-ctx).
+
+### The marks of the HTML
+
+The HTML of an `element` says what a click does:
+
+- `data-value="<JSON of a value>"` (and `data-dimension`, else the first of `by`): a click filters the page,
+  Ctrl / Cmd + click keeps only that value; Enter or Space on a focused element too;
+- `data-set="name" data-to="value"`: a click writes a [view value](components.md#view-values), without `data-to` it
+  removes it; on a `<select>` or an `<input>`, its value.
+
+## Go further
+
+### `update` and `unmount`
+
+``` js
+async update(el, { rows, measure, by }, ctx) {
+  if (!el.map) {                                       // the first answer: the map, kept in el
+    const L = await import('./leaflet.js');
+    el.map = L.map(el);
+  }
+  // ...the layers of this answer
+},
+unmount(el) {                                          // optional: it frees what update built
+  el.map.remove();
+},
+```
+
+`update(el, data, ctx)` replaces `render` in an `element` that keeps a display another library built from one answer to
+the next. `el` stays the same while the element is in the page: the first call builds, the others change what was
+built. `unmount(el)`, optional, is called when the element leaves the page, to free something; the next `update` gets
+a new `el`. Calls never overlap: each waits for the one before. An earlier `mount(el, ctx)` is refused: write `update`
+and build on its first call.
+
+### Other answers: `ctx.query`
+
+`ctx.query(spec)` asks another query and resolves with its answer, in both types; `render` is then `async`. The answer
+is kept while the spec does not change: a new drawing that asks the same spec gets it without a query. An
+`echarts` whose `render` waits for other answers prints the option drawn on the screen, and is drawn by the outputs
+only through `outputs` (they ask each query once, from the attributes).
+
+`query.answer(spec, attrs, query)` asks the answer of the component itself when it takes several queries in a row:
+`<histogram-chart bins="20">` reads the bounds of `by`, then asks the bins of a width read from them. It returns the
+answer `data` reads, downloaded and described as any other; `query(spec)` asks one.
+
+### `actions`, `click` and `ctx.filter`
+
+- `data-action="name"` on an element of the HTML: a click calls `actions[name]({ data, event }, page)`, `data` being
+  the `data-*` of the element and `page` `{ dashboard, filters, view, query, selection, filter }`. An event `name`
+  that a tag of its HTML sends (`ctx.send` of an `echarts`) calls it too, `data` being its detail.
+- `click(params, ctx)`, `echarts`: a click on a mark, in place of the filter on its value of `by`; `params` are those
+  of ECharts.
+- `ctx.filter(dimension, condition)`, both types, and `page.filter`: sets a filter of the page, in its usual shapes:
+  a value, a list of values, `{ between: [a, b] }`, `{ gte: a }`...; `null` removes it. `ctx.filters` holds the
+  filters of the page. A bar of `<histogram-chart>` filters its range:
+
+``` js
+click({ value: [start, end] }, ctx) {
+  ctx.filter(ctx.by, { between: [start, end] });
+},
+```
+
+### `inline`
+
+`inline: true`, `element`: a value in a sentence, as `<bi-value>`. What `render` returns sits in the text: no card, no
+title, no overlay, no download button. While it loads it shows "…"; for no value or an error a "—", the message on
+hover and for screen readers. Its query, its filters and `data-value` work as for any element.
+
+### A composition of other tags
+
+`query: false`: no query of its own, it writes other tags from its attributes and the view (`<measures-explorer>`).
+`uses` lists the tags it writes: the page says which one it has not loaded. `ctx` gives it what such a layout needs:
+
+| `ctx` | |
+|---|---|
+| `await dictionary()` | The measures and dimensions it shows, with their labels: those of its `measure` and `by`, else those the engine declares; and the comparisons the engine takes. `{ table, measures, dimensions, comparisons: [{ name, label }], label(name) }` |
+| `comparison(dictionary)` | The comparison in force: the view value `compare` (an `<option-filter variable="compare">`), else its `compare` (without a value, the option of the page); `null` for none |
+| `grain()` | The grain of time in force: the view value `grain`, else its `time`, else one that suits the period |
+| `period(comparison)` | The period of the page as text, and the one compared with: `{ text, previous }` |
+| `forward(...names)` | The attributes each part takes, ready for its tag: `table`, `where`, `date-column`, `param-*` as written, and the names given: `` `<line-chart ${ctx.forward('format')} measure="revenue">` `` |
+
+#### View values of a composition
 
 The view values the HTML of an element with `query: false` reads and writes (`$measure|revenue`, `data-set`, `sets`,
 `<option-filter variable>`) are its own: kept in the view of the page as `<scope>.<name>`, the scope being the `id` of
 the element, else its tag (`measures-explorer`, then `measures-explorer-2`...). Two explorers of one page do not share
 their measure, and the address says `v.sales.measure=orders` for `<measures-explorer id="sales">`. `ctx.view` holds them
-without the scope, `ctx.page` the whole view. `scope: 'page'` keeps them in the view of the page.
+without the scope, `ctx.page` the whole view. `scope: 'page'` keeps them in the view of the page; `escape(attrs, view)`
+returns the view values Escape writes.
 
-## `check`
+### The other keys
+
+| Key | |
+|---|---|
+| `example` | One tag, for a model. Without it, the tag and its required attributes with usual values |
+| `kind` | How the outputs and the validator treat it: `chart`, `value`, `table`, `explore` or `filter`. Derived: an `echarts` is a `chart`; an `element` with one `measure` a `value`, with `by` or `measures` a `table`, without a query an `explore` |
+| `query` | `false`, or what changes the query of its attributes: `sort(attrs)` (`{ sort_by, sort_ascending }`), `spec(spec, attrs)` (the query changed: a dimension more, a limit), `extras(spec, attrs, state)` (other queries by name, read in `data.extras`, `null` for one that failed), `answer(spec, attrs, query)` (above), `breakdownLimit` |
+| `check` | What it cannot draw, as rules ([below](#check)) |
+| `maps` | `echarts`: `{ name: GeoJSON }`, registered on ECharts before `render`, in the page and in the images |
+| `describe` | `echarts`: `{ name: { en, fr }, total, measures(spec, attrs) }`, the name of the chart for screen readers |
+| `outputs` | What the outputs do with it ([below](#outputs)) |
+
+A definition written in an earlier shape (`manifest`, `option`, `html`, `figure`, `compose`, `requires`, `mount`, a
+class) is refused, with the form to write instead.
+
+### The rest of `ctx`
+
+| `ctx` | |
+|---|---|
+| `formatOf(column)`, `attr(name)`, `spec` | The format of a column, an attribute as written (`null` when absent), the query asked |
+| `selection`, `selected(value)` | The values of `by` selected in the page |
+| `color(written, fallback)`, `fade(color, alpha)`, `mix(t, from, to)`, `printing`, `width`, `locale` | A colour of an attribute (`var(--name)` read from the page), colours computed from those of the theme, whether it is drawn for paper or an image, the width in pixels |
+| `query(spec)`, `filter(dimension, condition)`, `filters` | Another answer, a filter it sets, the filters of the page ([above](#actions-click-and-ctxfilter)) |
+| `selectable(values, { index })`, `selectionOf(dimension)`, `legend(values, dimension)`, `send(type, detail)` | `echarts`: what a click on a mark filters, the values of another dimension selected, a legend that filters, an event from the element |
+| `stateOf(value, dimension)`, `select(value, event)` | `element`: `{ checked, excluded }` of a value, a click that filters on it |
+| `view`, `page`, `dateRange`, `options`, `attrs`, `capabilities()`, `lang` | `element`: its view values and those of the page, the state of the page, its attributes, the capabilities of the engine |
+| `answer`, `extras` (in `data`) | The answer as the engine gave it, the answers of `query.extras` by name |
+
+### `check`
 
 ``` js
 check: [
@@ -9998,7 +10081,7 @@ check: [
 A rule is broken when its `if` holds: an object holds when each of its attributes passes its tests (one test, or a list
 of them, all passing), a list of objects when one of them does. The first rule broken is reported: its `code`
 (`invalid-value`, `several-measures`, `missing-attribute`...) and its `message`, in which `{name}` is the first value of
-that attribute as written.
+that attribute as written. The page shows it in the component, the validators report it.
 
 | Test | Passes when |
 |---|---|
@@ -10009,7 +10092,7 @@ that attribute as written.
 | `matches <pattern>` | its value matches the regular expression (no flags: JavaScript and Python read it the same) |
 | `not <test>` | the test does not pass |
 
-## `outputs`
+### `outputs`
 
 What the [outputs](outputs.md) (email, Teams, Slack, Google Chat, XLSX, PNG) do with it. Without it, an `echarts` is
 an image of its option in an email and a PNG and a table of its data in a message; an `element` of one measure is a key
@@ -10053,7 +10136,7 @@ figure everywhere but in a PNG; any other `element` is drawn by the live page on
 
 The block, `<script type="application/json" data-bi-definition>`, holds the data of the definition: `tag`, `type`,
 `kind`, `summary`, `example`, `attributes`, `check`, `query` (`false`, or `breakdownLimit`), `uses`, `scope`. The
-script gives the same `tag` and the code: `render`, `css`, `mount`..., the functions of `query`, `outputs`. The page
+script gives the same `tag` and the code: `render`, `css`, `update`..., the functions of `query`, `outputs`. The page
 joins the two by their tag; `define()` refuses a key written in both.
 
 The validators, in JavaScript and in Python, read the block only, as JSON, and never run the script: the tag is then
@@ -10113,6 +10196,11 @@ Each data component of the library is one folder, `src/components/<tag>/`: `decl
 definition, as above, and `outputs`), `index.js` (`drawBuiltin(declaration, { tag, render })`: what draws it, which
 only the page loads) and, for some, `outputs.js` (the block of the outputs, which only the outputs load). So the
 validator, the Host and the outputs carry no drawing code. A file of your own stays one object.
+
+Every chart, value and composition of the library is written so, with the keys above. The tables (`<data-table>`,
+`<table-columns>`, `<tables-list>`) still are classes of the library, until they are written so too. The filters
+(`<period-filter>`, `<value-filter>`, `<option-filter>`), `<tab-group>` and `<bi-markdown>` are not data components: they
+ask no answer to draw, and stay classes of the library.
 
 ---
 

@@ -43,7 +43,7 @@
     <my-choropleth-map id="map" title="Revenue by country" measure="revenue" by="country"></my-choropleth-map>
     <my-bubble-map id="bubbles" title="Revenue (size) and web share (colour)" measure="revenue, web_share" by="country"></my-bubble-map>
   </bi-row>
-  <!-- A map on the tiles of OpenStreetMap (Leaflet): an element drawn by mount / update. tiles="none" draws the shapes
+  <!-- A map on the tiles of OpenStreetMap (Leaflet): an element drawn by update. tiles="none" draws the shapes
        alone. Next to it, a gauge of ECharts in ten lines (components/gauge.js) -->
   <bi-row>
     <my-tile-map id="tiles" title="Revenue by country, on OpenStreetMap" measure="revenue" by="country" height="380px"></my-tile-map>
@@ -65,7 +65,7 @@
 
   <!-- The library and the components of this folder. The components wait in BIComponentsReady until the library is
        there: either may load first. -->
-  <script src="../../../dist/bi-components.js?v=3088b0b424" defer></script>
+  <script src="../../../dist/bi-components.js?v=a0a1c6f814" defer></script>
   <script type="module">
     import defineAll from './components/index.js';
     (window.BIComponentsReady ||= []).push(defineAll);

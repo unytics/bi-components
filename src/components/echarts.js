@@ -317,7 +317,13 @@ export class EChart extends ChartElement {
     this.chart = figure;
     this.printing = true;
     try {
-      this.generate_html(this.last_result, this.build_spec());
+      // (a render that waits for other answers prints the option drawn on the screen)
+      if (this.waited_option) {
+        figure.setOption(this.waited_option, true);
+      }
+      else {
+        this.generate_html(this.last_result, this.build_spec());
+      }
       return figure.renderToSVGString({ useViewBox: true });
     }
     finally {
@@ -383,15 +389,7 @@ export class EChart extends ChartElement {
     if (this.frozen) {
       return inert(chart);
     }
-    chart.on('click', (params) => {
-      const dimension = this.by;
-      const value = this.label_values?.get(this.label_of(params));
-      if (dimension && value !== undefined) {
-        const event = params.event?.event || {};
-        // Ctrl / Cmd + click adds the value to the selection
-        this.dashboard.filters.toggle(dimension, value, { multi: Boolean(event.ctrlKey || event.metaKey) });
-      }
-    });
+    chart.on('click', (params) => this.on_mark_click(params));
     // A legend of the values of a dimension (breakdown-by, or the slices of a pie): a click filters on the value,
     // as Ctrl + click on a bar, instead of hiding its series. ECharts has already hidden it when it tells: the
     // legend is put back first. A legend of measures still hides and shows them.
@@ -410,6 +408,17 @@ export class EChart extends ChartElement {
       }
     });
     return chart;
+  }
+
+  // A click on a mark filters by on its value
+  on_mark_click(params) {
+    const dimension = this.by;
+    const value = this.label_values?.get(this.label_of(params));
+    if (dimension && value !== undefined) {
+      const event = params.event?.event || {};
+      // Ctrl / Cmd + click adds the value to the selection
+      this.dashboard.filters.toggle(dimension, value, { multi: Boolean(event.ctrlKey || event.metaKey) });
+    }
   }
 
   on_theme_change() {
@@ -446,15 +455,20 @@ export class EChart extends ChartElement {
 
   // ECharts is loaded while the query runs, the first time
   async get_data(spec) {
-    const [result] = await Promise.all([super.get_data(spec), loadECharts()]);
+    const [result] = await Promise.all([this.ask_answer(spec), loadECharts()]);
     return result;
+  }
+
+  ask_answer(spec) {
+    return super.get_data(spec);
   }
 
 }
 
 
 // The class of a definition of type echarts (src/registry.js): the chart of the library, with the option render
-// returns. Also the base of a drawing of the library that draws with ECharts and needs more (<histogram-chart>).
+// returns. render may be async (ctx.query: the answer of another query); click(params, ctx), when written, is called
+// by a click on a mark in place of the filter on a value of by.
 export function chartElement(definition) {
   // A tag that draws the values of by cannot draw without it
   const needsBy = (definition.manifest.requires || []).some((group) => group.length === 1 && group[0] === 'by');
@@ -495,14 +509,47 @@ export function chartElement(definition) {
       return spec;
     }
 
+    // query.answer(spec, attrs, query): an answer that takes several queries (the bounds of a histogram, then its bins)
+    ask_answer(spec) {
+      return definition.query?.answer ? definition.query.answer(spec, this.attributes_object, (one) => this.dashboard.query(one, { key: this.uid })) : super.ask_answer(spec);
+    }
+
+    on_mark_click(params) {
+      if (definition.click) {
+        definition.click(params, this.click_context);
+      }
+      else {
+        super.on_mark_click(params);
+      }
+    }
+
     generate_html(result, spec) {
       if (this.repeat_by) {
         return drawPanels(this, result, spec, echarts);
       }
-      if (!this.chart || this.panels) {
-        this.mount_chart();
+      const token = (this.draw_token || 0) + 1;
+      this.draw_token = token;
+      this.used_answers = new Set();
+      const option = this.chart_option(result, spec);
+      const draw = (one) => {
+        if (!this.chart || this.panels) {
+          this.mount_chart();
+        }
+        this.chart.setOption(one, true);
+      };
+      if (typeof option?.then !== 'function') {
+        this.waited_option = undefined;
+        return draw(option);
       }
-      this.chart.setOption(this.chart_option(result, spec), true);
+      // A render that waits for other answers (ctx.query)
+      const printing = this.printing;
+      return option.then((one) => {
+        this.forget_answers();
+        if (token === this.draw_token && !printing) {
+          this.waited_option = one;
+          draw(one);
+        }
+      });
     }
 
     // The option of one chart: the whole chart, or one panel of repeat-by. What a click filters on is set again by the
@@ -543,7 +590,7 @@ export function chartElement(definition) {
           return cssColor('--bic-error', '#c62a1f');
         },
       };
-      return optionContext(result, {
+      const ctx = optionContext(result, {
         spec,
         attr: (name) => this.getAttribute(name),
         locale: localeOf(this),
@@ -566,6 +613,14 @@ export function chartElement(definition) {
         fade: (color, alpha) => echarts.color.modifyAlpha(color, alpha),
         mix: (t, from, to) => echarts.color.lerp(t, [from, to]),
       });
+      // The state of the page, a filter it sets (click), another answer (render may then be async)
+      Object.assign(ctx, {
+        filters: this.frozen ? {} : this.dashboard.filters.getAll(),
+        filter: (dimension, condition) => !this.frozen && dimension && this.dashboard.filters.set(dimension, condition ?? null),
+        query: (one) => this.answer_of(one),
+      });
+      this.click_context = ctx;
+      return ctx;
     }
 
     // ---- Text alternative ----

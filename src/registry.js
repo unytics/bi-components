@@ -18,12 +18,14 @@
 //     shows the states, downloads (CSV, XLSX, PNG), prints, describes the chart to screen readers, filters the page on
 //     a click on a value of by, and draws the images of the outputs from the same option. Pure: no DOM, so that it
 //     also runs in Node. maps: { name: GeoJSON } registered before.
+//     click(params, ctx): a click on a mark, in place of the filter on a value of by. render may be async (ctx.query).
 //   - element: render(data, ctx) returns HTML (a text or a Node), laid over what is shown. The library asks its query
 //     and its extras, shows the states, downloads (CSV, XLSX), prints, and wires the marks the HTML carries: data-value
 //     (a click filters by), data-set (a click writes the view, src/view.js), data-action (a function of `actions`).
 //     One measure: data has the value, its comparison and its trend (a key figure). query: false: no query of its
-//     own, it draws from its attributes and the view (a control, or other tags: uses). mount(el, ctx), update(el,
-//     data, ctx), unmount(el): a library that builds its own DOM. src/components/element.js.
+//     own, it draws from its attributes and the view (a control, or other tags: uses). update(el, data, ctx) in place
+//     of render: a display another library built, kept in el (unmount(el) frees it). inline: a value in a sentence.
+//     src/components/element.js.
 // - summary, kind, example, attributes, check, query, uses, scope: its data (src/definition_shape.js derives from them
 //   its entry in the manifest, `manifest`, and its query, `query`, which the rest of the library reads).
 // - describe (optional): { name: { en, fr }, total, measures(spec, attrs) }: the name of the chart a screen reader
@@ -48,7 +50,8 @@
 // (outputs.js), which only the outputs load. index.js registers it (drawBuiltin(declaration, drawing)) and imports
 // shared helpers only, never another component; the list of the components of the library is
 // src/components/declarations.js (declarations) and src/components/index.js (the page). A drawing of the library may
-// give a class instead (`element`: data-table, its sorting, pages and pivots), which a definition outside it cannot.
+// still give a class instead (`element`: the tables, their sorting, pages and pivots), which a definition outside it
+// cannot.
 // A definition outside the library is one object, both at once.
 //
 // No DOM needed: in the browser, the module of each type gives its class (setTypeClass), and each definition becomes
@@ -101,10 +104,13 @@ function refuse(message) {
 
 // What draws: the functions of its type, each one a function when written
 function checkCode(tag, definition) {
-  for (const key of ['render', 'mount', 'update', 'unmount', 'escape']) {
+  for (const key of ['render', 'update', 'unmount', 'click', 'escape']) {
     if (definition[key] !== undefined && typeof definition[key] !== 'function') {
       throw refuse(`<${tag}>: ${key} is a function.`);
     }
+  }
+  if (definition.inline !== undefined && typeof definition.inline !== 'boolean') {
+    throw refuse(`<${tag}>: inline is true (a value in a sentence: no card, no title) or false.`);
   }
   if (definition.actions !== undefined && !(definition.actions && typeof definition.actions === 'object' && Object.values(definition.actions).every((one) => typeof one === 'function'))) {
     throw refuse(`<${tag}>: actions is { name: ({ data, event }, page) => ... }, called by a click on data-action="name".`);
@@ -114,14 +120,17 @@ function checkCode(tag, definition) {
   }
 }
 
-// What draws a definition outside the library: render, or mount and update for an element
+// What draws a definition: render, or update for an element
 function checkDrawing(tag, definition) {
   checkCode(tag, definition);
   if (definition.type === 'echarts' && typeof definition.render !== 'function') {
     throw refuse(`<${tag}> of type echarts needs render(data, ctx), which returns an ECharts option.`);
   }
-  if (definition.type === 'element' && !['render', 'update', 'mount'].some((key) => typeof definition[key] === 'function')) {
-    throw refuse(`<${tag}> of type element needs render(data, ctx), which returns HTML; or mount(el, ctx) and update(el, data, ctx) for a library that builds its own DOM.`);
+  if (definition.type === 'element' && !['render', 'update'].some((key) => typeof definition[key] === 'function')) {
+    throw refuse(`<${tag}> of type element needs render(data, ctx), which returns HTML; or update(el, data, ctx), which changes a display another library built in el.`);
+  }
+  if (definition.render && definition.update) {
+    throw refuse(`<${tag}>: render describes the HTML, update changes a display another library built: one of the two.`);
   }
 }
 
@@ -200,9 +209,9 @@ export function declareBuiltin(declaration) {
 }
 
 // A component of the library in the page (src/components/<tag>/index.js): its declaration, and its drawing { tag,
-// render, css, actions, mount, update, unmount, maps, title, empty, check(spec, attrs) }, or { tag, element: a class }
-// for what the type cannot draw. check: what the drawing cannot draw, checked by the page before the query (the
-// validator and the outputs do not run it).
+// render, click, css, actions, update, unmount, inline, maps, title, empty, check(spec, attrs), query: { answer } }.
+// check: what the drawing cannot draw, checked by the page before the query; query.answer, the answer asked in several
+// queries (the validator and the outputs run neither).
 export function drawBuiltin(declaration, drawing) {
   const declared = declareBuiltin(declaration);
   if (drawing?.tag !== declared.tag) {
@@ -211,8 +220,12 @@ export function drawBuiltin(declaration, drawing) {
   if (declared.drawn) {
     return declared;
   }
-  const { tag: _tag, check, element, ...code } = drawing;
+  const { tag: _tag, check, element, query, ...code } = drawing;
   const unknown = Object.keys(code).filter((key) => !CODE_KEYS[declared.type].includes(key) || ['describe', 'outputs'].includes(key));
+  // query.answer, which only the page runs (the outputs ask the query once): with the drawing
+  if (query && Object.keys(query).some((key) => key !== 'answer')) {
+    unknown.push('query (but its answer)');
+  }
   if (unknown.length || (element !== undefined && typeof element !== 'function')) {
     throw refuse(`the drawing of <${declared.tag}> (type ${declared.type}) gives ${CODE_KEYS[declared.type].filter((key) => !['describe', 'outputs'].includes(key)).join(', ')}, or element (a class)${unknown.length ? `, not ${unknown.join(', ')}` : ''}.`);
   }
@@ -222,7 +235,7 @@ export function drawBuiltin(declaration, drawing) {
   else {
     checkDrawing(declared.tag, { ...code, type: declared.type });
   }
-  const entry = Object.freeze({ ...declared, ...code, ...(element ? { element } : {}), ...(check ? { pageCheck: check } : {}), drawn: true });
+  const entry = Object.freeze({ ...declared, ...code, ...(element ? { element } : {}), ...(check ? { pageCheck: check } : {}), ...(query ? { query: { ...declared.query, ...query } } : {}), drawn: true });
   DEFINITIONS.set(entry.tag, entry);
   defineElement(entry);
   return entry;

@@ -5,7 +5,7 @@
 // - echarts: a chart of ECharts (chartElement, src/components/echarts.js): ECharts loaded with the query, its
 //   theme, its resize, its click on a value of by, its states, download, print and text alternative.
 // - element: HTML of its own (elementClass, src/components/element.js): its query, its states, the marks of its HTML,
-//   a key figure, a composition of other tags, or a library that builds its own DOM (mount, update, unmount).
+//   a key figure, a value in a sentence, a composition of other tags, or a display another library built (update).
 // This module imports those classes only, never a component: the components of the library are src/components/index.js.
 import { TYPES, checkShapesWith, define, definitions, onDefine } from '../registry.js';
 import { DATA_KEYS, oldShape } from '../definition_shape.js';
@@ -58,7 +58,7 @@ const written = (definition) => definition.source;
 
 // What an earlier version gave, said with what to write instead
 const REMOVED = {
-  Component: "BIComponents.Component was removed: define({ tag, type: 'element', summary, attributes, mount(el, ctx), update(el, data, ctx), unmount(el) }) draws with a library that builds its own DOM (docs/reference/define.md).",
+  Component: "BIComponents.Component was removed: define({ tag, type: 'element', summary, attributes, render(data, ctx) }) draws HTML, update(el, data, ctx) in place of render a display another library built (docs/reference/define.md).",
   attributes: "BIComponents.attributes was removed: a definition names the attributes of the library it takes, attributes: { measure: { required: true }, by: {} } (docs/reference/define.md).",
 };
 

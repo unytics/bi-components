@@ -1,9 +1,8 @@
 // <bi-value measure="revenue" compare="year" compare-label="vs last year">: one figure in a sentence, of <bi-markdown> or
 // of any text of the page.
 //
-// The declaration of a definition (src/registry.js) of type element: its drawing is a class of the library,
-// index.js, inline text with states of its own (a value has no overlay, no title, no skeleton).
-// Pure module.
+// The declaration of a definition (src/registry.js) of type element: its drawing (index.js) is inline, a text in the
+// sentence with no card, no title, no overlay. Pure module.
 import { previousQuery } from '../previous_query.js';
 
 export default {

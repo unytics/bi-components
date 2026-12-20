@@ -12,7 +12,7 @@
 //
 // The block holds the data of the definition (src/definition_shape.js): tag, type, kind, summary, example, attributes,
 // check (src/checks.js), query (false, or its data: breakdownLimit), uses, scope; define() of the script gives the same
-// tag and the code (render, css, mount..., query.sort, query.spec, query.extras, describe, outputs). The page joins
+// tag and the code (render, css, update..., query.sort, query.spec, query.extras, describe, outputs). The page joins
 // the two by tag (src/components/defined.js); the validators (src/validate.js, bi_components/_definition_blocks.py,
 // the same line for line) and the outputs made on a server (src/outputs/scope.js) read the block only, never the
 // script. Pure module.

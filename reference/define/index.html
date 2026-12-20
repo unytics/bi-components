@@ -3574,10 +3574,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-keys" class="md-nav__link">
+  <a href="#the-essentials" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The keys
+        The essentials
       
     </span>
   </a>
@@ -3585,43 +3585,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#attributes" class="md-nav__link">
+  <a href="#go-further" class="md-nav__link">
     <span class="md-ellipsis">
       
-        attributes
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#data-and-ctx" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        data and ctx
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#check" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        check
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#outputs" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        outputs
+        Go further
       
     </span>
   </a>
@@ -4749,10 +4716,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-keys" class="md-nav__link">
+  <a href="#the-essentials" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The keys
+        The essentials
       
     </span>
   </a>
@@ -4760,43 +4727,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#attributes" class="md-nav__link">
+  <a href="#go-further" class="md-nav__link">
     <span class="md-ellipsis">
       
-        attributes
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#data-and-ctx" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        data and ctx
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#check" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        check
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#outputs" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        outputs
+        Go further
       
     </span>
   </a>
@@ -4912,18 +4846,9 @@ changelog says what to change. Pin the version of the library a component is wri
 </tbody>
 </table>
 <p>What ECharts does not draw, or what is not a chart (a table in a house style, bars in HTML, a key figure, a map of
-tiles), is an <code>element</code>. An <code>element</code> that keeps what a library built from one answer to the next (a map of Leaflet)
-writes <code>mount(el, ctx)</code> once and <code>update(el, data, ctx)</code> for each answer, and <code>unmount(el)</code>, in place of <code>render</code>.</p>
-<p>The marks of the HTML of an <code>element</code>:</p>
-<ul>
-<li><code>data-value="&lt;JSON of a value&gt;"</code> (and <code>data-dimension</code>, else the first of <code>by</code>): a click filters the page,
-  Ctrl / Cmd + click keeps only that value; Enter or Space on a focused element too;</li>
-<li><code>data-set="name" data-to="value"</code>: a click writes a <a href="../components/#view-values">view value</a>, without <code>data-to</code> it
-  removes it; on a <code>&lt;select&gt;</code> or an <code>&lt;input&gt;</code>, its value;</li>
-<li><code>data-action="name"</code>: a click calls <code>actions[name]({ data, event }, page)</code> of the definition, <code>page</code> being
-  <code>{ dashboard, filters, view, query, selection }</code>.</li>
-</ul>
-<h2 id="the-keys">The keys<a class="headerlink" href="#the-keys" title="Permanent link">¶</a></h2>
+tiles), is an <code>element</code>. One rule: <strong><code>render</code> describes the HTML; <code>update</code> changes a display another library built</strong>
+(a map of Leaflet, <a href="#update-and-unmount">below</a>).</p>
+<h2 id="the-essentials">The essentials<a class="headerlink" href="#the-essentials" title="Permanent link">¶</a></h2>
 <table>
 <thead>
 <tr>
@@ -4946,61 +4871,19 @@ writes <code>mount(el, ctx)</code> once and <code>update(el, data, ctx)</code> f
 </tr>
 <tr>
 <td><code>attributes</code></td>
-<td>Its attributes (below)</td>
+<td>Its attributes (<a href="#attributes">below</a>)</td>
 </tr>
 <tr>
 <td><code>render(data, ctx)</code></td>
 <td>What it draws (above)</td>
 </tr>
 <tr>
-<td><code>example</code></td>
-<td>One tag, for a model. Without it, the tag and its required attributes with usual values</td>
-</tr>
-<tr>
-<td><code>kind</code></td>
-<td>How the outputs and the validator treat it: <code>chart</code>, <code>value</code>, <code>table</code>, <code>explore</code> or <code>filter</code>. Derived: an <code>echarts</code> is a <code>chart</code>; an <code>element</code> with one <code>measure</code> a <code>value</code>, with <code>by</code> or <code>measures</code> a <code>table</code>, without a query an <code>explore</code></td>
-</tr>
-<tr>
-<td><code>check</code></td>
-<td>What it cannot draw, as rules (below): the page shows the message of the first broken, the validators report it</td>
-</tr>
-<tr>
-<td><code>query</code></td>
-<td><code>false</code>: no query of its own (it draws from its attributes, the view, or other tags). Else what changes the query of its attributes: <code>sort(attrs)</code> (<code>{ sort_by, sort_ascending }</code>), <code>spec(spec, attrs)</code> (the query changed: a dimension more, a limit), <code>extras(spec, attrs, state)</code> (other queries by name, read in <code>data.extras</code>, <code>null</code> for one that failed), <code>breakdownLimit</code></td>
-</tr>
-<tr>
 <td><code>css</code></td>
 <td><code>element</code>: the CSS of its shadow root</td>
 </tr>
-<tr>
-<td><code>actions</code></td>
-<td><code>element</code>: the functions of <code>data-action</code></td>
-</tr>
-<tr>
-<td><code>mount(el, ctx)</code>, <code>update(el, data, ctx)</code>, <code>unmount(el)</code></td>
-<td><code>element</code>: for a library that builds its own DOM. <code>mount</code> gets <code>ctx.attrs</code></td>
-</tr>
-<tr>
-<td><code>uses</code>, <code>scope</code>, <code>escape(attrs, view)</code></td>
-<td><code>element</code>: the tags its HTML writes (the page says which one it has not loaded), <code>'page'</code> to share its view values with the page (below), what Escape writes in its view</td>
-</tr>
-<tr>
-<td><code>maps</code></td>
-<td><code>echarts</code>: <code>{ name: GeoJSON }</code>, registered on ECharts before <code>render</code>, in the page and in the images</td>
-</tr>
-<tr>
-<td><code>outputs</code></td>
-<td>What the outputs do with it (below)</td>
-</tr>
-<tr>
-<td><code>describe</code></td>
-<td><code>echarts</code>: <code>{ name: { en, fr }, total, measures(spec, attrs) }</code>, the name of the chart for screen readers</td>
-</tr>
 </tbody>
 </table>
-<p>A definition written in an earlier shape (<code>manifest</code>, <code>option</code>, <code>html</code>, <code>figure</code>, <code>compose</code>, <code>requires</code>, a class) is
-refused, with the form to write instead.</p>
-<h2 id="attributes"><code>attributes</code><a class="headerlink" href="#attributes" title="Permanent link">¶</a></h2>
+<h3 id="attributes"><code>attributes</code><a class="headerlink" href="#attributes" title="Permanent link">¶</a></h3>
 <div class="highlight"><pre><span></span><code><span class="nx">attributes</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nx">measure</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">required</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">},</span><span class="w">                  </span><span class="c1">// an attribute of the library: its type, its description, its mistakes</span>
 <span class="w">  </span><span class="nx">by</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">required</span><span class="o">:</span><span class="w"> </span><span class="s1">'or time'</span><span class="w"> </span><span class="p">},</span><span class="w">                  </span><span class="c1">// by or time, one of them</span>
@@ -5019,8 +4902,8 @@ is replaced. Any other name has a <code>type</code> (<code>text</code>, <code>in
 <p>A component that asks a query takes <code>table</code>, <code>where</code>, <code>date-column</code>, <code>title</code>, <code>format</code> and <code>download</code> without writing
 them, <code>height</code> for <code>echarts</code>, <code>sort-by</code> and <code>limit</code> with <code>by</code>. <code>false</code> leaves one out: <code>download: false</code>.</p>
 <p><code>required: true</code> makes it required; <code>required: 'or time'</code>, one of the two.</p>
-<h2 id="data-and-ctx"><code>data</code> and <code>ctx</code><a class="headerlink" href="#data-and-ctx" title="Permanent link">¶</a></h2>
-<p><code>render(data, ctx)</code> is given the answer, read:</p>
+<h3 id="data-and-ctx"><code>data</code> and <code>ctx</code><a class="headerlink" href="#data-and-ctx" title="Permanent link">¶</a></h3>
+<p><code>render(data, ctx)</code> is given the answer of the query its attributes make, read:</p>
 <table>
 <thead>
 <tr>
@@ -5046,10 +4929,6 @@ them, <code>height</code> for <code>echarts</code>, <code>sort-by</code> and <co
 <td>Its attributes, typed: a number, <code>true</code> / <code>false</code>, a list (<code>measures</code>, <code>dimensions</code>), else a text; the <code>default</code> when not written</td>
 </tr>
 <tr>
-<td><code>answer</code>, <code>extras</code></td>
-<td>The answer as the engine gave it, the answers of <code>query.extras</code> by name</td>
-</tr>
-<tr>
 <td><code>title</code>, <code>comparison</code>, <code>trend</code>, <code>rule</code></td>
 <td><code>element</code> of one measure (<code>kind</code> <code>value</code>): the library asks the period compared (<code>compare</code>) and the trend (<code>sparkline</code>) too. <code>comparison</code> is <code>{ value, text, tone, label, spoken }</code>, <code>tone</code> being <code>good</code> or <code>bad</code></td>
 </tr>
@@ -5068,24 +4947,182 @@ them, <code>height</code> for <code>echarts</code>, <code>sort-by</code> and <co
 <td>A value as text, in the format of the measure; <code>format(value, 'orders')</code> in that of a column, <code>format(value, 'pct')</code> in a format, <code>format(value, { compact: true })</code></td>
 </tr>
 <tr>
-<td><code>label(column)</code>, <code>formatOf(column)</code></td>
-<td>The name of a column for people, its format</td>
+<td><code>label(column)</code></td>
+<td>The name of a column for people</td>
 </tr>
 <tr>
-<td><code>escape(text)</code>, <code>msg(key, params)</code></td>
-<td>Text for HTML, a text of the <a href="../theme/#the-dictionary">dictionary</a></td>
+<td><code>escape(text)</code></td>
+<td>Text for HTML: what an <code>element</code> writes, a tooltip of ECharts</td>
 </tr>
 <tr>
-<td><code>attr(name)</code>, <code>spec</code></td>
-<td>An attribute as written (<code>null</code> when absent), the query asked</td>
+<td><code>msg(key, params)</code></td>
+<td>A text of the <a href="../theme/#the-dictionary">dictionary</a>, in the language of the component</td>
+</tr>
+<tr>
+<td><code>colors</code></td>
+<td><code>{ palette, text, background, primary, accent, success, error }</code> of the theme</td>
+</tr>
+</tbody>
+</table>
+<p>The rest of <code>ctx</code> is <a href="#the-rest-of-ctx">further down</a>.</p>
+<h3 id="the-marks-of-the-html">The marks of the HTML<a class="headerlink" href="#the-marks-of-the-html" title="Permanent link">¶</a></h3>
+<p>The HTML of an <code>element</code> says what a click does:</p>
+<ul>
+<li><code>data-value="&lt;JSON of a value&gt;"</code> (and <code>data-dimension</code>, else the first of <code>by</code>): a click filters the page,
+  Ctrl / Cmd + click keeps only that value; Enter or Space on a focused element too;</li>
+<li><code>data-set="name" data-to="value"</code>: a click writes a <a href="../components/#view-values">view value</a>, without <code>data-to</code> it
+  removes it; on a <code>&lt;select&gt;</code> or an <code>&lt;input&gt;</code>, its value.</li>
+</ul>
+<h2 id="go-further">Go further<a class="headerlink" href="#go-further" title="Permanent link">¶</a></h2>
+<h3 id="update-and-unmount"><code>update</code> and <code>unmount</code><a class="headerlink" href="#update-and-unmount" title="Permanent link">¶</a></h3>
+<div class="highlight"><pre><span></span><code><span class="k">async</span><span class="w"> </span><span class="nx">update</span><span class="p">(</span><span class="nx">el</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">rows</span><span class="p">,</span><span class="w"> </span><span class="nx">measure</span><span class="p">,</span><span class="w"> </span><span class="nx">by</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">el</span><span class="p">.</span><span class="nx">map</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                                       </span><span class="c1">// the first answer: the map, kept in el</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">L</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="k">import</span><span class="p">(</span><span class="s1">'./leaflet.js'</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">el</span><span class="p">.</span><span class="nx">map</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">L</span><span class="p">.</span><span class="nx">map</span><span class="p">(</span><span class="nx">el</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="c1">// ...the layers of this answer</span>
+<span class="p">},</span>
+<span class="nx">unmount</span><span class="p">(</span><span class="nx">el</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                                          </span><span class="c1">// optional: it frees what update built</span>
+<span class="w">  </span><span class="nx">el</span><span class="p">.</span><span class="nx">map</span><span class="p">.</span><span class="nx">remove</span><span class="p">();</span>
+<span class="p">},</span>
+</code></pre></div>
+<p><code>update(el, data, ctx)</code> replaces <code>render</code> in an <code>element</code> that keeps a display another library built from one answer to
+the next. <code>el</code> stays the same while the element is in the page: the first call builds, the others change what was
+built. <code>unmount(el)</code>, optional, is called when the element leaves the page, to free something; the next <code>update</code> gets
+a new <code>el</code>. Calls never overlap: each waits for the one before. An earlier <code>mount(el, ctx)</code> is refused: write <code>update</code>
+and build on its first call.</p>
+<h3 id="other-answers-ctxquery">Other answers: <code>ctx.query</code><a class="headerlink" href="#other-answers-ctxquery" title="Permanent link">¶</a></h3>
+<p><code>ctx.query(spec)</code> asks another query and resolves with its answer, in both types; <code>render</code> is then <code>async</code>. The answer
+is kept while the spec does not change: a new drawing that asks the same spec gets it without a query. An
+<code>echarts</code> whose <code>render</code> waits for other answers prints the option drawn on the screen, and is drawn by the outputs
+only through <code>outputs</code> (they ask each query once, from the attributes).</p>
+<p><code>query.answer(spec, attrs, query)</code> asks the answer of the component itself when it takes several queries in a row:
+<code>&lt;histogram-chart bins="20"&gt;</code> reads the bounds of <code>by</code>, then asks the bins of a width read from them. It returns the
+answer <code>data</code> reads, downloaded and described as any other; <code>query(spec)</code> asks one.</p>
+<h3 id="actions-click-and-ctxfilter"><code>actions</code>, <code>click</code> and <code>ctx.filter</code><a class="headerlink" href="#actions-click-and-ctxfilter" title="Permanent link">¶</a></h3>
+<ul>
+<li><code>data-action="name"</code> on an element of the HTML: a click calls <code>actions[name]({ data, event }, page)</code>, <code>data</code> being
+  the <code>data-*</code> of the element and <code>page</code> <code>{ dashboard, filters, view, query, selection, filter }</code>. An event <code>name</code>
+  that a tag of its HTML sends (<code>ctx.send</code> of an <code>echarts</code>) calls it too, <code>data</code> being its detail.</li>
+<li><code>click(params, ctx)</code>, <code>echarts</code>: a click on a mark, in place of the filter on its value of <code>by</code>; <code>params</code> are those
+  of ECharts.</li>
+<li><code>ctx.filter(dimension, condition)</code>, both types, and <code>page.filter</code>: sets a filter of the page, in its usual shapes:
+  a value, a list of values, <code>{ between: [a, b] }</code>, <code>{ gte: a }</code>...; <code>null</code> removes it. <code>ctx.filters</code> holds the
+  filters of the page. A bar of <code>&lt;histogram-chart&gt;</code> filters its range:</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="nx">click</span><span class="p">({</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">start</span><span class="p">,</span><span class="w"> </span><span class="nx">end</span><span class="p">]</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">filter</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">by</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">between</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">start</span><span class="p">,</span><span class="w"> </span><span class="nx">end</span><span class="p">]</span><span class="w"> </span><span class="p">});</span>
+<span class="p">},</span>
+</code></pre></div>
+<h3 id="inline"><code>inline</code><a class="headerlink" href="#inline" title="Permanent link">¶</a></h3>
+<p><code>inline: true</code>, <code>element</code>: a value in a sentence, as <code>&lt;bi-value&gt;</code>. What <code>render</code> returns sits in the text: no card, no
+title, no overlay, no download button. While it loads it shows "…"; for no value or an error a "—", the message on
+hover and for screen readers. Its query, its filters and <code>data-value</code> work as for any element.</p>
+<h3 id="a-composition-of-other-tags">A composition of other tags<a class="headerlink" href="#a-composition-of-other-tags" title="Permanent link">¶</a></h3>
+<p><code>query: false</code>: no query of its own, it writes other tags from its attributes and the view (<code>&lt;measures-explorer&gt;</code>).
+<code>uses</code> lists the tags it writes: the page says which one it has not loaded. <code>ctx</code> gives it what such a layout needs:</p>
+<table>
+<thead>
+<tr>
+<th><code>ctx</code></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>await dictionary()</code></td>
+<td>The measures and dimensions it shows, with their labels: those of its <code>measure</code> and <code>by</code>, else those the engine declares; and the comparisons the engine takes. <code>{ table, measures, dimensions, comparisons: [{ name, label }], label(name) }</code></td>
+</tr>
+<tr>
+<td><code>comparison(dictionary)</code></td>
+<td>The comparison in force: the view value <code>compare</code> (an <code>&lt;option-filter variable="compare"&gt;</code>), else its <code>compare</code> (without a value, the option of the page); <code>null</code> for none</td>
+</tr>
+<tr>
+<td><code>grain()</code></td>
+<td>The grain of time in force: the view value <code>grain</code>, else its <code>time</code>, else one that suits the period</td>
+</tr>
+<tr>
+<td><code>period(comparison)</code></td>
+<td>The period of the page as text, and the one compared with: <code>{ text, previous }</code></td>
+</tr>
+<tr>
+<td><code>forward(...names)</code></td>
+<td>The attributes each part takes, ready for its tag: <code>table</code>, <code>where</code>, <code>date-column</code>, <code>param-*</code> as written, and the names given: <code>`&lt;line-chart ${ctx.forward('format')} measure="revenue"&gt;`</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="view-values-of-a-composition">View values of a composition<a class="headerlink" href="#view-values-of-a-composition" title="Permanent link">¶</a></h4>
+<p>The view values the HTML of an element with <code>query: false</code> reads and writes (<code>$measure|revenue</code>, <code>data-set</code>, <code>sets</code>,
+<code>&lt;option-filter variable&gt;</code>) are its own: kept in the view of the page as <code>&lt;scope&gt;.&lt;name&gt;</code>, the scope being the <code>id</code> of
+the element, else its tag (<code>measures-explorer</code>, then <code>measures-explorer-2</code>...). Two explorers of one page do not share
+their measure, and the address says <code>v.sales.measure=orders</code> for <code>&lt;measures-explorer id="sales"&gt;</code>. <code>ctx.view</code> holds them
+without the scope, <code>ctx.page</code> the whole view. <code>scope: 'page'</code> keeps them in the view of the page; <code>escape(attrs, view)</code>
+returns the view values Escape writes.</p>
+<h3 id="the-other-keys">The other keys<a class="headerlink" href="#the-other-keys" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>example</code></td>
+<td>One tag, for a model. Without it, the tag and its required attributes with usual values</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>How the outputs and the validator treat it: <code>chart</code>, <code>value</code>, <code>table</code>, <code>explore</code> or <code>filter</code>. Derived: an <code>echarts</code> is a <code>chart</code>; an <code>element</code> with one <code>measure</code> a <code>value</code>, with <code>by</code> or <code>measures</code> a <code>table</code>, without a query an <code>explore</code></td>
+</tr>
+<tr>
+<td><code>query</code></td>
+<td><code>false</code>, or what changes the query of its attributes: <code>sort(attrs)</code> (<code>{ sort_by, sort_ascending }</code>), <code>spec(spec, attrs)</code> (the query changed: a dimension more, a limit), <code>extras(spec, attrs, state)</code> (other queries by name, read in <code>data.extras</code>, <code>null</code> for one that failed), <code>answer(spec, attrs, query)</code> (above), <code>breakdownLimit</code></td>
+</tr>
+<tr>
+<td><code>check</code></td>
+<td>What it cannot draw, as rules (<a href="#check">below</a>)</td>
+</tr>
+<tr>
+<td><code>maps</code></td>
+<td><code>echarts</code>: <code>{ name: GeoJSON }</code>, registered on ECharts before <code>render</code>, in the page and in the images</td>
+</tr>
+<tr>
+<td><code>describe</code></td>
+<td><code>echarts</code>: <code>{ name: { en, fr }, total, measures(spec, attrs) }</code>, the name of the chart for screen readers</td>
+</tr>
+<tr>
+<td><code>outputs</code></td>
+<td>What the outputs do with it (<a href="#outputs">below</a>)</td>
+</tr>
+</tbody>
+</table>
+<p>A definition written in an earlier shape (<code>manifest</code>, <code>option</code>, <code>html</code>, <code>figure</code>, <code>compose</code>, <code>requires</code>, <code>mount</code>, a
+class) is refused, with the form to write instead.</p>
+<h3 id="the-rest-of-ctx">The rest of <code>ctx</code><a class="headerlink" href="#the-rest-of-ctx" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th><code>ctx</code></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>formatOf(column)</code>, <code>attr(name)</code>, <code>spec</code></td>
+<td>The format of a column, an attribute as written (<code>null</code> when absent), the query asked</td>
 </tr>
 <tr>
 <td><code>selection</code>, <code>selected(value)</code></td>
 <td>The values of <code>by</code> selected in the page</td>
 </tr>
 <tr>
-<td><code>colors</code>, <code>color(written, fallback)</code>, <code>fade(color, alpha)</code>, <code>mix(t, from, to)</code>, <code>printing</code>, <code>width</code>, <code>locale</code></td>
-<td>The colours of the theme, a colour of an attribute (<code>var(--name)</code> read from the page), whether it is drawn for paper or an image, the width in pixels</td>
+<td><code>color(written, fallback)</code>, <code>fade(color, alpha)</code>, <code>mix(t, from, to)</code>, <code>printing</code>, <code>width</code>, <code>locale</code></td>
+<td>A colour of an attribute (<code>var(--name)</code> read from the page), colours computed from those of the theme, whether it is drawn for paper or an image, the width in pixels</td>
+</tr>
+<tr>
+<td><code>query(spec)</code>, <code>filter(dimension, condition)</code>, <code>filters</code></td>
+<td>Another answer, a filter it sets, the filters of the page (<a href="#actions-click-and-ctxfilter">above</a>)</td>
 </tr>
 <tr>
 <td><code>selectable(values, { index })</code>, <code>selectionOf(dimension)</code>, <code>legend(values, dimension)</code>, <code>send(type, detail)</code></td>
@@ -5096,18 +5133,16 @@ them, <code>height</code> for <code>echarts</code>, <code>sort-by</code> and <co
 <td><code>element</code>: <code>{ checked, excluded }</code> of a value, a click that filters on it</td>
 </tr>
 <tr>
-<td><code>view</code>, <code>page</code>, <code>filters</code>, <code>dateRange</code>, <code>options</code>, <code>attrs</code>, <code>query(spec)</code>, <code>capabilities()</code>, <code>lang</code></td>
-<td><code>element</code>: its view values and those of the page, the state of the page, its attributes, an answer of another query (kept while the spec does not change), the capabilities of the engine</td>
+<td><code>view</code>, <code>page</code>, <code>dateRange</code>, <code>options</code>, <code>attrs</code>, <code>capabilities()</code>, <code>lang</code></td>
+<td><code>element</code>: its view values and those of the page, the state of the page, its attributes, the capabilities of the engine</td>
+</tr>
+<tr>
+<td><code>answer</code>, <code>extras</code> (in <code>data</code>)</td>
+<td>The answer as the engine gave it, the answers of <code>query.extras</code> by name</td>
 </tr>
 </tbody>
 </table>
-<h3 id="view-values-of-a-composition">View values of a composition<a class="headerlink" href="#view-values-of-a-composition" title="Permanent link">¶</a></h3>
-<p>The view values the HTML of an element with <code>query: false</code> reads and writes (<code>$measure|revenue</code>, <code>data-set</code>, <code>sets</code>,
-<code>&lt;option-filter variable&gt;</code>) are its own: kept in the view of the page as <code>&lt;scope&gt;.&lt;name&gt;</code>, the scope being the <code>id</code> of
-the element, else its tag (<code>measures-explorer</code>, then <code>measures-explorer-2</code>...). Two explorers of one page do not share
-their measure, and the address says <code>v.sales.measure=orders</code> for <code>&lt;measures-explorer id="sales"&gt;</code>. <code>ctx.view</code> holds them
-without the scope, <code>ctx.page</code> the whole view. <code>scope: 'page'</code> keeps them in the view of the page.</p>
-<h2 id="check"><code>check</code><a class="headerlink" href="#check" title="Permanent link">¶</a></h2>
+<h3 id="check"><code>check</code><a class="headerlink" href="#check" title="Permanent link">¶</a></h3>
 <div class="highlight"><pre><span></span><code><span class="nx">check</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
 <span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">measure</span><span class="o">:</span><span class="w"> </span><span class="s1">'count&gt;1'</span><span class="p">,</span><span class="w"> </span><span class="nx">by</span><span class="o">:</span><span class="w"> </span><span class="s1">'written'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">code</span><span class="o">:</span><span class="w"> </span><span class="s1">'several-measures'</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="s1">'&lt;acme-funnel&gt; with by takes one measure.'</span><span class="w"> </span><span class="p">},</span>
 <span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">bins</span><span class="o">:</span><span class="w"> </span><span class="s1">'not integer'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">bins</span><span class="o">:</span><span class="w"> </span><span class="s1">'number&lt;2'</span><span class="w"> </span><span class="p">}],</span><span class="w"> </span><span class="nx">code</span><span class="o">:</span><span class="w"> </span><span class="s1">'invalid-value'</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="s1">'&lt;acme-hist&gt;: bins is a whole number, 2 or more.'</span><span class="w"> </span><span class="p">},</span>
@@ -5117,7 +5152,7 @@ without the scope, <code>ctx.page</code> the whole view. <code>scope: 'page'</co
 <p>A rule is broken when its <code>if</code> holds: an object holds when each of its attributes passes its tests (one test, or a list
 of them, all passing), a list of objects when one of them does. The first rule broken is reported: its <code>code</code>
 (<code>invalid-value</code>, <code>several-measures</code>, <code>missing-attribute</code>...) and its <code>message</code>, in which <code>{name}</code> is the first value of
-that attribute as written.</p>
+that attribute as written. The page shows it in the component, the validators report it.</p>
 <table>
 <thead>
 <tr>
@@ -5152,7 +5187,7 @@ that attribute as written.</p>
 </tr>
 </tbody>
 </table>
-<h2 id="outputs"><code>outputs</code><a class="headerlink" href="#outputs" title="Permanent link">¶</a></h2>
+<h3 id="outputs"><code>outputs</code><a class="headerlink" href="#outputs" title="Permanent link">¶</a></h3>
 <p>What the <a href="../outputs/">outputs</a> (email, Teams, Slack, Google Chat, XLSX, PNG) do with it. Without it, an <code>echarts</code> is
 an image of its option in an email and a PNG and a table of its data in a message; an <code>element</code> of one measure is a key
 figure everywhere but in a PNG; any other <code>element</code> is drawn by the live page only.</p>
@@ -5192,7 +5227,7 @@ figure everywhere but in a PNG; any other <code>element</code> is drawn by the l
 </code></pre></div>
 <p>The block, <code>&lt;script type="application/json" data-bi-definition&gt;</code>, holds the data of the definition: <code>tag</code>, <code>type</code>,
 <code>kind</code>, <code>summary</code>, <code>example</code>, <code>attributes</code>, <code>check</code>, <code>query</code> (<code>false</code>, or <code>breakdownLimit</code>), <code>uses</code>, <code>scope</code>. The
-script gives the same <code>tag</code> and the code: <code>render</code>, <code>css</code>, <code>mount</code>..., the functions of <code>query</code>, <code>outputs</code>. The page
+script gives the same <code>tag</code> and the code: <code>render</code>, <code>css</code>, <code>update</code>..., the functions of <code>query</code>, <code>outputs</code>. The page
 joins the two by their tag; <code>define()</code> refuses a key written in both.</p>
 <p>The validators, in JavaScript and in Python, read the block only, as JSON, and never run the script: the tag is then
 checked as any other, and what <code>define</code> would refuse (a tag of the library, a definition without <code>summary</code>, a rule of
@@ -5238,6 +5273,10 @@ components of the library the bundle holds. Give it as <code>components=</code>,
 definition, as above, and <code>outputs</code>), <code>index.js</code> (<code>drawBuiltin(declaration, { tag, render })</code>: what draws it, which
 only the page loads) and, for some, <code>outputs.js</code> (the block of the outputs, which only the outputs load). So the
 validator, the Host and the outputs carry no drawing code. A file of your own stays one object.</p>
+<p>Every chart, value and composition of the library is written so, with the keys above. The tables (<code>&lt;data-table&gt;</code>,
+<code>&lt;table-columns&gt;</code>, <code>&lt;tables-list&gt;</code>) still are classes of the library, until they are written so too. The filters
+(<code>&lt;period-filter&gt;</code>, <code>&lt;value-filter&gt;</code>, <code>&lt;option-filter&gt;</code>), <code>&lt;tab-group&gt;</code> and <code>&lt;bi-markdown&gt;</code> are not data components: they
+ask no answer to draw, and stay classes of the library.</p>
 
 
 
