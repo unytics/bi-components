@@ -197,7 +197,7 @@ export function mergeState(query, state, { prefix = '' } = {}) {
 
 const part = (mode) => (mode === 'hash' ? 'hash' : 'search');
 
-// The keys `x.<name>` <measures-explorer> wrote in the address before 1.30.0: refused, with what to write instead (its
+// The keys `x.<name>` <measures-explorer> wrote in the address in older versions: refused, with what to write instead (its
 // values are now those of the view, `v.<scope>.<name>`, src/view.js). [] when the address has none.
 const EXPLORER_KEYS = ['view', 'measure', 'dimension', 'rows', 'sort', 'compare', 'grain', 'exclude', 'search'];
 
@@ -233,7 +233,7 @@ export function readUrlState({ prefix = '', mode, window: win = globalThis.windo
   const stale = staleExplorerKeys(params, { prefix });
   if (stale.length && !warned.has(stale.join())) {
     warned.add(stale.join());
-    console.warn(`The address has keys of <measures-explorer> that it no longer reads (before 1.30.0): ${stale.join('; ')}. With an id, the explorer reads v.<id>.<name>.`);
+    console.warn(`The address has keys of <measures-explorer> that it no longer reads (written by an older version): ${stale.join('; ')}. With an id, the explorer reads v.<id>.<name>.`);
   }
   return {
     ...(Object.keys(filters).length ? { filters } : {}),
