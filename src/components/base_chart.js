@@ -161,8 +161,12 @@ function firstRenderDone() {
   }, 0);
 }
 
+// HTMLElement where there is one: the modules of the components also load in Node (the validators, the outputs, the
+// manifest), where nothing is drawn. `extends HTMLElement` written as such: Babel in loose mode (Docusaurus, Create
+// React App) constructs a native class only when it reads its name there, and would call HTMLElement as a function
+const Element = typeof HTMLElement === 'undefined' ? class {} : class extends HTMLElement {};
 
-class ChartElement extends HTMLElement {
+class ChartElement extends Element {
 
   // An attribute is read through the view of the page (src/view.js): measure="$measure|revenue" is "revenue" until
   // a click sets the view value `measure`. Everything a component reads goes through these three.

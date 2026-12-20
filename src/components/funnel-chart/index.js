@@ -1,12 +1,52 @@
-// <funnel-chart>: its declaration (declaration.js) and its drawing, an ECharts option (type echarts,
-// echarts.js).
-import declaration from './declaration.js';
+// <funnel-chart measure="visits, carts, orders">: each measure a step, in the order written.
+// <funnel-chart by="step" measure="users">: one step per value, biggest first or in the order of sort-by; a click
+// filters on it.
+//
+// One definition (src/registry.js) of type echarts: its option, and its block in the outputs.
+import { defineBuiltin } from '../../registry.js';
+import { splitList } from '../../query_spec.js';
 import { funnelSteps, namesOf } from '../chart_shapes.js';
-import { drawBuiltin } from '../../registry.js';
-import '../echarts.js';
 
-const drawing = {
+export default defineBuiltin({
   tag: 'funnel-chart',
+  type: 'echarts',
+  summary: 'The steps of a process, each with its share of the first: one measure per step, or one measure by a dimension (biggest first, or in the order of sort-by).',
+  example: '<funnel-chart measure="visits, carts, orders"></funnel-chart>',
+  attributes: { table: {}, measures: { required: true }, by: {} },
+  describe: { name: { en: 'Funnel chart', fr: 'Entonnoir' } },
+
+  check: [
+    { if: { measure: 'count>1', by: 'count>0' }, code: 'several-measures', message: '<funnel-chart> with by takes one measure: by="step" measure="users". Without by, each measure is a step: measure="visits, carts, orders".' },
+    { if: { measure: 'count=1', by: 'count=0' }, code: 'several-measures', message: '<funnel-chart> without by takes a measure per step: measure="visits, carts, orders". With one measure, add by="step".' },
+  ],
+  query: {
+    sort: (attrs) => ({ sort_by: splitList(attrs.measure)[0] || null, sort_ascending: false }),
+    // With by, one measure; without, one row holding every step
+    spec: (spec, attrs) => (splitList(attrs.by).length ? { ...spec, measures: spec.measures.slice(0, 1) } : spec),
+  },
+
+  outputs: {
+    verdicts: {
+      email: 'pass', xlsx: 'pass', png: 'pass',
+      teams: { simplified: 'is drawn as horizontal bars of its steps in Teams' },
+      slack: { simplified: 'is drawn as bars of its steps in Slack' },
+      google_chat: { simplified: 'is drawn as text bars with shares in Google Chat' },
+    },
+    // Horizontal bars, with the share of the first step: Teams and the images draw them, Slack as vertical bars
+    shape: 'horizontal-bars',
+    // The block of its shape (src/outputs/content.js): in the outputs only
+    block(answer, ctx) {
+      const { spec, by } = ctx;
+      const steps = funnelSteps(answer.rows, { measures: spec.measures, by, labels: namesOf(spec.measures, ctx) });
+      return {
+        categories: steps.map((step) => ctx.labelText(step.name)),
+        series: [{ name: ctx.label(spec.measures[0]), kind: 'main', values: steps.map((step) => step.value), format: ctx.formatOf(spec.measures[0]) }],
+        shares: steps.map((step) => step.share),
+      };
+    },
+  },
+
+  // What draws it, in the page only
   render({ answer }, ctx) {
     const { spec, by } = ctx;
     const steps = funnelSteps(answer.rows, { measures: spec.measures, by, labels: namesOf(spec.measures, ctx) });
@@ -63,7 +103,4 @@ const drawing = {
       }],
     };
   },
-
-};
-
-drawBuiltin(declaration, drawing);
+});

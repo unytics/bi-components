@@ -4737,7 +4737,7 @@ before 2.0: pin the version of the library a bundle is built with.</p>
 <span class="nx">defineAcme</span><span class="p">({</span><span class="w"> </span><span class="nx">define</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// the module --components of the command line takes</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>bi-components
-npm<span class="w"> </span>install<span class="w"> </span>--save-dev<span class="w"> </span>esbuild
+npm<span class="w"> </span>install<span class="w"> </span>--save-dev<span class="w"> </span>esbuild<span class="w"> </span>acorn
 npx<span class="w"> </span>bi-components<span class="w"> </span>bundle<span class="w"> </span>entry.js<span class="w"> </span>-o<span class="w"> </span>public/bi/bi-components-acme.js
 </code></pre></div>
 <p><code>public/bi/</code> then holds:</p>
@@ -4764,10 +4764,12 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>bundle<span clas
 </tbody>
 </table>
 <p>Each component of the library is one entry, <code>bi-components/tags/&lt;tag&gt;</code>, for the twenty data components
-(<code>bar-chart</code>, <code>score-card</code>, <code>data-table</code>, <code>measures-explorer</code>...). The filters, the tabs, the layout tags,
-<code>&lt;bi-markdown&gt;</code> and the outputs are in the core. A component that draws with other tags (<code>uses</code>)
+(<code>bar-chart</code>, <code>score-card</code>, <code>data-table</code>, <code>measures-explorer</code>...): its definition only. The filters, the tabs, the
+layout tags, <code>&lt;bi-markdown&gt;</code>, the outputs and the classes the components are drawn with (ECharts, HTML) are in the
+core: a bundle imports <code>bi-components/core</code> first, else no tag is drawn. A component that draws with other tags (<code>uses</code>)
 (<code>&lt;measures-explorer&gt;</code>, <code>&lt;bar-chart-grid&gt;</code>) needs them in the bundle: else <code>bi-components bundle</code> fails, and says which
-imports to add. esbuild is a dependency of your project: the library does not install it.</p>
+imports to add. esbuild and acorn (which reads the definitions of the components) are dependencies of your project:
+the library does not install them.</p>
 <p>The entry is also read in Node, to write the manifest: a module of components must not use the page when it is
 imported (import a library that needs the page inside <code>render</code> or <code>mount</code>).</p>
 <h2 id="use-it">Use it<a class="headerlink" href="#use-it" title="Permanent link">¶</a></h2>

@@ -44,15 +44,12 @@
 //   - problems: what no static output can draw, as data (src/verdicts.js): [{ needs, if, reason }]
 //   Without, a chart becomes an image of its option in the email and the PNG, and a table of its answer in a message.
 //
-// The library keeps each of its own definitions in one folder, src/components/<tag>/, split in files: a declaration
-// (declaration.js: its data, describe, outputs), which the validator, the outputs and the Host read, a drawing
-// (index.js: render, css..., with its CSS), which only the page loads, and, for some, the block function of the outputs
-// (outputs.js), which only the outputs load. index.js registers it (drawBuiltin(declaration, drawing)) and imports
-// shared helpers only, never another component; the list of the components of the library is
-// src/components/declarations.js (declarations) and src/components/index.js (the page). A drawing of the library may
-// still give a class instead (`element`: the tables, their sorting, pages and pivots), which a definition outside it
-// cannot.
-// A definition outside the library is one object, both at once.
+// The library writes each of its own definitions the same way, one object in one file, src/components/<tag>/index.js
+// (export default defineBuiltin({ ... })), which imports shared helpers only, never another component; the list of
+// the components of the library, in their order, is src/components/index.js. The build leaves out of each bundle the
+// keys it does not run (bin/define_keys.mjs): the Host and the validators get its data, the outputs its data and
+// outputs.block, the page its data and what draws it. A definition of the library may give a class instead of render
+// (`element`: the tables, their sorting, pages and pivots), which a definition outside it cannot.
 //
 // No DOM needed: in the browser, the module of each type gives its class (setTypeClass), and each definition becomes
 // a custom element as soon as the class of its type and its drawing are known, in any order.
@@ -66,7 +63,7 @@
 import { buildQuerySpec } from './query_spec.js';
 import { verdictsProblem } from './verdicts.js';
 import { checkProblem } from './checks.js';
-import { CODE_KEYS, TYPES, deriveShape } from './definition_shape.js';
+import { TYPES, deriveShape } from './definition_shape.js';
 import { LIBRARY, VALUE_LIBRARY } from './attributes.js';
 
 const DEFINITIONS = new Map();
@@ -134,9 +131,10 @@ function checkDrawing(tag, definition) {
   }
 }
 
-// A definition (outside the library), or the declaration of one of the library (builtin: what draws it comes later)
-// -> the entry of the registry: its data read (manifest, query), what draws it
-function entryOf(definition, { builtin }) {
+// A definition -> the entry of the registry: its data read (manifest, query), what draws it. builtin: one of the
+// library (src/components/<tag>/index.js), which may come without what draws it (the build of the Host, of the
+// validators and of the outputs leaves it out: bin/define_keys.mjs); again: it replaces the entry of its tag.
+function entryOf(definition, { builtin, again = false }) {
   if (!definition || typeof definition !== 'object') {
     throw refuse(`takes one object: { tag, type: 'echarts' | 'element', summary, attributes, render(data, ctx) }.`);
   }
@@ -144,7 +142,7 @@ function entryOf(definition, { builtin }) {
   if (typeof tag !== 'string' || !TAG.test(tag)) {
     throw refuse(`tag "${tag}" is not the name of a custom element: lower case words joined by "-", such as acme-gauge.`);
   }
-  if (DEFINITIONS.has(tag)) {
+  if (DEFINITIONS.has(tag) && !again) {
     throw refuse(`<${tag}> is already defined.`);
   }
   if (!builtin) {
@@ -159,14 +157,20 @@ function entryOf(definition, { builtin }) {
     throw refuse(`<${tag}>: ${problem}`);
   }
   const read = deriveShape(definition, SHARED, exampleOf);
-  if (builtin) {
-    const drawn = [...CODE_KEYS[definition.type].filter((key) => !['describe', 'outputs'].includes(key)), 'element'].filter((key) => definition[key] !== undefined);
-    if (drawn.length) {
-      throw refuse(`<${tag}>: the declaration of a component of the library draws nothing: ${drawn.join(', ')} go in its drawing (index.js).`);
+  // What draws it: always outside the library; in the library, where its bundle kept it. A class (element) is the
+  // library's only (the tables)
+  const drawn = !builtin || drawsIn(definition);
+  if (definition.element !== undefined) {
+    if (typeof definition.element !== 'function') {
+      throw refuse(`<${tag}>: element is a class.`);
     }
+    checkCode(tag, definition);
+  }
+  else if (drawn) {
+    checkDrawing(tag, definition);
   }
   else {
-    checkDrawing(tag, definition);
+    checkCode(tag, definition);
   }
   const check = read.query.check;
   if (check !== undefined && checkProblem(check)) {
@@ -183,8 +187,10 @@ function entryOf(definition, { builtin }) {
     }
   }
   const { attributes: _attributes, query: _query, check: _check, kind: _kind, summary: _summary, example: _example, semanticExample: _semantic, ...rest } = definition;
-  return { ...rest, manifest: read.manifest, query: read.query, builtin, source: definition };
+  return { ...rest, manifest: read.manifest, query: read.query, builtin, source: definition, drawn };
 }
+
+const drawsIn = (definition) => ['render', 'update', 'element'].some((key) => definition[key] !== undefined);
 
 function add(definition, { builtin }) {
   const entry = Object.freeze(entryOf(definition, { builtin }));
@@ -201,59 +207,30 @@ export function define(definition) {
   return add(definition, { builtin: false });
 }
 
-// The declaration of a component of the library (src/components/<tag>/declaration.js): everything but what draws it.
-// Declared once: the list of the library (src/components/declarations.js) and the module of the component may both declare it.
-export function declareBuiltin(declaration) {
-  const declared = DEFINITIONS.get(declaration?.tag);
-  return declared?.builtin ? declared : add(declaration, { builtin: true });
-}
-
-// A component of the library in the page (src/components/<tag>/index.js): its declaration, and its drawing { tag,
-// render, click, css, actions, update, unmount, inline, maps, title, empty, check(spec, attrs), query: { answer } }.
-// check: what the drawing cannot draw, checked by the page before the query; query.answer, the answer asked in several
-// queries (the validator and the outputs run neither).
-export function drawBuiltin(declaration, drawing) {
-  const declared = declareBuiltin(declaration);
-  if (drawing?.tag !== declared.tag) {
-    throw refuse(`the drawing of <${drawing?.tag}> is not that of <${declared.tag}>.`);
+// A component of the library: src/components/<tag>/index.js, export default defineBuiltin({ ... }), the object define
+// takes, with two keys of the library only: element (a class: the tables) and pageCheck(spec, attrs) (what its drawing
+// cannot draw, checked by the page before the query). Each bundle gets the keys it runs (bin/define_keys.mjs). Defined
+// once per realm; a second module of the same tag that brings more (what draws it, outputs.block: the modules of src/
+// next to a stripped build of the package, dist/lib/) completes the entry, in its place.
+export function defineBuiltin(definition) {
+  const declared = DEFINITIONS.get(definition?.tag);
+  if (!declared?.builtin) {
+    return add(definition, { builtin: true });
   }
-  if (declared.drawn) {
+  const more = (!declared.drawn && drawsIn(definition)) || (typeof definition.outputs?.block === 'function' && typeof declared.outputs?.block !== 'function');
+  if (!more) {
     return declared;
   }
-  const { tag: _tag, check, element, query, ...code } = drawing;
-  const unknown = Object.keys(code).filter((key) => !CODE_KEYS[declared.type].includes(key) || ['describe', 'outputs'].includes(key));
-  // query.answer, which only the page runs (the outputs ask the query once): with the drawing
-  if (query && Object.keys(query).some((key) => key !== 'answer')) {
-    unknown.push('query (but its answer)');
-  }
-  if (unknown.length || (element !== undefined && typeof element !== 'function')) {
-    throw refuse(`the drawing of <${declared.tag}> (type ${declared.type}) gives ${CODE_KEYS[declared.type].filter((key) => !['describe', 'outputs'].includes(key)).join(', ')}, or element (a class)${unknown.length ? `, not ${unknown.join(', ')}` : ''}.`);
-  }
-  if (element) {
-    checkCode(declared.tag, code);
-  }
-  else {
-    checkDrawing(declared.tag, { ...code, type: declared.type });
-  }
-  const entry = Object.freeze({ ...declared, ...code, ...(element ? { element } : {}), ...(check ? { pageCheck: check } : {}), ...(query ? { query: { ...declared.query, ...query } } : {}), drawn: true });
+  const { source } = declared;
+  const merged = {
+    ...source,
+    ...definition,
+    query: definition.query === false ? false : { ...source.query, ...definition.query },
+    outputs: { ...source.outputs, ...definition.outputs },
+  };
+  const entry = Object.freeze(entryOf(merged, { builtin: true, again: true }));
   DEFINITIONS.set(entry.tag, entry);
   defineElement(entry);
-  return entry;
-}
-
-// The block of a component of the library in the static outputs (src/components/<tag>/outputs.js): outputs.block of its
-// declaration, a function (answer, ctx) -> the block of its shape. Only the outputs load it, so that the validator and
-// the Host carry no drawing code.
-export function drawOutputs(declaration, { tag, block }) {
-  const declared = declareBuiltin(declaration);
-  if (tag !== declared.tag || typeof block !== 'function') {
-    throw refuse(`the block of <${tag}> is a function (answer, ctx), for <${declared.tag}>.`);
-  }
-  if (typeof declared.outputs?.block === 'function') {
-    return declared;
-  }
-  const entry = Object.freeze({ ...declared, outputs: { ...declared.outputs, block } });
-  DEFINITIONS.set(entry.tag, entry);
   return entry;
 }
 

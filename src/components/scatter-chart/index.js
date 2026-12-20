@@ -1,12 +1,14 @@
-// <scatter-chart by="store" measure="revenue, margin_rate" size="orders" color="region">: its declaration
-// (declaration.js) and its drawing, an ECharts option (type echarts, echarts.js). The points come
-// from the pure functions of chart_shapes.js.
-import declaration from './declaration.js';
-import { displayName } from '../../query_spec.js';
+// <scatter-chart by="store" measure="revenue, margin_rate" size="orders" color="region">: one point per value of by,
+// placed by two measures, X then Y; size, a third measure, its area; color, a column that describes by, its colour.
+//
+// One definition (src/registry.js) of type echarts: its option, from the pure functions of chart_shapes.js, and its
+// points in the outputs.
+import { defineBuiltin } from '../../registry.js';
+import { displayName, splitList } from '../../query_spec.js';
+import { measureName, pointSize, SCATTER_LIMIT, scatterPoints } from '../chart_shapes.js';
 import { answerLabels } from '../../export.js';
-import { measureName, pointSize, scatterPoints } from '../chart_shapes.js';
-import { drawBuiltin } from '../../registry.js';
-import '../echarts.js';
+
+const cannot = { refused: 'cannot be drawn in {channel}: take it out of include, or use a data-table' };
 
 function option(answer, ctx) {
   const { rows } = answer;
@@ -79,4 +81,55 @@ function option(answer, ctx) {
   };
 }
 
-drawBuiltin(declaration, { tag: 'scatter-chart', render: ({ answer }, ctx) => option(answer, ctx) });
+export default defineBuiltin({
+  tag: 'scatter-chart',
+  type: 'echarts',
+  summary: 'One point per value of by, placed by two measures, X then Y. 2000 points at most, unless limit says otherwise.',
+  example: '<scatter-chart measure="revenue, margin_rate" by="store" size="orders" color="region"></scatter-chart>',
+  attributes: {
+    table: {},
+    measures: { required: true },
+    by: { required: true },
+    size: { type: 'measure', description: 'A third measure: the area of each point.' },
+    color: { type: 'dimension', description: 'A column that describes by (the region of a store): one color per value, with a legend.' },
+  },
+  describe: { name: { en: 'Scatter chart', fr: 'Nuage de points' } },
+  check: [
+    { if: { measure: ['count>0', 'count!=2'] }, code: 'several-measures', message: '<scatter-chart> takes two measures, X then Y: measure="revenue, margin_rate". A third one goes in size="...", the area of the points.' },
+  ],
+  query: {
+    // The points kept under limit are the biggest on X
+    sort: (attrs) => ({ sort_by: splitList(attrs.measure)[0] || null, sort_ascending: false }),
+    // X, Y, then the size; the color describes by, as the attributes of a <data-table>
+    spec(spec, attrs) {
+      const size = (attrs.size || '').trim();
+      const color = (attrs.color || '').trim();
+      const attributes = [...(spec.attributes || []), ...(color ? [color] : [])];
+      return {
+        ...spec,
+        measures: [...spec.measures, ...(size ? [size] : [])],
+        attributes: spec.mode === 'semantic' && !attributes.length ? null : attributes,
+        limit: spec.limit ?? SCATTER_LIMIT,
+      };
+    },
+  },
+
+  outputs: {
+    verdicts: { email: 'pass', xlsx: 'pass', png: 'pass', teams: cannot, slack: cannot, google_chat: cannot },
+    shape: 'points',
+    // The block of its shape (src/outputs/content.js): in the outputs only
+    block(answer, ctx) {
+      const [x, y, size] = ctx.spec.measures;
+      const color = (ctx.attr('color') || '').trim() || null;
+      const { groups } = scatterPoints(answer.rows || [], { by: ctx.by, x, y, size: size || null, color });
+      return {
+        points: groups.flatMap((group) => group.points),
+        axes: { x: { name: ctx.label(x), format: ctx.formatOf(x) }, y: { name: ctx.label(y), format: ctx.formatOf(y) } },
+        series: [],
+      };
+    },
+  },
+
+  // What draws it, in the page only
+  render: ({ answer }, ctx) => option(answer, ctx),
+});

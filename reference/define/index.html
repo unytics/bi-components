@@ -5269,12 +5269,17 @@ components of the library the bundle holds. Give it as <code>components=</code>,
 <span class="n">Artifact</span><span class="p">(</span><span class="n">html</span><span class="p">)</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">rights</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">components</span><span class="o">=</span><span class="p">[</span><span class="s2">"acme-components.mjs"</span><span class="p">])</span>  <span class="c1"># the renderer loads the module</span>
 </code></pre></div>
 <h2 id="how-the-library-writes-its-own">How the library writes its own<a class="headerlink" href="#how-the-library-writes-its-own" title="Permanent link">¶</a></h2>
-<p>Each data component of the library is one folder, <code>src/components/&lt;tag&gt;/</code>: <code>declaration.js</code> (the data of its
-definition, as above, and <code>outputs</code>), <code>index.js</code> (<code>drawBuiltin(declaration, { tag, render })</code>: what draws it, which
-only the page loads) and, for some, <code>outputs.js</code> (the block of the outputs, which only the outputs load). So the
-validator, the Host and the outputs carry no drawing code. A file of your own stays one object.</p>
-<p>Every chart, value and composition of the library is written so, with the keys above. The tables (<code>&lt;data-table&gt;</code>,
-<code>&lt;table-columns&gt;</code>, <code>&lt;tables-list&gt;</code>) still are classes of the library, until they are written so too. The filters
+<p>Each data component of the library is one object, the one <code>define</code> takes, in one file:
+<code>src/components/&lt;tag&gt;/index.js</code>, <code>export default defineBuiltin({ tag, type, summary, attributes, query, outputs,
+render, ... })</code>. Two keys are the library's only: <code>element</code> (a class: the tables) and <code>pageCheck(spec, attrs)</code> (what
+its drawing cannot draw, checked by the page before the query). The build gives each bundle the keys it runs
+(<code>bin/define_keys.mjs</code>): the Host and the validators the data, the outputs the data and <code>outputs.block</code>, the page the
+data and what draws. So the validator, the Host and the outputs carry no drawing code, and neither do the entries of
+the package an application bundles (<code>bi-components/manifest</code>, <code>/validate</code>, <code>/render</code>...: <code>dist/lib/</code>). A key the build
+leaves out is written on the object itself, on its <code>query</code> or its <code>outputs</code>, never through a spread or a computed
+name there: the build fails on those, with the line.</p>
+<p>Every chart, value, table and composition of the library is written so. The tables (<code>&lt;data-table&gt;</code>, <code>&lt;table-columns&gt;</code>,
+<code>&lt;tables-list&gt;</code>) give a class of the library as <code>element</code>. The filters
 (<code>&lt;period-filter&gt;</code>, <code>&lt;value-filter&gt;</code>, <code>&lt;option-filter&gt;</code>), <code>&lt;tab-group&gt;</code> and <code>&lt;bi-markdown&gt;</code> are not data components: they
 ask no answer to draw, and stay classes of the library.</p>
 

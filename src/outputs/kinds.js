@@ -3,12 +3,12 @@
 // Pure module: browser, Node; python/src/bi_components/outputs/ reads the same verdicts from the manifest of dist/.
 //
 // Each data component brings its verdicts, its shape and its block in its definition (src/registry.js,
-// src/components/<tag>/declaration.js): nothing here names a tag of the library but the layout tags, so that a component cannot be
+// src/components/<tag>/index.js): nothing here names a tag of the library but the layout tags, so that a component cannot be
 // forgotten by the outputs.
 import { definitionOf, definitions } from '../registry.js';
 import { KINDS, channelVerdicts, isKeyFigure, problemsOf, verdictsOf } from '../verdicts.js';
 import { elements } from './tree.js';
-import '../components/declarations.js';
+import '../components/index.js';
 
 export const OUTPUT_TAGS = Object.freeze({
   'output-email': 'email',

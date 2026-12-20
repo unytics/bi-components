@@ -1,13 +1,26 @@
-// <period-table>: its declaration (declaration.js) and its drawing, an element (src/components/element.js). Its first row is
-// the total of the whole period (and its change against the period compared); with a comparison and no by, a row of
-// the period before and a row of the change in percent follow. With by, a row per value of the dimension (its first
-// values by the measure, then the selected ones): a click on a row filters the page as a leaderboard does
-// (src/selection.js).
-import declaration from './declaration.js';
-import { splitList } from '../../query_spec.js';
-import { change, dayOf, mergePrevious, previousOf, timeColumn } from '../explorer_model.js';
-import { drawBuiltin } from '../../registry.js';
-import '../element.js';
+// <period-table measure="revenue" time="month" compare="previous" by="country">
+//
+// One definition (src/registry.js) of type element: a measure by period, a column per period.
+import { defineBuiltin } from '../../registry.js';
+import { valueCompare } from '../../attributes.js';
+import { comparisonMethod, splitList } from '../../query_spec.js';
+import { change, dayOf, LEADERBOARD_ROWS, mergePrevious, previousOf, previousSpec, timeColumn } from '../explorer_model.js';
+
+// The rows of a value by period asked at most: values x periods
+const SERIES_ROWS = 5000;
+
+function methodOf(attrs, state) {
+  try {
+    return comparisonMethod(attrs.compare ?? null, state.options?.period_comparison_method);
+  }
+  catch {
+    return null;
+  }
+}
+
+const sizeOf = (attrs) => parseInt(attrs.limit, 10) || LEADERBOARD_ROWS;
+const none = (spec) => (spec.mode === 'table' ? [] : null);
+const omit = (object, key) => Object.fromEntries(Object.entries(object || {}).filter(([name]) => name !== key));
 
 const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
 const CSS = `
@@ -56,8 +69,58 @@ const ratio = (ctx, value) => (isNumber(value) ? ctx.variationText({ value: Math
 // The colour of a change: none for a change too small to be written (ratio: "0%")
 const tone = (value) => (!isNumber(value) || Math.round(value * 1000) === 0 ? '' : value > 0 ? 'up' : 'down');
 
-const drawing = {
+export default defineBuiltin({
   tag: 'period-table',
+  type: 'element',
+  summary: 'A measure by period, a column per period: the total and its change, then the period before and the change, or a row per value of a dimension (a click filters the page).',
+  example: '<period-table measure="revenue" time="month" compare="previous" by="country"></period-table>',
+  attributes: {
+    table: {},
+    measure: { required: true },
+    time: { description: 'The period of a column: day, week, month (by default), quarter or year.' },
+    by: { type: 'dimension', description: 'A row per value of this dimension, its first values by the measure, then the selected ones. A click on a row filters the page.' },
+    limit: { description: 'The values of by shown (7).' },
+    compare: valueCompare,
+    format: {},
+    title: {},
+    where: {},
+    'date-column': {},
+    'sort-by': false,
+    download: false,
+  },
+
+  check: [
+    { if: { measure: 'count>1' }, code: 'several-measures', message: '<period-table> shows one measure: measure="{measure}".' },
+  ],
+  query: {
+    // The total by period
+    spec(spec) {
+      return { ...spec, dimensions: none(spec), sort_by: null, limit: null };
+    },
+    // The total of the whole period; with by, its first values and their periods (without its own filter: every
+    // value stays, the selected ones marked); with table, the same queries on the period compared
+    extras(spec, attrs, state) {
+      const [by] = splitList(attrs.by);
+      const method = spec.mode === 'table' ? methodOf(attrs, state) : null;
+      const total = { ...spec, date_granularity: null };
+      const top = by ? { ...total, dimensions: [by], filters: omit(spec.filters, by), sort_by: spec.measures[0], sort_ascending: false, limit: sizeOf(attrs) } : null;
+      const series = by ? { ...spec, dimensions: [by], filters: omit(spec.filters, by), period_comparison_method: null, limit: SERIES_ROWS } : null;
+      return {
+        total,
+        top,
+        series,
+        previous: previousSpec(spec, method),
+        total_previous: previousSpec(total, method),
+        top_previous: top ? previousSpec(top, method) : null,
+      };
+    },
+  },
+
+  outputs: {
+    verdicts: { '*': { refused: 'is a table of the page only, for now' } },
+  },
+
+  // What draws it, in the page only
   css: CSS,
   render({ answer }, ctx) {
     const { spec, extras } = ctx;
@@ -127,6 +190,4 @@ const drawing = {
       </div>`;
   },
   empty: false,
-};
-
-drawBuiltin(declaration, drawing);
+});

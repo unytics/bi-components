@@ -15,7 +15,7 @@ import './element.js';
 // What the page refuses of a definition: an earlier shape, said with the new form, and a type it does not know. The
 // rest of what is wrong is said by the validators, `bi-components manifest --components` and the tests
 // (src/definition_check.js), where a model or its author reads it.
-checkShapesWith((definition) => oldShape(definition) || (TYPES.includes(definition.type) ? null : `type is 'echarts' (render returns an ECharts option) or 'element' (render returns HTML), not ${JSON.stringify(definition.type)}.`));
+checkShapesWith((definition, _shared, options) => oldShape(definition, options) || (TYPES.includes(definition.type) ? null : `type is 'echarts' (render returns an ECharts option) or 'element' (render returns HTML), not ${JSON.stringify(definition.type)}.`));
 
 // The block of JSON of a tag in the page: what a dashboard writes of a component it defines, which the validators read
 // (src/definition_blocks.js), or null

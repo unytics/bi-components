@@ -4836,7 +4836,7 @@
 
 <span class="nx">defineAcme</span><span class="p">({</span><span class="w"> </span><span class="nx">define</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
-<p><code>npm install bi-components</code>, <code>npm install --save-dev esbuild</code>, then <code>npx bi-components bundle entry.js -o public/bi/bi-components-acme.js</code> writes the bundle, the files it loads and its manifest, <code>bi-components-acme.manifest.json</code>. A Host gives <code>embedDashboard</code> its address (<code>components</code>) and its manifest (<code>bundle</code>). A tag of the library left out is an error, <code>not-in-bundle</code>, that names the import to add. See <a href="../../reference/bundle/">A bundle of your own</a>.</p>
+<p><code>npm install bi-components</code>, <code>npm install --save-dev esbuild acorn</code>, then <code>npx bi-components bundle entry.js -o public/bi/bi-components-acme.js</code> writes the bundle, the files it loads and its manifest, <code>bi-components-acme.manifest.json</code>. A Host gives <code>embedDashboard</code> its address (<code>components</code>) and its manifest (<code>bundle</code>). A tag of the library left out is an error, <code>not-in-bundle</code>, that names the import to add. See <a href="../../reference/bundle/">A bundle of your own</a>.</p>
 <h3 id="tell-the-tools">Tell the tools<a class="headerlink" href="#tell-the-tools" title="Permanent link">¶</a></h3>
 <table>
 <thead>

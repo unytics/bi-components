@@ -14,7 +14,7 @@ import { FILTER_TAGS, definitionAt, isData, partsOf, scopeDocument, verdictOf } 
 import { queryKey } from './key.js';
 import { queryOf } from '../registry.js';
 import { isKeyFigure } from '../verdicts.js';
-import '../components/declarations.js';
+import '../components/index.js';
 import { todayIn } from './text.js';
 
 const OPTIONS_OF_THE_PAGE = ['date_granularity', 'period_comparison_method'];

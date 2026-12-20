@@ -1,14 +1,17 @@
-// <bar-chart-grid table="release_notes" measure="count(*)" by="release_note_type, product_name" time="month" limit="15" horizontal>
-// One small bar chart per dimension (and one line chart per grain of `time`), all cross-filtering each other.
-// Without `by` (table mode only), every text column of the table gets its chart.
+// <bar-chart-grid table="orders" measure="count(*)" by="channel, country" time="month" horizontal limit="8">: one bar chart
+// per dimension (and one line chart per grain of time), all cross-filtering each other.
 //
-// Its declaration (declaration.js) and its drawing, of type element without a query of its own: it asks the text
-// columns of its table (ctx.query) when by is absent, and writes <bar-chart> and <line-chart> (uses of its
-// declaration: the page defines them).
-import declaration from './declaration.js';
-import { drawBuiltin } from '../../registry.js';
+// One definition (src/registry.js) of type element without a query of its own: it asks the text columns of its table
+// when by is absent and writes its charts. The outputs draw its parts, a <bar-chart> per dimension of by.
+import { defineBuiltin } from '../../registry.js';
+import { BY_MISTAKES, GRANULARITIES, horizontal } from '../../attributes.js';
 import { splitList } from '../../query_spec.js';
-import '../element.js';
+
+const on = (value) => value !== null && value !== undefined && value !== 'false';
+const present = (attrs, name) => Object.hasOwn(attrs, name) && attrs[name] !== null;
+// The attributes every chart of the grid takes as written (ctx.forward in the page)
+const forwarded = (name) => ['table', 'measure', 'where', 'date-column', 'compare', 'format'].includes(name) || name.startsWith('param-');
+const cannot = { refused: 'cannot be drawn in {channel}: take it out of include, or use a bar-chart per dimension' };
 
 const CSS = `
   .container {
@@ -31,8 +34,51 @@ const CSS = `
 // The dimension each chart is broken down by, chosen with the "Select" tool of a chart, per grid
 const BREAKDOWN = new WeakMap();
 
-drawBuiltin(declaration, {
+export default defineBuiltin({
   tag: 'bar-chart-grid',
+  type: 'element',
+  kind: 'explore',
+  query: false,
+  // The tags it draws: the page defines them (src/components/index.js)
+  uses: ['bar-chart', 'line-chart'],
+  summary: 'One bar chart per dimension, to explore a table.',
+  example: '<bar-chart-grid table="orders" measure="count(*)" by="channel, country" horizontal limit="8"></bar-chart-grid>',
+  semanticExample: '<bar-chart-grid measure="orders" by="channel, country" horizontal limit="8"></bar-chart-grid>',
+  attributes: {
+    table: {},
+    measure: { required: true },
+    by: { type: 'dimensions', mistakes: BY_MISTAKES, description: 'The dimensions, one chart each. With table and without by: every text column.' },
+    time: { type: 'enum', list: true, values: GRANULARITIES, description: 'One line chart per grain: time="month", or time="week, month". With table, on the date column.' },
+    'sort-by': {},
+    limit: {},
+    horizontal,
+    format: {},
+    title: {},
+    where: {},
+    'date-column': {},
+    compare: {},
+  },
+  outputs: {
+    verdicts: { email: 'pass', xlsx: 'pass', png: 'pass', teams: cannot, slack: cannot, google_chat: cannot },
+    // A static output cannot ask the columns of the table: by names the charts
+    problems: [{ needs: 'by', reason: 'needs by in {channel}: the dimensions of its charts' }],
+    // A <bar-chart> per dimension of by, as the grid draws it
+    parts(attrs) {
+      const shared = Object.fromEntries(Object.entries(attrs).filter(([name]) => forwarded(name)));
+      return splitList(attrs.by).map((dimension) => {
+        const chart = { ...shared, by: dimension, ...(present(attrs, 'sort-by') ? { 'sort-by': attrs['sort-by'] } : {}), ...(present(attrs, 'limit') ? { limit: attrs.limit } : {}) };
+        if (on(attrs.horizontal)) {
+          chart.horizontal = '';
+        }
+        if (present(attrs, 'table')) {
+          chart.normalized = '';
+        }
+        return { role: `by:${dimension}`, tag: 'bar-chart', attrs: chart };
+      });
+    },
+  },
+
+  // What draws it, in the page only
   css: CSS,
   async render({ attrs }, ctx) {
     const e = (value) => ctx.escape(String(value));

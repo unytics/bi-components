@@ -4186,11 +4186,14 @@ installDashboard(dashboard);
 
 A connector in the browser runs in the viewer's browser: a filter it adds for the rights (`rowLevelFilters`, `restrictFilters`) is security only when the query is checked again on a server, or when the engine applies the rights of a token it verifies itself (Cube, Supabase). Anyone can change what runs in their own page.
 
-[`createDashboard`](https://github.com/unytics/bi-components/blob/main/src/dashboard.js) provides everything else: the filters, the period, the options, the theme and the subscriptions. Add `download: saveFile` (from [`src/export.js`](https://github.com/unytics/bi-components/blob/main/src/export.js)) next to `query` for the components to offer their [download](../reference/components.md#download) button; without it they show none. The [existing connectors](https://github.com/unytics/bi-components/tree/main/src/connectors) are the examples to read. The [Supabase connector](https://github.com/unytics/bi-components/blob/main/src/connectors/supabase.js) is one, built on the layer: its engine checks each query, then calls `answerQuery(spec, engine, run)`. Load your connector with the modules of the components, instead of `bi-components.js`, which would install its own: `src/components/index.js` loads them all, `src/components/bar_chart.js` one only (a module per tag):
+[`createDashboard`](https://github.com/unytics/bi-components/blob/main/src/dashboard.js) provides everything else: the filters, the period, the options, the theme and the subscriptions. Add `download: saveFile` (from [`src/export.js`](https://github.com/unytics/bi-components/blob/main/src/export.js)) next to `query` for the components to offer their [download](../reference/components.md#download) button; without it they show none. The [existing connectors](https://github.com/unytics/bi-components/tree/main/src/connectors) are the examples to read. The [Supabase connector](https://github.com/unytics/bi-components/blob/main/src/connectors/supabase.js) is one, built on the layer: its engine checks each query, then calls `answerQuery(spec, engine, run)`. Load your connector with the modules of the library, instead of `bi-components.js`, which would install its own: `src/core.js` (the page, the filters, the classes the components are drawn with), then the components, `src/components/index.js` for them all or `src/components/bar-chart/index.js` for one (a module per tag):
 
 ``` html
 <script type="module" src="my-connector.js"></script>
-<script type="module" src="https://unytics.io/bi-components/src/components/index.js"></script>
+<script type="module">
+  import 'https://unytics.io/bi-components/src/core.js';
+  import 'https://unytics.io/bi-components/src/components/index.js';
+</script>
 ```
 
 ## Test it
@@ -5133,7 +5136,7 @@ import defineAcme from './acme-components.mjs';
 defineAcme({ define });
 ```
 
-`npm install bi-components`, `npm install --save-dev esbuild`, then `npx bi-components bundle entry.js -o public/bi/bi-components-acme.js` writes the bundle, the files it loads and its manifest, `bi-components-acme.manifest.json`. A Host gives `embedDashboard` its address (`components`) and its manifest (`bundle`). A tag of the library left out is an error, `not-in-bundle`, that names the import to add. See [A bundle of your own](../reference/bundle.md).
+`npm install bi-components`, `npm install --save-dev esbuild acorn`, then `npx bi-components bundle entry.js -o public/bi/bi-components-acme.js` writes the bundle, the files it loads and its manifest, `bi-components-acme.manifest.json`. A Host gives `embedDashboard` its address (`components`) and its manifest (`bundle`). A tag of the library left out is an error, `not-in-bundle`, that names the import to add. See [A bundle of your own](../reference/bundle.md).
 
 ### Tell the tools
 
@@ -10192,13 +10195,18 @@ Artifact(html).render(engine, rights=None, components=["acme-components.mjs"])  
 
 ## How the library writes its own
 
-Each data component of the library is one folder, `src/components/<tag>/`: `declaration.js` (the data of its
-definition, as above, and `outputs`), `index.js` (`drawBuiltin(declaration, { tag, render })`: what draws it, which
-only the page loads) and, for some, `outputs.js` (the block of the outputs, which only the outputs load). So the
-validator, the Host and the outputs carry no drawing code. A file of your own stays one object.
+Each data component of the library is one object, the one `define` takes, in one file:
+`src/components/<tag>/index.js`, `export default defineBuiltin({ tag, type, summary, attributes, query, outputs,
+render, ... })`. Two keys are the library's only: `element` (a class: the tables) and `pageCheck(spec, attrs)` (what
+its drawing cannot draw, checked by the page before the query). The build gives each bundle the keys it runs
+(`bin/define_keys.mjs`): the Host and the validators the data, the outputs the data and `outputs.block`, the page the
+data and what draws. So the validator, the Host and the outputs carry no drawing code, and neither do the entries of
+the package an application bundles (`bi-components/manifest`, `/validate`, `/render`...: `dist/lib/`). A key the build
+leaves out is written on the object itself, on its `query` or its `outputs`, never through a spread or a computed
+name there: the build fails on those, with the line.
 
-Every chart, value and composition of the library is written so, with the keys above. The tables (`<data-table>`,
-`<table-columns>`, `<tables-list>`) still are classes of the library, until they are written so too. The filters
+Every chart, value, table and composition of the library is written so. The tables (`<data-table>`, `<table-columns>`,
+`<tables-list>`) give a class of the library as `element`. The filters
 (`<period-filter>`, `<value-filter>`, `<option-filter>`), `<tab-group>` and `<bi-markdown>` are not data components: they
 ask no answer to draw, and stay classes of the library.
 
@@ -10237,7 +10245,7 @@ defineAcme({ define });   // the module --components of the command line takes
 
 ``` bash
 npm install bi-components
-npm install --save-dev esbuild
+npm install --save-dev esbuild acorn
 npx bi-components bundle entry.js -o public/bi/bi-components-acme.js
 ```
 
@@ -10250,10 +10258,12 @@ npx bi-components bundle entry.js -o public/bi/bi-components-acme.js
 | `echarts.js`, `ssf.js`, `bi-components-outputs.js`, `layout.css`, `inter.woff2` | What it loads from its folder. `echarts.js` only when a chart is drawn: a bundle without one never loads it. |
 
 Each component of the library is one entry, `bi-components/tags/<tag>`, for the twenty data components
-(`bar-chart`, `score-card`, `data-table`, `measures-explorer`...). The filters, the tabs, the layout tags,
-`<bi-markdown>` and the outputs are in the core. A component that draws with other tags (`uses`)
+(`bar-chart`, `score-card`, `data-table`, `measures-explorer`...): its definition only. The filters, the tabs, the
+layout tags, `<bi-markdown>`, the outputs and the classes the components are drawn with (ECharts, HTML) are in the
+core: a bundle imports `bi-components/core` first, else no tag is drawn. A component that draws with other tags (`uses`)
 (`<measures-explorer>`, `<bar-chart-grid>`) needs them in the bundle: else `bi-components bundle` fails, and says which
-imports to add. esbuild is a dependency of your project: the library does not install it.
+imports to add. esbuild and acorn (which reads the definitions of the components) are dependencies of your project:
+the library does not install them.
 
 The entry is also read in Node, to write the manifest: a module of components must not use the page when it is
 imported (import a library that needs the page inside `render` or `mount`).

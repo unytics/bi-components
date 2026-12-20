@@ -46,7 +46,7 @@ import { definitionOf, definitions, onDefine, reservePrefixes } from './registry
 // (each definition checked, the declarations of the library included: they are declared by the next imports)
 import './definition_check.js';
 import { readBundle } from './bundle.js';
-import { BUILTIN } from './components/declarations.js';
+import { BUILTIN } from './components/index.js';
 
 const PERIOD_FILTER = {
   presets: { type: 'text', description: 'Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets="last_month:Previous month, ytd". Without a label, it is written in the language of the page.' },
@@ -81,7 +81,7 @@ export const MANIFEST = {
     'param-*': 'Anything else the server understands: param-scope="like_for_like" travels as params.scope in the query.',
   },
   tags: {
-    // The data components, from their declarations (src/components/<tag>/declaration.js), in the order of the library
+    // The data components, from their definitions (src/components/<tag>/index.js), in the order of the library
     ...Object.fromEntries(BUILTIN.map((declaration) => [declaration.tag, declaration.manifest])),
     'period-filter': {
       kind: 'filter',

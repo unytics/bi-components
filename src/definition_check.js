@@ -12,7 +12,7 @@ export const KINDS = ['chart', 'value', 'table', 'explore', 'filter'];
 // What `query` may change of the query derived from the attributes
 export const QUERY_KEYS = ['sort', 'spec', 'extras', 'answer', 'breakdownLimit'];
 // Written by the library only (src/components/<tag>/declaration.js)
-const BUILTIN_KEYS = ['semanticExample', 'only'];
+const BUILTIN_KEYS = ['semanticExample', 'only', 'element', 'pageCheck'];
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const TAG_LIKE = /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/;
@@ -89,7 +89,7 @@ function attributesProblem(written, { type, asks, builtin }, library) {
 // texts a page bundle leaves out (bin/strip_texts.mjs).
 export function shapeProblem(definition, shared, { builtin = false } = {}) {
   const { tag, type } = definition;
-  const old = oldShape(definition);
+  const old = oldShape(definition, { builtin });
   if (old) {
     return old;
   }
