@@ -38,6 +38,54 @@ BIComponents.define({
 });
 ```
 
+## The short shape (prototype)
+
+!!! note "Prototype"
+    Branch `claude/proto-two-types`: two types instead of five levels. The levels below still work next to it.
+
+``` js
+BIComponents.define({
+  tag: 'acme-gauge',
+  type: 'echarts',
+  summary: 'A measure against its maximum, as a gauge.',
+  attributes: {
+    measure: { required: true },
+    max: { type: 'integer', default: 100, description: 'The end of the gauge.' },
+  },
+  render: ({ value, attrs }) => ({ series: [{ type: 'gauge', max: attrs.max, data: [{ value }] }] }),
+});
+```
+
+| Key | What |
+|---|---|
+| `tag` | A prefix of your own: `acme-gauge` |
+| `type` | `echarts` or `element` |
+| `summary` | What it shows, in one sentence: what a model reads |
+| `attributes` | `{ name: { required, type, default, description, values } }`. A name of the library (`measure`, `measures`, `by`, `breakdown-by`, `time`, `compare`, `format`, `title`, `table`, `limit`, `sort-by`, `height`, `colors`...) takes its type, its checks and its role in the query; the keys written change it. `measures` is `measure` with several values. `required: true`, or `required: 'or time'` (by or time). A component with a query also takes `table`, `where`, `date-column`, `title`, `format` and `download` (and `height` for `echarts`, `sort-by` and `limit` with `by`) |
+| `render(data, ctx)` | `echarts`: an ECharts option. `element`: HTML (a text or a Node) |
+| `check` | What it cannot draw, as rules ([below](#querycheck)) |
+| `query` | `false`: no query of its own (an element made of other tags). Else, rarely: `{ sort, spec, extras, breakdownLimit }` |
+| `kind`, `example` | Derived: `echarts` is a chart; an `element` is a key figure with one measure, a table with `by` or several measures, an exploration without a query. The example is the tag with its required attributes |
+| `css`, `actions` | `element`: its style, the functions of `data-action` |
+| `mount(el, ctx)`, `update(el, data, ctx)`, `unmount(el)` | `element`: a library that builds its own DOM (Leaflet, d3): `mount` once, `update` with each answer, `unmount` when it leaves the page |
+| `uses`, `scope`, `escape` | `element` with `query: false`: the tags `render` writes, `scope: 'page'` to share its view values, what Escape writes |
+| `maps` | `echarts`: `{ name: GeoJSON }`, registered on the ECharts that draws it (the page, the images of the outputs) |
+| `outputs`, `describe` | As below |
+
+What `render` gets:
+
+| | `data` | `ctx` |
+|---|---|---|
+| `echarts` | `attrs` (typed, defaults), `value` (of the one measure), `rows`, `measure`, `measures`, `by` (the names of their columns), `answer` | `format(value)`, `format(value, column)`, `format(value, { compact })`, `label(column)`, `msg`, `escape`, `colors`, `mix`, `selection`, `selected(value)`; a click on a mark named by a value of `by` filters the page (`selectable` to say otherwise), `legend`, `width`, `printing` |
+| `element` | the same, and `extras` | the same, `stateOf(value)` (`{ checked, excluded }`), `view`; with `mount`: `attrs`, `select(value, event)` (a click filters the page) |
+| `element` of one measure (a key figure) | `attrs`, `value`, `text` (formatted), `comparison` (with `compare`), `trend` (with `sparkline`), `title`, `rule` | the same |
+| `element` with `query: false` | `attrs`, `view` (its own), `page`, `filters`, `dateRange`, `options` | `msg`, `escape`, `lang`, `capabilities()` |
+
+The HTML of an `element` is laid over what is shown: the nodes that stay are kept (a `<score-card>` written again
+keeps its chart and its answer). Its marks: `data-value` (a click filters the page), `data-set` (a click writes the
+view), `data-action`. In a dashboard, the block of JSON holds the data keys (`tag`, `type`, `summary`, `kind`,
+`example`, `attributes`, `check`, `query`, `uses`, `scope`) and the script the rest.
+
 ## Load it
 
 A file of components can load before or after the library: a function pushed to `window.BIComponentsReady` runs once

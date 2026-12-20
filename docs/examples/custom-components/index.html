@@ -43,8 +43,12 @@
     <my-choropleth-map id="map" title="Revenue by country" measure="revenue" by="country"></my-choropleth-map>
     <my-bubble-map id="bubbles" title="Revenue (size) and web share (colour)" measure="revenue, web_share" by="country"></my-bubble-map>
   </bi-row>
-  <!-- A map on the tiles of OpenStreetMap (Leaflet): the level element. tiles="none" draws the shapes alone -->
-  <my-tile-map id="tiles" title="Revenue by country, on OpenStreetMap" measure="revenue" by="country" height="380px"></my-tile-map>
+  <!-- A map on the tiles of OpenStreetMap (Leaflet): an element drawn by mount / update. tiles="none" draws the shapes
+       alone. Next to it, a gauge of ECharts in ten lines (components/gauge.js) -->
+  <bi-row>
+    <my-tile-map id="tiles" title="Revenue by country, on OpenStreetMap" measure="revenue" by="country" height="380px"></my-tile-map>
+    <acme-gauge id="gauge" title="Revenue against the target of the quarter" measure="revenue" max="250000"></acme-gauge>
+  </bi-row>
   <bi-row>
     <my-beeswarm id="swarm" title="Daily revenue: the spread per country" measure="revenue" by="country" time="day"></my-beeswarm>
     <my-target-bars id="targets" title="Revenue against the target of the quarter" measure="revenue" by="country" targets="France:150000, Germany:120000, Spain:90000, Italy:90000, *:40000"></my-target-bars>
@@ -55,7 +59,7 @@
   </bi-row>
 
   <!-- What the outputs do with them: the tabs below the page -->
-  <output-email title="Revenue by country" include="#revenue, #map, #bubbles, #swarm, #targets"></output-email>
+  <output-email title="Revenue by country" include="#revenue, #map, #gauge, #bubbles, #swarm, #targets"></output-email>
   <output-slack title="Revenue by country" include="#revenue, #map, #targets, #tiles"></output-slack>
   <output-png include="#map"></output-png>
 

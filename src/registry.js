@@ -76,6 +76,8 @@
 import { buildQuerySpec } from './query_spec.js';
 import { verdictsProblem } from './verdicts.js';
 import { checkProblem } from './checks.js';
+import * as ATTRIBUTES from './attributes.js';
+import { drawingOf, fromType } from './definition_types.js';
 
 const DEFINITIONS = new Map();
 const listeners = new Set();
@@ -83,7 +85,8 @@ const listeners = new Set();
 const makers = { element: (definition) => definition.element };
 
 const DATA_KINDS = ['chart', 'value', 'table', 'explore', 'filter'];
-const LEVELS = ['option', 'figure', 'html', 'compose', 'element'];
+// (mount: PROTOTYPE, an element of the short shape drawn by mount / update, src/components/element_type.js)
+const LEVELS = ['option', 'figure', 'html', 'compose', 'element', 'mount'];
 const BLOCKS = ['kpi', 'value', 'table'];
 const TAG = /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/;
 // Kept for the tags the library may add: a definition outside it does not start with them, nor with the first word of
@@ -118,6 +121,9 @@ function checkLevel(tag, definition) {
   if (definition.figure !== undefined && typeof definition.figure?.html !== 'function') {
     throw refuse(`<${tag}>: figure is { css, html(figure, ctx) }.`);
   }
+  if (definition.mount !== undefined && (typeof definition.mount !== 'object' || definition.mount === null)) {
+    throw refuse(`<${tag}>: mount is { mount, update, unmount, render, css }.`);
+  }
   if (definition.element !== undefined && typeof definition.element !== 'function') {
     throw refuse(`<${tag}>: element is a class that extends BIComponents.Component.`);
   }
@@ -125,7 +131,7 @@ function checkLevel(tag, definition) {
 
 // A definition (outside the library), or the declaration of one of the library (builtin: its level is named, its
 // drawing comes later)
-function checkDefinition(definition, { builtin }) {
+function checkDefinition(definition, { builtin, typed = false }) {
   if (!definition || typeof definition !== 'object') {
     throw refuse('takes one object: { tag, manifest, query, option | figure | html | compose | element, outputs }.');
   }
@@ -142,7 +148,7 @@ function checkDefinition(definition, { builtin }) {
     if (RESERVED.has(prefix) || builtins.includes(prefix)) {
       throw refuse(`<${tag}> starts with "${prefix}-", a prefix of the library, which may add a tag of that name: start it with a prefix of your own, such as acme-${tag.split('-').slice(1).join('-')}.`);
     }
-    if (definition.level !== undefined) {
+    if (definition.level !== undefined && !typed) {
       throw refuse(`<${tag}>: level is not written, it is the key of what draws: option, figure, html, compose or element.`);
     }
   }
@@ -188,9 +194,24 @@ function checkDefinition(definition, { builtin }) {
 // The level a definition draws at: 'option', 'figure', 'html', 'compose' or 'element'
 export const levelOf = (definition) => definition.level;
 
-function add(definition, { builtin }) {
-  checkDefinition(definition, { builtin });
-  const entry = Object.freeze({ ...definition, level: builtin ? definition.level : levelsIn(definition)[0], builtin });
+function add(written, { builtin }) {
+  // PROTOTYPE: a definition of the short shape (type: 'echarts' or 'element', src/definition_shape.js) becomes one
+  // of the levels; `source` keeps it as written (the tabs of the outputs define it again)
+  const typed = written !== null && typeof written === 'object' && written.type !== undefined;
+  let definition = written;
+  if (typed) {
+    if (DEFINITIONS.has(written.tag)) {
+      throw refuse(`<${written.tag}> is already defined.`);
+    }
+    try {
+      definition = { ...fromType(written, ATTRIBUTES, { builtin }), source: written };
+    }
+    catch (error) {
+      throw refuse(String(error.message).replace(/^BIComponents\.define: /, ''));
+    }
+  }
+  checkDefinition(definition, { builtin, typed });
+  const entry = Object.freeze({ ...definition, level: builtin || typed ? definition.level : levelsIn(definition)[0], builtin });
   DEFINITIONS.set(entry.tag, entry);
   for (const listener of listeners) {
     listener(entry);
@@ -218,6 +239,17 @@ export function drawBuiltin(declaration, drawing) {
   const declared = declareBuiltin(declaration);
   if (drawing?.tag !== declared.tag) {
     throw refuse(`the drawing of <${drawing?.tag}> is not that of <${declared.tag}>.`);
+  }
+  if (declared.type !== undefined) {
+    // PROTOTYPE: the drawing of a declaration of the short shape is its code (render, css, mount...)
+    if (declared[declared.level] !== undefined) {
+      return declared;
+    }
+    const { level, ...drawn } = drawingOf({ ...declared, ...drawing, manifest: declared.manifest, query: declared.query });
+    const entry = Object.freeze({ ...declared, ...drawn, level });
+    DEFINITIONS.set(entry.tag, entry);
+    defineElement(entry);
+    return entry;
   }
   const levels = levelsIn(drawing);
   if (levels.length !== 1 || levels[0] !== declared.level) {

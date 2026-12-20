@@ -6336,7 +6336,22 @@ await check('explorer · the example of the site, with the whole library: the co
 // a country filters the other components, Ctrl + click keeps only it. The tiles of OpenStreetMap are answered here (a
 // grey square): the test needs no network, and sees which addresses the map asks.
 const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4e/cuAAUyApjDDfqPAAAAAElFTkSuQmCC', 'base64');
-const CUSTOM = ['my-choropleth-map', 'my-bubble-map', 'my-beeswarm', 'my-target-bars', 'my-tile-map'];
+const CUSTOM = ['my-choropleth-map', 'my-bubble-map', 'my-beeswarm', 'my-target-bars', 'my-tile-map', 'acme-gauge'];
+// A click on the map of ECharts of <my-choropleth-map>, at a place [lon, lat]
+const clickCountry = async (frame, tag, place) => {
+  const at = await frame.evaluate(({ tag, place }) => {
+    const element = window.bic.find(tag);
+    const [x, y] = element.chart.convertToPixel({ seriesIndex: 0 }, place);
+    const box = element.contentElement.getBoundingClientRect();
+    return { x: box.left + x, y: box.top + y };
+  }, { tag, place });
+  await frame.locator(tag).click({ position: await frame.evaluate(({ tag, at }) => {
+    const box = window.bic.find(tag).getBoundingClientRect();
+    return { x: at.x - box.left, y: at.y - box.top };
+  }, { tag, at }) });
+};
+// The countries faded on the map of <my-choropleth-map>: those not selected
+const faded = (frame) => frame.evaluate(() => window.bic.find('my-choropleth-map').chart.getOption().series[0].data.filter((item) => item.itemStyle?.opacity).map((item) => item.name).sort());
 const tiles = async (page) => {
   const asked = [];
   await page.route('https://tile.openstreetmap.org/**', (route) => {
@@ -6366,13 +6381,13 @@ await check('custom components · a page of its own: ready, a click on a country
   assert.match(await page.evaluate(() => document.querySelectorAll('score-card')[1].shadowRoot.querySelector('.bic-content').textContent.replace(/\s+/g, ' ')), /644 no change/);
   assert.ok(asked.length > 0 && asked.every((address) => /^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/.test(address)), asked.join(' '));
 
-  step('a click on Spain, on the map');
-  await page.locator('my-choropleth-map').locator('path[data-value="\\"Spain\\""]').click();
+  step('a click on Spain, on the map (a map of ECharts: the click of the chart filters on the value of by)');
+  await clickCountry(page, 'my-choropleth-map', [-3.7, 40.2]);
   await settle(page);
   assert.equal(await page.evaluate(() => JSON.stringify(window.dashboard.filters.getAll())), '{"country":"Spain"}');
   assert.match(await scoreText(page), /€30,021/);
-  // The maps keep every country, Spain selected and the others faded
-  assert.deepEqual(await page.evaluate(() => [...window.bic.find('my-choropleth-map').shadowRoot.querySelectorAll('path.selected')].map((path) => path.dataset.value)), ['"Spain"']);
+  // The maps keep every country, Spain shown and the others faded
+  assert.deepEqual(await faded(page), ['Belgium', 'France', 'Germany', 'Italy']);
   assert.equal(await page.evaluate(() => window.bic.find('my-target-bars').shadowRoot.querySelectorAll('.row.excluded').length), 4);
 
   step('Ctrl + click on France, in the target bars: France only');
@@ -6417,9 +6432,27 @@ await check('custom components · in a sandboxed frame: the components as a reso
   assert.match(await frame.evaluate(() => window.bic.find('my-tile-map').shadowRoot.querySelector('.leaflet-control-attribution').textContent), /OpenStreetMap contributors/);
 
   step('a click on Spain filters the dashboard of the frame');
-  await frame.locator('my-choropleth-map').locator('path[data-value="\\"Spain\\""]').click();
+  await clickCountry(frame, 'my-choropleth-map', [-3.7, 40.2]);
   await settle(frame);
   assert.match(await scoreText(frame), /€30,021/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// ---- PROTOTYPE: elements of the short shape (type element), defined in the page from a block of JSON ----
+await check('short shape · a key figure and bars in HTML: the value and its change computed, a click filters, the rows kept', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/proto_short_shape.html`);
+  await settle(page);
+  assert.deepEqual(await states(page), ['my-kpi:ready', 'my-bars:ready']);
+  assert.match(await page.evaluate(() => window.bic.text('my-kpi')), /Revenue ?€190,466 \+3\.2%/);
+  await page.evaluate(() => { window.spainRow = window.bic.find('my-bars').shadowRoot.querySelector('[data-value=\'"Spain"\']'); });
+  await page.locator('my-bars').locator('[data-value=\'"Spain"\']').click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => JSON.stringify(window.dashboard.filters.getAll())), '{"country":"Spain"}');
+  assert.match(await page.evaluate(() => window.bic.text('my-kpi')), /€30,021/);
+  // The HTML is laid over what is shown: the row of Spain is the same node, the others are faded
+  assert.equal(await page.evaluate(() => window.bic.find('my-bars').shadowRoot.querySelector('[data-value=\'"Spain"\']') === window.spainRow), true);
+  assert.equal(await page.evaluate(() => window.bic.find('my-bars').shadowRoot.querySelectorAll('.row.excluded').length), 4);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

@@ -1,7 +1,7 @@
 // What the two maps share: the shapes of Europe, the projection fitted to the values of an answer, a value matched to
 // its shape, the country drawn as an SVG path. Pure module (no DOM): the page draws with it, and the images of the
 // outputs too, in Node. d3-geo (ISC) projects; the shapes are Natural Earth's (public domain), see ../vendor/.
-import { geoConicConformal, geoPath } from '../vendor/d3-geo.js';
+import { geoBounds, geoConicConformal, geoPath } from '../vendor/d3-geo.js';
 import EUROPE from '../vendor/europe.js';
 
 export const SHAPES = EUROPE.features;
@@ -35,6 +35,17 @@ export function projectionFor(shapes, { width, height, pad = 20, points = [] }) 
 }
 
 export const pathOf = (projection) => geoPath(projection);
+
+// The projection of a map of ECharts (series map) and the area it shows: the shapes given (those of the values of an
+// answer), else Western Europe, a degree around
+const CONIC = geoConicConformal().rotate([-10, 0]).parallels([40, 60]);
+export function projectionOf(shapes) {
+  const [[west, south], [east, north]] = geoBounds({ type: 'FeatureCollection', features: shapes.length ? shapes : [WESTERN_EUROPE] });
+  return {
+    projection: { project: (point) => CONIC(point), unproject: (point) => CONIC.invert(point) },
+    boundingCoords: [[west - 1, north + 1], [east + 1, south - 1]],
+  };
+}
 
 // The centre of the largest polygon of a shape (France without Corsica, Norway without Svalbard), in [lon, lat]
 export function centreOf(shape) {

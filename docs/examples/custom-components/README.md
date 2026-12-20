@@ -9,11 +9,12 @@ of the page, and a click on a country filters the page as a click on a bar does 
 
 | Tag | What it draws | Drawn with | Level of `define` | In the outputs |
 |---|---|---|---|---|
-| `<my-choropleth-map>` | The countries of Europe coloured by a measure | SVG, projected by d3-geo | `html` | Its own image (`outputs.svg`) in an email and a PNG; bars in Slack and Teams |
+| `<my-choropleth-map>` | The countries of Europe coloured by a measure | ECharts (series map), projected by d3-geo | `type: 'echarts'` (prototype) | The image of its option in an email and a PNG; a table in Slack and Teams |
 | `<my-bubble-map>` | A circle per country (or per place, with `lat` and `lon`), sized by a measure, coloured by a second | SVG, d3-geo | `html` | A table of its values; no PNG |
-| `<my-tile-map>` | The countries coloured by a measure, over the tiles of OpenStreetMap, to pan and zoom | Leaflet | `element` | A table of its values; no PNG |
+| `<my-tile-map>` | The countries coloured by a measure, over the tiles of OpenStreetMap, to pan and zoom | Leaflet | `type: 'element'`, `mount` / `update` (prototype) | A table of its values; no PNG |
 | `<my-beeswarm>` | One dot per day and country: the spread of a measure, the median marked | Observable Plot | `html` | Bars of the median of each country |
 | `<my-target-bars>` | Each country against its target, as a progress bar | HTML and CSS | `html` | Bars of the share of each target |
+| `<acme-gauge>` | A measure against its maximum | ECharts (gauge) | `type: 'echarts'` (prototype) | The image of its option |
 
 ![The static setup: the page holds the components, DuckDB-WASM answers in the browser](https://unytics.io/bi-components/assets/diagrams/static.svg)
 

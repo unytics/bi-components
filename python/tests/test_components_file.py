@@ -45,7 +45,8 @@ class ComponentsFileTest(unittest.TestCase):
         self.assertEqual(self.data["contract"], CONTRACT)
         self.assertIn("my-choropleth-map", self.data["tags"])
         entry = self.data["components"]["my-choropleth-map"]
-        self.assertEqual(entry["level"], "html")
+        # (PROTOTYPE: type echarts, drawn at the level option)
+        self.assertEqual(entry["level"], "option")
         self.assertEqual(set(entry["verdicts"]), {"email", "teams", "slack", "google_chat", "xlsx", "png"})
         self.assertNotIn("bar-chart", self.data["tags"])
 
@@ -56,7 +57,7 @@ class ComponentsFileTest(unittest.TestCase):
         report = Artifact(html).validate(components=self.data)
         messages = [item["message"] for item in report["errors"] + report["warnings"]]
         self.assertTrue(any('needs a "measure" attribute' in message for message in messages), messages)
-        self.assertTrue(any("without the map" in message for message in messages), messages)
+        self.assertTrue(any("as a table of its data in Slack" in message for message in messages), messages)
 
     def test_a_path_or_its_text_reads_the_same(self):
         text = json.dumps(self.data)

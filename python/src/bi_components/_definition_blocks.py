@@ -13,6 +13,7 @@ import re
 from typing import Any
 
 from ._checks import check_problem
+from ._definition_shape import DATA_KEYS as _SHAPE_KEYS, QUERY_DATA as _SHAPE_QUERY, ShapeError, from_shape
 
 _TAG = re.compile(r"[a-z][a-z0-9]*(-[a-z0-9]+)+", re.ASCII)
 _KINDS = ["chart", "value", "table", "explore", "filter"]
@@ -106,6 +107,9 @@ def read_block(text: str, *, attributes: dict | None = None, tags: list[str] | t
         refuse("it is a tag of the library. Name yours with a prefix of your own, such as acme-.")
     elif prefix in ["bi", "source", "output", *(one.split("-")[0] for one in tags)]:
         refuse(f'it starts with "{prefix}-", a prefix of the library, which may add a tag of that name: start it with a prefix of your own, such as acme-{"-".join(tag.split("-")[1:])}.')
+    # PROTOTYPE: a block of the short shape, {"tag", "type", "summary", "attributes"...} (_definition_shape.py)
+    if "type" in block:
+        return _read_shape_block(block, attributes, problems, refuse)
     for key in [key for key in block if key not in ("tag", "manifest", "query")]:
         refuse(f"its block holds tag, manifest and query: write {key} in define({{ tag: '{tag}', {key} }}) of its script.")
     resolved = None
@@ -144,4 +148,27 @@ def read_block(text: str, *, attributes: dict | None = None, tags: list[str] | t
         if "check" in query and check_problem(query["check"]):
             refuse(check_problem(query["check"]))  # type: ignore[arg-type]
     definition = None if problems else {"tag": tag, "manifest": {**manifest, "attributes": resolved}, "query": query}  # type: ignore[dict-item]
+    return {"tag": tag, "definition": definition, "problems": problems}
+
+
+def _read_shape_block(block: dict, attributes: dict, problems: list[str], refuse) -> dict:
+    tag = block["tag"]
+    for key in [key for key in block if key not in _SHAPE_KEYS]:
+        refuse(f"its block holds {', '.join(_SHAPE_KEYS)}: write {key} in define({{ tag: '{tag}', {key} }}) of its script.")
+    query = block.get("query")
+    if "query" in block and query is not False:
+        if not isinstance(query, dict):
+            refuse('query is false (no query of its own), or {"multi", "breakdownLimit"}.')
+        else:
+            for key in [key for key in query if key not in _SHAPE_QUERY]:
+                refuse(f"query.{key} is code: write it in define({{ tag: '{tag}', query: {{ {key} }} }}) of its script.")
+    if "check" in block and check_problem(block["check"]):
+        refuse(check_problem(block["check"]))  # type: ignore[arg-type]
+    shaped = None
+    if not problems:
+        try:
+            shaped = from_shape(block, attributes)
+        except ShapeError as error:
+            refuse(re.sub(r"^<[^>]+>: ", "", str(error)))
+    definition = None if problems or shaped is None else {"tag": tag, "manifest": shaped["manifest"], "query": shaped["query"]}
     return {"tag": tag, "definition": definition, "problems": problems}

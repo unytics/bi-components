@@ -17,23 +17,29 @@ A company adds its own tags next to those of the library: a gauge, a map, a tabl
 ## 1. Write the module
 
 ``` js title="acme-components.mjs"
-export default ({ define, attributes }) => {
+export default ({ define }) => {
   define({
     tag: 'acme-gauge',
-    manifest: {
-      kind: 'chart', summary: 'A measure against its maximum, as a gauge.',
-      example: '<acme-gauge measure="revenue" max="100000"></acme-gauge>',
-      requires: [['measure']],
-      attributes: { ...attributes.SHAPE_CHART, max: { type: 'integer', description: 'The end of the gauge.' } },
+    type: 'echarts',
+    summary: 'A measure against its maximum, as a gauge.',
+    attributes: {
+      measure: { required: true },
+      max: { type: 'integer', default: 100, description: 'The end of the gauge.' },
     },
-    query: { multi: false },
-    option: (answer, ctx) => ({ series: [{ type: 'gauge', max: Number(ctx.attr('max')) || 100,
-      data: [{ value: answer.rows[0]?.[ctx.spec.measures[0]] }] }] }),
+    render: ({ value, attrs }) => ({ series: [{ type: 'gauge', max: attrs.max, data: [{ value }] }] }),
   });
 };
 ```
 
-The tag starts with a prefix of your own. The default export takes what the library gives, so the same file runs in the page, in a bundle and in Node. The levels (`option`, `html`, `element`...), `ctx` and `outputs`: [Components of your own](../reference/define.md).
+- `type`: `echarts` when `render` returns an ECharts option (the library draws it, in the page and in the images of
+  the outputs), `element` when it returns HTML, or when a library builds its own DOM (`mount`, `update`).
+- `attributes`: `measure` is the attribute of the library, its meaning, its checks and its role in the query;
+  `required: true` makes it required. `max` is your own: a type, a default, a description for the model.
+- `render` gets the values ready: `value` (the value of the measure), `rows`, `attrs` (typed, with their defaults).
+
+The tag starts with a prefix of your own. The default export takes what the library gives, so the same file runs in
+the page, in a bundle and in Node. The two types, what `render` gets, `mount` and `update`:
+[Components of your own](../reference/define.md#the-short-shape-prototype).
 
 ## 2. Load it, with or without a bundle
 

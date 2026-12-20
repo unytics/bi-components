@@ -9,7 +9,8 @@
 //   (composeElement, src/components/compose_element.js).
 // - element: the class of the definition, as it is.
 // This module imports those classes only, never a component: the components of the library are src/components/index.js.
-import { define, definitionOf, definitions, onDefine, queryOf, takesSeveral } from '../registry.js';
+import { define, definitionOf, definitions, onDefine, queryOf, setLevelClass, takesSeveral } from '../registry.js';
+import { DATA_KEYS } from '../definition_shape.js';
 import * as ATTRIBUTES from '../attributes.js';
 import * as selection from '../selection.js';
 import { blockAttributes } from '../definition_blocks.js';
@@ -20,6 +21,7 @@ import './echarts.js';
 import './score_cards.js';
 import './html_element.js';
 import './compose_element.js';
+import { mountElement } from './element_type.js';
 
 // The base class of an element of its own (level element). The library asks its query (the `query` of its
 // definition, as the outputs do), shows its states, downloads and prints it; the class writes generate_html(answer,
@@ -62,6 +64,9 @@ export class Component extends ChartElement {
   }
 }
 
+// PROTOTYPE: an element of the short shape drawn by mount / update (src/components/element_type.js)
+setLevelClass('mount', (definition) => mountElement(Component, definition));
+
 // The block of JSON of a tag in the page: what a dashboard writes of a component it defines, which the validators read
 // (src/definition_blocks.js), or null
 function blockOf(tag) {
@@ -86,6 +91,14 @@ function defineInPage(definition) {
   if (!block) {
     return define(definition);
   }
+  // PROTOTYPE: a block of the short shape ({ tag, type, summary, attributes... }) and the code of its script
+  if (block.type !== undefined) {
+    const twice = DATA_KEYS.filter((key) => key !== 'tag' && key in definition && key in block);
+    if (twice.length) {
+      throw new TypeError(`BIComponents.define: <${definition.tag}> has ${twice.join(' and ')} in its <script type="application/json" data-bi-definition>: define() gives what draws it, not ${twice.join(' nor ')}.`);
+    }
+    return define({ ...block, ...definition });
+  }
   const code = definition.query || {};
   const twice = ['manifest', ...Object.keys(block.query || {}).filter((key) => key in code).map((key) => `query.${key}`)].filter((key) => key !== 'manifest' || definition.manifest !== undefined);
   if (twice.length) {
@@ -96,7 +109,8 @@ function defineInPage(definition) {
 }
 
 // A definition as it was written: its entry in the registry without what the library adds (level, builtin)
-const written = ({ level: _level, builtin: _builtin, ...definition }) => definition;
+// (PROTOTYPE: a definition of the short shape, as written: `source`)
+const written = ({ level: _level, builtin: _builtin, source, ...definition }) => source ?? definition;
 
 window.BIComponents = Object.assign(window.BIComponents || {}, {
   define: defineInPage,

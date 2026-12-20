@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PROTOTYPE: elements of the short shape, defined in the page (a key figure, bars in HTML)</title>
+  <link rel="stylesheet" href="../../../dist/layout.css">
+</head>
+<body>
+  <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date" measures-file="../../../docs/examples/data/measures.json"></source-table>
+  <period-filter max="2026-11-30" presets="all, 90d, last_quarter" default="last_quarter"></period-filter>
+
+  <script type="application/json" data-bi-definition>
+  { "tag": "my-kpi", "type": "element", "summary": "A key figure and its change.",
+    "attributes": { "measure": { "required": true }, "compare": {} } }
+  </script>
+  <script type="application/json" data-bi-definition>
+  { "tag": "my-bars", "type": "element", "summary": "Bars in HTML, a click on one filters the page.",
+    "attributes": { "measure": { "required": true }, "by": { "required": true } } }
+  </script>
+  <script>
+  (window.BIComponentsReady ||= []).push(({ define }) => {
+    define({
+      tag: 'my-kpi',
+      css: '.value { font-size: 2rem; font-weight: 600; } .good { color: var(--bic-success); } .bad { color: var(--bic-error); }',
+      render: ({ title, text, comparison }, { escape }) => `<div>${escape(title)}</div><div class="value">${escape(text)}</div>
+        ${comparison ? `<div class="${comparison.tone}">${escape(comparison.text)} ${escape(comparison.label)}</div>` : ''}`,
+    });
+    define({
+      tag: 'my-bars',
+      css: '.row { display: grid; grid-template-columns: 7rem 1fr 5rem; gap: .5rem; align-items: center; padding: .15rem 0; } .bar { height: .8rem; background: var(--bic-primary); border-radius: .2rem; } .excluded { opacity: .35; }',
+      render: ({ rows, measure, by }, { format, escape, stateOf }) => {
+        const max = Math.max(...rows.map((row) => row[measure]));
+        return rows.map((row) => `<div class="row ${stateOf(row[by]).excluded ? 'excluded' : ''}" data-value='${escape(JSON.stringify(row[by]))}'>
+          <span>${escape(row[by])}</span><span class="bar" style="width: ${(100 * row[measure] / max).toFixed(1)}%"></span><span>${escape(format(row[measure], { compact: true }))}</span></div>`).join('');
+      },
+    });
+  });
+  </script>
+
+  <bi-row>
+    <my-kpi id="kpi" measure="revenue" compare="previous"></my-kpi>
+    <my-bars id="bars" title="Revenue by country" measure="revenue" by="country"></my-bars>
+  </bi-row>
+
+  <script src="../../../dist/bi-components.js" defer></script>
+</body>
+</html>

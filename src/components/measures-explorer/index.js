@@ -1,10 +1,10 @@
-// <measures-explorer>: its declaration (declaration.js) and its drawing, at the level compose, a
-// template of the components of the library. The components it is made of are its declaration's requires: the page
+// <measures-explorer>: its declaration (declaration.js) and its drawing, an element made of the components of the
+// library (PROTOTYPE: render(data, ctx) of the short shape). The components it is made of are its declaration's requires: the page
 // loads them (src/components/index.js), else the explorer says which are missing.
 import declaration from './declaration.js';
 import { drawBuiltin } from '../../registry.js';
 import '../compose_element.js';
-import { COMPARISONS as COMPARISON_WORDS, comparisonMethod, displayName, namedIn, splitList } from '../../query_spec.js';
+import { COMPARISONS as COMPARISON_WORDS, comparisonMethod, displayName, namedIn } from '../../query_spec.js';
 import { parseFormat, parseFormats, titleify } from '../../format.js';
 import { GRAINS, METHODS, autoGrain } from '../explorer_model.js';
 import { previousRange } from '../../periods.js';
@@ -68,8 +68,8 @@ const CSS = `
 // The measures, dimensions, comparisons and labels: from the attributes, else from the engine
 async function setupOf(attrs, ctx) {
   const table = (attrs.table || '').trim() || null;
-  let measureNames = splitList(attrs.measure);
-  let dimensions = splitList(attrs.by);
+  let measureNames = attrs.measure;
+  let dimensions = attrs.by;
   const labels = {};
   let methods = METHODS;
   if (table) {
@@ -104,12 +104,12 @@ async function setupOf(attrs, ctx) {
 }
 
 // The comparison: the one of the view, else of the attribute (without a value: the option of the page)
-function methodOf(attrs, ctx, setup) {
-  if (ctx.view.compare !== undefined) {
-    return ctx.view.compare === 'none' ? null : setup.methods.includes(String(ctx.view.compare)) ? String(ctx.view.compare) : null;
+function methodOf({ attrs, view, options }, setup) {
+  if (view.compare !== undefined) {
+    return view.compare === 'none' ? null : setup.methods.includes(String(view.compare)) ? String(view.compare) : null;
   }
   try {
-    const method = comparisonMethod(attrs.compare ?? null, ctx.options.period_comparison_method);
+    const method = comparisonMethod(attrs.compare ?? null, options.period_comparison_method);
     return method && (setup.methods.includes(method) || !setup.table) ? method : null;
   }
   catch {
@@ -117,133 +117,131 @@ function methodOf(attrs, ctx, setup) {
   }
 }
 
-function grainOf(attrs, ctx) {
-  if (GRAINS.includes(ctx.view.grain)) {
-    return ctx.view.grain;
+function grainOf({ attrs, view, options, dateRange }) {
+  if (GRAINS.includes(view.grain)) {
+    return view.grain;
   }
   const written = (attrs.time ?? '').trim();
   if (GRAINS.includes(written)) {
     return written;
   }
-  if (attrs.time === '' && GRAINS.includes(ctx.options.date_granularity)) {
-    return ctx.options.date_granularity;
+  if (attrs.time === '' && GRAINS.includes(options.date_granularity)) {
+    return options.date_granularity;
   }
-  return autoGrain(ctx.dateRange);
+  return autoGrain(dateRange);
 }
 
 drawBuiltin(declaration, {
   tag: 'measures-explorer',
-  compose: {
-    css: CSS,
-    async template(attrs, ctx) {
-      const setup = await setupOf(attrs, ctx);
-      const { escape, view } = ctx;
-      const e = (value) => escape(String(value));
-      const label = (name) => setup.labels[name] || titleify(displayName(name)).trim();
-      const measure = setup.measures.includes(view.measure) ? view.measure : setup.measures[0];
-      const dimension = setup.dimensions.includes(view.dimension) ? view.dimension : null;
-      const detail = view.detail === 'measure' && !dimension;
-      const method = methodOf(attrs, ctx, setup);
-      const grain = grainOf(attrs, ctx);
-      // What every part takes from the explorer: its table, its condition, its date column, its param-*
-      const base = Object.entries(attrs).filter(([name]) => ['table', 'where', 'date-column'].includes(name) || name.startsWith('param-'))
-        .map(([name, value]) => `${name}="${e(value)}"`).join(' ');
-      const own = parseFormats(attrs.format);
-      const shared = parseFormat(attrs.format).shared;
-      const formatOf = (name) => namedIn(own, name) ?? shared;
-      const formats = attrs.format ? `format="${e(attrs.format)}"` : '';
-      const compare = method ? `compare="${e(method)}"` : '';
-      // A chart compares with the engine (named measures); with table, the leaderboards and the cards do it themselves
-      const chartCompare = setup.table ? '' : compare;
-      const size = parseInt(attrs.limit, 10) || null;
-      const methodLabel = (name) => {
-        const key = `explorer.method.${name}`;
-        const text = ctx.msg(key);
-        return setup.labels[`method:${name}`] || (text === key ? name : text);
-      };
-      const previous = method && ctx.dateRange ? previousRange(ctx.dateRange, method) : null;
-      const toolbar = `
-        <div class="mx-toolbar" part="toolbar">
-          <span class="mx-period" title="${e(ctx.msg('period.label'))}">${ICONS.calendar}<span>${e(rangeLabel(ctx.dateRange, ctx))}</span></span>
-          <option-filter variable="compare" label="${e(ctx.msg('explorer.compare_with'))}" default="${e(method || 'none')}"
-            choices="${e([['none', ctx.msg('explorer.no_comparison')], ...setup.methods.map((name) => [name, methodLabel(name)])].map(([name, text]) => `${name}:${text.replace(/\s*[,:]\s*/g, ' ')}`).join(', '))}"></option-filter>
-          ${previous ? `<span class="mx-muted mx-dates">${e(rangeLabel(previous, ctx))}</span>` : ''}
-          <option-filter variable="grain" label="${e(ctx.msg('explorer.by'))}" default="${e(grain)}"
-            choices="${e(GRAINS.map((name) => `${name}:${ctx.msg(`grain.${name}`)}`).join(', '))}"></option-filter>
-        </div>
-        <active-filters data-key="filters" ${setup.table ? `table="${e(setup.table)}"` : ''} labels="${e(setup.dimensions.map((name) => `${name}:${label(name).replace(/\s*[,:]\s*/g, ' ')}`).join(', '))}"></active-filters>
-      `;
-      const measureSelect = (className) => `
-        <select class="mx-select ${className}" data-set="measure" aria-label="${e(ctx.msg('explorer.measure'))}">
-          ${setup.measures.map((name) => `<option value="${e(name)}" ${name === measure ? 'selected' : ''}>${e(label(name))}</option>`).join('')}
-        </select>`;
-      const chart = (height, more = '') => `
-        <line-chart data-key="chart" measure="${e(measure)}" time="${e(grain)}" ${chartCompare} height="${height}" ${base} ${formatOf(measure) ? `format="${e(formatOf(measure))}"` : ''} ${more}></line-chart>`;
+  css: CSS,
+  async render(data, ctx) {
+    const { attrs, view } = data;
+    const setup = await setupOf(attrs, ctx);
+    const { escape } = ctx;
+    const e = (value) => escape(String(value));
+    const label = (name) => setup.labels[name] || titleify(displayName(name)).trim();
+    const measure = setup.measures.includes(view.measure) ? view.measure : setup.measures[0];
+    const dimension = setup.dimensions.includes(view.dimension) ? view.dimension : null;
+    const detail = view.detail === 'measure' && !dimension;
+    const method = methodOf(data, setup);
+    const grain = grainOf(data);
+    // What every part takes from the explorer: its table, its condition, its date column, its param-*
+    const base = Object.entries(attrs).filter(([name, value]) => value !== null && (['table', 'where', 'date-column'].includes(name) || name.startsWith('param-')))
+      .map(([name, value]) => `${name}="${e(value)}"`).join(' ');
+    const own = parseFormats(attrs.format);
+    const shared = parseFormat(attrs.format).shared;
+    const formatOf = (name) => namedIn(own, name) ?? shared;
+    const formats = attrs.format ? `format="${e(attrs.format)}"` : '';
+    const compare = method ? `compare="${e(method)}"` : '';
+    // A chart compares with the engine (named measures); with table, the leaderboards and the cards do it themselves
+    const chartCompare = setup.table ? '' : compare;
+    const size = attrs.limit || null;
+    const methodLabel = (name) => {
+      const key = `explorer.method.${name}`;
+      const text = ctx.msg(key);
+      return setup.labels[`method:${name}`] || (text === key ? name : text);
+    };
+    const previous = method && data.dateRange ? previousRange(data.dateRange, method) : null;
+    const toolbar = `
+      <div class="mx-toolbar" part="toolbar">
+        <span class="mx-period" title="${e(ctx.msg('period.label'))}">${ICONS.calendar}<span>${e(rangeLabel(data.dateRange, ctx))}</span></span>
+        <option-filter variable="compare" label="${e(ctx.msg('explorer.compare_with'))}" default="${e(method || 'none')}"
+          choices="${e([['none', ctx.msg('explorer.no_comparison')], ...setup.methods.map((name) => [name, methodLabel(name)])].map(([name, text]) => `${name}:${text.replace(/\s*[,:]\s*/g, ' ')}`).join(', '))}"></option-filter>
+        ${previous ? `<span class="mx-muted mx-dates">${e(rangeLabel(previous, ctx))}</span>` : ''}
+        <option-filter variable="grain" label="${e(ctx.msg('explorer.by'))}" default="${e(grain)}"
+          choices="${e(GRAINS.map((name) => `${name}:${ctx.msg(`grain.${name}`)}`).join(', '))}"></option-filter>
+      </div>
+      <active-filters data-key="filters" ${setup.table ? `table="${e(setup.table)}"` : ''} labels="${e(setup.dimensions.map((name) => `${name}:${label(name).replace(/\s*[,:]\s*/g, ' ')}`).join(', '))}"></active-filters>
+    `;
+    const measureSelect = (className) => `
+      <select class="mx-select ${className}" data-set="measure" aria-label="${e(ctx.msg('explorer.measure'))}">
+        ${setup.measures.map((name) => `<option value="${e(name)}" ${name === measure ? 'selected' : ''}>${e(label(name))}</option>`).join('')}
+      </select>`;
+    const chart = (height, more = '') => `
+      <line-chart data-key="chart" measure="${e(measure)}" time="${e(grain)}" ${chartCompare} height="${height}" ${base} ${formatOf(measure) ? `format="${e(formatOf(measure))}"` : ''} ${more}></line-chart>`;
 
-      if (dimension) {
-        const others = setup.measures.filter((name) => name !== measure);
-        return `
-          <div class="mx" data-view="dimension">
-            ${toolbar}
-            <div class="mx-detail" part="dimension">
-              <div class="mx-detail-bar">
-                <button type="button" class="mx-link" data-set="dimension, sort, search">${ICONS.back}${e(ctx.msg('explorer.all_dimensions'))}</button>
-                <h3>${e(label(dimension))}</h3>
-              </div>
-              <leaderboard-table data-key="table:${e(dimension)}" by="${e(dimension)}" measure="${e(measure)}" columns="${e(others.join(', '))}" title="${e(label(dimension))}"
-                sort-by="$sort|${e(measure)} desc" search="$search" tools ${compare} ${formats} ${base}></leaderboard-table>
-            </div>
-          </div>`;
-      }
-      if (detail) {
-        const rows = setup.dimensions.includes(view.rows) ? view.rows : null;
-        // A line per value once values of rows are selected (the others greyed); the total alone before
-        const chosen = rows && ctx.filters[rows] !== undefined && !excludedDimensions(ctx.page).includes(rows);
-        return `
-          <div class="mx" data-view="measure">
-            ${toolbar}
-            <div class="mx-detail" part="measure-detail">
-              <div class="mx-detail-bar">
-                <button type="button" class="mx-link" data-set="detail">${ICONS.back}${e(ctx.msg('explorer.all_measures'))}</button>
-                ${measureSelect('mx-title-select')}
-                <label class="mx-boards-head" style="border: 0">${e(ctx.msg('explorer.rows'))}
-                  <select class="mx-select" data-set="rows">
-                    <option value="" ${rows ? '' : 'selected'}>${e(ctx.msg('explorer.total'))}</option>
-                    ${setup.dimensions.map((name) => `<option value="${e(name)}" ${name === rows ? 'selected' : ''}>${e(label(name))}</option>`).join('')}
-                  </select>
-                </label>
-              </div>
-              ${chart('260px', chosen ? `breakdown-by="${e(rows)}" breakdown-limit="${size || 7}"` : '')}
-              <period-table data-key="periods" measure="${e(measure)}" time="${e(grain)}" ${rows ? `by="${e(rows)}"` : ''} ${size ? `limit="${size}"` : ''} ${compare} ${formatOf(measure) ? `format="${e(formatOf(measure))}"` : ''} ${base}></period-table>
-            </div>
-          </div>`;
-      }
+    if (dimension) {
+      const others = setup.measures.filter((name) => name !== measure);
       return `
-        <div class="mx" data-view="overview">
+        <div class="mx" data-view="dimension">
           ${toolbar}
-          <div class="mx-overview">
-            <div class="mx-measures" part="measures" role="group" aria-label="${e(ctx.msg('explorer.measures'))}">
-              ${setup.measures.map((name) => `<score-card data-key="card:${e(name)}" measure="${e(name)}" sets="measure" ${name === measure ? 'selected' : ''} compact delta title="${e(label(name))}" sparkline="${e(grain)}" ${compare ? `${compare} sparkline-compare` : ''} ${formatOf(name) ? `format="${e(formatOf(name))}"` : ''} ${base}></score-card>`).join('')}
+          <div class="mx-detail" part="dimension">
+            <div class="mx-detail-bar">
+              <button type="button" class="mx-link" data-set="dimension, sort, search">${ICONS.back}${e(ctx.msg('explorer.all_dimensions'))}</button>
+              <h3>${e(label(dimension))}</h3>
             </div>
-            <div class="mx-main">
-              <section class="mx-panel" part="chart">
-                <div class="mx-panel-head">
-                  <h3>${e(ctx.msg('explorer.chart_title', { measure: label(measure), grain: ctx.msg(`grain.${grain}`).toLowerCase() }))}</h3>
-                  <button type="button" class="mx-link" data-set="detail" data-to="measure">${e(ctx.msg('explorer.open_measure'))}${ICONS.expand}</button>
-                </div>
-                ${chart('200px')}
-              </section>
-              <div class="mx-boards-head">
-                <span>${e(ctx.msg('explorer.showing'))}</span>
-                ${measureSelect('')}
-              </div>
-              <div class="mx-boards" part="leaderboards">
-                ${setup.dimensions.map((name) => `<leaderboard-table data-key="board:${e(name)}" by="${e(name)}" measure="$measure|${e(setup.measures[0])}" title="${e(label(name))}" sets="dimension" ${size ? `limit="${size}"` : ''} ${compare} ${formats} ${base}></leaderboard-table>`).join('')}
-              </div>
-            </div>
+            <leaderboard-table data-key="table:${e(dimension)}" by="${e(dimension)}" measure="${e(measure)}" columns="${e(others.join(', '))}" title="${e(label(dimension))}"
+              sort-by="$sort|${e(measure)} desc" search="$search" tools ${compare} ${formats} ${base}></leaderboard-table>
           </div>
         </div>`;
-    },
+    }
+    if (detail) {
+      const rows = setup.dimensions.includes(view.rows) ? view.rows : null;
+      // A line per value once values of rows are selected (the others greyed); the total alone before
+      const chosen = rows && data.filters[rows] !== undefined && !excludedDimensions(data.page).includes(rows);
+      return `
+        <div class="mx" data-view="measure">
+          ${toolbar}
+          <div class="mx-detail" part="measure-detail">
+            <div class="mx-detail-bar">
+              <button type="button" class="mx-link" data-set="detail">${ICONS.back}${e(ctx.msg('explorer.all_measures'))}</button>
+              ${measureSelect('mx-title-select')}
+              <label class="mx-boards-head" style="border: 0">${e(ctx.msg('explorer.rows'))}
+                <select class="mx-select" data-set="rows">
+                  <option value="" ${rows ? '' : 'selected'}>${e(ctx.msg('explorer.total'))}</option>
+                  ${setup.dimensions.map((name) => `<option value="${e(name)}" ${name === rows ? 'selected' : ''}>${e(label(name))}</option>`).join('')}
+                </select>
+              </label>
+            </div>
+            ${chart('260px', chosen ? `breakdown-by="${e(rows)}" breakdown-limit="${size || 7}"` : '')}
+            <period-table data-key="periods" measure="${e(measure)}" time="${e(grain)}" ${rows ? `by="${e(rows)}"` : ''} ${size ? `limit="${size}"` : ''} ${compare} ${formatOf(measure) ? `format="${e(formatOf(measure))}"` : ''} ${base}></period-table>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="mx" data-view="overview">
+        ${toolbar}
+        <div class="mx-overview">
+          <div class="mx-measures" part="measures" role="group" aria-label="${e(ctx.msg('explorer.measures'))}">
+            ${setup.measures.map((name) => `<score-card data-key="card:${e(name)}" measure="${e(name)}" sets="measure" ${name === measure ? 'selected' : ''} compact delta title="${e(label(name))}" sparkline="${e(grain)}" ${compare ? `${compare} sparkline-compare` : ''} ${formatOf(name) ? `format="${e(formatOf(name))}"` : ''} ${base}></score-card>`).join('')}
+          </div>
+          <div class="mx-main">
+            <section class="mx-panel" part="chart">
+              <div class="mx-panel-head">
+                <h3>${e(ctx.msg('explorer.chart_title', { measure: label(measure), grain: ctx.msg(`grain.${grain}`).toLowerCase() }))}</h3>
+                <button type="button" class="mx-link" data-set="detail" data-to="measure">${e(ctx.msg('explorer.open_measure'))}${ICONS.expand}</button>
+              </div>
+              ${chart('200px')}
+            </section>
+            <div class="mx-boards-head">
+              <span>${e(ctx.msg('explorer.showing'))}</span>
+              ${measureSelect('')}
+            </div>
+            <div class="mx-boards" part="leaderboards">
+              ${setup.dimensions.map((name) => `<leaderboard-table data-key="board:${e(name)}" by="${e(name)}" measure="$measure|${e(setup.measures[0])}" title="${e(label(name))}" sets="dimension" ${size ? `limit="${size}"` : ''} ${compare} ${formats} ${base}></leaderboard-table>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
   },
-
 });

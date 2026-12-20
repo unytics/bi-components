@@ -18,6 +18,7 @@ import { localeOf } from '../i18n.js';
 import { queryOf, setLevelClass } from '../registry.js';
 import { viewReference } from '../view.js';
 import * as selection from '../selection.js';
+import { morph } from './compose_element.js';
 
 const RULES = `
   .bic-content { overflow: visible; }
@@ -129,7 +130,19 @@ export function htmlElement(definition) {
     generate_html(result, spec) {
       const focused = this.shadowRoot.activeElement;
       const key = focused ? focusKey(focused) : null;
-      this.contentElement.innerHTML = definition.html.render(result, this.context(result, spec));
+      const html = definition.html.render(result, this.context(result, spec));
+      // PROTOTYPE: an element of the short shape is laid over what is shown, the nodes that stay kept (morph)
+      if (definition.html.morph) {
+        if (typeof html === 'string') {
+          morph(this.contentElement, html);
+        }
+        else {
+          this.contentElement.replaceChildren(html);
+        }
+      }
+      else {
+        this.contentElement.innerHTML = html;
+      }
       if (key) {
         this.contentElement.querySelector(key)?.focus();
       }

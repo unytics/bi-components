@@ -15,6 +15,7 @@ import { describeChart } from '../describe.js';
 import { localeOf } from '../i18n.js';
 import { formatIn, optionContext } from '../definition_context.js';
 import { queryOf, setLevelClass, takesSeveral } from '../registry.js';
+import { registerMaps } from '../definition_types.js';
 
 
 // ---------------------------------------------------------------------------
@@ -496,6 +497,8 @@ export function chartElement(definition) {
     }
 
     generate_html(result, spec) {
+      // PROTOTYPE: the maps of a definition of type echarts (maps: { name: GeoJSON })
+      registerMaps(echarts, definition);
       if (this.repeat_by) {
         return drawPanels(this, result, spec, echarts);
       }

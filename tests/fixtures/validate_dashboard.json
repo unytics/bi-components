@@ -8248,7 +8248,7 @@
    "errors": [
     {
      "code": "output-refused",
-     "line": 60,
+     "line": 64,
      "tag": "output-png",
      "attribute": "include",
      "message": "<output-png> draws charts, and its selection has none: include a chart (include=\"#countries\").",
@@ -8276,19 +8276,25 @@
     },
     {
      "code": "unknown-tag",
-     "line": 47,
+     "line": 49,
      "tag": "my-tile-map",
      "message": "<my-tile-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-tag",
-     "line": 49,
+     "line": 50,
+     "tag": "acme-gauge",
+     "message": "<acme-gauge> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 53,
      "tag": "my-beeswarm",
      "message": "<my-beeswarm> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-tag",
-     "line": 50,
+     "line": 54,
      "tag": "my-target-bars",
      "message": "<my-target-bars> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }

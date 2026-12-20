@@ -18,6 +18,7 @@
 // validators (src/validate.js, bi_components/_definition_blocks.py, the same line for line) and the outputs made on a
 // server (src/outputs/scope.js) read the block only, never the script. Pure module.
 import { checkProblem } from './checks.js';
+import { blockKeys, fromShape } from './definition_shape.js';
 
 const TAG = /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/;
 const KINDS = ['chart', 'value', 'table', 'explore', 'filter'];
@@ -99,6 +100,10 @@ export function readBlock(text, { attributes = {}, tags = [] } = {}) {
   else if (['bi', 'source', 'output', ...tags.map((one) => one.split('-')[0])].includes(prefix)) {
     refuse(`it starts with "${prefix}-", a prefix of the library, which may add a tag of that name: start it with a prefix of your own, such as acme-${tag.split('-').slice(1).join('-')}.`);
   }
+  // PROTOTYPE: a block of the short shape, { tag, type, summary, attributes, check, query... } (src/definition_shape.js)
+  if (block.type !== undefined) {
+    return readShapeBlock(block, { attributes, problems, refuse });
+  }
   for (const key of Object.keys(block).filter((one) => !['tag', 'manifest', 'query'].includes(one))) {
     refuse(`its block holds tag, manifest and query: write ${key} in define({ tag: '${tag}', ${key} }) of its script.`);
   }
@@ -150,4 +155,36 @@ export function readBlock(text, { attributes = {}, tags = [] } = {}) {
     }
   }
   return { tag, definition: problems.length ? null : { tag, manifest: { ...manifest, attributes: resolved }, query }, problems };
+}
+
+// A block of the short shape: its data keys only, its query false or data, its check rules as data
+function readShapeBlock(block, { attributes, problems, refuse }) {
+  const { tag } = block;
+  for (const key of Object.keys(block).filter((one) => !blockKeys.data.includes(one))) {
+    refuse(`its block holds ${blockKeys.data.join(', ')}: write ${key} in define({ tag: '${tag}', ${key} }) of its script.`);
+  }
+  const query = block.query;
+  if (query !== undefined && query !== false) {
+    if (!isObject(query)) {
+      refuse('query is false (no query of its own), or {"multi", "breakdownLimit"}.');
+    }
+    else {
+      for (const key of Object.keys(query).filter((one) => !blockKeys.query.includes(one))) {
+        refuse(`query.${key} is code: write it in define({ tag: '${tag}', query: { ${key} } }) of its script.`);
+      }
+    }
+  }
+  if (block.check !== undefined && checkProblem(block.check)) {
+    refuse(checkProblem(block.check));
+  }
+  let shaped = null;
+  if (!problems.length) {
+    try {
+      shaped = fromShape(block, attributes);
+    }
+    catch (error) {
+      refuse(String(error.message).replace(/^<[^>]+>: /, ''));
+    }
+  }
+  return { tag, definition: problems.length ? null : { tag, manifest: shaped.manifest, query: shaped.query }, problems };
 }

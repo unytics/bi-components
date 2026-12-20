@@ -6,8 +6,9 @@ import bubbleMap from './bubble_map.js';
 import beeswarm from './beeswarm_plot.js';
 import targetBars from './target_bars.js';
 import tileMap from './tile_map.js';
+import gauge from './gauge.js';
 
-export const COMPONENTS = [choroplethMap, bubbleMap, beeswarm, targetBars, tileMap];
+export const COMPONENTS = [choroplethMap, bubbleMap, beeswarm, targetBars, tileMap, gauge];
 
 // define: BIComponents.define (the page) or define of src/registry.js (Node); attributes: BIComponents.attributes
 // (the default export: what `bi-components validate --components components/index.js` calls)
