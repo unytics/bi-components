@@ -142,6 +142,17 @@ test('a bump writes the files, and fails on a place no rule knows', () => {
   }
 });
 
+test('another package at the same number is its version, not ours: left as it is, never reported', () => {
+  const code = "const DUCKDB_URL = 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm';\n"
+    + "import 'https://cdn.jsdelivr.net/npm/bi-components@1.32.0/dist/bi-components.js';\n";
+  assert.equal(bumpText('src/x.js', code, '1.32.0', '1.33.0').text, code.replace('bi-components@1.32.0', 'bi-components@1.33.0'));
+  assert.deepEqual(occurrences(code, '1.32.0', 'src/x.js').map(({ line }) => line), [2]);
+  const pkg = '{\n  "name": "bi-components",\n  "version": "1.32.0",\n  "devDependencies": {\n    "@duckdb/duckdb-wasm": "1.32.0"\n  }\n}\n';
+  assert.deepEqual(occurrences(pkg, '1.32.0', 'package.json').map(({ line }) => line), [3]);
+  // Elsewhere than a package.json, a key that reads as a package is not taken for a dependency
+  assert.deepEqual(occurrences('{ "libraryVersion": "1.32.0" }', '1.32.0', 'docs/x.json').map(({ line }) => line), [1]);
+});
+
 test('this repository: a bump would leave the version in no file the rules do not know', () => {
   const current = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
   const { changed, left } = bump(ROOT, current, '999.999.999');

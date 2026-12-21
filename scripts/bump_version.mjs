@@ -77,10 +77,27 @@ export function bumpText(file, text, from, to) {
   return { text, count };
 }
 
-// The places of a text where the version is still written: [{ line, text }]
-export function occurrences(text, version) {
-  const pattern = new RegExp(exactly(version));
-  return text.split('\n').flatMap((line, index) => (pattern.test(line) ? [{ line: index + 1, text: line.trim().slice(0, 160) }] : []));
+// Another package at the same number is its version, not ours: `@duckdb/duckdb-wasm@X` (an address, an import),
+// and in a package.json `"@duckdb/duckdb-wasm": "X"` (a dependency). bi-components is never another package.
+const OTHER_ADDRESS = /(?:^|[^\w@.-])((?:@[\w.-]+\/)?[\w.-]+)@v?$/;
+const OTHER_DEPENDENCY = /"((?:@[\w.-]+\/)?[\w.-]+)":\s*"$/;
+function otherPackage(before, file) {
+  const address = OTHER_ADDRESS.exec(before);
+  if (address) {
+    return address[1] !== 'bi-components';
+  }
+  const dependency = file && path.basename(file) === 'package.json' ? OTHER_DEPENDENCY.exec(before) : null;
+  return Boolean(dependency) && !['bi-components', 'version'].includes(dependency[1]);
+}
+
+// The places of a text where the version is still written: [{ line, text }]. `file` (relative to the root): where the
+// text is, for the dependencies of a package.json.
+export function occurrences(text, version, file = null) {
+  const pattern = new RegExp(exactly(version), 'g');
+  return text.split('\n').flatMap((line, index) => {
+    const ours = [...line.matchAll(pattern)].some((match) => !otherPackage(line.slice(0, match.index), file));
+    return ours ? [{ line: index + 1, text: line.trim().slice(0, 160) }] : [];
+  });
 }
 
 export const kept = (file) => KEEP.find((entry) => entry.files(file));
@@ -110,7 +127,7 @@ export function bump(root, from, to, { write = false } = {}) {
     const before = readFileSync(path.join(root, file), 'utf8');
     // The release pushes with the GITHUB_TOKEN, which may not change a file of .github/workflows/: none names the version
     if (file.startsWith('.github/workflows/')) {
-      left.push(...occurrences(before, from).map((place) => ({ ...place, file, text: `the release may not change .github/workflows/: write <version> there, not the version (${place.text})` })));
+      left.push(...occurrences(before, from, file).map((place) => ({ ...place, file, text: `the release may not change .github/workflows/: write <version> there, not the version (${place.text})` })));
       continue;
     }
     const { text, count } = bumpText(file, before, from, to);
@@ -121,7 +138,7 @@ export function bump(root, from, to, { write = false } = {}) {
       }
     }
     if (!kept(file)) {
-      left.push(...occurrences(text, from).map((place) => ({ file, ...place })));
+      left.push(...occurrences(text, from, file).map((place) => ({ file, ...place })));
     }
   }
   for (const file of REQUIRED) {
