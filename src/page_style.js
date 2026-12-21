@@ -2,8 +2,8 @@
 // bi-components.js, loaded by a classic <script> from an http(s) or file: address, adds layout.css and the font Inter
 // from its own folder, so that the page looks as a frame of embedDashboard does with the same tags. Not in a frame of
 // embedDashboard (it has both), not in a page that links a layout.css itself, not when the script says
-// data-layout="false", and not as a module or in a bundle (no `document.currentScript` named bi-components.js: an
-// application styles its own pages).
+// data-layout="false", and not as a module or in the bundle of an application (no `document.currentScript` named
+// bi-components.js, or bi-components-<name>.js as `bi-components bundle` names one: an application styles its own pages).
 import { isLayoutStylesheet, isLibraryScript } from './page_tags.js';
 
 // dist/inter.woff2: Inter (SIL Open Font License, dist/inter-LICENSE.txt), latin, every weight

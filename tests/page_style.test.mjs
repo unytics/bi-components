@@ -19,10 +19,13 @@ test('the lines that load bi-components.js and layout.css are accepted, in a san
 });
 
 test('isPageTag: the file by its name, in any folder, with a query; a stylesheet only', () => {
-  for (const src of ['https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js', '../../dist/bi-components.js', 'bi-components.js', '/x/bi-components.min.js?v=1', 'https://unytics.io/bi-components/dist/bi-components.js#a']) {
+  for (const src of ['https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js', '../../dist/bi-components.js', 'bi-components.js', '/x/bi-components.min.js?v=1', 'https://unytics.io/bi-components/dist/bi-components.js#a',
+    // a bundle of your own (bi-components bundle names it so)
+    'https://cdn.jsdelivr.net/npm/@acme/bi@1.0.0/dist/bi-components-acme.js', '/bi/bi-components-acme.min.js', 'bi-components-host-of-acme.js']) {
     assert.ok(isPageTag('script', [{ name: 'src', value: src }]), src);
   }
-  for (const src of ['https://cdn.example/not-bi-components.js', 'bi-components.jsx', 'bi-components-host.js', 'bi-components.js.map', '', undefined]) {
+  for (const src of ['https://cdn.example/not-bi-components.js', 'bi-components.jsx', 'bi-components-host.js', 'bi-components-chat.js', 'bi-components-outputs.min.js',
+    'bi-components-duckdb.js', 'bi-componentsacme.js', 'bi-components-acme.js.map', 'bi-components.js.map', '', undefined]) {
     assert.ok(!isPageTag('script', [{ name: 'src', value: src }]), String(src));
   }
   assert.ok(isPageTag('link', { rel: 'stylesheet', href: '/dist/layout.css' }));

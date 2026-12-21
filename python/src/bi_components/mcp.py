@@ -92,7 +92,7 @@ from ._rights import rights_key
 from .batch import Limits
 from .engine import Engine
 from ._components import read_components
-from ._mcp_app import RESOURCE_URI, _artifact_problems, _data_text, _library_version, _mcp_app_page, _reference_text, _resource_domains, _result_problems
+from ._mcp_app import RESOURCE_URI, _artifact_problems, _bundle_url, _data_text, _library_version, _mcp_app_page, _reference_text, _resource_domains, _result_problems
 from ._state import _cited_results, _with_state, _without_state
 from .caller import Caller
 from .origin import _serving
@@ -489,6 +489,7 @@ def create_mcp_server(
     name: str = "bi-components-dashboards",
     version: str = "1.0.0",
     components: Any = None,
+    bundle_url: str | None = None,
     **server_options: Any,
 ) -> FastMCP:
     """A FastMCP server with the tools of dashboards on `engine`, and the ui:// resource of their interface.
@@ -526,11 +527,18 @@ def create_mcp_server(
       `2026-12-13T09:30:00Z`); now by default. Give your own for fixed times (tests, recordings).
     - `components`: the components the pages of your application define outside the library (`BIComponents.define`):
       the file of `bi-components manifest --components file.mjs` (its path, or its JSON). bi_components_reference
-      lists them, and save_artifact checks a dashboard with them.
+      lists them, and save_artifact checks a dashboard with them. Or the manifest of a bundle of your own, with
+      `bundle_url`.
+    - `bundle_url`: the https address of a bundle of your own (`bi-components bundle`, `bi-components-acme.js`), its
+      manifest in `components` (both or neither). The interface loads it in place of bi-components.js (its origin is
+      added to the resource domains), show_dashboard checks a visual with its components, and the reference tells
+      the model to write it as the script line of a Claude artifact. claude.ai lets an artifact load scripts from a
+      few public CDNs only: publish the bundle as a public npm package and give its jsDelivr address.
     - `name`, `version` and `server_options` (`website_url`, `icons`, `auth`...) go to `FastMCP`.
     """
     return _server(engine, "mcp", caller=caller, tools=tools, instructions=instructions, results=results, result_secret=result_secret,
-                   artifact_url=artifact_url, script=script, limits=limits, clock=clock, name=name, version=version, components=components, **server_options)
+                   artifact_url=artifact_url, script=script, limits=limits, clock=clock, name=name, version=version, components=components,
+                   bundle_url=bundle_url, **server_options)
 
 
 def _server(
@@ -549,10 +557,13 @@ def _server(
     name: str = "bi-components-dashboards",
     version: str = "1.0.0",
     components: Any = None,
+    bundle_url: str | None = None,
     **server_options: Any,
 ) -> FastMCP:
     """The server of `create_mcp_server` (`entry` "mcp") or of a chat page ("chat": `bi_components.chat.create_chat_server`),
-    which decides run_queries and save_artifact (see `_chosen_tools`)."""
+    which decides run_queries and save_artifact (see `_chosen_tools`). The manifest of a bundle in `components` (it
+    has `builtins`): the visuals are drawn with that bundle, and show_dashboard checks them with its components; with
+    `bundle_url` (its address, "mcp" only), which the interface loads and a Claude artifact writes."""
     _refuse_gone(server_options)
     if "instructions" in server_options or not isinstance(instructions, str):
         raise TypeError("instructions is a text: what the model must know of your data and your page")
@@ -560,6 +571,15 @@ def _server(
     clock = clock or _now
     # The components of the pages of the application, read once (a file of another contract is refused here)
     components = read_components(components) if components is not None else None
+    # A bundle draws the visuals: its manifest (builtins) and, for the interface of the client, its address
+    bundled = components is not None and "builtins" in components
+    if bundle_url is not None:
+        bundle_url = _bundle_url(bundle_url)
+        if not bundled:
+            raise ValueError("bundle_url needs the manifest of the bundle in components=: the bi-components-<name>.manifest.json bi-components bundle wrote beside it")
+    elif bundled and entry == "mcp":
+        raise ValueError("components= is the manifest of a bundle (it has builtins): give its https address in bundle_url=, which the interface "
+                         "and the Claude artifacts load, else its components are accepted and never drawn")
     listed = _chosen_tools(tools, entry)
     # The tools of a live dashboard, decided by the entry point, after those of the list
     listed += ["run_queries"] * (entry == "mcp") + ["save_artifact"] * (artifact_url is not None)
@@ -641,7 +661,7 @@ def _server(
             f"the rules of the frame and of an artifact.{names}"))
         def reference() -> str:
             """The reference of the tags for the model (description: above)."""
-            return _reference_text(engine.capabilities(), tools=chosen, artifact=True, save_tool=save_tool, components=components)
+            return _reference_text(engine.capabilities(), tools=chosen, artifact=bundle_url or True, save_tool=save_tool, components=components)
 
     @tool
     def query_data() -> None:
@@ -708,12 +728,13 @@ def _server(
     def show_dashboard() -> None:
         @mcp.resource(
             RESOURCE_URI, name="dashboard", title="Dashboard",
-            app=AppConfig(csp=ResourceCSP(resource_domains=_resource_domains(script, versions=True)), prefers_border=False),
+            app=AppConfig(csp=ResourceCSP(resource_domains=_resource_domains(script, [bundle_url] if bundle_url else [], versions=True)), prefers_border=False),
         )
         def dashboard_page() -> str:
             """The interface of the visuals of the conversation: it shows the result of show_dashboard, frozen figures with
-            their rows. The look of the library (host_styles=False): layout.css and Inter, in the theme of the client."""
-            return _mcp_app_page(script, host_styles=False, version=current)
+            their rows. The look of the library (host_styles=False): layout.css and Inter, in the theme of the client.
+            With a bundle, every frame loads it, and its results carry no version."""
+            return _mcp_app_page(script, host_styles=False, version=None if bundle_url else current, components=bundle_url)
 
         reference = " (call bi_components_reference first)" if "bi_components_reference" in chosen else ""
         artifact = (" A live dashboard (named measures, filters) is a Claude artifact, not this tool." if "run_queries" in chosen
@@ -737,7 +758,7 @@ def _server(
             # Only the server writes the entries of state: any written in the HTML is removed, and said
             written = _without_state(html)
             removed = written != html
-            checked = Artifact(html=written).validate(engine, setup="sandbox", frozen_only=True, figures=True)
+            checked = Artifact(html=written).validate(engine, setup="sandbox", frozen_only=True, figures=True, components=components if bundled else None)
             problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in TOOL_WARNINGS)]
             cited = _cited_results(written)
             entries: dict[str, dict] = {}
@@ -763,13 +784,15 @@ def _server(
                              else " For a live dashboard (named measures, filters), save it with save_artifact instead." if "save_artifact" in chosen else "")
                 hint = f"\nshow_dashboard shows frozen figures only: call query_data, then cite its result (table=\"q_...\").{elsewhere}" if live_asked else ""
                 return _refused("The dashboard was not shown. Fix these errors and call show_dashboard again:\n" + "\n".join(_problem_lines(problems)) + hint)
-            components = len(re.findall(r"<(score-card|[a-z]+-chart|data-table|bi-value)\b", written))
-            summary = f"Dashboard{f' {json.dumps(str(title)[:200])}' if title else ''} shown: {components} component{'' if components == 1 else 's'}, its figures are those of {', '.join(cited)}, kept in it."
+            own = "".join(f"|{re.escape(tag)}" for tag in (components["tags"] if bundled else ()))
+            count = len(re.findall(rf"<(score-card|[a-z]+-chart|data-table|bi-value{own})\b", written))
+            summary = f"Dashboard{f' {json.dumps(str(title)[:200])}' if title else ''} shown: {count} component{'' if count == 1 else 's'}, its figures are those of {', '.join(cited)}, kept in it."
             if removed:
                 summary += " The entries of state written in the HTML were removed: only the server writes them."
             # For the interface only: the model does not read the HTML again. The version of the library that checked
             # it: the interface shows it with that version, even once the library has changed
-            shown = {"html": _with_state(written, entries), "version": current}
+            # (none with a bundle: the interface shows every result with it)
+            shown = {"html": _with_state(written, entries), **({} if bundle_url else {"version": current})}
             size = len(json.dumps({"content": [{"type": "text", "text": summary}], "structuredContent": shown}, ensure_ascii=False))
             if size > limits.max_shown:
                 return _refused(f"The dashboard was not shown: its result would be {size:,} characters, more than {limits.max_shown:,}, which a client does not show. "

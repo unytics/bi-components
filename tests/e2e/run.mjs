@@ -3189,6 +3189,20 @@ await check('mcp app: the interface in a fake client draws the rows show_dashboa
   await page.close();
 });
 
+// create_mcp_server(..., bundle_url=..., components=manifest): the interface gives the address of the bundle to every
+// frame (showMcpDashboard({ components })), and its results carry no version: a component of the bundle is drawn
+await check('mcp app: with a bundle of your own, the frame of a result loads it and draws its components', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/mcp_app.html?scenario=bundle`);
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.deepEqual(await states(frame), ['score-card:ready', 'my-target-bars:ready']);
+  assert.equal(await frame.evaluate(() => window.bic.find('my-target-bars').shadowRoot.querySelectorAll('[data-value]').length), 4);
+  assert.deepEqual(await frame.evaluate(() => [...document.scripts].filter((script) => script.src).map((script) => new URL(script.src).pathname)),
+    ['/docs/examples/custom-bundle/build/bi-components-custom.js']);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('mcp app: a result of a version jsDelivr cannot give is shown with the files of the server', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/mcp_app.html?scenario=labels&version=0.0.1`);
   const frame = await dashboardFrame(page);
@@ -6479,6 +6493,70 @@ await check('custom bundle · a page of its own: its components ready, a click f
   assert.equal(await page.evaluate(() => JSON.stringify(window.dashboard.filters.getAll())), '{"country":"Spain"}');
   assert.match(await scoreText(page), /€30,021/);
   assert.deepEqual(asked.filter((address) => /echarts/.test(address)), []);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// The frames of a page whose dashboard holds `selector`, once there are `count` of them
+async function dashboardFramesWith(page, selector, count, timeout = 30000) {
+  for (const end = Date.now() + timeout; ;) {
+    const found = [];
+    for (const frame of page.frames().slice(1)) {
+      if (!frame.isDetached() && await frame.evaluate((s) => typeof window.dashboard?.query === 'function' && Boolean(document.querySelector(s)), selector).catch(() => false)) {
+        found.push(frame);
+      }
+    }
+    if (found.length >= count || Date.now() > end) {
+      assert.equal(found.length, count, `frames with ${selector}`);
+      return found;
+    }
+    await page.waitForTimeout(100);
+  }
+}
+
+// The chat kit with that bundle (tests/e2e/pages/chat_bundle.html, the page of create_chat_app(..., bundle=...)): a
+// visual of the thread (frozen figures, the rows in the page) and the live dashboard of the panel (its queries asked
+// of the app) draw <my-target-bars>, a component of the bundle, each frame loading the bundle and never
+// bi-components.js. The script line of the bundle the artifact holds (written for a page of its own) is left out of
+// the frame.
+const BUNDLE_VISUAL = `<score-card table="q_5a1e5a1e" measure="revenue"></score-card>
+<my-target-bars table="q_9250f54d" by="country" measure="revenue" targets="France:300000, *:200000"></my-target-bars>
+<script type="application/json" data-bi-state="q_5a1e5a1e">{"contract":2,"columns":[{"name":"revenue","type":"number","format":"eur"}],"rows":[{"revenue":700000}],"meta":{"computed_at":"2026-12-09T10:00:00Z","row_count":1}}</script>
+<script type="application/json" data-bi-state="q_9250f54d">{"contract":2,"columns":[{"name":"country","type":"text"},{"name":"revenue","type":"number","format":"eur"}],"rows":[{"country":"France","revenue":400000},{"country":"Spain","revenue":300000}],"meta":{"computed_at":"2026-12-09T10:00:00Z","row_count":2}}</script>`;
+const BUNDLE_ARTIFACT = `<script src="https://cdn.jsdelivr.net/npm/@acme/bi@1.0.0/dist/bi-components-custom.js" defer></script>
+<my-target-bars measure="revenue" by="country" targets="France:100, *:50"></my-target-bars>`;
+
+await check('custom bundle · the chat kit: a visual of the thread and the dashboard of the panel draw a component of the bundle', async () => {
+  const asked = [];
+  const page = await open(context, `${url}/tests/e2e/pages/chat_bundle.html`, { before: (opened) => opened.on('request', (request) => asked.push(request.url())) });
+  await page.waitForFunction(() => window.chat);
+  await page.evaluate(([visual, artifact]) => {
+    window.chat.open({ id: 'saved', title: 'Targets', history: [], messages: [
+      { role: 'user', text: 'Revenue against the targets?' },
+      { role: 'assistant', parts: [{ type: 'visual', title: 'Targets', html: visual }, { type: 'artifact', id: 'a1b2', version: 1, title: 'Targets', html: artifact, url: '' }] },
+    ] });
+    window.chat.showArtifact('a1b2', 1);
+  }, [BUNDLE_VISUAL, BUNDLE_ARTIFACT]);
+  const frames = await dashboardFramesWith(page, 'my-target-bars', 2);
+  for (const frame of frames) {
+    await settle(frame);
+  }
+  const scored = await Promise.all(frames.map((frame) => frame.evaluate(() => Boolean(document.querySelector('score-card')))));
+  const visual = frames[scored.indexOf(true)];
+  const panel = frames.find((frame) => frame !== visual);
+  assert.deepEqual(await states(visual), ['score-card:ready', 'my-target-bars:ready']);
+  assert.deepEqual(await states(panel), ['my-target-bars:ready']);
+  // The rows of the page in the visual; those the app answered in the panel
+  const rowsOf = (frame) => frame.evaluate(() => [...window.bic.find('my-target-bars').shadowRoot.querySelectorAll('[data-value]')].map((row) => row.dataset.value));
+  assert.deepEqual(await rowsOf(visual), ['"France"', '"Spain"']);
+  assert.deepEqual(await rowsOf(panel), ['"France"', '"Spain"']);
+  assert.ok((await page.evaluate(() => window.queried.length)) > 0);
+  assert.match(await text(visual, 'score-card'), /700/);
+  // Each frame loads the bundle, never bi-components.js nor the address the artifact wrote
+  for (const frame of frames) {
+    assert.deepEqual(await frame.evaluate(() => [...document.scripts].filter((script) => script.src).map((script) => script.src.split('/').pop())), ['bi-components-custom.js']);
+  }
+  assert.deepEqual(asked.filter((address) => address.endsWith('/dist/bi-components.js') || address.includes('@acme')), []);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

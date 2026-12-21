@@ -11,6 +11,8 @@ import asyncio
 import io
 import json
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -449,6 +451,107 @@ class CommandTest(unittest.TestCase):
             with redirect_stderr(stderr):
                 self.assertEqual(main(argv), 1)
             self.assertTrue(stderr.getvalue().strip())
+
+
+
+def bundle_folder(folder: Path, builtins=("score-card", "data-table")) -> Path:
+    """What bi-components bundle writes in `folder`: a bundle (its code does not matter here), its manifest (the
+    components of docs/examples/custom-components, read by Node, and the components of the library it holds) and a
+    file it loads. And a file of the folder that is not the bundle's."""
+    found = subprocess.run(["node", str(ROOT / "bin/bi-components.mjs"), "manifest", "--components", str(ROOT / "docs/examples/custom-components/components/index.js")],
+                           capture_output=True, text=True, check=True)
+    (folder / "bi-components-acme.js").write_text("/* the bundle */\n", encoding="utf-8")
+    (folder / "bi-components-acme.manifest.json").write_text(json.dumps({**json.loads(found.stdout), "builtins": list(builtins)}), encoding="utf-8")
+    (folder / "layout.css").write_text("/* layout */\n", encoding="utf-8")
+    (folder / "secret.txt").write_text("not served", encoding="utf-8")
+    return folder / "bi-components-acme.js"
+
+
+@unittest.skipIf(duckdb is None or not shutil.which("node"), "starlette, fastmcp, duckdb and Node are needed")
+class ChatBundleTest(unittest.TestCase):
+    """create_chat_app(..., bundle=...): the page draws its visuals and its panel with a bundle of your own, which the
+    app serves, and the server reads its manifest."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.bundle = bundle_folder(self.folder)
+        self.engine = load_engine(measures=str(MEASURES), data=[str(DATA / "orders.csv")])
+
+    def app(self, model=None, **options):
+        store = MemoryArtifactStore()
+        return create_chat_app(self.engine, {"Recorded": model} if model else None, caller=lambda request: Caller(rights=None, artifacts=store), **options)
+
+    def test_the_page_gives_the_bundle_and_its_manifest_to_the_visuals_and_the_panel(self):
+        status, _, body = call(self.app(bundle=self.bundle), "GET", "/")
+        self.assertEqual(status, 200)
+        page = body.decode()
+        drawn = json.loads(re.search(r"const drawn = (.*);\n", page).group(1))
+        self.assertEqual(drawn["components"], "bundle/bi-components-acme.js")
+        self.assertEqual(drawn["bundle"]["builtins"], ["score-card", "data-table"])
+        self.assertIn("my-target-bars", drawn["bundle"]["tags"])
+        self.assertIn("visual: drawn, dashboard: drawn", page)
+        # Without a bundle: the library next to bi-components-chat.js, and no bundle/
+        plain = call(self.app(), "GET", "/")[2].decode()
+        self.assertNotIn("drawn", plain)
+        self.assertEqual(call(self.app(), "GET", "/bundle/bi-components-acme.js")[0], 404)
+
+    def test_the_app_serves_the_bundle_and_the_files_it_loads_and_nothing_else(self):
+        app = self.app(bundle=self.bundle)
+        for name, expected in [("bi-components-acme.js", 200), ("layout.css", 200), ("echarts.js", 404), ("secret.txt", 404),
+                               ("bi-components-acme.manifest.json", 404), ("..%2Fsecret.txt", 404)]:
+            with self.subTest(name=name):
+                status, headers, body = call(app, "GET", f"/bundle/{name}")
+                self.assertEqual(status, expected, body)
+                if expected == 200:
+                    self.assertEqual(headers.get("access-control-allow-origin"), "*")   # the sandboxed frames have no origin
+        self.assertEqual(call(app, "GET", "/bundle/bi-components-acme.js")[2], b"/* the bundle */\n")
+
+    def test_the_model_writes_the_components_of_the_bundle(self):
+        model = recorded_model([
+            {"calls": [{"name": "query_data", "arguments": {"measures": ["revenue"], "by": ["country"]}}]},
+            {"calls": [{"name": "show_dashboard", "arguments": {"html": '<my-target-bars table="$q1" by="country" measure="revenue" targets="France:100000, *:50000"></my-target-bars>'}}]},
+            {"calls": [{"name": "show_dashboard", "arguments": {"html": FROZEN}}]},
+            {"text": "Done."},
+        ])
+        status, _, body = call(self.app(model, bundle=self.bundle), "POST", "/api/ask", {"question": "Against the targets?", "history": []})
+        self.assertEqual(status, 200, body)
+        parts = json.loads(body)["parts"]
+        self.assertEqual([part["type"] for part in parts], ["tool", "tool", "visual", "tool", "text"])
+        self.assertIn("<my-target-bars", parts[2]["html"])
+        # <bar-chart> is not in the bundle: refused, with what to write
+        self.assertTrue(parts[3]["error"])
+        self.assertIn("<bar-chart> is not available in this bundle", parts[3]["output"])
+
+    def test_one_source_of_truth(self):
+        manifest = self.folder / "bi-components-acme.manifest.json"
+        with self.assertRaisesRegex(TypeError, "Give bundle= or components=, not both"):
+            self.app(bundle=self.bundle, components=str(manifest))
+        with self.assertRaisesRegex(ValueError, "components= is the manifest of a bundle \\(it has builtins\\): give the bundle itself, bundle="):
+            self.app(components=str(manifest))
+        (self.folder / "bi-components-other.js").write_text("", encoding="utf-8")
+        for bundle, message in [
+            (self.folder / "acme.js", "named bi-components-<name>.js"),
+            (self.folder / "bi-components-host.js", "named bi-components-<name>.js"),
+            (self.folder / "bi-components-missing.js", "no such file"),
+            (self.folder / "bi-components-other.js", "its manifest, bi-components-other.manifest.json, is not beside it"),
+        ]:
+            with self.subTest(bundle=bundle.name), self.assertRaisesRegex(ValueError, re.escape(message)):
+                self.app(bundle=bundle)
+        page_components = {key: value for key, value in json.loads(manifest.read_text(encoding="utf-8")).items() if key != "builtins"}
+        (self.folder / "bi-components-pages.js").write_text("", encoding="utf-8")
+        (self.folder / "bi-components-pages.manifest.json").write_text(json.dumps(page_components), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "not the manifest of a bundle"):
+            self.app(bundle=self.folder / "bi-components-pages.js")
+        # The components of the pages (no builtins): as before
+        self.app(components=page_components)
+
+    def test_the_command_takes_the_bundle(self):
+        stderr = io.StringIO()
+        with redirect_stderr(stderr):
+            self.assertEqual(main(["--data", str(DATA / "orders.csv"), "--bundle", str(self.folder / "acme.js")]), 1)
+        self.assertIn("named bi-components-<name>.js", stderr.getvalue())
 
 
 if __name__ == "__main__":

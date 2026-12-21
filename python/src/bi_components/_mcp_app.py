@@ -21,7 +21,7 @@ from .prompt import _components_reference
 from .measures import _measures_text
 from .sql import _split_alias
 from ._state import _is_state_result
-from .validate import _load_manifest, _scan_html
+from .validate import LIBRARY_SCRIPT, _load_manifest, _scan_html
 from .views import extract_views
 
 __all__: list[str] = []
@@ -42,6 +42,18 @@ def _origin(url: Any, label: str) -> str:
     return f"{parts.scheme}://{parts.netloc}"
 
 
+def _bundle_url(url: Any) -> str:
+    """The address of a bundle of your own (`bi-components bundle`) that a client loads: https, and a file the
+    validator knows as the library (bi-components-acme.js), so that a page that loads it is checked as one that loads
+    bi-components.js. Raises ValueError, which says what to give."""
+    parts = urlsplit(url) if isinstance(url, str) else None
+    if parts is None or parts.scheme != "https" or not parts.netloc:
+        raise ValueError(f"bundle_url is the https address of your bundle, served with CORS (https://cdn.jsdelivr.net/npm/<package>@<version>/bi-components-acme.js), not {str(url)[:100]}")
+    if not LIBRARY_SCRIPT.search(parts.path):
+        raise ValueError(f"bundle_url is the address of the file bi-components bundle wrote, named bi-components-<name>.js, not {str(url)[:100]}")
+    return url
+
+
 def _resource_domains(script: str, resources: Iterable[str] = (), *, versions: bool = False) -> list[str]:
     """The origins the page of the interface loads from: `bi-components-host.js` (and the bi-components.js and
     layout.css next to it, which its frames load), and the stylesheets and fonts every dashboard gets. A client of
@@ -57,7 +69,8 @@ def _in_script(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
-def _mcp_app_page(script: str, *, resources: Iterable[str] = (), css: str = "", lang: str = "en", host_styles: bool = True, version: str | None = None) -> str:
+def _mcp_app_page(script: str, *, resources: Iterable[str] = (), css: str = "", lang: str = "en", host_styles: bool = True, version: str | None = None,
+                  components: str | None = None) -> str:
     """The HTML of the `ui://` resource: a page that loads `script` (the address of bi-components-host.js, of a
     pinned version or served by your server) and shows the dashboard of each result of show_dashboard.
 
@@ -68,12 +81,19 @@ def _mcp_app_page(script: str, *, resources: Iterable[str] = (), css: str = "", 
     `version`: the version of the library `script` belongs to (_library_version(), for the files the server serves).
     A result of show_dashboard that carries another version (`structuredContent.version`) is shown with that one,
     from jsDelivr (give `_resource_domains(..., versions=True)`), so that an old visual renders as it was written; with
-    the files of the server when it carries none, or when jsDelivr cannot give it."""
+    the files of the server when it carries none, or when jsDelivr cannot give it.
+
+    `components`: the address of a bundle of your own (`_bundle_url`), which every frame loads in place of the
+    bi-components.js next to `script` (give its origin to `_resource_domains`). Its results carry no version: they are
+    shown with it."""
     if not isinstance(script, str) or not re.search(r"\.m?js$", urlsplit(script).path):
         raise ValueError("The page of the MCP App needs script: the address of bi-components-host.js")
     resources = list(resources)
     _resource_domains(script, resources)  # full http(s) addresses only
-    options = {"resources": resources, "css": css, "lang": lang, **({} if host_styles else {"hostStyles": False}), **({"version": str(version)} if version else {})}
+    if components is not None:
+        _bundle_url(components)
+    options = {"resources": resources, "css": css, "lang": lang, **({} if host_styles else {"hostStyles": False}), **({"version": str(version)} if version else {}),
+               **({"components": components} if components else {})}
     language = re.sub(r"[^\w-]", "", str(lang))
     return "\n".join([
         "<!doctype html>",
@@ -163,7 +183,7 @@ def _artifact_text(script: str | None = None, tool: str | None = "run_queries", 
     """A live dashboard, for the model: a page whose figures are given to whoever opens it, with their own rights. In
     a Claude artifact, through the tool `tool` of this connector (None: the server of a chat page, which has no
     Claude artifact and opens the dashboards saved with `save_tool` in its panel). The page is the tags and one script line (`script`, _artifact_script() by
-    default): in Claude, bi-components.js asks the first connector of the page that has `tool`
+    default, or the address of a bundle of your own): in Claude, bi-components.js asks the first connector of the page that has `tool`
     (src/connectors/claude-mcp.js). `save_tool`: the tool that saves the artifact in the application, when the
     server has one."""
     script = script or _artifact_script()
@@ -242,7 +262,7 @@ def _reference_text(capabilities: dict | None, *, tools: Iterable[str] = ("query
                     save_tool: str | None = None, components: Any = None) -> str:
     """The text of `bi_components_reference`: the tags the engine accepts in a sandbox (`capabilities` leaves out what
     it refuses; never its names, which describe_data gives), and the rules of the frame and of the tools of `tools`
-    (the tools of the server). `artifact`: True (or the address of bi-components.js) adds how to write a live dashboard
+    (the tools of the server). `artifact`: True (or the address of bi-components.js, or of a bundle) adds how to write a live dashboard
     (_artifact_text: in a Claude artifact when `tools` has run_queries), and `save_tool` the tool that saves it in the
     application. `components`: those the pages define outside the library (_components.py), listed with the others."""
     tools = set(tools)

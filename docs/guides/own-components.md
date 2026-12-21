@@ -115,6 +115,7 @@ defineAcme({ define });
 | Validator, reference, render on the command line | `npx bi-components validate page.html --components acme-components.mjs` (`reference`, `render` the same); with a bundle, `--bundle` its manifest too |
 | Render in Python (`Artifact.render`, `plan`) | `components=["acme-components.mjs"]`: the renderer of the wheel (`bic-render`) loads it, with no Node |
 | Validator and reference in Python (`Artifact.validate`, `engine.reference`, `create_mcp_server`) | `components="acme-components.json"`, written by `npx bi-components manifest --components acme-components.mjs > acme-components.json`, or the manifest of the bundle |
+| Chat kit, MCP App, Claude artifacts | `create_chat_app(..., bundle=...)`, `create_mcp_server(..., bundle_url=..., components=...)`: see [In a conversation](../reference/bundle.md#in-a-conversation) |
 | The Host and the conversation loop | `bundle` of `embedDashboard` and `createConversation`: the manifest of the bundle, or that JSON |
 
 The JSON is data: write it again whenever a definition changes, as the bundle. The images of the outputs need the module: a manifest alone draws your components as tables, and `render` refuses an image it cannot draw.

@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -720,6 +721,90 @@ class ColumnTypeTest(unittest.TestCase):
         self.assertEqual(entry["meta"], {"certified": True, "computed_at": "2026-01-02T03:04:05Z", "row_count": 1})
         with self.assertRaisesRegex(ValueError, "^The answer has no columns"):
             _compute(Engine({"rows": answer["rows"], "meta": {}}), spec, None, ToolLimits())
+
+
+def bundle_manifest(builtins=("score-card", "data-table")) -> dict:
+    """The manifest bi-components bundle writes beside a bundle: the components of docs/examples/custom-components
+    (<my-target-bars>...), read by Node, and the components of the library the bundle holds."""
+    found = subprocess.run(["node", str(ROOT / "bin/bi-components.mjs"), "manifest", "--components", str(ROOT / "docs/examples/custom-components/components/index.js")],
+                           capture_output=True, text=True, check=True)
+    return {**json.loads(found.stdout), "builtins": list(builtins)}
+
+
+BUNDLE_URL = "https://bi.example.org/assets/bi-components-acme.js"
+TARGETS = '<my-target-bars table="{result}" by="country" measure="revenue" targets="France:100000, *:50000"></my-target-bars>'
+
+
+@unittest.skipIf(duckdb is None or not shutil.which("node"), "fastmcp, duckdb and Node are needed")
+class BundleTest(unittest.TestCase):
+    """create_mcp_server(..., bundle_url=..., components=<its manifest>): the interface, show_dashboard and the Claude
+    artifacts draw with a bundle of your own."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.manifest = bundle_manifest()
+
+    def setUp(self):
+        self.engine = Recording()
+        self.artifacts = MemoryArtifactStore()
+
+    def server(self, **options):
+        return create_mcp_server(self.engine, caller=lambda request: Caller(rights=None, artifacts=self.artifacts),
+                                 artifact_url=lambda saved: f"https://example.com/artifacts/{saved.id}", **options)
+
+    def test_the_interface_loads_the_bundle_and_the_reference_writes_it(self):
+        mcp = self.server(bundle_url=BUNDLE_URL, components=self.manifest)
+        resource = run(mcp, lambda client: client.read_resource("ui://bi-components/dashboard.html"))[0]
+        self.assertIn(f'"components": "{BUNDLE_URL}"', resource.text)
+        self.assertNotIn('"version"', resource.text)   # every result is shown with the bundle
+        self.assertEqual(resource.meta["ui"]["csp"], {"resourceDomains": ["https://cdn.jsdelivr.net", "https://bi.example.org"]})
+        reference = call(mcp, "bi_components_reference", {}).content[0].text
+        self.assertIn(f'<script src="{BUNDLE_URL}" defer></script>', reference)
+        self.assertNotIn("/dist/bi-components.js", reference)
+        self.assertIn("<my-target-bars", reference)
+        self.assertNotIn("<bar-chart>:", reference)   # a component of the library the bundle does not hold
+
+    def test_show_dashboard_and_save_artifact_check_with_the_components_of_the_bundle(self):
+        mcp = self.server(bundle_url=BUNDLE_URL, components=self.manifest)
+        result = json.loads(call(mcp, "query_data", {"measures": ["revenue"], "by": ["country"]}).content[0].text.split("\n")[0])["id"]
+        shown = call(mcp, "show_dashboard", {"html": TARGETS.format(result=result)})
+        self.assertFalse(shown.is_error, shown.content[0].text)
+        self.assertIn("1 component,", shown.content[0].text)
+        self.assertEqual(list(shown.structured_content), ["html"])   # no version: the interface shows it with the bundle
+        refused = call(mcp, "show_dashboard", {"html": f'<bar-chart table="{result}" by="country" measure="revenue"></bar-chart>'})
+        self.assertTrue(refused.is_error)
+        self.assertIn("<bar-chart> is not available in this bundle", refused.content[0].text)
+        # The artifact loads the bundle: its script line is the library's, not an address the frame refuses
+        html = f'<script src="{BUNDLE_URL}" defer></script>\n<my-target-bars measure="revenue" by="country" targets="France:100000, *:50000"></my-target-bars>'
+        saved = call(mcp, "save_artifact", {"title": "Targets", "html": html})
+        self.assertFalse(saved.is_error, saved.content[0].text)
+        # Without a bundle, the frames load bi-components.js: a component of a page is not drawn by show_dashboard
+        plain = self.server()
+        result = json.loads(call(plain, "query_data", {"measures": ["revenue"], "by": ["country"]}).content[0].text.split("\n")[0])["id"]
+        self.assertTrue(call(plain, "show_dashboard", {"html": TARGETS.format(result=result)}).is_error)
+
+    def test_both_or_neither(self):
+        page_components = {key: value for key, value in self.manifest.items() if key != "builtins"}
+        for options, message in [
+            ({"bundle_url": BUNDLE_URL}, "bundle_url needs the manifest of the bundle in components="),
+            ({"bundle_url": BUNDLE_URL, "components": page_components}, "bundle_url needs the manifest of the bundle"),
+            ({"components": self.manifest}, "components= is the manifest of a bundle \\(it has builtins\\): give its https address in bundle_url="),
+            ({"bundle_url": "http://bi.example.org/bi-components-acme.js", "components": self.manifest}, "https address"),
+            ({"bundle_url": "https://bi.example.org/acme.js", "components": self.manifest}, "named bi-components-<name>.js"),
+        ]:
+            with self.subTest(options=list(options)), self.assertRaisesRegex(ValueError, message):
+                self.server(**options)
+        # The components of the pages (no builtins): as before, without bundle_url
+        self.server(components=page_components)
+
+    def test_the_server_of_a_chat_page_draws_with_the_bundle_of_the_page(self):
+        chat = {"caller": lambda request: Caller(rights=None), "artifact_url": lambda saved: f"api/artifacts/{saved.id}"}
+        mcp = create_chat_server(self.engine, components=self.manifest, **chat)
+        result = json.loads(call(mcp, "query_data", {"measures": ["revenue"], "by": ["country"]}).content[0].text.split("\n")[0])["id"]
+        shown = call(mcp, "show_dashboard", {"html": TARGETS.format(result=result)})
+        self.assertFalse(shown.is_error, shown.content[0].text)
+        with self.assertRaisesRegex(TypeError, "bundle_url is for the interface of create_mcp_server"):
+            create_chat_server(self.engine, components=self.manifest, bundle_url=BUNDLE_URL, **chat)
 
 
 class OptionalTest(unittest.TestCase):

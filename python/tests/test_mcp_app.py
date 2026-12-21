@@ -12,7 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components._mcp_app import MCP_APP_MIME_TYPE, RESOURCE_URI, _artifact_problems as artifact_problems, _artifact_script as artifact_script, _data_text, _engine_text, _library_version as library_version, _mcp_app_page as mcp_app_page, _reference_text as reference_text, _resource_domains as resource_domains, _result_problems  # noqa: E402
+from bi_components._mcp_app import MCP_APP_MIME_TYPE, RESOURCE_URI, _artifact_problems as artifact_problems, _bundle_url as bundle_url, _artifact_script as artifact_script, _data_text, _engine_text, _library_version as library_version, _mcp_app_page as mcp_app_page, _reference_text as reference_text, _resource_domains as resource_domains, _result_problems  # noqa: E402
 from bi_components._state import _cited_results, _is_state_result, _state_block, _with_state, _without_state  # noqa: E402
 
 HOST_SCRIPT = "https://example.com/mcp/static/bi-components-host.js"
@@ -43,6 +43,29 @@ class PageTest(unittest.TestCase):
         self.assertNotIn("version", mcp_app_page(HOST_SCRIPT))
         self.assertEqual(resource_domains(HOST_SCRIPT, versions=True), ["https://example.com", "https://cdn.jsdelivr.net"])
         self.assertEqual(resource_domains("https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components-host.js", versions=True), ["https://cdn.jsdelivr.net"])
+
+    def test_a_bundle_of_your_own_in_every_frame(self):
+        # create_mcp_server(..., bundle_url=...): the address goes to showMcpDashboard as components, its origin to the
+        # resource domains; only an https address of a file named as bi-components bundle names it
+        bundle = "https://cdn.jsdelivr.net/npm/@acme/bi@1.0.0/dist/bi-components-acme.js"
+        page = mcp_app_page(HOST_SCRIPT, components=bundle)
+        options = json.loads(re.search(r"showMcpDashboard\(document\.getElementById\('dashboard'\), (.*)\);", page).group(1))
+        self.assertEqual(options["components"], bundle)
+        self.assertNotIn('"components"', mcp_app_page(HOST_SCRIPT))
+        self.assertEqual(resource_domains(HOST_SCRIPT, [bundle], versions=True), ["https://example.com", "https://cdn.jsdelivr.net"])
+        self.assertEqual(resource_domains(HOST_SCRIPT, ["https://bi.example.org/bi-components-acme.js"]), ["https://example.com", "https://bi.example.org"])
+        self.assertEqual(bundle_url(bundle), bundle)
+        for wrong, message in [
+            ("http://bi.example.org/bi-components-acme.js", "https address"),
+            ("/bi/bi-components-acme.js", "https address"),
+            (None, "https address"),
+            ("https://bi.example.org/acme.js", "named bi-components-<name>.js"),
+            ("https://bi.example.org/bi-components-host.js", "named bi-components-<name>.js"),
+        ]:
+            with self.assertRaisesRegex(ValueError, message):
+                bundle_url(wrong)
+        with self.assertRaisesRegex(ValueError, "https address"):
+            mcp_app_page(HOST_SCRIPT, components="http://bi.example.org/bi-components-acme.js")
 
     def test_the_origins_of_the_page(self):
         self.assertEqual(resource_domains(HOST_SCRIPT), ["https://example.com"])

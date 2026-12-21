@@ -28,7 +28,8 @@ library at the version of this package (`static_dir()`, under static/), and
   title, messages, history, model} (the page saves the conversation after each answer), PATCH api/conversations/{id}
   {title}, DELETE api/conversations/{id} (`Caller.conversations`); GET api/artifacts?limit=&cursor= ->
   {artifacts: [summaries, each with the conversation that holds it], next_cursor} (`Caller.artifacts`); GET
-  api/skills -> {skills: [summaries]}, GET api/skills/{id} -> the skill with its markdown (`Caller.skills`).
+  api/skills -> {skills: [summaries]}, GET api/skills/{id} -> the skill with its markdown (`Caller.skills`);
+- GET bundle/{file}, with `bundle=` (a bundle of your own): the bundle and the files it loads from its folder.
 
 What it leaves to you: who is looking (`caller(request)`, required: a `Caller` with their rights, whatever your
 engine reads, opaque here, and the stores of what they see; with a sign-in middleware of yours, from `request.user`
@@ -45,6 +46,7 @@ import importlib
 import json
 import re
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
@@ -53,12 +55,13 @@ try:
     from starlette.applications import Starlette
     from starlette.concurrency import run_in_threadpool
     from starlette.requests import Request
-    from starlette.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
+    from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
     from starlette.routing import Mount, Route
     from starlette.staticfiles import StaticFiles
 except ImportError as error:  # pragma: no cover - the extra is not installed
     raise ImportError('bi_components.chat needs Starlette and FastMCP: pip install "bi-components[chat]"') from error
 
+from ._components import read_components
 from .caller import Caller
 from .contract import CONTRACT, _is_contract, _show_contract
 from .agent import STREAM_HEADERS, Agent, Turn, sse
@@ -66,7 +69,7 @@ from .errors import Forbidden, NotFound
 from .mcp import HostTool, _refuse_gone, _server
 from .origin import QueryOrigin, query_origin_set
 from .store import ID, Conversation, FileSystemArtifactStore, _check_id
-from .validate import static_dir
+from .validate import LIBRARY_SCRIPT, static_dir
 
 __all__ = ["create_chat_app", "create_chat_server"]
 
@@ -91,11 +94,16 @@ async def _json_body(request: Request) -> Any:
 
 
 def _page_html(title: str = "BI Components chat", *, status: str = "", note: str = "", connected: bool = False,
-               models: list[str] | None = None) -> str:
+               models: list[str] | None = None, bundle: tuple[str, dict] | None = None) -> str:
     """The page of the kit: chat.css, and createChat on the endpoints next to it. `models`: the names of the models a
-    person chooses from (a selector in place of the status), when there are several."""
+    person chooses from (a selector in place of the status), when there are several. `bundle`: (its address, its
+    manifest), a bundle of your own the frames of the visuals and of the panel load in place of bi-components.js."""
     settings = {"api": "api", "status": status, "note": note, "connected": connected, "sidebar": True, **({"models": models} if models else {})}
     settings = json.dumps(settings).replace("<", "\\u003c")
+    # The options of embedDashboard for the visuals of the thread and the panel: the manifest written once
+    drawn = json.dumps({"components": bundle[0], "bundle": bundle[1]}).replace("<", "\\u003c") if bundle else None
+    start = (f"const drawn = {drawn};\n    createChat(document.getElementById(\"chat\"), {{ ...{settings}, visual: drawn, dashboard: drawn }});" if drawn
+             else f'createChat(document.getElementById("chat"), {settings});')
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -109,7 +117,7 @@ def _page_html(title: str = "BI Components chat", *, status: str = "", note: str
   <div id="chat"></div>
   <script type="module">
     import {{ createChat }} from "./static/bi-components-chat.js";
-    createChat(document.getElementById("chat"), {settings});
+    {start}
   </script>
 </body>
 </html>
@@ -144,7 +152,12 @@ def create_chat_server(engine: Any, *, caller: Callable[[Any], Caller], artifact
     never has run_queries (the panel asks the figures of a dashboard itself, as api/queries does) and always has
     save_artifact, after the tools of `tools`, which keeps a live dashboard in the store of the caller and gives
     `artifact_url(saved)` (required), the address the page opens in its panel. The instructions and the description
-    of save_artifact say so. `tools` names neither (ValueError, which says so)."""
+    of save_artifact say so. `tools` names neither (ValueError, which says so). `components`: as `create_mcp_server`
+    takes it; the manifest of a bundle of your own when your page draws with it (`visual` and `dashboard` of
+    `createChat`): show_dashboard then checks a visual with its components."""
+    if "bundle_url" in server_options:
+        raise TypeError("bundle_url is for the interface of create_mcp_server: the chat page loads the bundle itself (create_chat_app(bundle=...), "
+                        "or the visual and dashboard settings of createChat), give its manifest in components=")
     if not callable(artifact_url):
         raise TypeError("artifact_url is a function: artifact_url(saved) gives the address of a saved artifact, which the page opens in its panel")
     return _server(engine, "chat", caller=caller, tools=tools, instructions=instructions, results=results, result_secret=result_secret,
@@ -154,7 +167,7 @@ def create_chat_server(engine: Any, *, caller: Callable[[Any], Caller], artifact
 
 def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[..., Any]] | None, *, caller: Callable[[Request], Caller],
                     tools: Iterable[str | HostTool] | None = None, instructions: str = "", title: str = "BI Components chat",
-                    max_steps: int = 12, **server_options: Any) -> Starlette:
+                    max_steps: int = 12, bundle: str | Path | None = None, **server_options: Any) -> Starlette:
     """The app of the kit on `engine` (an `Engine`: one of this package, or yours with `query(spec, *, rights)` and `capabilities()`).
 
     - `model`: `ask(*, system, messages, tools)` (see `bi_components.agent`), whose name the page shows; or
@@ -176,6 +189,10 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
       the instructions of the MCP server, which the model reads as its system prompt, with the skills of whoever
       asks when the server has get_skill (`caller_instructions`);
     - `title`: the title of the page;
+    - `bundle`: the path of a bundle of your own, `bi-components-acme.js` as `bi-components bundle` writes it, its
+      manifest beside it (`bi-components-acme.manifest.json`). The app serves it and the files it loads from its
+      folder (bundle/), the visuals of the thread and the dashboards of the panel load it in place of
+      bi-components.js, and the server reads its manifest (`components`: not given too);
     - `server_options` go to `create_chat_server` (limits, results...)."""
     _refuse_gone(server_options)
     if "name" in server_options:
@@ -183,6 +200,14 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
     if not callable(caller):
         raise TypeError("caller is a function: caller(request) gives the Caller of a request (Caller(rights=None): every row)")
     models = _models(model)
+    served = _bundle(bundle, server_options) if bundle is not None else None
+    if served is not None:
+        server_options["components"] = served.manifest
+    elif server_options.get("components") is not None:
+        components = server_options["components"] = read_components(server_options["components"])
+        if "builtins" in components:
+            raise ValueError("components= is the manifest of a bundle (it has builtins): give the bundle itself, bundle=\"bi/bi-components-acme.js\", "
+                             "which the page loads; its manifest is read beside it")
 
     def caller_of(request: Request) -> Caller:
         found = caller(request)
@@ -203,7 +228,8 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
     names = list(models)
     status = f"<i></i>{html.escape(names[0])}" if len(names) == 1 else "<i></i>No model connected" if not names else ""
     page = _page_html(title, status=status, connected=bool(names), models=names if len(names) > 1 else None,
-                      note="The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel.")
+                      note="The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel.",
+                      bundle=(f"bundle/{served.path.name}", served.manifest) if served else None)
 
     async def index(request: Request) -> HTMLResponse:
         return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
@@ -359,6 +385,15 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
             response.headers["Access-Control-Allow-Origin"] = "*"
             return response
 
+    async def bundle_file(request: Request) -> Response:
+        """The bundle and the files it loads from its folder, and nothing else of that folder. With CORS, as the
+        library: the sandboxed frames have no origin."""
+        name = request.path_params["file"]
+        path = served.path.parent / name if served is not None and name in served.files else None
+        if path is None or not path.is_file():
+            return JSONResponse({"detail": "No such file of the bundle"}, status_code=404)
+        return FileResponse(path, headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "no-cache"})
+
     app = Starlette(routes=[
         Route("/", index),
         Route("/api/ask", ask, methods=["POST"]),
@@ -370,9 +405,44 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         Route("/api/skills", skills),
         Route("/api/skills/{skill}", skill),
         Mount("/static", Library(directory=static_dir()), name="static"),
+        *([Route("/bundle/{file}", bundle_file)] if served is not None else []),
     ])
     app.state.mcp = server
     return app
+
+
+# --- a bundle of your own (bundle=) ---
+
+# What a bundle loads from its own folder, which `bi-components bundle` copies beside it (BESIDE of bin/bundle.mjs)
+BUNDLE_FILES = ("echarts.js", "ssf.js", "bi-components-outputs.js", "layout.css", "inter.woff2", "inter-LICENSE.txt")
+
+
+@dataclass(frozen=True)
+class _Bundle:
+    path: Path        # the bundle
+    manifest: dict    # its manifest, read (read_components)
+    files: frozenset  # the names the app serves under bundle/: the bundle and the files it loads
+
+
+def _bundle(bundle: Any, server_options: dict) -> _Bundle:
+    """The bundle of `create_chat_app(bundle=...)`: its file, and its manifest beside it, read. Raises TypeError for
+    components= given too, ValueError, which says what to build, for a file that is not a bundle."""
+    if server_options.get("components") is not None:
+        raise TypeError("Give bundle= or components=, not both: the manifest of the bundle, read beside it, gives its components")
+    if not isinstance(bundle, (str, Path)):
+        raise TypeError("bundle is the path of a bundle of your own: bi-components bundle entry.js -o bi/bi-components-acme.js")
+    path = Path(bundle).resolve()
+    if not LIBRARY_SCRIPT.search(path.name):
+        raise ValueError(f"bundle={str(bundle)!r}: the file bi-components bundle wrote, named bi-components-<name>.js")
+    if not path.is_file():
+        raise ValueError(f"bundle={str(bundle)!r}: no such file. Build it: npx bi-components bundle entry.js -o {path.name}")
+    manifest_file = path.with_name(path.name[:-len(".js")] + ".manifest.json")
+    if not manifest_file.is_file():
+        raise ValueError(f"bundle={str(bundle)!r}: its manifest, {manifest_file.name}, is not beside it. Build it again with bi-components bundle, which writes both")
+    manifest = read_components(manifest_file)
+    if "builtins" not in manifest:
+        raise ValueError(f"{manifest_file.name} is not the manifest of a bundle (no builtins): build it again with bi-components bundle")
+    return _Bundle(path=path, manifest=manifest, files=frozenset({path.name, *BUNDLE_FILES}))
 
 
 # --- the conversations of the page (api/conversations) ---
@@ -508,7 +578,8 @@ def _load_engine(*, engine: str = "measures", measures: str | None = None, data:
 
 
 USAGE = """Usage: python -m bi_components chat [--model module:function] [--measures file.yaml] [--data [table=]file.csv ...]
-                                [--engine measures | module:attribute] [--instructions text] [--host 127.0.0.1] [--port 8000]
+                                [--engine measures | module:attribute] [--instructions text] [--bundle bi/bi-components-acme.js]
+                                [--host 127.0.0.1] [--port 8000]
 
 Serves the chat kit: a thread, a composer, frozen visuals and a panel of live dashboards, the model calling the tools
 of the MCP server of dashboards. A starting point, to copy and adapt (bi_components/chat.py)."""
@@ -524,22 +595,23 @@ def _main(argv: list[str]) -> int:
     parser.add_argument("--data", action="append", default=[], help="a CSV, Parquet or JSON file, as a table (name=path)")
     parser.add_argument("--instructions", default="", help="what the model must know of the data, after the instructions of the tools")
     parser.add_argument("--title", default="BI Components chat")
+    parser.add_argument("--bundle", help="a bundle of your own (bi-components bundle), its manifest beside it: the visuals and the panel load it")
     parser.add_argument("--artifacts", help="the folder where the dashboards the model saves are kept (a temporary folder by default)")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     options = parser.parse_args(argv)
+    # The command serves one person, on their own machine: every row (the store, made once the app is)
     try:
         model = _named(options.model) if options.model else None
         engine = _load_engine(engine=options.engine, measures=options.measures, data=options.data)
+        app = create_chat_app(engine, {options.model: model} if model else None, caller=lambda request: Caller(rights=None, artifacts=store),
+                              instructions=options.instructions, title=options.title, bundle=options.bundle)
     except (ImportError, OSError, ValueError, AttributeError) as error:
         print(error, file=__import__("sys").stderr)
         return 1
     import uvicorn
 
-    # The command serves one person, on their own machine: every row
     store = FileSystemArtifactStore(options.artifacts or tempfile.mkdtemp(prefix="bi-components-chat-"))
-    app = create_chat_app(engine, {options.model: model} if model else None, caller=lambda request: Caller(rights=None, artifacts=store),
-                          instructions=options.instructions, title=options.title)
     print(f"The chat: http://{options.host}:{options.port}/")
     uvicorn.run(app, host=options.host, port=options.port, log_level="warning")
     return 0

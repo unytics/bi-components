@@ -116,7 +116,8 @@ LOCAL_ADDRESS = re.compile(r"^(data:|blob:|about:|#|javascript:)", re.IGNORECASE
 
 # The lines that load the library itself, written for a page of its own (a Claude artifact): accepted and never
 # reported, the frame of embedDashboard removes them and has both (src/page_tags.js)
-LIBRARY_SCRIPT = re.compile(r"(?:^|/)bi-components(?:\.min)?\.js(?:[?#].*)?$", re.IGNORECASE)
+# (bi-components.js, or a bundle of your own, bi-components-acme.js: not bi-components-host.js, -chat, -outputs, -duckdb)
+LIBRARY_SCRIPT = re.compile(r"(?:^|/)bi-components(?:-(?!(?:host|chat|outputs|duckdb)(?:\.min)?\.js)[\w.-]+?)?(?:\.min)?\.js(?:[?#].*)?$", re.IGNORECASE)
 LAYOUT_STYLESHEET = re.compile(r"(?:^|/)layout(?:\.min)?\.css(?:[?#].*)?$", re.IGNORECASE)
 
 

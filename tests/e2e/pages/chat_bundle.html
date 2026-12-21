@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The chat kit with a bundle of your own</title>
+  <link rel="stylesheet" href="../../../dist/chat.css">
+  <style>html, body { height: 100%; margin: 0; } #chat { height: 100%; }</style>
+</head>
+<body>
+  <div id="chat"></div>
+  <script type="module">
+    // The page create_chat_app(..., bundle="bi-components-custom.js") writes (bi_components/chat.py, _page_html): the
+    // visuals of the thread and the dashboards of the panel load the bundle of docs/examples/custom-bundle (built by
+    // npm run build:examples) in place of bi-components.js, with its manifest. The app inlines the manifest; here it is
+    // read beside the bundle. The panel asks <api>/queries, answered here.
+    import { createChat } from '../../../dist/bi-components-chat.js';
+
+    const components = '../../../docs/examples/custom-bundle/build/bi-components-custom.js';
+    const bundle = await (await fetch('../../../docs/examples/custom-bundle/build/bi-components-custom.manifest.json')).json();
+    window.queried = [];
+    const realFetch = window.fetch;
+    window.fetch = async (url, options = {}) => {
+      if (!String(url).endsWith('/fake-api/queries')) { return realFetch(url, options); }
+      const sent = JSON.parse(options.body);
+      window.queried.push(sent);
+      const rows = [{ country: 'France', revenue: 120 }, { country: 'Spain', revenue: 40 }];
+      const answers = Object.fromEntries(Object.keys(sent.queries).map((id) => [id, { contract: 2, columns: [{ name: 'country', type: 'text' }, { name: 'revenue', type: 'number' }], rows, meta: {} }]));
+      return new Response(JSON.stringify({ answers }), { headers: { 'content-type': 'application/json' } });
+    };
+    const drawn = { components, bundle };
+    window.chat = createChat(document.getElementById('chat'), { api: '/fake-api', status: '<i></i>Recorded', connected: true, visual: drawn, dashboard: drawn });
+  </script>
+</body>
+</html>

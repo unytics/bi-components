@@ -43,17 +43,27 @@
     <script type="application/json" data-bi-state="q_2b2b2b2b">{"contract":2,"columns":[{"name":"region","type":"text"},{"name":"mois","type":"date"},{"name":"ca","type":"number"}],"rows":[{"region":"North","mois":"2026-10-01","ca":330100},{"region":"North","mois":"2026-11-01","ca":350500},{"region":"South","mois":"2026-10-01","ca":401200},{"region":"South","mois":"2026-11-01","ca":428700}],"meta":{"computed_at":"2026-12-09T10:00:00Z","row_count":4}}</script>
   </template>
 
+  <!-- ?scenario=bundle: the server has a bundle of your own (create_mcp_server(..., bundle_url=...)): the interface
+       loads docs/examples/custom-bundle/build/bi-components-custom.js in each frame (npm run build:examples), whose
+       <my-target-bars> draws the rows of a result. -->
+  <template id="bundle">
+    <score-card id="total" table="q_5a1e5a1e" measure="revenue"></score-card>
+    <my-target-bars id="targets" table="q_9250f54d" by="region" measure="revenue" targets="Paris area:500000, *:400000"></my-target-bars>
+    <script type="application/json" data-bi-state="q_5a1e5a1e">{"contract":2,"columns":[{"name":"revenue","type":"number","label":"Revenue","format":"eur"}],"rows":[{"revenue":1690700}],"meta":{"computed_at":"2026-12-09T10:00:00Z","row_count":1}}</script>
+    <script type="application/json" data-bi-state="q_9250f54d">{"contract":2,"columns":[{"name":"region","type":"text","label":"Region"},{"name":"revenue","type":"number","label":"Revenue","format":"eur"}],"rows":[{"region":"North","revenue":350500},{"region":"Paris area","revenue":554800},{"region":"South","revenue":428700},{"region":"West","revenue":356700}],"meta":{"computed_at":"2026-12-09T10:00:00Z","row_count":4}}</script>
+  </template>
+
   <script type="module">
     const view = document.getElementById('view');
     const mcp = window.mcp = { calls: [], sizes: [], contexts: [], messages: [], strangers: [], notifications: [] };
 
     // The page of the ui:// resource, as the server writes it (_mcp_app_page of bi_components._mcp_app)
-    const resourcePage = (script) => [
+    const resourcePage = (script, components) => [
       '<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
       '<style>html, body { margin: 0; background: transparent; } #dashboard { min-height: 2rem; border-radius: 12px; overflow: hidden; }</style>',
       '</head>', '<body>', '<div id="dashboard"></div>', '<script type="module">',
       `import { showMcpDashboard } from ${JSON.stringify(script)};`,
-      "showMcpDashboard(document.getElementById('dashboard'), {\"resources\": [], \"css\": \"\", \"lang\": \"en\"});",
+      `showMcpDashboard(document.getElementById('dashboard'), ${JSON.stringify({ resources: [], css: '', lang: 'en', ...(components ? { components } : {}) })});`,
       '<\/script>', '</body>', '</html>',
     ].join('\n');
 
@@ -127,7 +137,7 @@
     const version = params.get('version');
     const script = new URL('../../../dist/bi-components-host.js', location.href).href;
     startClient({
-      resource: resourcePage(script),
+      resource: resourcePage(script, scenario === 'bundle' ? new URL('../../../docs/examples/custom-bundle/build/bi-components-custom.js', location.href).href : null),
       domains: [new URL(script).origin, ...(version ? ['https://cdn.jsdelivr.net'] : [])],
       result: { content: [{ type: 'text', text: 'Dashboard shown.' }], structuredContent: { html: document.getElementById(scenario).innerHTML, ...(version ? { version } : {}) } },
     });

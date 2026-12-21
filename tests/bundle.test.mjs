@@ -85,6 +85,7 @@ test('bundle: the CLI writes it, and its manifest is an option of validate and r
   assert.doesNotMatch(reference.stdout, /^<data-table>:/m);
   // A name the bundle cannot find its files by, and an entry without the core
   assert.match(cli('bundle', entry, '-o', path.join(folder, 'cli', 'acme.js')).stderr, /name it bi-components-<name>\.js/);
+  assert.match(cli('bundle', entry, '-o', path.join(folder, 'cli', 'bi-components-host.js')).stderr, /bi-components-host\.js is a file of the library, not a page bundle/);
   const bare = write('bare.js', "import 'bi-components/tags/score-card';\n");
   assert.match(cli('bundle', bare, '-o', path.join(folder, 'cli', 'bi-components-bare.js')).stderr, /does not import bi-components\/core/);
 });

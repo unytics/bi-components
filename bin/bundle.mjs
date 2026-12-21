@@ -271,8 +271,12 @@ function missingRequired(definitionsOfBundle, available) {
 // Builds the bundle of `entry` into `outfile`, its manifest and the files beside it -> { file, manifestFile, manifest }
 export async function buildBundle({ entry, outfile, esbuild = null }) {
   const name = path.basename(outfile);
-  if (!/^bi-components[\w.-]*\.js$/.test(name)) {
+  if (!/^bi-components(?:-[\w.-]+)?\.js$/.test(name)) {
     throw new BundleError(`-o ${outfile}: name it bi-components-<name>.js (bi-components-acme.js): a bundle finds the files beside it (echarts.js, layout.css) by that name, as dist/bi-components.js does`);
+  }
+  // The other files of the library: the validator and embedDashboard know a bundle by its name (src/page_tags.js)
+  if (/^bi-components-(?:host|chat|outputs|duckdb)(?:\.min)?\.js$/.test(name)) {
+    throw new BundleError(`-o ${outfile}: ${name} is a file of the library, not a page bundle: name it bi-components-<name>.js (bi-components-acme.js)`);
   }
   if (!existsSync(entry)) {
     throw new BundleError(`${entry}: no such file`);

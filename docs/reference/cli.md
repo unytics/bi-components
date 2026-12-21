@@ -243,6 +243,7 @@ Serves the [chat kit](../guides/chat-kit.md) on your data, with Starlette: the p
 | `--engine module:attribute` | An engine of yours, or a function that returns one, instead of the file of measures (`measures`, the default). |
 | `--instructions text` | What the model is told of the data, after the instructions of the tools (`instructions=` of `create_chat_app`). |
 | `--title text` | The title of the page (`BI Components chat`). |
+| `--bundle bi/bi-components-acme.js` | A [bundle of your own](bundle.md#in-a-conversation), its manifest beside it: the visuals and the panel load it, the model writes its components (`bundle=` of `create_chat_app`). |
 | `--artifacts folder` | Where the dashboards the model saves are kept: a temporary folder by default. |
 | `--host`, `--port` | Where it listens (`127.0.0.1`, `8000`). |
 

@@ -55,4 +55,8 @@ A `<bar-chart>` in a page of this bundle is an error: "`<bar-chart>` is not avai
 components (`<score-card>`, `<data-table>`, `<leaderboard-table>`, `<my-target-bars>`), or build the bundle again with
 `import 'bi-components/tags/bar-chart'`." In Python, `components=` takes the same file.
 
+The chat kit draws with it too, its visuals and its panel: `python -m bi_components chat --model my_models:ask
+--data docs/examples/data/orders.csv --bundle docs/examples/custom-bundle/build/bi-components-custom.js`. An MCP server takes its address and its manifest,
+`create_mcp_server(..., bundle_url=..., components=...)`: [In a conversation](../../reference/bundle.md#in-a-conversation).
+
 Everything about bundles: [A bundle of your own](../../reference/bundle.md).
