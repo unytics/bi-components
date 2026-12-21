@@ -349,7 +349,7 @@ An `artifact` part, live, in a `<bi-artifact-panel>` (`element`, or a new one in
 | `labels` | The words: `preview`, `code`, `copy`, `empty`, `emptyText`, `codeText`, `version`, `of`... |
 | `onVersion(artifact, index)`, `onView(id)`, `onCopy(text)` | Your hooks; without `onCopy`, Copy writes to the clipboard. |
 
-The handle: `show(artifact, versions)`, `setView(id)`, `render()`, `destroy()`, and `artifact`, `versions`, `view`, `dashboard` (the handle of `embedDashboard`: `setState`, `state`), `element`, `header`, `actions` (add your buttons) and `body`.
+The handle: `show(artifact, versions, empty)` (`empty`: `{ title, text }` in place of `labels.empty` and `labels.emptyText` while no artifact is shown: an artifact no longer available), `setView(id)`, `render()`, `destroy()`, and `artifact`, `versions`, `view`, `dashboard` (the handle of `embedDashboard`: `setState`, `state`), `element`, `header`, `actions` (add your buttons) and `body`.
 
 ## `restrictFilters(filters, allowed)`
 

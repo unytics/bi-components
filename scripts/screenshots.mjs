@@ -44,7 +44,7 @@ function outputTab(conversation, tab) {
     if (tab !== 'Dashboard') await frame.locator('.bic-outputs-panel:not([hidden]) .bic-outputs-status').waitFor({ timeout: 60_000 });
   };
   return {
-    path: `examples/playground/?c=${conversation}`, components: 1, before,
+    path: `examples/playground/chat/${conversation}`, components: 1, before,
     darkArea: async (page) => (await outputsFrame(page)).locator('.bic-outputs-bar').boundingBox(),
     dark: async (page) => {
       await page.getByRole('button', { name: 'Show conversation' }).click();

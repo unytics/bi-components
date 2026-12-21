@@ -2,7 +2,7 @@
 
 One PNG file per chart, drawn by ECharts at twice the pixels: for a slide, a wiki or a message.
 
-[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-png) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
+[Open live](https://unytics.io/bi-components/examples/playground/chat/outputs-png) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
 
 ## How it works
 

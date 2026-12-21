@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The chat kit, its addresses</title>
+  <link rel="stylesheet" href="/dist/chat.css">
+  <style>
+    html, body { height: 100%; margin: 0; }
+    #chat { position: fixed; inset: 40px 0 0 0; }
+    #bar { height: 40px; display: flex; gap: 8px; align-items: center; }
+    #library { position: fixed; inset: 40px 0 0 0; background: #fff; }
+    #library[hidden], #chat[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <!-- Served by the test at every address under /hist/ (page.route), as a server serves the page of the kit on new,
+       chat/{id} and artifact/{id}, and on the pages of the host (here: library, with ?tab=). The routes of
+       bi_components.chat are answered here, kept in sessionStorage so that a reload finds what was saved.
+       window.CHAT_SETTINGS (an init script of the test) adds settings: { history: false }... -->
+  <div id="bar"><button type="button" id="to-library">Library</button></div>
+  <div id="chat"></div>
+  <main id="library" hidden>
+    <h1>Library</h1>
+    <p id="tab"></p>
+    <button type="button" data-tab="mine">Mine</button>
+    <button type="button" data-tab="shared">Shared</button>
+    <button type="button" id="open-alone">Open the artifact alone</button>
+    <button type="button" id="open-other">Open Orders</button>
+  </main>
+  <script type="module">
+    import { createChat } from '/dist/bi-components-chat.js';
+
+    const LIVE = '<bar-chart measure="revenue" by="country"></bar-chart>';
+    const V2 = '<score-card measure="revenue" sets="measure"></score-card><bar-chart measure="revenue" by="country"></bar-chart>';
+    const initial = {
+      'c-old': { contract: 2, id: 'c-old', title: 'Revenue by country', created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', model: null, metadata: {},
+        history: [{ role: 'user', content: 'Revenue?' }, { role: 'assistant', content: 'Saved.' }],
+        messages: [{ role: 'user', text: 'Revenue by country?' }, { role: 'assistant', parts: [{ type: 'text', text: 'Here it is.' },
+          { type: 'artifact', id: 'a-linked', version: 1, title: 'Countries', html: LIVE }] },
+        { role: 'user', text: 'With a score card?' }, { role: 'assistant', parts: [{ type: 'text', text: 'Done.' },
+          { type: 'artifact', id: 'a-linked', version: 2, title: 'Countries, v2', html: V2 },
+          { type: 'artifact', id: 'a-other', version: 1, title: 'Other', html: LIVE }] }] },
+      'c-other': { contract: 2, id: 'c-other', title: 'Orders', created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-01T00:00:00Z', model: null, metadata: {}, history: [],
+        messages: [{ role: 'user', text: 'Orders?' }, { role: 'assistant', parts: [{ type: 'text', text: 'Up.' }] }] },
+    };
+    const saved = () => JSON.parse(sessionStorage.getItem('fake-conversations') || 'null') || initial;
+    const write = (all) => sessionStorage.setItem('fake-conversations', JSON.stringify(all));
+    window.requests = [];
+    const reply = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+    // An answer the test holds: its first event once asked, the rest when the test calls window.release()
+    window.hold = false;
+    const realFetch = window.fetch;
+    window.fetch = async (url, options = {}) => {
+      const address = new URL(String(url), location.href);
+      if (!address.pathname.startsWith('/fake-api/')) { return realFetch(url, options); }
+      const path = address.pathname.slice('/fake-api'.length);
+      const method = options.method || 'GET';
+      const body = options.body ? JSON.parse(options.body) : undefined;
+      window.requests.push([method, `${path}${address.search}`]);
+      if (path === '/ask') {
+        const dashboard = body.question.includes('dashboard');
+        const parts = [{ type: 'text', text: 'Margins are up.' }, ...(dashboard ? [{ type: 'artifact', id: 'a-new', version: 1, title: 'Margins', html: LIVE }] : [])];
+        const done = { contract: 2, type: 'done', title: 'Margins', history: [...body.history, { role: 'user', content: body.question }, { role: 'assistant', content: 'Margins are up.' }], parts };
+        const encoder = new TextEncoder();
+        const held = window.hold;
+        return new Response(new ReadableStream({
+          async start(controller) {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ contract: 2, type: 'text', text: 'Margins' })}\n\n`));
+            if (held) { await new Promise((resolve) => { window.release = resolve; }); }
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ contract: 2, type: 'text', text: ' are up.' })}\n\n`));
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify(done)}\n\n`));
+            controller.close();
+          },
+        }), { headers: { 'content-type': 'text/event-stream' } });
+      }
+      if (path === '/queries') {
+        const answers = Object.fromEntries(Object.keys(body.queries).map((id) => [id, { contract: 2, columns: [{ name: 'country' }, { name: 'revenue' }], rows: [{ country: 'France', revenue: 10 }], meta: {} }]));
+        return reply({ answers });
+      }
+      if (path === '/artifacts') { return reply({ artifacts: [], next_cursor: null }); }
+      if (path === '/artifacts/a-alone') { return reply({ id: 'a-alone', version: 1, title: 'Weekly sales', html: LIVE, owner: null, author: null, versions: [1], conversation: null }); }
+      if (path === '/skills') { return reply({ skills: [] }); }
+      const all = saved();
+      // An artifact of a saved conversation, its last version or the one asked, with the conversation that holds it
+      if (path.startsWith('/artifacts/')) {
+        const id = decodeURIComponent(path.split('/')[2]);
+        const holder = Object.values(all).find((one) => one.messages.some((message) => (message.parts || []).some((part) => part.type === 'artifact' && part.id === id)));
+        const parts = holder ? holder.messages.flatMap((message) => (message.parts || []).filter((part) => part.type === 'artifact' && part.id === id)) : [];
+        const part = address.searchParams.get('version') ? parts.find((one) => one.version === Number(address.searchParams.get('version'))) : parts.at(-1);
+        if (!part) { return reply({ detail: 'No such artifact' }, 404); }
+        return reply({ id, version: part.version, title: part.title, html: part.html, owner: null, author: null, versions: parts.map((one) => one.version), conversation: { id: holder.id, title: holder.title } });
+      }
+      if (path === '/conversations') {
+        return reply({ conversations: Object.values(all).map(({ id, title, created_at, updated_at, messages, metadata }) => ({ id, title, created_at, updated_at, message_count: messages.length, metadata })), next_cursor: null });
+      }
+      const id = decodeURIComponent(path.split('/')[2]);
+      if (method === 'PUT') {
+        all[id] = { ...body, id, created_at: all[id]?.created_at || '2026-12-18T00:00:00Z', updated_at: '2026-12-18T00:00:01Z' };
+        write(all);
+        return reply({ id, title: body.title, updated_at: all[id].updated_at });
+      }
+      if (!all[id]) { return reply({ detail: 'No such conversation' }, 404); }
+      return reply(all[id]);
+    };
+
+    // The page of the host: the library, with its tabs, through the history of the kit
+    const library = document.getElementById('library');
+    const chatRoot = document.getElementById('chat');
+    window.routes = [];
+    const settings = {
+      api: '/fake-api', sidebar: true, save: true, connected: true, status: '<i></i>Recorded', history: { base: '/hist/' }, titleSuffix: ' — Test',
+      onRoute(url) {
+        window.routes.push(url && url.pathname + url.search);
+        if (url === null) { library.hidden = true; chatRoot.hidden = false; return true; }
+        if (url.pathname !== '/hist/library') { return false; }
+        library.hidden = false;
+        chatRoot.hidden = true;
+        document.getElementById('tab').textContent = `Tab: ${url.searchParams.get('tab') || 'all'}`;
+        document.title = 'Library — Test';
+        return true;
+      },
+      onOpen: (conversation) => window.opened.push(conversation.id),
+      ...window.CHAT_SETTINGS,
+    };
+    window.opened = [];
+    window.chat = createChat(chatRoot, settings);
+    window.openedDuringCreate = [...window.opened];
+    document.getElementById('to-library').addEventListener('click', () => window.chat.navigate('library'));
+    for (const button of library.querySelectorAll('[data-tab]')) {
+      button.addEventListener('click', () => window.chat.navigate(`library?tab=${button.dataset.tab}`, { replace: true }));
+    }
+    document.getElementById('open-alone').addEventListener('click', () => window.chat.showArtifact('a-alone'));
+    document.getElementById('open-other').addEventListener('click', () => window.chat.openConversation('c-other'));
+  </script>
+</body>
+</html>

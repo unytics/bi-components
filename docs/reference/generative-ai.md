@@ -181,20 +181,47 @@ All optional.
 | `request(url, { json, headers, ...init })` | Sends every request of the chat (the questions, the queries of the panel, the conversations, the artifacts, the skills) and returns the `fetch` Response: the one place for your headers, a token, a setting of your host. `json` is a body, sent as JSON. By default `defaultRequest`, which yours may call. |
 | `ask(question, { onEvent, signal })`, `resolveQuery(spec)` | Or your own: `question` is `{ contract, question, history, model? }`, `onEvent(event)` gets each event as it streams, `signal` aborts it (the Stop button). `readAnswer(response, onEvent)` reads an answer of either kind. |
 | `body()` | What goes with each question and each query besides them (who is looking, the engine...): an object, or a function that returns one. |
+| `history` | `{ base }`: one address per conversation and per artifact, under `base`, the path the page is served at ([below](#createchat-history)): reload, Back and Forward work. `create_chat_app` gives it in `GET <api>/settings`. `false`, or none: the kit writes no address. With it, a relative `api` (and `visual.components`, `dashboard.components`, `sidebar.api`) is read from `base`, never from the address of the page. |
+| `titleSuffix` | With `history`: what follows the title of the tab (`" · My app"`). The kit names the tab after the artifact shown, else the conversation (`texts.title` while it is empty), or `texts.notFound`. |
+| `onRoute(url)` | With `history`: an address under `base` that is not the kit's (`new`, `chat/<id>`, `artifact/<id>`): a page of your shell. Called at the start, on Back and Forward, and by `chat.navigate`, with a `URL`; return `true` when you show that page, else the kit opens a new conversation in its place. Called with `null` when the kit shows its own again: hide your page. |
+| `storageKey` | The prefix of the keys of the kit in `localStorage`, `bic-chat` by default: `<storageKey>-conversations` (the conversations kept in the browser, when the server keeps none) and `<storageKey>-page` (with `history`: the draft of each conversation, the panels closed), each with `contract`. One per person on a shared browser (`'bic-chat-' + id`), and `chat.clearLocal()` at sign-out. |
+| `conversations` | A store of yours, `{ open(id) }` at least (and `list`, `save`, `rename`, `delete` for the sidebar and `save`), as `browserConversations` gives one: where the kit reads a conversation by its address, in place of `<api>/conversations`. |
 | `conversation` | The one shown first, `{ id, title, messages, history, model?, metadata? }`; a new one by default. `metadata` is yours: a JSON object (`{}` by default, at most 16 KB) saved and opened with the conversation and given in the list (an account, a scope the person chose, to show and restore), never read by the kit. Set `chat.conversation.metadata`: it is saved with the next answer, or now with `chat.save()`. The page writes it: what it carries is checked again by `caller(request)` on the server, never trusted. |
 | `visual`, `dashboard`, `state(artifact, current)` | The options of `mountVisual` (`resources`, `lang`, `theme`, `components`, `bundle`); those of the `embedDashboard` of the panel; the state a dashboard opens with. `GET <api>/settings` gives `visual` and `dashboard` for the bundle of the app. |
 | `texts` | The words of the interface: the thread, the composer, the panel, the sidebar, the errors and the buttons ([below](#createchat-texts)). |
 | `status`, `note`, `connected` | The line of the composer and the line under it (HTML); the dot of the status in green. |
 | `models` | The names of the models of the server, the first by default: with two or more, a selector in place of the status, whose choice stays with its conversation (`conversation.model`) and goes with each question (`model`); with one, its name as the status, connected; with none, `texts.offline`. `GET <api>/settings` gives them. |
-| `sidebar` | `true` for a sidebar before the thread: **New chat**, the person's conversations (open, rename, delete), their artifacts (opened in the panel, in their conversation when the server says which) and their skills (read in a dialog). `{ api, storageKey }`: the address of these routes (the `api` of the chat by default); the `localStorage` key of the conversations kept in the browser, when the server keeps none (404), with `contract`. Collapsed on a narrow screen: the header has **Open the sidebar** and **New chat**. `false` (the default): no sidebar, the shell is yours. `newChatButton` is gone: `createChat` refuses it. |
+| `sidebar` | `true` for a sidebar before the thread: **New chat**, the person's conversations (open, rename, delete), their artifacts (opened in the panel, in their conversation when the server says which) and their skills (read in a dialog). `{ api }`: the address of these routes (the `api` of the chat by default); when the server keeps no conversation (404), they are kept in the browser (`storageKey`). `sidebar.storageKey` is gone: `createChat` refuses it, with `storageKey` in its place. Collapsed on a narrow screen: the header has **Open the sidebar** and **New chat**. `false` (the default): no sidebar, the shell is yours. `newChatButton` is gone: `createChat` refuses it. |
 | `save` | Whether each conversation is saved after each answer (`PUT <api>/conversations/{id}`; in the browser when the server keeps none): with the sidebar by default. |
 | `narrow` | The media query of a narrow screen, `(max-width: 920px)` by default. |
 | `onSubmit(question)` | Before a question is sent: `false` keeps it in the composer (a dialog of yours, a sign-in). |
 | `onAnswer(conversation, message)`, `onSave(conversation)` | An answer came (or an error, or Stop); the conversation was saved (on the server or in the browser): your list shows it. |
-| `onOpen(conversation)`, `onNewChat()` | A conversation is shown; **New chat** was asked (given, it replaces the new chat of the kit: yours calls `chat.open`). |
+| `onOpen(conversation)`, `onNewChat()` | A conversation is shown, never during `createChat`, nor for the new one it starts with (the start is `chat.ready`); **New chat** was asked (given, it replaces the new chat of the kit: yours calls `chat.open`). |
 | `onRetry(message)`, `onWide(wide)`, `onView(id)` | A **Retry** button under each answer, and its click; the dashboard alone, or not; the view of the panel (`preview`, `code`). |
 
 `labels` is gone: `createChat` refuses it, with where its words go (`texts`).
+
+### Addresses { #createchat-history }
+
+With `history: { base }`, the kit keeps the address of what it shows, and reads it at the start: the page opens on it directly, with no new conversation first. The rule: a new entry of the history for another page, the same entry for another state of the same page.
+
+| What is shown | Address | History | Reloaded |
+|---|---|---|---|
+| A new conversation | `new` | a new entry | a new conversation, its draft kept |
+| A conversation started here | `chat/<id>`, as soon as its first question is sent, before the first word of the answer | in place of `new` | the conversation as saved (an answer still coming when the page closed is not taken up again yet) |
+| A conversation opened (the list, `openConversation`, `open`) | `chat/<id>` | a new entry | the same conversation, its draft kept, scrolled to its last exchange |
+| An artifact in the panel, opened by hand or at the end of an answer | `chat/<id>?artifact=<id>`, `&version=<n>` for a version other than the latest | in place, from one artifact to another too | the panel open on it |
+| The panel closed | unchanged | none | the panel closed (kept in `localStorage`, not in the address) |
+| An artifact alone, on the whole width (**Expand**, `showArtifact` of an artifact in no conversation on screen) | `artifact/<id>`, `?version=<n>` | a new entry | the same; **Show conversation** goes to `chat/<id>?artifact=<id>` when it has one |
+| The values of its view (`v.<name>`, [view values](components.md#view-values)) | `&v.<name>=<value>`, on the address of the artifact shown | in place | the same view; gone with another artifact or conversation |
+| An unknown conversation | `new` | in place | a toast, `texts.unavailable` |
+| An unknown artifact of a conversation | unchanged | — | the conversation, its panel says `texts.artifactGone` |
+| An unknown artifact alone | unchanged | — | `texts.notFound` |
+| `base` itself | `chat/<id>` of `conversation`, else `new` | in place | |
+
+Every address the kit builds (its routes, `static/`, the bundle, the frames) starts from `api` and the settings, never from the address of the page: serve the page at `base`, `new`, `chat/{id}` and `artifact/{id}` (`create_chat_app` does). One `popstate` listener, the kit's: the pages of your shell under `base` come to `onRoute(url)`, and `chat.navigate(url, { replace })` opens one (`replace: true` for another tab of the same page); `openConversation`, `open` and `showArtifact` from a page of yours add an entry, as a click in the thread does. What stays yours: whether your sidebar is open, and the addresses of your pages. The draft of each conversation is kept in `localStorage` (`<storageKey>-page`, 50 at most). A frame in another frame keeps its own history: the kit writes it all the same.
+
+Not yet: an answer still coming when the page is reloaded is lost (the server stops when the page closes); the page shows the conversation as last saved.
 
 ### The chat it returns { #createchat-chat }
 
@@ -208,8 +235,11 @@ All optional.
 | `openConversation(id)` | Reads it (`GET <api>/conversations/{id}`, or the browser) and shows it; resolves with it. |
 | `newChat()` | A new conversation (or `onNewChat`). |
 | `send(question)`, `save(conversation?)` | Asks a question as the composer does; saves a conversation now, then `onSave`. |
-| `showArtifact(id, version?)` | Shows an artifact in the panel: its version in the conversation on screen, else read from `GET <api>/artifacts/{id}?version=` and shown alone (the latest without `version`). Resolves with it. |
-| `setSidebar(open)`, `setPanel(open)`, `setWide(wide)`, `setTheme(mode)` | The sidebar, the panel, the dashboard alone, the theme of every frame (no reload). |
+| `showArtifact(id, version?)` | Shows an artifact in the panel: its version in the conversation on screen, else read from `GET <api>/artifacts/{id}?version=` and shown alone, on the whole width (the latest without `version`; **Show conversation** when the server names its `conversation`). Resolves with it. |
+| `navigate(url, { replace })` | With `history`: goes to an address under `base` (relative to it, or absolute), a new entry of the history or in place: a page of your shell (`onRoute`), or one of the kit. Throws without `history`. |
+| `ready` | A promise: resolved once the address read at the start is shown (`onOpen` runs after `createChat` returned). |
+| `clearLocal()` | Forgets what the kit keeps in `localStorage` under `storageKey`: the conversations of the browser, the drafts, the panels closed. At sign-out. |
+| `setSidebar(open)`, `setPanel(open)`, `setWide(wide)`, `setTheme(mode)` | The sidebar, the panel, the artifact alone on the whole width (a new entry of the history with `history`; `false`: back to its conversation), the theme of every frame (no reload). |
 | `toast(text)`, `copy(text)`, `render()`, `destroy()` | A short message; a copy, said by a toast; drawn again; removed, its frames too. |
 
 ### `createClient({ api, request, texts })` { #createclient }
@@ -224,11 +254,11 @@ The routes of [`create_chat_app`](python/conversation.md#routes), for the shell 
 | `artifacts.list({ cursor, limit })`, `artifacts.open(id, version?)` | `GET <api>/artifacts`: each with its `outline`, `outputs` and `conversation`; `GET <api>/artifacts/{id}?version=`, with `versions` |
 | `skills.list()`, `skills.open(id)`, `skills.delete(id)` | `GET <api>/skills`, `GET`, `DELETE <api>/skills/{id}` (403: read-only) |
 | `modelInput()` | `GET <api>/model-input`: `{ contract, system, tools }`, what the model receives with each question of this caller; refused when of another `contract` |
-| `settings()` | `GET <api>/settings`: `{ title, models, note, visual?, dashboard? }`, to spread in the settings of `createChat`; refused when of another `contract`, or of none |
+| `settings()` | `GET <api>/settings`: `{ title, models, note, history, visual?, dashboard? }`, to spread in the settings of `createChat`; refused when of another `contract`, or of none |
 | `ask(question, { onEvent, signal, body })` | `POST <api>/ask` with `contract`, read by `readAnswer` |
 | `queries(queries, { artifact, body, signal })` | `POST <api>/queries`: `queries` is `{ id: spec }`, `artifact` the `{ id, version }` of the dashboard they are the figures of, `body` the fields of your page beside them. Resolves with the JSON of the route, `{ answers }` and what your server adds: for a `resolveQuery` of your own (an engine your page asks itself for some queries, a note of the last query). |
 
-`browserConversations(localStorage, key)` has the same methods as `conversations`, on the browser. `readAnswer(response, onEvent, texts)` reads the answer of `api/ask`, Server-Sent Events or JSON, and refuses an event or an answer without `contract`, or with another, with a message that names both.
+`parseAddress(url, base)` and `formatAddress(route, base)` read and write the addresses of the kit (`{ page: 'new' | 'chat' | 'artifact' | 'host' | 'root', id, artifact, version, view, path }`), for the links of your shell. `browserConversations(localStorage, key)` has the same methods as `conversations`, on the browser. `readAnswer(response, onEvent, texts)` reads the answer of `api/ask`, Server-Sent Events or JSON, and refuses an event or an answer without `contract`, or with another, with a message that names both.
 
 ### Cards and thumbnails { #createchat-cards }
 
@@ -259,6 +289,7 @@ The other pages of a shell read the same texts and conversations as the thread:
 |---|---|
 | The thread and the composer | `title` (a new conversation), `placeholder`, `send`, `stop`, `stopped`, `copy`, `copied`, `noCopy`, `retry`, `answering`, `thinking`, `thought`, `call`, `calls`, `refused`, `visual` (the title of a frame), `card`, `open`, `version`, `model`, `status`, `note`, `offline` |
 | The errors | `noAnswer`, `failed`, `cutShort`, `noModel`, `serverError`, `notSaved`, `loadFailed`, `missing` |
+| The addresses | `unavailable` (an unknown conversation), `artifactGone`, `artifactGoneText` (an unknown artifact of a conversation), `notFound`, `notFoundText` (an unknown artifact alone) |
 | The panel | `dashboard`, `view`, `preview`, `code`, `previous`, `next`, `empty`, `emptyText`, `codeText`, `of`, `back`, `backTitle`, `expand`, `expandTitle`, `shrink`, `shrinkTitle`, `close` |
 | The sidebar | `newChat`, `sidebar`, `openSidebar`, `closeSidebar`, `conversations`, `noConversation`, `artifacts`, `skills`, `more`, `rename`, `delete`, `cancel`, `confirmDelete`, `untitled`, `closeSkill` |
 

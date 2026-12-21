@@ -21,7 +21,7 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any, Callable
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from fastapi import APIRouter, Body, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -170,6 +170,24 @@ class Question(BaseModel):
     title: bool = False          # the first question of a conversation the user keeps: a short title is asked too
 
 
+def legacy_address(query: Any) -> str | None:
+    """The address, under the playground, of what an address of before named in its query (?c=<id>, ?artifact=<id>
+    &version=<n>, ?view=artifacts&output=<kind>, ?view=skills&skill=<id>), or None."""
+    def part(value: str) -> str:
+        return quote(value, safe="")
+
+    if query.get("c"):
+        return f"chat/{part(query['c'])}"
+    if query.get("artifact"):
+        version = query.get("version")
+        return f"artifact/{part(query['artifact'])}" + (f"?version={part(version)}" if version else "")
+    if query.get("view") == "artifacts":
+        return "artifacts" + (f"?tab={part(query['output'])}" if query.get("output") else "")
+    if query.get("view") == "skills":
+        return "skills" + (f"/{part(query['skill'])}" if query.get("skill") else "")
+    return None
+
+
 def by_path(path: str, first: Any, rest: Any) -> Any:
     """An ASGI app that sends the requests of `path` to `first`, and every other to `rest`: the MCP endpoint and the
     app of the chat kit, when the playground is at the root."""
@@ -277,9 +295,24 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             current = hashlib.sha256(content.encode()).hexdigest()[:16]
             return Response(content, media_type=media_type, headers={"Cache-Control": IMMUTABLE if version == current else "no-cache", "ETag": f'"{current}"'})
 
+        def page_response(request: Request) -> HTMLResponse:
+            # Every address of the page starts at the path of the playground (behind a proxy that strips a prefix:
+            # root_path), never at its own address, which changes with the conversation and the artifact shown
+            at = f"{request.scope.get('root_path', '').rstrip('/')}{base}/"
+            return HTMLResponse(playground.page_html(at), headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"})
+
         @router.get("/", response_class=HTMLResponse)
-        def page() -> HTMLResponse:
-            return HTMLResponse(playground.page_html, headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"})
+        def page(request: Request) -> Response:
+            # The addresses of before (?c=, ?artifact=, ?view=), still in links: the address of the same thing now
+            moved = legacy_address(request.query_params)
+            if moved is not None:
+                return RedirectResponse(f"{request.scope.get('root_path', '').rstrip('/')}{base}/{moved}", status_code=308)
+            return page_response(request)
+
+        # The page at each of its addresses: those of the chat kit (a new conversation, a conversation, an artifact,
+        # history: {base}), and its own pages (Artifacts, Skills), which the kit gives it (onRoute)
+        for path in ("/new", "/chat/{conversation}", "/artifact/{artifact}", "/artifacts", "/skills", "/skills/{skill}"):
+            router.add_api_route(path, page_response, methods=["GET"], response_class=HTMLResponse, include_in_schema=False)
 
         @router.get("/playground.js")
         def interface_js(v: str | None = None) -> Response:
@@ -471,7 +504,7 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
         if base:
             @app.get(base, include_in_schema=False)
             def with_trailing_slash() -> RedirectResponse:
-                return RedirectResponse(f"{base}/", status_code=308)  # the page uses relative addresses
+                return RedirectResponse(f"{base}/", status_code=308)  # the kit reads its addresses under base/
             # Then the app of the chat kit, under the page: every route the playground did not declare
             app.mount(base, kit, name="chat-kit")
             kit = None

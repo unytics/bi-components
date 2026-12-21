@@ -23,6 +23,8 @@ import path from 'node:path';
 import { launch, open, settle, dashboardFrame, ROOT, stubSiteThirdParties, logFailedResponses } from './e2e/harness.mjs';
 
 const API_URL = process.env.API_URL?.replace(/\/$/, '');
+// The address of a page of the playground (served at the root of API_URL): its path and its query
+const addressOf = (page) => { const at = new URL(page.url()); return at.pathname + at.search; };
 // SITE=site: the apps as the built site has them, pointed at the library of the site (versioned_library.py)
 const SITE = process.env.SITE && path.resolve(process.env.SITE);
 // APPS=react-static: some of them
@@ -210,7 +212,7 @@ if (API_URL && !SITE) {
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
     page.on('console', (message) => { if (message.type() === 'error') { page.problems.push(`console: ${message.text()}`); } });
-    await page.goto(`${API_URL}/?c=outputs-commentary`);
+    await page.goto(`${API_URL}/chat/outputs-commentary`);
     const frame = await dashboardFrame(page, 60000);
     // No + in the composer (it read as attaching a file): New chat is in the sidebar
     assert.equal(await page.locator('.bic-chat-composer [data-action="new-chat"]').count(), 0);
@@ -238,7 +240,7 @@ if (API_URL && !SITE) {
     // How it works names the engines, and opens Measures engine
     await page.locator('.pg-nav-item[data-action="how-it-works"]').click();
     const how = page.locator('[data-slot="how"]');
-    const engines = await page.evaluate(async () => (await (await fetch('api/config')).json()).engines);
+    const engines = await page.evaluate(async () => (await (await fetch('/api/config')).json()).engines);
     for (const engine of engines) { assert.ok((await how.textContent()).includes(engine.name), engine.name); }
     await how.locator('[data-action="how-engine"]').click();
     assert.equal(await how.isHidden(), true);
@@ -280,7 +282,7 @@ if (API_URL && !SITE) {
       posted.push(JSON.parse(route.request().postData()));
       return route.fulfill({ json: { ok: true, outputs: { slack: { ok: true, message: 'Sent to Slack' } } } });
     });
-    await page.goto(`${API_URL}/?c=outputs-commentary`);
+    await page.goto(`${API_URL}/chat/outputs-commentary`);
     await dashboardFrame(page, 60000);
     // One account button at the bottom of the sidebar: the address; its menu (as in the assistants): the address, the
     // viewers, Measures engine (its name beside it), Destinations, the theme (Light, Dark), How it works, Sign out; arrow
@@ -294,7 +296,7 @@ if (API_URL && !SITE) {
     assert.equal(await menu.locator('.pg-menu-head').textContent(), 'ana@example.com');
     assert.deepEqual(await menu.locator('[role^="menuitem"]').evaluateAll((nodes) => nodes.map((node) => (node.querySelector('b') || node.querySelector('span') || node).textContent.trim())),
       ['Global HQ', 'Western Europe', 'Unprovisioned', 'Measures engine', 'Destinations', 'Light', 'Dark', 'How it works', 'Sign out']);
-    const engines = await page.evaluate(async () => (await (await fetch('api/config')).json()).engines);
+    const engines = await page.evaluate(async () => (await (await fetch('/api/config')).json()).engines);
     assert.equal(await menu.locator('[data-action="engine"] .pg-menu-value').textContent(), engines[0].name);
     assert.equal(await menu.locator('[data-action="destinations"] .pg-menu-value').textContent(), '2');
     assert.equal(await menu.locator('[data-action="theme"][aria-checked="true"]').textContent(), 'Light');
@@ -471,7 +473,7 @@ if (API_URL && !SITE) {
       changed.push({ method, id, body: route.request().postData() && JSON.parse(route.request().postData()) });
       return route.fulfill({ json: method === 'DELETE' ? { deleted: true } : { id, title: 'Orders' } });
     });
-    await page.goto(`${API_URL}/?c=sales-overview`);
+    await page.goto(`${API_URL}/chat/sales-overview`);
     await dashboardFrame(page, 60000);
     assert.equal(await page.locator('[data-slot="mine-section"]').isHidden(), true);
     assert.equal(await page.locator('#pg-examples-label').textContent(), 'Examples');
@@ -534,7 +536,7 @@ if (API_URL && !SITE) {
     page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
     page.on('console', (message) => { if (message.type() === 'error') { page.problems.push(`console: ${message.text()}`); } });
     const config = await (await fetch(`${API_URL}/api/config`)).json();
-    await page.goto(`${API_URL}/?c=sales-overview`);
+    await page.goto(`${API_URL}/chat/sales-overview`);
     await dashboardFrame(page, 60000);
     const items = await page.locator('.pg-nav > .pg-nav-item').evaluateAll((nodes) => nodes.map((node) => node.textContent.trim()));
     assert.deepEqual(items, ['New chat', 'Artifacts', 'Skills', 'How it works']);
@@ -563,7 +565,7 @@ if (API_URL && !SITE) {
     assert.match(await note.textContent(), /pull request to the repository[\s\S]*Coming next/);
     await page.keyboard.press('Escape');
     assert.equal(await note.count(), 0);
-    assert.equal(new URL(page.url()).search, '?view=artifacts');
+    assert.equal(addressOf(page), '/artifacts');
     const first = config.artifacts[0];
     assert.match(await cards.first().textContent(), new RegExp(`${first.title}\\s*from ${first.conversation.title}`));
     assert.ok(await cards.first().locator('.bic-glyph').count() > 0);
@@ -591,7 +593,7 @@ if (API_URL && !SITE) {
     assert.equal(await filter.getAttribute('role'), 'group');
     await filter.locator('[data-output="email"]').click();
     assert.equal(await filter.locator('[aria-pressed="true"]').getAttribute('data-output'), 'email');
-    assert.equal(new URL(page.url()).search, '?view=artifacts&output=email');
+    assert.equal(addressOf(page), '/artifacts?tab=email');
     assert.equal(await cards.count(), of('email').length);
     for (const text of await cards.locator('.pg-art-outputs').allTextContents()) { assert.ok(text.includes('Email'), text); }
     // The chips filter across the sections: certified and demo cards of that output, each in its section
@@ -608,7 +610,7 @@ if (API_URL && !SITE) {
     await view.locator('.pg-art-none', { hasText: 'No artifact with an Email output matches “zzz”.' }).waitFor({ timeout: 5000 });
     await search.press('Escape');
     // Nothing of a kind: said so, and Show all goes back to All, the focus on its chip
-    await page.goto(`${API_URL}/?view=artifacts&output=web`);
+    await page.goto(`${API_URL}/artifacts?tab=web`);
     await filter.locator('[data-output="web"][aria-pressed="true"]').waitFor({ timeout: 10000 });
     assert.equal(await cards.count(), of('web').length);
     assert.equal(await cards.locator('.pg-art-outputs').count(), 0);
@@ -617,7 +619,7 @@ if (API_URL && !SITE) {
     await view.locator('.pg-art-none [data-action="library-output"]', { hasText: 'Show all artifacts' }).click();
     assert.equal(await page.evaluate(() => document.activeElement.dataset.output), '');
     assert.equal(await cards.count(), 1);
-    assert.equal(new URL(page.url()).search, '?view=artifacts');
+    assert.equal(addressOf(page), '/artifacts');
     await search.press('Escape');
     // By the keyboard: a chip is a button (Space, Enter), the focus stays on it
     await filter.locator('[data-output="slack"]').focus();
@@ -635,7 +637,7 @@ if (API_URL && !SITE) {
     assert.equal(await page.evaluate(() => document.activeElement.classList.contains('bic-card-open')), true);
     await page.keyboard.press('Enter');
     const slack = config.artifacts.find((card) => card.title.toLowerCase().includes('slack'));
-    await page.waitForFunction((id) => new URLSearchParams(location.search).get('c') === id, slack.conversation.id, { timeout: 10000 });
+    await page.waitForFunction((id) => location.pathname === `/chat/${id}`, slack.conversation.id, { timeout: 10000 });
     assert.equal(await view.isHidden(), true);
     await page.locator('bi-artifact-panel', { hasText: slack.title }).first().waitFor({ timeout: 15000 });
     assert.equal(await page.locator('.pg-recent[aria-current="true"]').textContent().then((text) => text.trim()), slack.conversation.title);
@@ -671,7 +673,7 @@ if (API_URL && !SITE) {
     });
     await signed.route('**/api/conversations/c-ana', (route) => route.fulfill({ json: { contract: 2, id: 'c-ana', title: 'Revenue by country', messages: [
       { role: 'user', text: 'Revenue by country?' }, { role: 'assistant', parts: [{ type: 'text', text: 'Here it is.' }, draft, mine] }], history: [], model: null, metadata: { engine: null, source: null } } }));
-    await signed.goto(`${API_URL}/?view=artifacts`);
+    await signed.goto(`${API_URL}/artifacts`);
     const yours = signed.locator('[aria-labelledby="pg-art-mine"] .bic-card-open');
     await yours.first().waitFor({ timeout: 15000 });
     assert.deepEqual(tokens, ['Bearer fake-token']);
@@ -680,7 +682,7 @@ if (API_URL && !SITE) {
     assert.equal(await yours.first().locator('xpath=..').locator('[data-action="request-certification"]').count(), 1);
     await yours.first().click();
     await signed.locator('bi-artifact-panel', { hasText: 'My revenue' }).first().waitFor({ timeout: 15000 });
-    assert.equal(new URL(signed.url()).searchParams.get('c'), 'c-ana');
+    assert.equal(new URL(signed.url()).pathname, '/chat/c-ana');
     assert.equal(await signed.locator('[data-slot="mine"] .pg-recent[aria-current="true"] span').textContent(), 'Revenue by country');
     // Back in the view: the draft of that conversation is a card too, its outputs read from its HTML; Slack keeps it
     await signed.locator('.pg-nav [data-action="artifacts"]').click();
@@ -693,8 +695,58 @@ if (API_URL && !SITE) {
     assert.deepEqual([...page.problems, ...signed.problems], []);
     await signed.close();
   });
+  // One address per resource: a conversation and its artifact (chat/<id>?artifact=), the pages of the playground
+  // (artifacts, its tab changed in place; skills/<id>), reload, Back and Forward; the addresses of before lead there
+  await check('playground: its addresses: reload, Back and Forward between a conversation, its artifact and the pages of the playground', async () => {
+    const page = await context.newPage();
+    page.problems = [];
+    page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+    page.on('console', (message) => { if (message.type() === 'error') { page.problems.push(`console: ${message.text()}`); } });
+    const config = await (await fetch(`${API_URL}/api/config`)).json();
+    const sales = config.artifacts.find((card) => card.conversation.id === 'sales-overview');
+    await page.goto(`${API_URL}/`);
+    // The root: the first example, under its address, its dashboard in the panel; the tab named after it
+    await page.waitForFunction((id) => location.pathname === '/chat/sales-overview' && new URLSearchParams(location.search).get('artifact') === id, sales.id, { timeout: 15000 });
+    await dashboardFrame(page, 60000);
+    assert.equal(await page.title(), `${sales.title} · BI Components playground`);
+    const entries = () => page.evaluate(() => history.length);
+    const before = await entries();
+    // Artifacts: a new entry; a chip replaces it
+    await page.locator('.pg-nav [data-action="artifacts"]').click();
+    await page.waitForFunction(() => location.pathname === '/artifacts');
+    await page.locator('[data-slot="library-filter"] [data-output="email"]').click();
+    assert.equal(addressOf(page), '/artifacts?tab=email');
+    assert.equal(await entries(), before + 1);
+    // Back: the conversation, as it was; Forward: the page of the playground, its tab
+    await page.goBack();
+    await page.waitForFunction(() => location.pathname === '/chat/sales-overview');
+    assert.equal(await page.locator('[data-slot="library"]').isHidden(), true);
+    assert.equal(await page.locator('.pg-chat').isVisible(), true);
+    await page.goForward();
+    await page.locator('[data-slot="library"]').waitFor({ timeout: 10000 });
+    assert.equal(await page.locator('[data-slot="library-filter"] [aria-pressed="true"]').getAttribute('data-output'), 'email');
+    // A card: its conversation and its dashboard; reloaded, the same
+    await page.locator('[data-slot="library"] .bic-card-open').first().click();
+    await page.waitForFunction(() => location.pathname.startsWith('/chat/') && new URLSearchParams(location.search).has('artifact'));
+    const opened = addressOf(page);
+    await page.reload();
+    await dashboardFrame(page, 60000);
+    assert.equal(addressOf(page), opened);
+    assert.equal(await page.locator('.bic-chat').getAttribute('data-panel'), 'open');
+    // A skill by its address, and an address of before
+    await page.goto(`${API_URL}/?view=skills`);
+    await page.locator('[data-slot="skills"]').waitFor({ timeout: 10000 });
+    assert.equal(addressOf(page), '/skills');
+    await page.goto(`${API_URL}/?c=exploration`);
+    await page.waitForFunction(() => location.pathname === '/chat/exploration');
+    // A conversation nobody has: a new one, said so
+    await page.goto(`${API_URL}/chat/nobody-has-this`);
+    await page.waitForFunction(() => location.pathname === '/new');
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
   // Skills, under Artifacts: the certified skills and the shared demos, the user's own signed in (api/skills of the
-  // chat kit, the section of each by the `kind` of its metadata), the same search box; a skill opens on its page (?view=skills&skill=<id>), its markdown rendered
+  // chat kit, the section of each by the `kind` of its metadata), the same search box; a skill opens on its page (skills/<id>), its markdown rendered
   // as text, « Use in a new conversation », « Request certification » when it is not certified. « New skill » asks to
   // sign in, then opens a conversation that frames the writing of a skill
   await check('playground: Skills lists the certified and personal skills, opens one, starts a conversation with it, and New skill', async () => {
@@ -704,14 +756,14 @@ if (API_URL && !SITE) {
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
     page.on('console', (message) => { if (message.type() === 'error' && !/404/.test(message.text())) { page.problems.push(`console: ${message.text()}`); } });
-    await page.goto(`${API_URL}/?c=sales-overview`);
+    await page.goto(`${API_URL}/chat/sales-overview`);
     await page.locator('.pg-nav [data-action="skills"]:not([hidden])').waitFor({ timeout: 10000 });
     await page.locator('.pg-nav [data-action="skills"]').click();
     const view = page.locator('[data-slot="skills"]');
     await view.locator('.bic-card-skill').first().waitFor({ timeout: 10000 });
     assert.equal(await page.locator('.pg-chat').isHidden(), true);
     assert.equal(await page.locator('[data-action="skills"]').getAttribute('aria-current'), 'page');
-    assert.equal(new URL(page.url()).search, '?view=skills');
+    assert.equal(addressOf(page), '/skills');
     const certified = skills.filter((skill) => skill.metadata.kind === 'certified').map((skill) => skill.name);
     const demos = skills.filter((skill) => skill.metadata.kind === 'demo').map((skill) => skill.name);
     const demoIds = skills.filter((skill) => skill.metadata.kind === 'demo').map((skill) => skill.id);
@@ -738,7 +790,7 @@ if (API_URL && !SITE) {
     await view.locator('.bic-card-skill', { hasText: 'pareto-analysis' }).click();
     const skillPage = view.locator('[data-slot="skill-page"]');
     await skillPage.locator('.pg-skill-body').waitFor({ timeout: 10000 });
-    assert.equal(new URL(page.url()).search, '?view=skills&skill=pareto-analysis');
+    assert.equal(addressOf(page), '/skills/pareto-analysis');
     assert.equal(await skillPage.locator('h2').textContent(), 'pareto-analysis');
     assert.equal(await skillPage.locator('.pg-skill-head .pg-certified').count(), 1);
     const rendered = skillPage.locator('.pg-skill-body');
@@ -746,7 +798,7 @@ if (API_URL && !SITE) {
     assert.doesNotMatch(await rendered.textContent(), /\*\*|^---|name: pareto/);
     assert.equal(await skillPage.locator('[data-action="request-certification"]').count(), 0);
     // A demo skill, by its address: Request certification, a note only
-    await page.goto(`${API_URL}/?view=skills&skill=${demoIds[0]}`);
+    await page.goto(`${API_URL}/skills/${demoIds[0]}`);
     await skillPage.locator('.pg-skill-body').waitFor({ timeout: 10000 });
     assert.equal(await skillPage.locator('.pg-skill-head .pg-badge').textContent(), 'Shared demo');
     await skillPage.locator('[data-action="request-certification"]').click();
@@ -754,9 +806,9 @@ if (API_URL && !SITE) {
     await page.keyboard.press('Escape');
     // Back to the list; an unknown skill says so
     await skillPage.locator('[data-action="skills"]').click();
-    assert.equal(new URL(page.url()).search, '?view=skills');
+    assert.equal(addressOf(page), '/skills');
     await view.locator('.bic-card-skill').first().waitFor({ timeout: 5000 });
-    await page.goto(`${API_URL}/?view=skills&skill=nothing-here`);
+    await page.goto(`${API_URL}/skills/nothing-here`);
     await skillPage.locator('.pg-art-empty', { hasText: 'No skill has the id “nothing-here”' }).waitFor({ timeout: 10000 });
     assert.deepEqual(page.problems, []);
     await page.close();
@@ -788,7 +840,7 @@ if (API_URL && !SITE) {
     // Signed in (the ID token on every request of the page), theirs comes first
     await signed.route('**/api/skills', (route) => route.fulfill({ json: { skills: route.request().headers().authorization ? [mine, ...skills] : skills } }));
     await signed.route('**/api/skills/0123456789abcdef', (route) => route.fulfill({ json: { ...mine, markdown: '', body: '## Steps\n\n1. Read <img src=x onerror="window.injected=1"> revenue.\n2. **Compare** `orders`.' } }));
-    await signed.goto(`${API_URL}/?view=skills`);
+    await signed.goto(`${API_URL}/skills`);
     const newSkill = signed.locator('[data-slot="skills"] [data-action="new-skill"]');
     // Signed out: New skill asks to sign in first, then opens its conversation
     await newSkill.click();
@@ -828,7 +880,7 @@ if (API_URL && !SITE) {
     const page = await context.newPage();
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
-    await page.goto(`${API_URL}/?c=outputs-email`);
+    await page.goto(`${API_URL}/chat/outputs-email`);
     const frame = await dashboardFrame(page, 60000);
     const preview = frame.locator('.bic-outputs-panel:not([hidden]) .bic-outputs-preview');
     await preview.waitFor({ timeout: 60000 });

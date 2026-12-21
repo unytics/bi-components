@@ -143,7 +143,7 @@ if (PLAYGROUND_URL) {
     const base = `${PLAYGROUND_URL.replace(/\/$/, '')}/`;
     const page = await fetch(base);
     assert.equal(page.status, 200);
-    assert.match(await page.text(), /import \{ startHttp \} from "\.\/playground\.js\?v=\w{16}"/);
+    assert.match(await page.text(), /await import\(`\$\{base\}playground\.js\?v=\w{16}`\)/);
     const config = await (await fetch(new URL('api/config', base))).json();
     assert.deepEqual(config.profiles.map((profile) => profile.id), ['global_hq', 'western_europe', 'unprovisioned']);
     assert.equal(config.engines[0].id, 'measures');
@@ -322,7 +322,7 @@ async function panelOf(page) {
 if (PLAYGROUND_URL) {
   await check('Playground: frozen visuals in the thread, one frame each, with no query; the artifact in the panel, answered by api/queries', async () => {
     const base = `${PLAYGROUND_URL.replace(/\/$/, '')}/`;
-    const page = await open(`${base}?c=sales-overview`);
+    const page = await open(`${base}chat/sales-overview`);
     const queries = [];
     page.on('request', (request) => request.url().includes('/api/queries') && queries.push(request.postDataJSON()));
     const visuals = page.locator('bi-visual iframe');
@@ -350,7 +350,7 @@ if (PLAYGROUND_URL) {
   // other components of the panel ask at the same time (one request each). It once failed (« Query failed »): the
   // read was on the connection the threads of the server share.
   await check('Playground: « All time » compared with last year, every component drawn, several times', async () => {
-    const page = await open(`${PLAYGROUND_URL.replace(/\/$/, '')}/?c=executive-report`);
+    const page = await open(`${PLAYGROUND_URL.replace(/\/$/, '')}/chat/executive-report`);
     const refused = [];
     let pending = 0;
     page.on('request', (request) => { pending += request.url().includes('/api/queries') ? 1 : 0; });
@@ -390,7 +390,7 @@ if (PLAYGROUND_URL) {
   // The outputs render the default selection (default="last_month"); the dashboard behind its tab opens on it too,
   // not on a period of the playground: the same month, the same figure, « Last month » in the list
   await check('Playground: an output first (preview), then the Dashboard tab on the default period of the page, the same figure', async () => {
-    const page = await open(`${PLAYGROUND_URL.replace(/\/$/, '')}/?c=outputs-slack`);
+    const page = await open(`${PLAYGROUND_URL.replace(/\/$/, '')}/chat/outputs-slack`);
     // The frame of the dashboard: the one with the tabs of the outputs
     let frame = null;
     for (const deadline = Date.now() + TIMEOUT; !frame && Date.now() < deadline;) {
@@ -438,7 +438,7 @@ if (PLAYGROUND_URL && MCP_URL && process.env.SAME_STYLE) {
     const frozen = parts.find((part) => part.type === 'visual').html;
 
     // The playground: a visual of the thread, and the artifact of the panel
-    const playground = await open(`${base}?c=sales-overview`);
+    const playground = await open(`${base}chat/sales-overview`);
     const inThread = await lookOf(await componentsOf(playground, playground.locator('bi-visual iframe').first()));
     const inPanel = await lookOf(await componentsOf(playground, playground.locator('bi-artifact-panel iframe').first()));
     const playgroundPanel = await panelOf(playground);

@@ -143,15 +143,21 @@ class ChatAppTest(unittest.TestCase):
         status, _, body = call(self.app(None), "GET", "/")
         page = body.decode()
         self.assertEqual(status, 200)
-        self.assertIn('href="static/chat.css"', page)
-        self.assertIn('import { createChat, createClient } from "./static/bi-components-chat.js"', page)
+        # Every address of the page starts at the path of the app, never at the address of the page
+        self.assertIn('href="/static/chat.css"', page)
+        self.assertIn('const base = "/";', page)
+        self.assertIn("await import(`${base}static/bi-components-chat.js`)", page)
         # Its settings are those of api/settings, read by the page as the page of a host reads them
-        self.assertIn('await createClient({ api: "api" }).settings()', page)
-        self.assertIn('createChat(root, { api: "api", sidebar: true, ...settings })', page)  # New chat, the conversations, the artifacts and the skills of the caller
+        self.assertIn("await createClient({ api: `${base}api` }).settings()", page)
+        self.assertIn("createChat(root, { api: `${base}api`, sidebar: true, ...settings })", page)  # New chat, the conversations, the artifacts and the skills of the caller
         self.assertNotIn("newChatButton", page)  # gone: no + in the composer
+        # The same page at each address of the kit: a new conversation, a conversation, an artifact
+        for address in ("/new", "/chat/c-1", "/artifact/a-1"):
+            self.assertEqual(call(self.app(None), "GET", address)[2].decode(), page)
+        self.assertEqual(call(self.app(None), "GET", "/chat/c-1/more")[0], 404)
         status, headers, body = call(self.app(None), "GET", "/api/settings")
         self.assertEqual((status, headers["cache-control"]), (200, "no-cache"))
-        self.assertEqual(json.loads(body), {"contract": 2, "title": "BI Components chat", "models": [],
+        self.assertEqual(json.loads(body), {"contract": 2, "title": "BI Components chat", "models": [], "history": {"base": "/"},
                                             "note": "The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel."})
         status, headers, _ = call(self.app(None), "GET", "/static/bi-components-chat.js")
         self.assertEqual(status, 200)
@@ -331,14 +337,17 @@ class ChatAppTest(unittest.TestCase):
         self.assertEqual([(event["contract"], event["type"]) for event in events], [(2, "text"), (2, "done")])
 
     def test_a_host_keeps_every_route_with_a_page_of_its_own(self):
-        # A host declares its own / before it mounts the app of the kit: every other route is the kit's, bundle/ too
+        # A host declares its own page at /, new, chat/{id} and artifact/{id} before it mounts the app of the kit: every
+        # other route is the kit's, bundle/ too
         from starlette.applications import Starlette
         from starlette.responses import HTMLResponse
         from starlette.routing import Mount, Route
 
         kit = self.app(recorded_model([{"text": "Hi"}]))
-        host = Starlette(routes=[Route("/", lambda request: HTMLResponse("<p>The shell of the host</p>")), Mount("/", app=kit)])
-        self.assertEqual(call(host, "GET", "/")[2], b"<p>The shell of the host</p>")
+        shell = lambda request: HTMLResponse("<p>The shell of the host</p>")
+        host = Starlette(routes=[*(Route(path, shell) for path in ("/", "/new", "/chat/{id}", "/artifact/{id}")), Mount("/", app=kit)])
+        for address in ("/", "/new", "/chat/c-1", "/artifact/a-1"):
+            self.assertEqual(call(host, "GET", address)[2], b"<p>The shell of the host</p>")
         self.assertEqual(json.loads(call(host, "GET", "/api/settings")[2])["contract"], 2)
         self.assertEqual(call(host, "POST", "/api/ask", {"contract": 2, "question": "Hi"})[0], 200)
         self.assertEqual(call(host, "GET", "/static/bi-components-chat.js")[0], 200)
@@ -350,6 +359,31 @@ class ChatAppTest(unittest.TestCase):
         for wrong in ("0", "x", "-1"):
             self.assertEqual(call(host, "GET", f"/api/artifacts/{first.id}?version={wrong}")[0], 400)
         self.assertEqual(call(host, "GET", f"/api/artifacts/{first.id}?version=9")[0], 404)
+
+    def test_mounted_under_a_path_every_address_starts_there(self):
+        from starlette.applications import Starlette
+        from starlette.routing import Mount
+
+        host = Starlette(routes=[Mount("/tools/chat", app=self.app(None))])
+        page = call(host, "GET", "/tools/chat/chat/c-1")[2].decode()
+        self.assertIn('href="/tools/chat/static/chat.css"', page)
+        self.assertIn('const base = "/tools/chat/";', page)
+        for address in ("/tools/chat/", "/tools/chat/new", "/tools/chat/artifact/a-1"):
+            self.assertEqual(call(host, "GET", address)[2].decode(), page)
+        self.assertEqual(json.loads(call(host, "GET", "/tools/chat/api/settings")[2])["history"], {"base": "/tools/chat/"})
+        self.assertEqual(call(host, "GET", "/tools/chat/static/bi-components-chat.js")[0], 200)
+
+    def test_an_artifact_says_the_conversation_that_holds_it(self):
+        saved = self.store.save(Artifact(html=LIVE, title="Countries"))
+        alone = self.store.save(Artifact(html=LIVE, title="Alone"))
+        conversations = MemoryConversationStore()
+        conversations.save(Conversation(id="c-1", title="By country", messages=[
+            {"role": "user", "text": "Revenue?"},
+            {"role": "assistant", "parts": [{"type": "artifact", "id": saved.id, "version": 1, "title": "Countries", "html": LIVE}]},
+        ], artifacts=[{"id": saved.id, "version": 1}]))
+        app = create_chat_app(self.engine, None, caller=lambda request: Caller(rights=None, artifacts=self.store, conversations=conversations))
+        self.assertEqual(json.loads(call(app, "GET", f"/api/artifacts/{saved.id}")[2])["conversation"], {"id": "c-1", "title": "By country"})
+        self.assertIsNone(json.loads(call(app, "GET", f"/api/artifacts/{alone.id}")[2])["conversation"])
 
     def test_refusals(self):
         self.assertEqual(call(self.app(None), "POST", "/api/ask", {"contract": 2, "question": "Hello"})[0], 404)
@@ -646,7 +680,7 @@ class ChatBundleTest(unittest.TestCase):
         settings = json.loads(body)
         drawn = settings["visual"]
         self.assertEqual(settings["dashboard"], drawn)
-        self.assertEqual(drawn["components"], "bundle/bi-components-acme.js")
+        self.assertEqual(drawn["components"], "/bundle/bi-components-acme.js")
         self.assertEqual(drawn["bundle"]["builtins"], ["score-card", "data-table"])
         self.assertIn("my-target-bars", drawn["bundle"]["tags"])
         # Without a bundle: the library next to bi-components-chat.js, and no bundle/

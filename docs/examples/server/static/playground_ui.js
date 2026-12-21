@@ -16,7 +16,7 @@
 // api/settings once (the model), POST api/queries for each query of the panel, api/conversations for the
 // conversations of a signed-in user (the engine and the example they went on from in their `metadata`), GET
 // api/artifacts for their dashboards in the Artifacts view (each with its outline, its outputs and its conversation;
-// the examples' come with api/config) and api/artifacts/{id} for a dashboard opened by its address (?artifact=...,
+// the examples' come with api/config) and api/artifacts/{id} for a dashboard opened by its address (artifact/<id>,
 // with its versions), api/skills for the Skills view (the certified, demo and, signed in, their own skills, as the
 // model of the user reads them; DELETE for one of theirs), GET api/model-input for "How it works", POST api/ask for a
 // question (the playground's own route, which keeps the contract of the kit's: sign-in, quotas). The playground's own
@@ -33,7 +33,7 @@
 // One engine is not on the server: Cube. With it, this page answers the queries of the panel itself, as a Host with
 // DuckDB-WASM does: each query of the frame, checked by embedDashboard, goes to Cube with the token of the viewer
 // (createCubeEngine of bi-components/cube). The frame keeps no network access and never sees a token.
-import { artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, savedConversation, skillCardHtml, textHtml } from "__BI_COMPONENTS_CHAT__";
+import { artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, newId, savedConversation, skillCardHtml, textHtml } from "__BI_COMPONENTS_CHAT__";
 
 // The Cube engine of BI Components (src/connectors/cube.js), loaded when Cube is first chosen
 const CUBE_MODULE = "__BI_COMPONENTS_CUBE__";
@@ -213,8 +213,8 @@ function create(root, data, { api, request, client, settings, auth }) {
   const slot = (name) => root.querySelector(`[data-slot="${name}"]`);
   // The recorded ones, and those started here when a model is connected (`live`: their history goes to the model)
   const conversations = [...data.conversations];
-  const requested = new URLSearchParams(window.location.search).get("c");
-  const opened = conversations.find((conversation) => conversation.id === requested) || conversations[0];
+  // What the root of the playground opens: the first example (the kit then gives it its address, chat/<id>)
+  const opened = conversations[0];
   // The engine a conversation was written for (Cube, the exploration), when this server offers it
   const engineOf = (conversation) => (data.engines || []).some((item) => item.id === conversation.engine && !item.disabled) ? conversation.engine : null;
   // The period a live dashboard opens on: that of the engine (Cube keeps the dates of the file), or that of the server
@@ -229,8 +229,19 @@ function create(root, data, { api, request, client, settings, auth }) {
     theme: "light",
   };
   let rpcSeq = 0;
-  let liveSeq = 0;
   let periodDefault = false;
+  // The conversation the engine was last chosen for: a conversation written for Cube or the exploration is shown with
+  // that engine, from its first dashboard, however it is opened (the sidebar, its address, Back)
+  let engineFor = null;
+  function engineOfOpened(conversation) {
+    if (conversation && conversation.id !== engineFor) { engineFor = conversation.id; ui.engine = engineOf(conversation) || ui.engine; }
+  }
+  // A conversation the kit opened by itself (a new one, at the address new): one of this page's, with a title to ask
+  function adopt(conversation) {
+    if (conversations.includes(conversation)) { return; }
+    Object.assign(conversation, { live: true, untitled: !conversation.messages.length, source: conversation.source ?? null });
+    conversations.unshift(conversation);
+  }
   root.dataset.nav = narrow() ? "closed" : "open";
 
   // Cube, asked by this page: one engine per token (it reads Cube's data model once), so a query asked for a viewer
@@ -275,6 +286,15 @@ function create(root, data, { api, request, client, settings, auth }) {
   auth.token = account.token;
   const chat = createChat(root.querySelector(".pg-chat"), {
     conversation: opened,
+    // One address per conversation and per artifact (chat/<id>, artifact/<id>, new), under the path of the playground
+    // (api/settings of the kit gives it): reload, Back and Forward. The Artifacts and Skills pages are the playground's,
+    // under the same path: the kit gives them to it (onRoute), the playground opens them with chat.navigate
+    history: settings.history,
+    titleSuffix: " · BI Components playground",
+    onRoute: route,
+    // The conversations the kit opens by their address: the examples and those of this visit, then those the user
+    // keeps on the server (signed in)
+    conversations: { open: openById },
     // The routes of the kit, through the one request function of the page; the shell is the playground's: no sidebar
     // of the kit, and its conversations are kept by api/conversations of the kit when signed in (keep(), below)
     api,
@@ -329,6 +349,7 @@ function create(root, data, { api, request, client, settings, auth }) {
     },
     // Another dashboard: the selection is reset; theme, viewer and engine are kept
     state(artifact, current) {
+      engineOfOpened(chat?.conversation);
       periodDefault = hasDefaultPeriod(artifact.html);
       return { dateRange: periodDefault ? null : rangeOf(ui.engine), variables: { ...current.variables, profile: ui.profile, engine: ui.engine } };
     },
@@ -340,6 +361,7 @@ function create(root, data, { api, request, client, settings, auth }) {
         account.need("ask the model", () => chat.composer.requestSubmit(), { action: "ask", question });
         return false;
       }
+      adopt(chat.conversation);
       if (!chat.conversation.live) { startLive(chat.conversation); }
       return true;
     },
@@ -355,6 +377,10 @@ function create(root, data, { api, request, client, settings, auth }) {
     },
     onAnswer: (conversation) => { renderNav(); keep(conversation); },
     onOpen: (conversation) => {
+      if (conversation.live) { adopt(conversation); }
+      engineOfOpened(conversation);
+      renderNav();
+      renderMenu();
       const badge = root.querySelector(".pg-badge");
       if (badge) { badge.hidden = Boolean(conversation.live || conversation.saved); }
     },
@@ -609,12 +635,11 @@ function create(root, data, { api, request, client, settings, auth }) {
 
   // The account: signed in on demand (playground_account.js). Their conversations are kept on the server after each
   // answer, and listed with the recorded ones
-  const fresh = () => (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
   // What the playground keeps with a conversation of theirs, beside what the kit keeps: the engine it was written
   // with and the example it went on from (« from Sales overview »), its `metadata`, listed and given back with it
   function keep(conversation) {
     if (!account.state.user || !conversation.live) { return; }
-    if (!conversation.mine) { conversation.id = fresh(); conversation.mine = true; renderNav(); }  // its own address on the server
+    if (!conversation.mine) { conversation.mine = true; renderNav(); }   // kept on the server, under the id it was given
     conversation.metadata = { engine: ui.engine, source: conversation.source || null };
     client.conversations.save(conversation.id, savedConversation(conversation)).catch((error) => chat.toast(error.message));
   }
@@ -802,19 +827,20 @@ function create(root, data, { api, request, client, settings, auth }) {
     closeSkills();
     if (conversation.stub) { return openKept(conversation); }
     // A conversation written for Cube or the exploration is shown with that engine
-    ui.engine = engineOf(conversation) || ui.engine;
+    engineOfOpened(conversation);
     chat.open(conversation);
     renderNav();
     renderMenu();
     return Promise.resolve(true);
   }
 
-  // A conversation with the connected model: a new one, or one that goes on from a recorded conversation
+  // A conversation with the connected model: a new one, or one that goes on from a recorded conversation. Its id is
+  // its own from the start (its address, chat/<id>, and its key on the server once kept)
   // A copy of an example is made once, at its first question: it is then the conversation open, and every question
   // after it (one resumed after signing in, a retry) goes on in it. Its title comes with its first answer
   function startLive(from = null) {
     const live = {
-      id: `live-${++liveSeq}`, title: from ? from.title : "New chat", live: true, untitled: true, source: from ? from.title : null,
+      id: newId(), title: from ? from.title : "New chat", live: true, untitled: true, source: from ? from.title : null,
       messages: from ? [...from.messages] : [],
       history: from ? [...(from.history || [])] : [],
     };
@@ -824,10 +850,9 @@ function create(root, data, { api, request, client, settings, auth }) {
   }
 
   function newChat() {
-    if (libraryOpen || skillsOpen) { closeLibrary(); closeSkills(); renderNav(); window.history.replaceState(null, "", window.location.pathname); }
     // A new chat that has nothing yet is the one open: no second empty one
     const empty = chat.conversation.live && !chat.conversation.messages.length;
-    if (model) { if (!empty) { startLive(); } chat.composer.querySelector("textarea").focus(); }
+    if (model) { if (empty) { openConversation(chat.conversation); } else { startLive(); } chat.composer.querySelector("textarea").focus(); }
     else { slot("modal").hidden = false; }
   }
 
@@ -837,7 +862,7 @@ function create(root, data, { api, request, client, settings, auth }) {
   // visit not kept yet, and those of the examples (api/config). A card each: its outline (the rows of its components,
   // read from its HTML by the server: no frame, no query), its title, the conversation it comes from, its date and
   // version, the outputs it declares. A card opens its conversation, the dashboard in the panel. A search box filters
-  // the titles of a long list; a row of chips, the outputs (?view=artifacts&output=email): a dashboard with two
+  // the titles of a long list; a row of chips, the outputs (artifacts?tab=email): a dashboard with two
   // outputs is under each, "Web only" is one that declares none. Three sections: Yours, Certified (the examples
   // reviewed and kept in the repository, for everyone) and Shared demos (the other examples: personal dashboards,
   // open to everyone, not certified); the search and the chips filter the three.
@@ -864,7 +889,8 @@ function create(root, data, { api, request, client, settings, auth }) {
     return localOutputs.get(key);
   }
   const outputsIn = (card, filter) => !filter || (filter === "web" ? !card.outputs?.length : Boolean(card.outputs?.includes(filter)));
-  const libraryAddress = () => `?view=artifacts${libraryOutput ? `&output=${encodeURIComponent(libraryOutput)}` : ""}`;
+  // Its address, under the playground: artifacts, and the chip chosen, ?tab=<kind> (changed in place: no new entry of the history)
+  const libraryAddress = (output = libraryOutput) => `artifacts${output ? `?tab=${encodeURIComponent(output)}` : ""}`;
   const day = (when) => {
     const date = when ? new Date(when) : null;
     return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -948,7 +974,7 @@ function create(root, data, { api, request, client, settings, auth }) {
 
   function setLibraryOutput(filter) {
     libraryOutput = Object.hasOwn(OUTPUT_FILTERS, filter) ? filter : "";
-    if (libraryOpen) { window.history.replaceState(null, "", libraryAddress()); renderLibrary(); }
+    if (libraryOpen) { chat.navigate(libraryAddress(), { replace: true }); }
   }
 
   function loadMine({ fresh = false } = {}) {
@@ -974,7 +1000,6 @@ function create(root, data, { api, request, client, settings, auth }) {
     slot("library").hidden = false;
     slot("artifacts-item").setAttribute("aria-current", "page");
     if (narrow()) { root.dataset.nav = "closed"; }
-    window.history.replaceState(null, "", libraryAddress());
     if (!account.state.user) { mineCards = null; }
     renderLibrary();
     renderNav();
@@ -1000,8 +1025,8 @@ function create(root, data, { api, request, client, settings, auth }) {
       conversation = { id: item.conversation.id, title: item.conversation.title, live: true, mine: true, stub: true, messages: [], history: [] };
       conversations.unshift(conversation);
     }
-    if (!conversation) { openSaved(id); return; }
-    window.history.replaceState(null, "", `?c=${encodeURIComponent(conversation.id)}`);
+    // In no conversation: alone, on the whole width (artifact/<id>)
+    if (!conversation) { chat.showArtifact(id).catch(() => chat.toast("This dashboard is no longer on the server")); return; }
     if (!await openConversation(conversation)) { return; }
     const version = artifactsOf(chat.conversation).get(id)?.at(-1)?.version;
     if (version !== undefined) { chat.showArtifact(id, version); }
@@ -1013,7 +1038,7 @@ function create(root, data, { api, request, client, settings, auth }) {
   // (data/skills: not certified, everyone's) and, signed in, the user's own: those save_skill keeps, from any of their
   // conversations. The section of each is the `kind` of its metadata (stores.py; theirs have none). A card each: its
   // name, its description, its date; the same search box as the Artifacts view, on the names and descriptions. A card
-  // opens the skill (?view=skills&skill=<id>, GET api/skills/{id}): its instructions, rendered from their markdown
+  // opens the skill (skills/<id>, GET api/skills/{id}): its instructions, rendered from their markdown
   // by the chat kit (textHtml escapes everything: no HTML of a skill reaches the page), « Use in a new conversation »,
   // and « Request certification » for one that is not certified. « New skill » opens a conversation that helps write
   // one, which the model keeps with save_skill. The item shows when there are skills, or when the user is signed in
@@ -1119,7 +1144,6 @@ I will draft it (a short name, a description of when to use it, the steps), try 
   let skillRequest = 0;
   function showSkill(id, { focus = true } = {}) {
     openedSkill = id || null;
-    window.history.replaceState(null, "", `?view=skills${openedSkill ? `&skill=${encodeURIComponent(openedSkill)}` : ""}`);
     const page = slot("skill-page");
     slot("skills-index").hidden = Boolean(openedSkill);
     page.hidden = !openedSkill;
@@ -1158,7 +1182,6 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     if (!model) { slot("modal").hidden = false; return; }
     const empty = chat.conversation.live && !chat.conversation.messages.length;
     if (empty) { openConversation(chat.conversation); } else { startLive(); }
-    window.history.replaceState(null, "", window.location.pathname);
     const input = chat.composer.querySelector("textarea");
     input.value = `Follow the skill ${name} (id ${id}): `;
     input.dispatchEvent(new Event("input"));
@@ -1172,13 +1195,12 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     if (!model) { slot("modal").hidden = false; return; }
     if (!await account.need("write a skill", newSkill)) { return; }
     const live = {
-      id: `live-${++liveSeq}`, title: "New skill", live: true, untitled: true, source: null,
+      id: newId(), title: "New skill", live: true, untitled: true, source: null,
       messages: [{ role: "user", text: SKILL_REQUEST }, { role: "assistant", parts: [{ type: "text", text: SKILL_GUIDE }] }],
       history: [{ role: "user", content: SKILL_REQUEST }, { role: "assistant", content: SKILL_GUIDE }],
     };
     conversations.unshift(live);
     openConversation(live);
-    window.history.replaceState(null, "", window.location.pathname);
     chat.composer.querySelector("textarea").focus();
   }
 
@@ -1318,9 +1340,10 @@ I will draft it (a short name, a description of when to use it, the steps), try 
 
   const actions = {
     "new-chat": newChat,
-    artifacts: () => openLibrary(),
-    skills: () => (skillsOpen ? showSkill(null) : openSkills()),
-    "open-skill": (target) => showSkill(target.dataset.id),
+    // The pages of the playground, each at its address (a new entry of the history): route() shows them
+    artifacts: () => chat.navigate(libraryAddress()),
+    skills: () => chat.navigate("skills"),
+    "open-skill": (target) => chat.navigate(`skills/${encodeURIComponent(target.dataset.id)}`),
     "use-skill": (target) => useSkill(target.dataset.id, target.dataset.name),
     "new-skill": () => newSkill(),
     "delete-skill": (target) => deleteSkill(target.dataset.id, target.dataset.name),
@@ -1355,7 +1378,6 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     "toggle-menu": () => setMenu(slot("menu").hidden),
     "row-menu": (target) => (rowMenuFor === target.dataset.id ? closeRowMenu(true) : openRowMenu(target)),
     conversation(target) {
-      window.history.replaceState(null, "", `?c=${encodeURIComponent(target.dataset.id)}`);
       if (narrow()) { root.dataset.nav = "closed"; }
       openConversation(conversations.find((conversation) => conversation.id === target.dataset.id));
     },
@@ -1398,31 +1420,49 @@ I will draft it (a short name, a description of when to use it, the steps), try 
   root.querySelector(".pg-account").addEventListener("keydown", onMenuKey);
   document.addEventListener("keydown", onKey);
 
-  openConversation(opened);
   renderSignIn();
   account.start();
   loadSkills();   // the Skills item shows once there are some (or once signed in)
+  // The address of the page is the kit's to read (chat.ready: what it names is shown); then a page opened by the user
+  // takes the focus
+  let started = false;
+  chat.ready.then(() => { started = true; });
 
-  // A dashboard opened by its address (save_artifact gives ?artifact=...), or from the Artifacts view when it is in no
-  // conversation: shown in the panel, on its own (GET api/artifacts/{id} of the kit, by the client)
-  function openSaved(id, version = null) {
-    // Once the account is known: a dashboard of the user is found with their token, a recorded one without. The
-    // route gives the version asked and the numbers of all of them: the last is the latest
-    return account.ready.then(() => client.artifacts.open(id, version || undefined)).then((saved) => {
-      const part = { type: "artifact", id: saved.id, version: saved.version, title: saved.title, html: saved.html };
-      const text = { type: "text", text: `A dashboard saved with save_artifact, version ${saved.version} of ${saved.versions.at(-1)}.` };
-      let conversation = conversations.find((one) => one.id === `artifact-${saved.id}`);
-      if (!conversation) {
-        conversation = { id: `artifact-${saved.id}`, title: saved.title, saved: true, messages: [{ role: "assistant", parts: [text, part] }], history: [] };
-        conversations.unshift(conversation);
-      }
-      openConversation(conversation);
-    }, () => chat.toast("This dashboard is no longer on the server"));
+  // A page of the playground, by its address under the path of the playground (onRoute of the kit: at the start, on
+  // Back and Forward, after chat.navigate): true when it is one; null when the kit shows a conversation or an artifact
+  function route(url) {
+    if (url === null) { closeLibrary(); closeSkills(); renderNav(); return false; }
+    const path = url.pathname.slice(settings.history.base.length);
+    if (path === "artifacts") {
+      libraryOutput = Object.hasOwn(OUTPUT_FILTERS, url.searchParams.get("tab") || "") ? url.searchParams.get("tab") || "" : "";
+      if (libraryOpen) { renderLibrary(); } else { openLibrary({ focus: started, fresh: started }); }
+      return true;
+    }
+    const skill = /^skills(?:\/([^/]+))?$/.exec(path);
+    if (skill) {
+      const id = skill[1] ? decodeURIComponent(skill[1]) : null;
+      if (skillsOpen) { showSkill(id, { focus: started }); } else { openSkills({ focus: started, fresh: started, skill: id }); }
+      return true;
+    }
+    return false;
   }
-  const address = new URLSearchParams(window.location.search);
-  if (address.get("artifact")) { openSaved(address.get("artifact"), address.get("version")); }
-  else if (address.get("view") === "artifacts") { setLibraryOutput(address.get("output") || ""); openLibrary({ focus: false, fresh: false }); }
-  else if (address.get("view") === "skills") { openSkills({ focus: false, fresh: false, skill: address.get("skill") }); }
+
+  // A conversation by its id (the address chat/<id>): an example or one of this visit, else one the user keeps on
+  // the server, once the account is known. 404 for any other: the kit opens a new conversation and says so
+  async function openById(id) {
+    await account.ready;
+    const held = conversations.find((one) => one.id === id);
+    if (held && !held.stub) { return held; }
+    if (held || account.state.user) {
+      const full = await client.conversations.open(id);
+      const conversation = held || { id, live: true, mine: true, messages: [], history: [] };
+      Object.assign(conversation, { title: full.title, messages: full.messages, history: full.history, metadata: full.metadata,
+                                    engine: full.metadata.engine, source: full.metadata.source || conversation.source || null, stub: false });
+      if (!held) { conversations.unshift(conversation); renderNav(); }
+      return conversation;
+    }
+    throw Object.assign(new Error("No such conversation"), { status: 404 });
+  }
   slot("skills-search").addEventListener("input", renderSkills);
   slot("skills-search").addEventListener("keydown", (event) => {
     if (event.key === "Escape" && event.target.value) { event.preventDefault(); event.stopPropagation(); event.target.value = ""; renderSkills(); }

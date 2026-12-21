@@ -85,7 +85,7 @@ The site runs this page. The sandbox source (`cube-sandbox`) shows the dashboard
 
 <data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
 
-The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) uses this Cube too: choose Cube in its account menu, **Measures engine**: the page asks Cube for the dashboards a model writes, with the same tokens; their sandboxed frame has no network ([how](../reference/semantic-layers.md#in-a-sandboxed-frame)).
+The [playground](https://unytics.io/bi-components/examples/playground/chat/cube-weekdays) uses this Cube too: choose Cube in its account menu, **Measures engine**: the page asks Cube for the dashboards a model writes, with the same tokens; their sandboxed frame has no network ([how](../reference/semantic-layers.md#in-a-sandboxed-frame)).
 
 The "Western Europe" token carries `"countries": ["France", "Germany", "Spain"]`: Cube adds them as a filter to every query (`queryRewrite` in [`cube.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/cube/cube.js)). The country filter of the page cannot show another country: the page would need another token.
 

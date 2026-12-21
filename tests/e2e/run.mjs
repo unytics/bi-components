@@ -3530,7 +3530,8 @@ await check('chat kit: the sidebar: New chat, the conversations of the server op
   assert.equal(await nav.locator('[aria-current="page"]').textContent(), 'Margins');
   assert.match((await requests()).filter((one) => one.startsWith('PUT')).at(-1), /^PUT \/conversations\/[0-9a-f]{16}$/);
 
-  // An artifact in no conversation: alone in the panel; one of a conversation: that conversation, and the artifact in its panel
+  // An artifact in no conversation: alone, on the whole width (the sidebar hidden); closed, the conversation of before.
+  // One of a conversation: that conversation, and the artifact in its panel
   await nav.getByRole('button', { name: 'Weekly <i>sales</i>', exact: true }).click();
   await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'Weekly <i>sales</i>' }).waitFor({ timeout: 5000 });
   // The chart of the panel, drawn with the figures of <api>/queries (before the next one replaces its frame)
@@ -3539,8 +3540,12 @@ await check('chat kit: the sidebar: New chat, the conversations of the server op
     await frame.waitForFunction(() => document.querySelector('bar-chart')?.dataset.state === 'ready', null, { timeout: 30000 });
   };
   await drawn();
-  assert.equal(await page.locator('.bic-chat').getAttribute('data-panel'), 'open');
+  assert.deepEqual(await page.locator('.bic-chat').evaluate((node) => [node.dataset.panel, node.dataset.wide, node.hasAttribute('data-alone')]), ['open', 'true', true]);
+  assert.equal(await page.locator('.bic-chat-sidebar').isVisible(), false);
+  await page.locator('bi-artifact-panel .bic-chat-close').click();
+  await page.waitForFunction(() => document.querySelector('.bic-chat').dataset.wide === 'false');
   assert.equal(await page.locator('[data-slot="title"]').textContent(), 'Margins');
+  assert.equal(await page.locator('.bic-chat').getAttribute('data-panel'), 'closed');
   await nav.getByRole('button', { name: 'Countries', exact: true }).click();
   await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'Countries' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('[data-slot="title"]').textContent(), 'Revenue <b>by country</b>');
@@ -3623,6 +3628,214 @@ await check('chat kit: the sidebar keeps the conversations in the browser when t
   await page.waitForFunction(() => document.querySelector('[data-note="conversations"]').textContent === 'No conversation yet.');
   assert.equal(await page.evaluate(() => localStorage.getItem('bic-chat-conversations')), null);
   assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// The addresses of the chat kit (tests/e2e/pages/chat_history.html, served at every address under /hist/ as a server
+// serves the page of the kit on new, chat/{id} and artifact/{id}): `history: { base: '/hist/' }`, one address per
+// resource, a reload and Back and Forward showing what was on screen. Each check keeps its drafts under its own
+// storageKey (localStorage is shared by the pages of the context).
+const historyPage = (address, settings = {}) => open(context, `${url}${address}`, {
+  before: async (page) => {
+    await page.route(/\/hist\//, (route) => route.continue({ url: `${url}/tests/e2e/pages/chat_history.html` }));
+    await page.addInitScript((given) => { window.CHAT_SETTINGS = given; }, settings);
+    await page.setViewportSize({ width: 1280, height: 800 });
+  },
+});
+// What went wrong in the page, but the loads of a frame that a navigation cut short
+const problems = (page) => page.problems.filter((problem) => !problem.includes('ERR_ABORTED'));
+// The conversation on screen, by its title
+const titled = (page, name) => page.locator('.bic-chat-header [data-slot="title"]', { hasText: new RegExp(`^${name}$`) }).waitFor({ timeout: 5000 });
+const where = (page) => page.evaluate(() => location.pathname + location.search);
+// The entries of the history since the page opened (a new page starts with one of its own)
+const entries = (page) => page.evaluate(() => history.length - 1);
+
+await check('chat kit: history: reload on a conversation and on its artifact, the panel closed kept, the title of the tab', async () => {
+  const page = await historyPage('/hist/chat/c-old', { storageKey: 'hist-reload' });
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Done.' }).waitFor({ timeout: 5000 });
+  // Opened directly: never an empty conversation first, onOpen once, after createChat returned
+  assert.deepEqual(await page.evaluate(() => [window.openedDuringCreate, window.opened]), [[], ['c-old']]);
+  // The panel opens on the last artifact: in the address, the same entry
+  await page.waitForFunction(() => location.search === '?artifact=a-other');
+  assert.equal(await entries(page), 1);
+  assert.equal(await page.title(), 'Other — Test');
+  // A card of the thread: another artifact, another version, the same entry of the history
+  await page.locator('[data-action="show-artifact"][data-id="a-linked"][data-version="1"]').click();
+  assert.equal(await where(page), '/hist/chat/c-old?artifact=a-linked&version=1');
+  assert.equal(await entries(page), 1);
+  assert.equal(await page.title(), 'Countries — Test');
+  await page.reload();
+  await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'Countries' }).waitFor({ timeout: 5000 });
+  assert.match(await page.locator('bi-versions > span').textContent(), /^Version 1 of/);
+  assert.equal(await where(page), '/hist/chat/c-old?artifact=a-linked&version=1');
+  // Closed: the address is the same, and a reload keeps it closed; opened again, the same artifact
+  await page.locator('.bic-chat-close').click();
+  assert.equal(await page.locator('bi-artifact-panel').isVisible(), false);
+  assert.equal(await where(page), '/hist/chat/c-old?artifact=a-linked&version=1');
+  await page.reload();
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Done.' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('bi-artifact-panel').isVisible(), false);
+  await page.locator('[data-action="open-panel"]').click();
+  await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'Countries' }).waitFor({ timeout: 5000 });
+  // An artifact the conversation does not have: the conversation, and the panel says so
+  await page.goto(`${url}/hist/chat/c-old?artifact=gone`);
+  await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'This artifact is no longer available' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('bi-message[from="assistant"]', { hasText: 'Done.' }).count(), 1);
+  assert.equal(await where(page), '/hist/chat/c-old?artifact=gone');
+  assert.deepEqual(problems(page), []);
+  await page.close();
+});
+
+await check('chat kit: history: a new conversation has its address before the first word of its answer, its draft kept', async () => {
+  const page = await historyPage('/hist/', { storageKey: 'hist-new' });
+  await page.waitForFunction(() => location.pathname === '/hist/new');
+  assert.equal(await entries(page), 1);
+  assert.equal(await page.title(), 'New chat — Test');
+  assert.deepEqual(await page.evaluate(() => window.opened), []);   // never onOpen for the empty one of the start
+  const input = page.locator('.bic-chat-composer textarea');
+  // A draft, kept through a reload
+  await input.fill('Margins by');
+  await page.reload();
+  await page.waitForFunction(() => window.chat && location.pathname === '/hist/new');
+  await page.waitForFunction(() => document.querySelector('.bic-chat-composer textarea').value === 'Margins by');
+  await input.fill('Margins?');
+  await page.evaluate(() => { window.hold = true; });
+  await input.press('Enter');
+  await page.locator('bi-message[from="assistant"][streaming]', { hasText: 'Margins' }).waitFor({ timeout: 5000 });
+  const id = await page.evaluate(() => window.chat.conversation.id);
+  assert.equal(await where(page), `/hist/chat/${id}`);
+  assert.equal(await entries(page), 1);   // new left the history
+  await page.evaluate(() => window.release());
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Margins are up.' }).waitFor({ timeout: 5000 });
+  await page.waitForFunction(() => window.requests.some(([method]) => method === 'PUT'));
+  assert.equal(await page.title(), 'Margins — Test');
+  // A reload: the conversation as saved, no draft
+  await page.reload();
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Margins are up.' }).waitFor({ timeout: 5000 });
+  assert.equal(await input.inputValue(), '');
+  // The draft of each conversation: back to it, its own
+  await input.fill('And costs?');
+  await page.locator('[data-action="open-conversation"][data-id="c-other"]').click();
+  await titled(page, 'Orders');
+  assert.equal(await input.inputValue(), '');
+  await page.goBack();
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Margins are up.' }).waitFor({ timeout: 5000 });
+  assert.equal(await input.inputValue(), 'And costs?');
+  assert.deepEqual(problems(page), []);
+  await page.close();
+});
+
+await check('chat kit: history: Back and Forward between conversations, between the panel and the artifact alone', async () => {
+  const page = await historyPage('/hist/chat/c-other', { storageKey: 'hist-back' });
+  await titled(page, 'Orders');
+  assert.equal(await where(page), '/hist/chat/c-other');
+  await page.locator('[data-action="open-conversation"][data-id="c-old"]').click();
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Done.' }).waitFor({ timeout: 5000 });
+  await page.waitForFunction(() => location.href.endsWith('/hist/chat/c-old?artifact=a-other'));
+  assert.equal(await entries(page), 2);
+  await page.goBack();
+  await titled(page, 'Orders');
+  assert.equal(await page.locator('bi-message[from="assistant"]', { hasText: 'Done.' }).count(), 0);
+  await page.goForward();
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Done.' }).waitFor({ timeout: 5000 });
+  assert.equal(await where(page), '/hist/chat/c-old?artifact=a-other');
+  // Expand: the artifact alone, a new entry; Back: the panel; Forward: alone again
+  await page.locator('.bic-chat-wide-on').click();
+  assert.equal(await where(page), '/hist/artifact/a-other');
+  assert.equal(await entries(page), 3);
+  assert.deepEqual([await page.locator('.bic-chat-main').isVisible(), await page.locator('.bic-chat-wide-off').isVisible()], [false, true]);
+  await page.goBack();
+  await page.waitForFunction(() => document.querySelector('.bic-chat').dataset.wide === 'false');
+  assert.equal(await where(page), '/hist/chat/c-old?artifact=a-other');
+  assert.equal(await page.locator('.bic-chat-main').isVisible(), true);
+  await page.goForward();
+  await page.waitForFunction(() => document.querySelector('.bic-chat').dataset.wide === 'true');
+  // A reload of the artifact alone; Show conversation: its conversation, the panel on it, a new entry
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('.bic-chat')?.dataset.wide === 'true');
+  assert.equal(await page.title(), 'Other — Test');
+  await page.locator('.bic-chat-wide-off').click();
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Done.' }).waitFor({ timeout: 5000 });
+  assert.equal(await where(page), '/hist/chat/c-old?artifact=a-other');
+  assert.equal(await page.locator('bi-artifact-panel').isVisible(), true);
+  // An artifact in no conversation, by its address: alone, no Show conversation; one not found: said, the address kept
+  await page.goto(`${url}/hist/artifact/a-alone`);
+  await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'Weekly sales' }).waitFor({ timeout: 5000 });
+  assert.deepEqual([await page.locator('.bic-chat-wide-off').isVisible(), await page.title()], [false, 'Weekly sales — Test']);
+  await page.goto(`${url}/hist/artifact/nothing-here`);
+  await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'Page not found' }).waitFor({ timeout: 5000 });
+  assert.equal(await where(page), '/hist/artifact/nothing-here');
+  assert.deepEqual(problems(page), []);
+  await page.close();
+});
+
+await check('chat kit: history: an unknown conversation leads to a new one; history: false writes no address', async () => {
+  const page = await historyPage('/hist/chat/nothing-here', { storageKey: 'hist-unknown' });
+  await page.locator('.bic-chat-toast', { hasText: 'This conversation is not available' }).waitFor({ timeout: 5000 });
+  assert.equal(await where(page), '/hist/new');
+  assert.equal(await entries(page), 1);
+  assert.deepEqual(await page.evaluate(() => window.opened), []);
+  await page.close();
+  const off = await historyPage('/hist/chat/c-old', { history: false, storageKey: 'hist-off' });
+  await off.waitForFunction(() => window.chat && document.querySelectorAll('[data-action="open-conversation"]').length === 2);
+  await off.locator('[data-action="open-conversation"][data-id="c-other"]').click();
+  await titled(off, 'Orders');
+  await off.locator('.bic-chat-composer textarea').fill('A draft');
+  assert.deepEqual([await where(off), await entries(off), await off.title()], ['/hist/chat/c-old', 1, 'The chat kit, its addresses']);
+  assert.equal(await off.evaluate(() => localStorage.getItem('hist-off-page')), null);
+  assert.match(await off.evaluate(() => { try { window.chat.navigate('library'); return ''; } catch (error) { return error.message; } }), /chat\.navigate writes the address of the page: give history/);
+  assert.deepEqual(problems(off), []);
+  await off.close();
+});
+
+await check('chat kit: history: a page of the host through onRoute and chat.navigate, its tab replaced', async () => {
+  const page = await historyPage('/hist/chat/c-other', { storageKey: 'hist-host' });
+  await titled(page, 'Orders');
+  await page.locator('#to-library').click();
+  await page.locator('#library:not([hidden])').waitFor({ timeout: 5000 });
+  assert.deepEqual([await where(page), await entries(page), await page.title()], ['/hist/library', 2, 'Library — Test']);
+  await page.getByRole('button', { name: 'Mine' }).click();
+  assert.deepEqual([await where(page), await entries(page), await page.locator('#tab').textContent()], ['/hist/library?tab=mine', 2, 'Tab: mine']);
+  await page.goBack();
+  await page.locator('#library').waitFor({ state: 'hidden', timeout: 5000 });
+  assert.equal(await page.locator('#chat').isVisible(), true);
+  await page.goForward();
+  await page.locator('#tab', { hasText: 'Tab: mine' }).waitFor({ timeout: 5000 });
+  // A conversation and an artifact opened from the page of the host: new entries, the page of the host hidden
+  await page.getByRole('button', { name: 'Open the artifact alone' }).click();
+  await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'Weekly sales' }).waitFor({ timeout: 5000 });
+  assert.deepEqual([await where(page), await entries(page), await page.locator('#library').isVisible()], ['/hist/artifact/a-alone', 3, false]);
+  await page.goBack();
+  await page.locator('#tab', { hasText: 'Tab: mine' }).waitFor({ timeout: 5000 });
+  await page.getByRole('button', { name: 'Open Orders' }).click();
+  await titled(page, 'Orders');
+  assert.deepEqual([await where(page), await entries(page)], ['/hist/chat/c-other', 3]);
+  assert.deepEqual(await page.evaluate(() => window.routes), ['/hist/library', '/hist/library?tab=mine', null, '/hist/library?tab=mine', null, '/hist/library?tab=mine', null]);
+  // Its page by its address; an address of neither: a new conversation
+  await page.goto(`${url}/hist/library?tab=shared`);
+  await page.locator('#tab', { hasText: 'Tab: shared' }).waitFor({ timeout: 5000 });
+  await page.goto(`${url}/hist/elsewhere`);
+  await page.waitForFunction(() => location.pathname === '/hist/new');
+  assert.deepEqual(problems(page), []);
+  await page.close();
+});
+
+await check('chat kit: history: the values of the view follow the artifact shown', async () => {
+  const page = await historyPage('/hist/chat/c-old?artifact=a-linked', { storageKey: 'hist-view' });
+  const frame = await dashboardFrame(page);
+  await frame.waitForFunction(() => document.querySelector('score-card')?.dataset.state === 'ready', null, { timeout: 30000 });
+  await frame.evaluate(() => window.dashboard.filters.setView('measure', 'orders'));
+  await page.waitForFunction(() => location.search === '?artifact=a-linked&v.measure=orders');
+  assert.equal(await entries(page), 1);
+  await page.reload();
+  const again = await dashboardFrame(page);
+  await again.waitForFunction(() => document.querySelector('score-card')?.dataset.state === 'ready', null, { timeout: 30000 });
+  assert.equal(await again.evaluate(() => window.dashboard.filters.getView().measure), 'orders');
+  assert.equal(await where(page), '/hist/chat/c-old?artifact=a-linked&v.measure=orders');
+  // Another artifact: its own values, none
+  await page.locator('[data-action="show-artifact"][data-id="a-other"]').click();
+  assert.equal(await where(page), '/hist/chat/c-old?artifact=a-other');
+  assert.deepEqual(problems(page), []);
   await page.close();
 });
 

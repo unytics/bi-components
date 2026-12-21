@@ -154,6 +154,7 @@ class Playground:
         self.spaces = spaces if spaces is not None else user_spaces(Vault.from_env(), max_destinations=int(quotas.get("destinations_per_user") or 10))
         self.usage = usage if usage is not None else usage_log(limits=quotas, prices=settings.get("prices"))
         self.email = email
+        self._pages: dict[str, str] = {}   # the page, by the path it is served at
 
     @cached_property
     def interface_js(self) -> str:
@@ -169,12 +170,19 @@ class Playground:
         """The stylesheets of the library the page links to: `chat.css` of the same folder as the components."""
         return [stylesheet_address()]
 
-    @cached_property
-    def page_html(self) -> str:
-        """The page. It names its script and stylesheet with a fingerprint of their content: a browser keeps them for
-        good, and a new version gets a new address."""
+    def page_html(self, base: str = "/") -> str:
+        """The page, the same at each of its addresses (the playground's root, new, chat/{id}, artifact/{id}, its
+        Artifacts and Skills pages): every address in it starts at `base`, the path of the playground with its
+        trailing slash, never at the address of the page. It names its script and stylesheet with a fingerprint of
+        their content: a browser keeps them for good, and a new version gets a new address."""
+        if base not in self._pages:
+            self._pages[base] = self._page_html(base)
+        return self._pages[base]
+
+    def _page_html(self, base: str) -> str:
         script, style = fingerprint(self.interface_js), fingerprint(self.interface_css)
-        links = "\n".join(f'  <link rel="stylesheet" href="{html.escape(url)}">' for url in self.stylesheets())
+        at = html.escape(base)
+        links = "\n".join(f'  <link rel="stylesheet" href="{at}{html.escape(url)}">' for url in self.stylesheets())
         return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -195,14 +203,15 @@ class Playground:
   <meta name="twitter:image" content="{DOCS_URL}assets/social.png">
   <link rel="icon" href="{logo()}">
 {links}
-  <link rel="stylesheet" href="playground.css?v={style}">
+  <link rel="stylesheet" href="{at}playground.css?v={style}">
   <style>html, body {{ margin: 0; background: #faf9f5; }}</style>
 </head>
 <body>
   <div class="pg"></div>
   <script type="module">
-    import {{ startHttp }} from "./playground.js?v={script}";
-    startHttp(document.querySelector(".pg"), {{ api: "api" }});
+    const base = {json.dumps(base).replace("<", "\\u003c")};
+    const {{ startHttp }} = await import(`${{base}}playground.js?v={script}`);
+    startHttp(document.querySelector(".pg"), {{ api: `${{base}}api` }});
   </script>
 </body>
 </html>

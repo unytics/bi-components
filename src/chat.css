@@ -273,7 +273,8 @@ bi-code-view [data-token="comment"] { font-style: italic; color: var(--bic-muted
    createChat of bi-components-chat.js: with sidebar: true, a sidebar (.bic-chat-sidebar), then a thread and its
    composer (.bic-chat-main), then <bi-artifact-panel>. The root fills what holds it: give it a height (a page of its
    own: position: fixed; inset: 0). data-sidebar="open" shows the sidebar, data-panel="open" the panel,
-   data-wide="true" the panel alone. Its colours, all optional: */
+   data-wide="true" the panel alone (an artifact alone, full width: artifact/<id> with `history`; data-alone when it
+   has no conversation). Its colours, all optional: */
 .bic-chat {
   --bic-chat-ground: var(--bic-ground, light-dark(#faf9f5, #151a22));
   --bic-chat-surface: var(--bic-bg, light-dark(#ffffff, #11162a));
@@ -387,6 +388,8 @@ bi-code-view [data-token="comment"] { font-style: italic; color: var(--bic-muted
 .bic-chat[data-wide="true"] .bic-chat-main { display: none; }
 .bic-chat[data-wide="true"] bi-artifact-panel { margin-left: 8px; }
 .bic-chat[data-wide="true"] .bic-chat-wide-on, .bic-chat[data-wide="false"] .bic-chat-wide-off { display: none; }
+/* An artifact alone with no conversation: nothing to show beside it */
+.bic-chat[data-alone] .bic-chat-wide-off { display: none; }
 .bic-chat-back { display: none; }
 @media (min-width: 921px) {
   .bic-chat[data-panel="open"] .bic-chat-thread, .bic-chat[data-panel="open"] .bic-chat-composer-wrap { max-width: 42rem; }

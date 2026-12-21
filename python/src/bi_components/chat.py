@@ -11,11 +11,12 @@ Or in Python, an ASGI app (Starlette, which FastMCP brings):
     # Caller(rights=None) reads every row with the engines of this package
 
 A page and the routes of the kit: the page (`createChat` of bi-components-chat.js, chat.css, with the settings of
-api/settings), the library at the version of this package (`static_dir()`, under static/), and the routes below.
+api/settings), served at /, new, chat/{id} and artifact/{id}, the address the kit gives each new conversation, each
+conversation and each artifact (`/` opens a new one, under `new`), the library at the version of this package (`static_dir()`, under static/), and the routes below.
 Their contract, each in detail, `api/ask` first: docs/reference/python/conversation.md#routes.
 
-- GET api/settings -> {contract, title, models, note, visual?, dashboard?}: the settings of `createChat` the page of
-  the kit reads (the names of the models; with a bundle, `visual` and `dashboard`: the address the app serves it at
+- GET api/settings -> {contract, title, models, note, history, visual?, dashboard?}: the settings of `createChat` the
+  page of the kit reads (the names of the models; `history`: {base}, the path the app is served at; with a bundle, `visual` and `dashboard`: the address the app serves it at
   and its manifest), for the page of a host too;
 - POST api/ask {contract, question, history, model?} -> {contract, parts, history, title}: `Agent.turn` of
   `bi_components.agent`, the model calling the tools of `create_chat_server(engine)`: those of `create_mcp_server`,
@@ -26,7 +27,8 @@ Their contract, each in detail, `api/ask` first: docs/reference/python/conversat
 - POST api/queries {queries, artifact?} -> {answers}: the queries of a saved dashboard, in the panel (`engine.answer`;
   `artifact`: {id, version} of the dashboard, read by `query_origin()`);
 - GET api/artifacts/{id}?version=: a saved dashboard of the store of whoever asks, as JSON, with `versions`, the
-  numbers of its versions, each what ?version= takes (`Caller.artifacts`);
+  numbers of its versions, each what ?version= takes, and `conversation`, the most recent conversation of the caller
+  that holds it ({id, title}, or null) (`Caller.artifacts`);
 - the conversations, the artifacts and the skills of whoever asks, each on their store (404 when the caller has none:
   the page then keeps the conversations in the browser, and hides the artifacts or the skills):
   GET api/conversations?limit=&cursor= -> {conversations: [summaries, with their metadata], next_cursor}, GET
@@ -41,7 +43,8 @@ Their contract, each in detail, `api/ask` first: docs/reference/python/conversat
   system prompt, the tools with their descriptions and input schemas), read as api/ask reads it;
 - GET bundle/{file}, with `bundle=` (a bundle of your own): the bundle and the files it loads from its folder.
 
-A host with a shell of its own (its sidebar, its pages, its account menu) declares its own `/` (and, if it wants,
+A host with a shell of its own (its sidebar, its pages, its account menu) declares its own page at /, new, chat/{id}
+and artifact/{id} (its other pages beside them, given to it by `onRoute`) (and, if it wants,
 its own `api/ask`, which keeps the contract of the route) before it mounts this app, and keeps every other route,
 bundle/ included: its page is made of the bricks of `bi-components/chat` (`createChat` with `sidebar: false`,
 `createClient`). The same for a route it does not want to serve: api/model-input shows the system prompt to whoever
@@ -113,26 +116,36 @@ async def _json_body(request: Request) -> Any:
         return JSONResponse({"detail": "The body is not JSON: send a JSON object, encoded in UTF-8."}, status_code=400)
 
 
-def _page_html(title: str = "BI Components chat") -> str:
-    """The page of the kit: chat.css, and createChat on the routes next to it, with the settings of GET api/settings
-    (read by the page, as the page of a host reads them): the page is the first reader of that route."""
+def _base_of(request: Request) -> str:
+    """The path the app is served at, with its trailing slash: "/" at the root, "/chat/" mounted at /chat (Starlette's
+    `root_path`, which a proxy that strips a prefix sets too: `uvicorn --root-path`)."""
+    return request.scope.get("root_path", "").rstrip("/") + "/"
+
+
+def _page_html(title: str, base: str) -> str:
+    """The page of the kit, the same at /, new, chat/{id} and artifact/{id}: chat.css, and createChat on the routes of
+    the app, with the settings of GET api/settings (read by the page, as the page of a host reads them): the page is
+    the first reader of that route. Every address in it starts at `base`, never at the address of the page, which
+    changes with the conversation and the artifact shown."""
+    script = json.dumps(base).replace("<", "\\u003c")
     return f"""<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{html.escape(title)}</title>
-  <link rel="stylesheet" href="static/chat.css">
+  <link rel="stylesheet" href="{html.escape(base)}static/chat.css">
   <style>html, body {{ height: 100%; margin: 0; }} #chat {{ position: fixed; inset: 0; }}</style>
 </head>
 <body>
   <div id="chat"></div>
   <script type="module">
-    import {{ createChat, createClient }} from "./static/bi-components-chat.js";
+    const base = {script};
+    const {{ createChat, createClient }} = await import(`${{base}}static/bi-components-chat.js`);
     const root = document.getElementById("chat");
     try {{
-      const {{ title, ...settings }} = await createClient({{ api: "api" }}).settings();
-      createChat(root, {{ api: "api", sidebar: true, ...settings }});
+      const {{ title, ...settings }} = await createClient({{ api: `${{base}}api` }}).settings();
+      createChat(root, {{ api: `${{base}}api`, sidebar: true, ...settings }});
     }} catch (error) {{
       root.textContent = error.message;
     }}
@@ -142,13 +155,15 @@ def _page_html(title: str = "BI Components chat") -> str:
 """
 
 
-def _settings(title: str, names: list[str], served: Any) -> dict:
+def _settings(title: str, names: list[str], served: Any, base: str) -> dict:
     """What GET api/settings answers: the settings of `createChat` the page of the kit computes, for it and for the
     page of a host. `models`: the names of the models (a selector with several, the name of the one as the status);
-    `visual` and `dashboard`: the options of the frames, `{components, bundle}` (the address of the bundle the app
-    serves, relative to the page, and its manifest), with a bundle only."""
-    drawn = {"components": f"bundle/{served.path.name}", "bundle": served.manifest} if served is not None else None
-    return {"contract": CONTRACT, "title": title, "models": names,
+    `history`: {base}, the path the app is served at, under which the kit gives each conversation and each artifact
+    its address (new, chat/{id}, artifact/{id}: the routes of the page); `visual` and `dashboard`: the options of the
+    frames, `{components, bundle}` (the address of the bundle the app serves, from the base, and its manifest), with a
+    bundle only."""
+    drawn = {"components": f"{base}bundle/{served.path.name}", "bundle": served.manifest} if served is not None else None
+    return {"contract": CONTRACT, "title": title, "models": names, "history": {"base": base},
             "note": "The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel.",
             **({"visual": drawn, "dashboard": drawn} if drawn else {})}
 
@@ -257,14 +272,11 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
     server = create_chat_server(engine, caller=tool_caller, tools=tools, instructions=instructions, **server_options)
     agents = {name: Agent(ask, server, max_steps=max_steps) for name, ask in models.items()}
     names = list(models)
-    page = _page_html(title)
-    settings = _settings(title, names, served)
-
     async def index(request: Request) -> HTMLResponse:
-        return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
+        return HTMLResponse(_page_html(title, _base_of(request)), headers={"Cache-Control": "no-cache"})
 
     async def settings_endpoint(request: Request) -> JSONResponse:
-        return JSONResponse(settings, headers={"Cache-Control": "no-cache"})
+        return JSONResponse(_settings(title, names, served, _base_of(request)), headers={"Cache-Control": "no-cache"})
 
     async def ask(request: Request) -> Response:
         if not agents:
@@ -349,13 +361,23 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
             raise NotFound(f"No such {what}")
         return value
 
+    def holders(who: Caller) -> dict[str, dict]:
+        """The most recent conversation of the caller that holds each artifact: {artifact id: {id, title}}."""
+        held: dict[str, dict] = {}
+        for summary in who.conversations.list(limit=MAX_PAGE) if who.conversations is not None else []:
+            for link in summary.artifacts:
+                if isinstance(link, dict) and isinstance(link.get("id"), str):
+                    held.setdefault(link["id"], {"id": summary.id, "title": summary.title})
+        return held
+
     async def artifact(request: Request) -> Response:
-        def read(store: Any, _who: Caller) -> dict:
+        def read(store: Any, who: Caller) -> dict:
             artifact_id = _check_id(request.path_params["artifact"])
             saved = found(store.get(artifact_id, _version_of(request)), "artifact")
-            # The numbers of its versions, the first first: each is what ?version= takes
+            # The numbers of its versions, the first first: each is what ?version= takes; the conversation that holds
+            # it (its Show conversation, on the page of the artifact alone)
             return {"id": saved.id, "version": saved.version, "title": saved.title, "html": saved.html, "owner": saved.owner, "author": saved.author,
-                    "created_at": saved.created_at, "versions": store.version_numbers(artifact_id)}
+                    "created_at": saved.created_at, "versions": store.version_numbers(artifact_id), "conversation": holders(who).get(saved.id)}
 
         return await on_store(request, "artifacts", read)
 
@@ -365,12 +387,8 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         (its {id, title}, or None: the sidebar then opens it alone)."""
         def read(store: Any, who: Caller) -> dict:
             page = store.list(**_page_of(request))
-            holders: dict[str, dict] = {}
-            for summary in who.conversations.list(limit=MAX_PAGE) if who.conversations is not None else []:
-                for link in summary.artifacts:
-                    if isinstance(link, dict) and isinstance(link.get("id"), str):
-                        holders.setdefault(link["id"], {"id": summary.id, "title": summary.title})
-            return {"artifacts": [{**item.to_dict(), "conversation": holders.get(item.id)} for item in page], "next_cursor": page.next_cursor}
+            held = holders(who)
+            return {"artifacts": [{**item.to_dict(), "conversation": held.get(item.id)} for item in page], "next_cursor": page.next_cursor}
 
         return await on_store(request, "artifacts", read)
 
@@ -449,7 +467,11 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         return FileResponse(path, headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "no-cache"})
 
     app = Starlette(routes=[
+        # The page, at each address the kit gives (history: {base}): a conversation, an artifact, a new conversation
         Route("/", index),
+        Route("/new", index),
+        Route("/chat/{conversation}", index),
+        Route("/artifact/{artifact}", index),
         Route("/api/settings", settings_endpoint),
         Route("/api/ask", ask, methods=["POST"]),
         Route("/api/queries", queries_endpoint, methods=["POST"]),

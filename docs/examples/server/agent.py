@@ -114,7 +114,7 @@ class Agent:
         self.artifacts = artifacts
         self.cube = cube
         self.public_url = public_url
-        self.artifact_url = artifact_url or (lambda saved: f"?artifact={saved.id}")
+        self.artifact_url = artifact_url or (lambda saved: f"artifact/{saved.id}")   # its address under the playground
         # The instructions of the page and of its data: those of each server of tools, after the instructions of its tools
         self.instructions = "\n\n".join(part for part in (template.read_text(encoding="utf-8").strip(), instructions.strip()) if part)
         self.clock = clock

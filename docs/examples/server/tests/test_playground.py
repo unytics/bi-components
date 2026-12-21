@@ -104,7 +104,7 @@ class InterfaceTest(unittest.TestCase):
         return playground.build_interface_js(**options)
 
     def test_the_page_imports_the_library_of_the_package_from_this_server(self):
-        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, savedConversation, skillCardHtml, textHtml }} from "{CHAT}";', self.build())
+        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, newId, savedConversation, skillCardHtml, textHtml }} from "{CHAT}";', self.build())
         # Served under the page: the files of bi_components.static_dir(), at the version of the package
         for path in ("static/bi-components-chat.js", "static/bi-components-host.js", "static/bi-components.js", "static/echarts.js", "static/layout.css", "static/chat.css", "src/connectors/cube.js"):
             response = CLIENT.get(f"/{path}")
@@ -139,7 +139,7 @@ class InterfaceTest(unittest.TestCase):
         self.assertNotIn("export default", js)  # served as a file, by this server only
         for left in ("__BI_COMPONENTS_CHAT__", "__BI_COMPONENTS_CUBE__", "__RESOURCES__"):
             self.assertNotIn(left, js)
-        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, savedConversation, skillCardHtml, textHtml }} from "{CHAT}";', js)
+        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, newId, savedConversation, skillCardHtml, textHtml }} from "{CHAT}";', js)
         self.assertIn("const RESOURCES = [];", js)
         # The rules of the integration: the kit of the library creates the sandboxed frames (mountVisual, the panel)
         self.assertIn('const chat = createChat(root.querySelector(".pg-chat"), {', js)
@@ -191,7 +191,12 @@ class InterfaceTest(unittest.TestCase):
         # chat.css of the same folder as the components, served under the page: the thread, the composer, the cards
         # and the panel look as in any page with the kit, and the playground's own file copies nothing of it
         self.assertEqual(PAGE.stylesheets(), ["static/chat.css"])
-        self.assertIn('<link rel="stylesheet" href="static/chat.css">', PAGE.page_html)
+        self.assertIn('<link rel="stylesheet" href="/static/chat.css">', PAGE.page_html())
+        # Every address of the page starts at the path of the playground, never at the address of the page
+        page = PAGE.page_html("/demo/playground/")
+        self.assertIn('<link rel="stylesheet" href="/demo/playground/static/chat.css">', page)
+        self.assertIn('const base = "/demo/playground/";', page)
+        self.assertIn("startHttp(document.querySelector(\".pg\"), { api: `${base}api` });", page)
         css = PAGE.interface_css
         for library in ("bi-artifact-panel", "bi-panel-header", "bi-code-view", "bi-segmented", "bi-message"):
             self.assertNotRegex(css, rf"(?m)^{library}\b")  # no rule of its own starts with a tag of the library
@@ -716,10 +721,22 @@ class ApiTest(unittest.TestCase):
             client = TestClient(server.create_app(engine=server.engine, results=server.results, artifacts=server.artifacts, identity=server.identity,
                                                   playground=page_of, playground_path="bi-components/examples/playground"))
             base = "/bi-components/examples/playground"
-            self.assertEqual(client.get(base, follow_redirects=False).headers["location"], f"{base}/")  # the page uses relative addresses
+            self.assertEqual(client.get(base, follow_redirects=False).headers["location"], f"{base}/")  # the kit reads its addresses under base/
             page = client.get(f"{base}/")
             self.assertEqual(page.status_code, 200)
-            version = re.search(r'import \{ startHttp \} from "\./playground\.js\?v=(\w{16})"', page.text)[1]
+            version = re.search(r'await import\(`\$\{base\}playground\.js\?v=(\w{16})`\)', page.text)[1]
+            self.assertIn(f'const base = "{base}/";', page.text)
+            # The same page at each address of the kit and of the pages of the playground
+            for address in ("new", "chat/sales-overview", "artifact/a1b2", "artifacts?tab=email", "skills", "skills/churn"):
+                self.assertEqual(client.get(f"{base}/{address}").text, page.text, address)
+            # The kit gives each conversation and artifact its address under the path of the playground
+            self.assertEqual(client.get(f"{base}/api/settings").json()["history"], {"base": f"{base}/"})
+            # The addresses of before lead to those of now
+            for before, now in (("?c=sales-overview", "chat/sales-overview"), ("?artifact=a1b2&version=2", "artifact/a1b2?version=2"),
+                                ("?view=artifacts&output=email", "artifacts?tab=email"), ("?view=artifacts", "artifacts"),
+                                ("?view=skills&skill=churn", "skills/churn"), ("?view=skills", "skills")):
+                moved = client.get(f"{base}/{before}", follow_redirects=False)
+                self.assertEqual((moved.status_code, moved.headers["location"]), (308, f"{base}/{now}"), before)
             self.assertEqual(page.headers["cache-control"], "no-cache")  # the page itself is always checked
             self.assertIn('<meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">', page.text)
             self.assertIn('<meta property="og:title" content="BI Components playground', page.text)
@@ -733,7 +750,7 @@ class ApiTest(unittest.TestCase):
             self.assertEqual((unchanged.status_code, unchanged.content), (304, b""))
             self.assertIn(".pg {", client.get(f"{base}/playground.css").text)
             # The library's stylesheet first, by its address, then the playground's own
-            self.assertLess(page.text.index(f'<link rel="stylesheet" href="{page_of.stylesheets()[0]}">'), page.text.index("playground.css?v="))
+            self.assertLess(page.text.index(f'<link rel="stylesheet" href="{base}/{page_of.stylesheets()[0]}">'), page.text.index("playground.css?v="))
             answers = client.post(f"{base}/api/queries", json={"profile": "western_europe", "queries": self.BATCH}).json()["answers"]
             self.assertEqual(without_computed_at(answers), without_computed_at(answer_of(self.BATCH, "western_europe")[0]))
             # The MCP endpoint is in the same app
@@ -983,7 +1000,7 @@ class ModelTest(unittest.TestCase):
         artifact = next(part for part in answer["parts"] if part["type"] == "artifact")
         self.assertEqual((artifact["version"], artifact["title"]), (1, "Revenue"))
         self.assertEqual(agent.artifacts.get(artifact["id"]).html, artifact["html"])
-        self.assertIn(f"?artifact={artifact['id']}", self.calls[1]["messages"][-1]["content"])
+        self.assertIn(f"artifact/{artifact['id']}", self.calls[1]["messages"][-1]["content"])
 
     def test_the_outputs_of_a_saved_artifact_go_back_to_the_model(self):
         html = '<bar-chart id="countries" measure="revenue" by="country"></bar-chart>\n<output-google-chat include="#countries"></output-google-chat>'

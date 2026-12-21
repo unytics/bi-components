@@ -79,7 +79,9 @@ function viewsOf(html) {
 //   - state(artifact, current): the state each artifact is loaded with (dateRange, variables), from the current one
 //     of the frame; {} by default;
 //   - labels: the texts (see LABELS); onVersion(artifact, index), onView(id), onCopy(text).
-// Returns { element, header, actions, body, dashboard, artifact, view, show(artifact, versions), setView(id), destroy() }.
+// Returns { element, header, actions, body, dashboard, artifact, view, show(artifact, versions, empty), setView(id), destroy() }.
+// `empty` of show(null, [], { title, text }): what the panel says without an artifact, in place of labels.empty and
+// labels.emptyText (an artifact no longer available, not found).
 export function mountArtifactPanel(element, settings = {}) {
   const labels = { ...LABELS, ...settings.labels };
   const document = element.ownerDocument;
@@ -110,7 +112,7 @@ export function mountArtifactPanel(element, settings = {}) {
   const body = panel.querySelector('bi-panel-body');
   const part = (selector) => panel.querySelector(selector);
 
-  let current = { artifact: null, versions: [], index: -1 };
+  let current = { artifact: null, versions: [], index: -1, empty: null };
   let view = 'preview';
   // The key of the artifact in the frame. null at first: a panel without a dashboard writes nothing in its frame. A
   // first, empty document followed by the dashboard in the same task left the frame blank in desktop Chrome (two
@@ -132,7 +134,8 @@ export function mountArtifactPanel(element, settings = {}) {
   function render() {
     const { artifact, versions, index } = current;
     const shown = shownView();
-    part('bi-panel-title').textContent = artifact ? artifact.title : labels.empty;
+    part('bi-panel-title').textContent = artifact ? artifact.title : current.empty?.title ?? labels.empty;
+    part('bi-code-view[data-view="empty"] > p').textContent = current.empty?.text ?? labels.emptyText;
     part('bi-versions > span').innerHTML = artifact
       ? `<span class="bic-long">${escapeHtml(labels.version)} </span>${escapeHtml(artifact.version)}<span class="bic-long"> ${escapeHtml(labels.of)} </span><span class="bic-short"> / </span>${escapeHtml(versions.at(-1)?.version ?? artifact.version)}`
       : '';
@@ -156,10 +159,10 @@ export function mountArtifactPanel(element, settings = {}) {
     }
   }
 
-  function show(artifact = null, versions = null) {
+  function show(artifact = null, versions = null, empty = null) {
     const list = artifact ? (versions?.length ? versions : [artifact]) : [];
     const index = artifact ? Math.max(list.findIndex((item) => item === artifact || (item.id === artifact.id && item.version === artifact.version)), 0) : -1;
-    current = { artifact: artifact ? list[index] : null, versions: list, index };
+    current = { artifact: artifact ? list[index] : null, versions: list, index, empty: artifact ? null : empty };
     render();
   }
 

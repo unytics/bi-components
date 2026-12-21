@@ -54,23 +54,25 @@ Open <http://127.0.0.1:8000/>. Without `--measures`, the measures are guessed fr
 
 The page of the kit has a thread, a panel and a simple sidebar. `model={"Fast": ask_fast, "Deep": ask_deep}` lets the person choose the model; `Caller(..., conversations=FileSystemConversationStore(f"data/{user.id}"))` saves each conversation, else the browser keeps them.
 
-Your own sidebar, pages and account menu are your page: declare `/` before you mount the app, `Starlette(routes=[Route("/", my_page), Mount("/", app=create_chat_app(...))])`, and keep every other route, `bundle/` included. Your page uses the public bricks of `bi-components/chat`:
+Your sidebar, pages and account menu are your page: declare it on `/`, `new`, `chat/{id}`, `artifact/{id}` and your paths before mounting the app, `Starlette(routes=[*my_pages, Mount("/", app=create_chat_app(...))])`, and keep every other route. It uses the bricks of `bi-components/chat`, with absolute addresses:
 
 ``` js
 import { artifactCardHtml, createChat, createClient, defaultRequest } from 'bi-components/chat';
 
 // Every request of the kit goes through one function: your headers, your token
 const request = (url, init = {}) => defaultRequest(url, { ...init, headers: { ...init.headers, 'x-tenant': tenant } });
-const client = createClient({ api: 'api', request });
-const { title, ...settings } = await client.settings();   // the models, the bundle of the app
-const chat = createChat(element, { api: 'api', request, ...settings, sidebar: false, save: true,
+const client = createClient({ api: '/api', request });
+const { title, ...settings } = await client.settings();   // models, bundle, history
+const chat = createChat(element, { api: '/api', request, ...settings, sidebar: false, save: true,
   texts: { placeholder: 'Votre question…', empty: 'Aucun tableau' },   // every word, the panel's too
+  onRoute: (url) => url?.pathname === '/library' && showLibrary(),
   onSave: () => renderMyList() });                                  // chat.openConversation(id), chat.newChat()
+libraryButton.onclick = () => chat.navigate('library');
 const { artifacts } = await client.artifacts.list();
 myPage.innerHTML = `<ul class="bic-cards">${artifacts.map((item) => artifactCardHtml(item)).join('')}</ul>`;
 ```
 
-What your page chooses for a conversation (an account, a scope) goes in `chat.conversation.metadata`, saved and listed with it; your `caller(request)` checks it again. `client.modelInput()` gives what the model receives, for a « How it works » page.
+Each conversation and artifact gets [its address](../reference/generative-ai.md#createchat-history). What your page chooses for a conversation (an account, a scope) goes in `chat.conversation.metadata`, saved and listed with it; your `caller(request)` checks it again. `client.modelInput()` gives what the model receives.
 
 Your own `api/ask` (declared before the mount too) keeps the [contract of the route](../reference/python/conversation.md#routes), `contract` included. Your `caller(request)` reads what the page sends with a question or its queries (`body`) in `request.state.body`. Every setting, method and event: [`createChat`](../reference/generative-ai.md#createchat).
 
