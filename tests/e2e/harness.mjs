@@ -4,8 +4,12 @@
 // installed (`npm install`), CDN requests are answered from node_modules, so the tests also run offline.
 
 import http from 'node:http';
+import https from 'node:https';
+import net from 'node:net';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, readFileSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, copyFileSync, createReadStream, mkdtempSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,29 +80,47 @@ async function vendorFiles() {
   };
 }
 
+// cdn.jsdelivr.net, answered by this process from node_modules: a proxy the browser is given, which leads this host to a
+// server here and any other to itself. Not a route of Playwright: it sends each file again, encoded, to each page
+// (DuckDB-WASM is 34 MB), and turns the cache of the browser off
+async function startCdn(resolveVendor) {
+  const folder = mkdtempSync(path.join(tmpdir(), 'bic-cdn-'));
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=cdn.jsdelivr.net',
+    '-addext', 'subjectAltName=DNS:cdn.jsdelivr.net', '-keyout', path.join(folder, 'key.pem'), '-out', path.join(folder, 'cert.pem')], { stdio: 'ignore' });
+  const cdn = https.createServer({ key: readFileSync(path.join(folder, 'key.pem')), cert: readFileSync(path.join(folder, 'cert.pem')) }, (request, response) => {
+    const file = resolveVendor(new URL(request.url, 'https://cdn.jsdelivr.net').pathname);
+    if (!file || !existsSync(file)) {
+      return response.writeHead(404, { 'access-control-allow-origin': '*' }).end('not vendored');
+    }
+    response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=31536000, immutable', 'cross-origin-resource-policy': 'cross-origin' });
+    return createReadStream(file).pipe(response);
+  });
+  const proxy = http.createServer((request, response) => response.writeHead(502).end());
+  proxy.on('connect', (request, socket, head) => {
+    const [host, port] = request.url.split(':');
+    const target = host === 'cdn.jsdelivr.net' ? net.connect(cdn.address().port, '127.0.0.1') : net.connect(Number(port) || 443, host);
+    target.on('connect', () => { socket.write('HTTP/1.1 200 OK\r\n\r\n'); target.write(head); target.pipe(socket).pipe(target); });
+    target.on('error', () => socket.destroy());
+    socket.on('error', () => target.destroy());
+  });
+  for (const server of [cdn, proxy]) {
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    server.unref();
+  }
+  return `http://127.0.0.1:${proxy.address().port}`;
+}
+
 export async function launch() {
   const playwright = await loadPlaywright();
   if (!playwright) {
     return null;
   }
-  // BROWSER=chromium (default) | firefox | webkit
-  const browser = await playwright[process.env.BROWSER || 'chromium'].launch();
-  const context = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
-  await context.addInitScript(COUNT_RENDERS);
   const resolveVendor = await vendorFiles();
-  if (resolveVendor) {
-    await context.route('https://cdn.jsdelivr.net/**', (route) => {
-      const file = resolveVendor(new URL(route.request().url()).pathname);
-      if (!file || !existsSync(file)) {
-        return route.fulfill({ status: 404, body: 'not vendored' });
-      }
-      return route.fulfill({
-        status: 200,
-        body: readFileSync(file),
-        headers: { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'access-control-allow-origin': '*' },
-      });
-    });
-  }
+  const cdn = resolveVendor ? await startCdn(resolveVendor) : null;
+  // BROWSER=chromium (default) | firefox | webkit
+  const browser = await playwright[process.env.BROWSER || 'chromium'].launch(cdn ? { proxy: { server: cdn, bypass: '127.0.0.1,localhost' } } : {});
+  const context = await browser.newContext({ viewport: { width: 1400, height: 1000 }, ignoreHTTPSErrors: Boolean(cdn) });
+  await context.addInitScript(COUNT_RENDERS);
   return { browser, context, offline: Boolean(resolveVendor) };
 }
 
