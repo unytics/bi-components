@@ -487,8 +487,17 @@ class LayeredSkillStore(SkillStore):
                     found[summary.id] = replace(summary, actions=tuple(layer.actions(summary)))
         return list(found.values())
 
+    def list(self) -> list[SkillSummary]:
+        # Each summary has the actions of its layer already (summaries): no layer is read again
+        return sorted(self.summaries(), key=lambda summary: (summary.name, summary.id))
+
     def actions(self, summary: SkillSummary) -> tuple[str, ...]:
-        return summary.actions   # set by the layer of the skill (summaries)
+        """Those of the layer of the skill: set on the summaries of `list()`; asked of its layer for any other
+        (`SkillSummary.of(skill)`)."""
+        if summary.actions:
+            return summary.actions
+        layer = self._layer(summary.id)
+        return tuple(layer.actions(summary)) if layer is not None else ()
 
 
 def skill_lines(summaries: list[SkillSummary]) -> list[str]:

@@ -5,8 +5,9 @@
 // The demo stays open. What spends or sends needs an account: asking the model, Send now, Schedule, adding destinations.
 // Such an action calls `account.need(what)`: signed in, it goes on; otherwise a dialog signs in (an email link,
 // Google, GitHub, with the Firebase JS SDK, loaded only when the server configures it), then the action resumes.
-// Each request of the user carries their ID token (`account.fetch`); the server checks it (auth.py). Without
-// `data.auth` (no Firebase on the server), those actions say so, and nothing is loaded.
+// Each request of the page carries their ID token (`account.token`, which the one `request` function of the page
+// reads: startHttp); the server checks it (auth.py). Without `data.auth` (no Firebase on the server), those actions
+// say so, and nothing is loaded.
 const EMAIL_KEY = "pg-sign-in-email";    // the address an email link was sent to, until the link is opened
 const PENDING_KEY = "pg-pending";        // what to resume after a redirect (Google, GitHub when a popup is blocked)
 // The marks of the providers, as they publish them: Google's in its four colours, GitHub's in the colour of the text
@@ -18,7 +19,7 @@ function privacyUrl(links) {
   return (navigator.language || "").toLowerCase().startsWith("fr") && links.privacy_fr || links.privacy;
 }
 
-function createAccount({ data, api, openDialog, toast, onChange }) {
+function createAccount({ data, api, request, openDialog, toast, onChange }) {
   const config = data.auth || null;
   const state = { user: null, me: null, ready: !config };
   let firebase = null;
@@ -41,25 +42,22 @@ function createAccount({ data, api, openDialog, toast, onChange }) {
     return loaded?.auth.currentUser ? loaded.auth.currentUser.getIdToken() : null;
   }
 
-  // A request of the user: their ID token in Authorization. The server's refusal is given back as an Error with its words.
-  // `read(response)` reads an answer that is not JSON (the stream of api/ask)
-  async function request(path, { read, ...options } = {}) {
-    const bearer = await token().catch(() => null);
-    const response = await fetch(`${api}/${path}`, {
-      ...options,
-      headers: { ...(options.body ? { "content-type": "application/json" } : {}), ...options.headers, ...(bearer ? { authorization: `Bearer ${bearer}` } : {}) },
-    });
+  // A route of the playground's own (not the kit's: those go through createClient), by the one `request` function of
+  // the page (with their ID token): its JSON. `json`: the body, as JSON. The server's refusal is given back as an
+  // Error with its words.
+  async function call(path, options = {}) {
+    const response = await request(`${api}/${path}`, options);
     if (!response.ok) {
       const detail = (await response.json().catch(() => ({}))).detail;
       const error = new Error(typeof detail === "string" ? detail : `The server refused (HTTP ${response.status})`);
       error.status = response.status;
       throw error;
     }
-    return read ? read(response) : response.json();
+    return response.json();
   }
 
   async function refresh() {
-    state.me = state.user ? await request("me").catch(() => null) : null;
+    state.me = state.user ? await call("me").catch(() => null) : null;
     onChange?.(state);
     return state.me;
   }
@@ -256,7 +254,7 @@ function createAccount({ data, api, openDialog, toast, onChange }) {
     onChange?.(state);
   }
 
-  return { state, start, ready, need, request, refresh, signOut, get configured() { return Boolean(config); } };
+  return { state, start, ready, need, token, request: call, refresh, signOut, get configured() { return Boolean(config); } };
 }
 
 // The Destinations dialog: `container` is its body (under its title); `docs` the address of the documentation. Signed out, a button
@@ -371,7 +369,7 @@ function renderDestinations(container, account, docs, signIn) {
     button.disabled = true;
     button.textContent = "Adding…";
     try {
-      const added = await account.request("me/destinations", { method: "POST", body: JSON.stringify({ name: name.value.trim() || `My ${CHANNEL_NAMES[kind()]}`, kind: kind(), url: url.value.trim() }) });
+      const added = await account.request("me/destinations", { method: "POST", json: { name: name.value.trim() || `My ${CHANNEL_NAMES[kind()]}`, kind: kind(), url: url.value.trim() } });
       account.state.me = { ...account.state.me, destinations: added.destinations };
       highlight = added.destination.id;
       fold(true);

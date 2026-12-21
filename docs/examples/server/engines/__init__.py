@@ -20,6 +20,10 @@ two, or wrap one of the package's, as duckdb.py does (`PlaygroundEngine`), and i
 - metricflow.py, dbt_semantic_layer.py: the semantic layer of dbt, local or hosted (the playground)
 - cube.py: Cube, which the playground page asks itself (this server only reads its data model)
 
+The playground page names the engine of each request: `PageEngine(engines)` is the one engine it gives to
+`create_chat_app`, which answers with the engine and the rights of `Viewing(engine, rights)` (`Playground.caller`),
+and adds `last_batch` (its timing, shown under the panel).
+
 An engine whose library takes long to import (MetricFlow, the SDK of dbt) is given as `LazyEngine(build)`: offered at
 once, so the server starts without it, and built in the background once the server listens (`warm_up`), or at its
 first query if that comes first.
@@ -30,6 +34,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from dataclasses import dataclass
 from typing import Any, Callable
 
 from bi_components import Engine, QueryError, Rights
@@ -132,6 +137,48 @@ class LazyEngine(Engine):
         if name.startswith("_"):
             raise AttributeError(name)
         return getattr(self.engine, name)
+
+
+@dataclass(frozen=True)
+class Viewing:
+    """The rights of a request of the playground page, as its engine reads them (`Caller.rights`, opaque to the
+    library): the engine the person chose, and the rights of the viewer they picked."""
+    engine: str
+    rights: Rights
+
+
+class PageEngine(Engine):
+    """The engines of the page as the one engine of the routes of the chat kit (`create_chat_app`, server.py): each
+    batch of queries goes to the engine chosen in the page, with the rights of its viewer, both in the rights of the
+    caller (`Viewing`: Playground.caller reads them in what the page sends with its queries). Its answer says which
+    engine answered, and how long it took (`last_batch`: the note of the Measures engine dialog)."""
+
+    def __init__(self, engines: Engines):
+        self.engines = engines
+
+    def chosen(self, rights: Any) -> tuple[str, Any, Rights]:
+        if not isinstance(rights, Viewing):
+            raise QueryError("The playground reads with Viewing(engine, rights): the engine and the viewer of the page")
+        engine_id, engine = self.engines.get(rights.engine)
+        return engine_id, engine, rights.rights
+
+    def answer(self, batch: Any, *, rights: Any, **options: Any) -> dict[str, Any]:
+        engine_id, engine, viewer = self.chosen(rights)
+        started = time.perf_counter()
+        answered = engine.answer(batch, rights=viewer, **options)
+        return {**answered, "last_batch": {"total": len(answered.get("answers") or {}), "engine_ms": round((time.perf_counter() - started) * 1000, 1),
+                                           "engine": self.engines.names[engine_id]["name"]}}
+
+    def query(self, spec: Any, *, rights: Any, options: dict | None = None) -> dict:
+        _, engine, viewer = self.chosen(rights)
+        return engine.query(spec, rights=viewer) if options is None else engine.query(spec, rights=viewer, options=options)
+
+    def capabilities(self) -> dict:
+        return self.engines.running[self.engines.default].capabilities()
+
+    def rights_key(self, rights: Any) -> str:
+        engine_id, engine, viewer = self.chosen(rights)
+        return f"{engine_id}:{engine.rights_key(viewer)}"
 
 
 def warm_up(engines: Engines) -> threading.Thread:

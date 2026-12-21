@@ -15,7 +15,7 @@ A model that answers with figures and dashboards, every query checked by your se
 1. The model of the playground calls the **tools of a chat page** (no `run_queries`): `describe_data`, `bi_components_reference`, `query_data`, `show_dashboard`, `save_artifact`. `agent.py` calls the MCP server of `tools.py` through the in-memory client of FastMCP. No model runs online: the server reads recorded conversations.
 2. A **visual** of the thread holds frozen figures (`table="q_..."`), in a sandboxed frame that asks nothing. A **live dashboard** is an artifact, opened in the panel: `embedDashboard` checks each query and sends it alone to `POST api/queries`, with the profile and the engine.
 3. The MCP tools and the API are two doors to one function, `answer` of the engine (`bi_components.Engine`): the same caps, the same errors. Every query is rebuilt from known names and read with the rights of the viewer.
-4. The demo is open. Asking the model, **Send now** and **Schedule** need an account (Firebase Auth: an email link, Google, GitHub): the server checks the ID token, and a user sends only to themselves, their address or their own webhooks, within the quotas of `settings.yaml`.
+4. The demo is open. Asking the model, **Send now** and **Schedule** need an account (Firebase Auth): the server checks the ID token, and a user sends only to themselves, their address or their own webhooks, within the quotas of `settings.yaml`.
 
 ## Run it locally
 
@@ -55,7 +55,7 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 
 | File | Role |
 |---|---|
-| `server.py` | The wiring: the block "Configuration", one line per part; `create_app()`; the routes |
+| `server.py` | The wiring: the block "Configuration", one line per part; `create_app()`; its routes, then `create_chat_app` |
 | `tools.py` | The MCP server: `create_mcp_server` of `bi_components.mcp`, wired |
 | `engines/` | One file per engine: DuckDB on `measures.yaml`, MetricFlow, the dbt Semantic Layer, Cube |
 | `stores.py` | Dashboards, conversations, skills |
@@ -64,7 +64,7 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `auth.py`, `accounts.py`, `account_api.py`, `usage.py` | Sign-in, each user's folder, `api/me`, the quotas and logs |
 | `agent.py`, `system_prompt.md` | The model and its prompt; the loop is `Agent` of `bi_components.agent` |
 | `record.py`, `data/` | The recordings, and the files it writes |
-| `playground.py`, `static/playground_ui.*` | The page of the playground: the chat kit, with its sidebar and menu |
+| `playground.py`, `static/playground_ui.*` | The page of the playground, a [host of the chat kit](https://unytics.io/bi-components/guides/chat-kit/#3-make-the-shell-yours): its shell around `createChat` and `createClient` |
 | `artifact_page.py`, `static/artifact.js` | The page of a dashboard saved by `save_artifact` |
 | `sending.py` | **Schedule** and **Send now**, with `bi_components.channels` |
 | `demo_data.py` | The sample orders, generated from 2025-01-01 to yesterday |

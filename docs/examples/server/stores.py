@@ -29,9 +29,9 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-from bi_components import (Artifact, FileSystemArtifactStore, FileSystemConversationStore, FileSystemSkillStore, LayeredSkillStore, Skill,
+from bi_components import (Artifact, ArtifactStore, FileSystemArtifactStore, FileSystemConversationStore, FileSystemSkillStore, LayeredSkillStore,
                            SkillStore)
-from bi_components.skills import SkillSummary
+from bi_components.errors import Forbidden
 
 
 def store_folder(name: str) -> Path:
@@ -117,6 +117,42 @@ def usage_log(*, limits: dict, prices: dict | None = None) -> Any:
 
         return Usage(limits=limits, prices=prices, log=DatastoreLog(db))
     return Usage(store_folder("admin"), limits=limits, prices=prices)
+
+
+class SharedArtifacts(ArtifactStore):
+    """The dashboards a person of the playground opens (`Caller.artifacts` of the routes of the chat kit, GET
+    api/artifacts/{id}): theirs first when signed in (`own`: a copy of a recorded one they scheduled is theirs), then
+    the recorded ones, everyone's (`shared`). Read-only: save_artifact writes in their own store (agent.py), never
+    here. `list()` gives theirs, or the recorded ones signed out."""
+
+    def __init__(self, own: ArtifactStore | None, shared: ArtifactStore):
+        self.layers = [store for store in (own, shared) if store is not None]
+
+    def _layer(self, artifact_id: str) -> ArtifactStore | None:
+        return next((store for store in self.layers if store.version_numbers(artifact_id)), None)
+
+    def actions(self, summary: Any) -> tuple[str, ...]:
+        return ()
+
+    def read_version(self, artifact_id: str, version: int) -> Artifact | None:
+        layer = self._layer(artifact_id)
+        return layer.read_version(artifact_id, version) if layer is not None else None
+
+    def version_numbers(self, artifact_id: str) -> list[int]:
+        layer = self._layer(artifact_id)
+        return layer.version_numbers(artifact_id) if layer is not None else []
+
+    def summaries(self) -> list:
+        return self.layers[0].summaries()
+
+    def write_version(self, artifact: Artifact, *, replace: bool = False) -> bool:
+        raise Forbidden("The dashboards are saved in the store of their author")
+
+    def set_summary(self, artifact_id: str, summary: Any, *, keep_order: bool = False) -> None:
+        raise Forbidden("The dashboards are saved in the store of their author")
+
+    def remove(self, artifact_id: str) -> bool:
+        raise Forbidden("The dashboards are saved in the store of their author")
 
 
 def find_artifact(store: Any, artifact: str, version: int | None = None) -> Any:
@@ -275,11 +311,19 @@ DEMO_SKILLS = SEED / "skills"
 
 
 def certified_skills(folder: Path = CERTIFIED_SKILLS) -> FileSystemSkillStore:
-    return FileSystemSkillStore(folder, read_only=True, metadata={"label": "Certified"})
+    # `label`: what the model reads beside each; `kind`: the section of the Skills view (a user's own have none)
+    return FileSystemSkillStore(folder, read_only=True, metadata={"label": "Certified", "kind": "certified"})
 
 
 def demo_skills(folder: Path = DEMO_SKILLS) -> FileSystemSkillStore:
-    return FileSystemSkillStore(folder, read_only=True, metadata={"label": "Shared demo"}, prefix="demo.")
+    return FileSystemSkillStore(folder, read_only=True, metadata={"label": "Shared demo", "kind": "demo"}, prefix="demo.")
+
+
+def shown_skills(certified: SkillStore | None, demos: SkillStore | None, own: SkillStore | None) -> SkillStore | None:
+    """The skills of the Skills view (`Caller.skills` of the routes of the chat kit, api/skills): the certified and
+    demo ones, everyone's, and, signed in, the user's own (`own`). None: no skill at all."""
+    layers = [store for store in (certified, demos, own) if store is not None]
+    return LayeredSkillStore(*layers) if layers else None
 
 
 def skills_of(certified: SkillStore | None, demos: SkillStore | None, own: SkillStore | None) -> SkillStore | None:
@@ -287,19 +331,3 @@ def skills_of(certified: SkillStore | None, demos: SkillStore | None, own: Skill
     store, where save_skill writes), the demo ones and theirs. None: no skill at all."""
     layers = [store for store in (certified, demos if own is not None else None, own) if store is not None]
     return LayeredSkillStore(*layers) if layers else None
-
-
-SKILL_KINDS = ("mine", "certified", "demo")
-
-
-def skill_card(summary: SkillSummary | Skill, kind: str, actions: tuple = ()) -> dict:
-    """A skill as the Skills view lists it: its id, name, description, date, `kind`: "certified", "demo" (shared, not
-    certified) or "mine" (the user's own), and what the user may do with it (`actions`: delete for theirs)."""
-    return {"id": summary.id, "name": summary.name, "description": summary.description, "updated_at": summary.updated_at,
-            "kind": kind, "certified": kind == "certified", "actions": list(actions)}
-
-
-def skill_json(skill: Skill, kind: str, actions: tuple = ()) -> dict:
-    """A skill as the page shows it: its card, its whole markdown and its body (the instructions, without the front
-    matter), which the page renders as text, escaped."""
-    return {**skill_card(skill, kind, actions), "markdown": skill.markdown, "body": skill.body}

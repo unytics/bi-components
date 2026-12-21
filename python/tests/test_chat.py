@@ -95,6 +95,27 @@ class ChatAppTest(unittest.TestCase):
             self.assertIn(country, read)
             self.assertNotIn("Spain" if country == "France" else "France", read)
 
+    def test_the_caller_reads_what_the_page_sent_with_the_question_or_the_queries(self):
+        # body() of createChat goes with each question and each query (who is looking, the engine...): the JSON body is
+        # request.state.body when caller(request) runs, on api/ask and api/queries; on the other routes, there is none
+        seen = []
+
+        def caller(request):
+            body = getattr(request.state, "body", None)
+            seen.append((request.url.path, body.get("country") if isinstance(body, dict) else body))
+            country = body.get("country") if isinstance(body, dict) else None
+            return Caller(rights={"country": [country]} if country else None, artifacts=self.store)
+
+        query = {"q1": {"contract": 2, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}
+        model = recorded_model([{"text": "Read."}])
+        app = create_chat_app(self.engine, model, caller=caller)
+        status, _, body = call(app, "POST", "/api/queries", {"queries": query, "country": "Spain"})
+        self.assertEqual(status, 200, body)
+        self.assertEqual({row["country"] for row in json.loads(body)["answers"]["q1"]["rows"]}, {"Spain"})
+        self.assertEqual(call(app, "POST", "/api/ask", {"contract": 2, "question": "Revenue?", "country": "France"})[0], 200)
+        self.assertEqual(call(app, "GET", "/api/artifacts")[0], 200)
+        self.assertEqual(seen, [("/api/queries", "Spain"), ("/api/ask", "France"), ("/api/artifacts", None)])
+
     def test_the_caller_is_read_once_per_request(self):
         made = []
 
@@ -451,6 +472,7 @@ class SidebarRoutesTest(unittest.TestCase):
         self.assertEqual([(item["id"], item["name"], item["description"]) for item in skills], [("churn", "churn-analysis", "How to read churn")])
         skill = self.json("GET", "/api/skills/churn")
         self.assertEqual(skill["body"], "Read the churn by month.")
+        self.assertEqual(skill["actions"], ["edit", "delete"])   # what the caller may do with it, as the store says
         self.assertTrue(skill["markdown"].startswith("---\nname: churn-analysis"))
         self.json("GET", "/api/skills/missing", status=404)
         self.json("GET", "/api/skills/Bad%20id", status=400)

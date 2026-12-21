@@ -32,6 +32,22 @@ test('every route of the client goes through the one request function, with its 
   assert.deepEqual([error.message, error.status], ['Le serveur a répondu 503', 503]);
 });
 
+test('queries: the batch of a panel that asks its own way, with the fields of the page and the artifact it shows', async () => {
+  const sent = [];
+  const answers = { answers: { q1: { contract: 2, columns: [], rows: [] } }, last_batch: { engine_ms: 3 } };
+  const client = createClient({ api: 'api', request: async (url, init) => (sent.push([url, init.method, init.json]), json(answers)) });
+  const spec = { contract: 2, mode: 'semantic', measures: ['revenue'] };
+  // The whole JSON of the route: what a server of yours adds beside the answers too
+  assert.deepEqual(await client.queries({ q1: spec }, { body: { engine: 'metricflow', profile: 'west' }, artifact: { id: 'a1', version: 2 } }), answers);
+  await client.queries({ q1: spec });
+  assert.deepEqual(sent, [
+    ['api/queries', 'POST', { engine: 'metricflow', profile: 'west', queries: { q1: spec }, artifact: { id: 'a1', version: 2 } }],
+    ['api/queries', 'POST', { queries: { q1: spec } }],
+  ]);
+  const refused = createClient({ api: 'api', request: async () => json({ detail: 'Unknown measure: revnue' }, 422) });
+  await assert.rejects(refused.queries({ q1: spec }), /Unknown measure: revnue/);
+});
+
 test('settings: those of the page of the kit, refused when of another contract or of none', async () => {
   const drawn = { components: 'bundle/bi-components-acme.js', bundle: { builtins: [] } };
   const settings = { title: 'Chat', models: ['Fast'], note: 'Note', visual: drawn, dashboard: drawn };

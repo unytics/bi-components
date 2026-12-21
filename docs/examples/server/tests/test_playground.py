@@ -51,7 +51,7 @@ from stores import artifact_store  # noqa: E402
 ORDERS = playground.REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
 DAISY = "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"
 TAILWIND = "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"
-CHAT = "./bi/bi-components-chat.js"   # the chat kit of the package, served by this server under the page
+CHAT = "./static/bi-components-chat.js"   # the chat kit of the package, served by create_chat_app under the page
 PAGE = server.playground          # the playground of the server
 # The tools of data of the package, before those of the skills and save_artifact
 DATA_TOOLS = ["describe_data", "bi_components_reference", "query_data", "show_dashboard"]
@@ -103,15 +103,15 @@ class InterfaceTest(unittest.TestCase):
         return playground.build_interface_js(**options)
 
     def test_the_page_imports_the_library_of_the_package_from_this_server(self):
-        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, escapeHtml, readAnswer, skillCardHtml, textHtml }} from "{CHAT}";', self.build())
+        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, skillCardHtml, textHtml }} from "{CHAT}";', self.build())
         # Served under the page: the files of bi_components.static_dir(), at the version of the package
-        for path in ("bi/bi-components-chat.js", "bi/bi-components-host.js", "bi/bi-components.js", "bi/echarts.js", "bi/layout.css", "bi/chat.css", "src/connectors/cube.js"):
+        for path in ("static/bi-components-chat.js", "static/bi-components-host.js", "static/bi-components.js", "static/echarts.js", "static/layout.css", "static/chat.css", "src/connectors/cube.js"):
             response = CLIENT.get(f"/{path}")
             self.assertEqual(response.status_code, 200, path)
-        self.assertEqual(CLIENT.get("/bi/bi-components-host.js").content, (bi_components.static_dir() / "bi-components-host.js").read_bytes())
-        self.assertIn("javascript", CLIENT.get("/bi/bi-components-host.js").headers["content-type"])
+        self.assertEqual(CLIENT.get("/static/bi-components-host.js").content, (bi_components.static_dir() / "bi-components-host.js").read_bytes())
+        self.assertIn("javascript", CLIENT.get("/static/bi-components-host.js").headers["content-type"])
         # The sandboxed frames (no origin) read layout.css and Inter with CORS
-        self.assertEqual(CLIENT.get("/bi/layout.css").headers.get("access-control-allow-origin"), "*")
+        self.assertEqual(CLIENT.get("/static/layout.css").headers.get("access-control-allow-origin"), "*")
         self.assertNotIn("access-control-allow-origin", CLIENT.get("/api/config").headers)
         # "How it works": the six tools of the model (those of the skills too), and the address of the same MCP server for any client
         config = CLIENT.get("/api/config").json()
@@ -138,7 +138,7 @@ class InterfaceTest(unittest.TestCase):
         self.assertNotIn("export default", js)  # served as a file, by this server only
         for left in ("__BI_COMPONENTS_CHAT__", "__BI_COMPONENTS_CUBE__", "__RESOURCES__"):
             self.assertNotIn(left, js)
-        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, escapeHtml, readAnswer, skillCardHtml, textHtml }} from "{CHAT}";', js)
+        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, skillCardHtml, textHtml }} from "{CHAT}";', js)
         self.assertIn("const RESOURCES = [];", js)
         # The rules of the integration: the kit of the library creates the sandboxed frames (mountVisual, the panel)
         self.assertIn('const chat = createChat(root.querySelector(".pg-chat"), {', js)
@@ -146,9 +146,13 @@ class InterfaceTest(unittest.TestCase):
             self.assertNotIn(own, js)
         for legacy in ("window.Streamlit", "setComponentValue", "setFrameHeight", "declare_component", "setStateValue"):
             self.assertNotIn(legacy, js)
-        # One request per query, as soon as its component asks it, with who is looking and the engine
-        self.assertIn("body: JSON.stringify({ profile: ui.profile, engine: ui.engine, queries: { [rpcId]: payload } }),", js)
-        self.assertIn("body: () => ({ engine: ui.engine, profile: ui.profile }),", js)  # and each question
+        # One request per query, as soon as its component asks it, with who is looking and the engine, by the client
+        # of the kit; each question too. Every request of the page goes through one function (the ID token)
+        self.assertIn("client.queries({ [rpcId]: payload }, { artifact, body: { profile: ui.profile, engine: ui.engine } })", js)
+        self.assertIn("client.ask(question, { onEvent, signal, body: { engine: ui.engine, profile: ui.profile, title: Boolean(conversation.untitled) } })", js)
+        self.assertIn("const client = createClient({ api, request,", js)
+        self.assertIn("sidebar: false,", js)
+        self.assertNotRegex(js, r"fetch\(`\$\{api\}")  # no request to the server outside the one function
         # With Cube, the page asks Cube (the engine of the same build), with the token of the viewer; the frame gets
         # nothing but the dashboard, and no network access
         self.assertIn('const CUBE_MODULE = "./src/connectors/cube.js";', js)
@@ -185,8 +189,8 @@ class InterfaceTest(unittest.TestCase):
     def test_the_page_links_the_chat_css_of_the_library(self):
         # chat.css of the same folder as the components, served under the page: the thread, the composer, the cards
         # and the panel look as in any page with the kit, and the playground's own file copies nothing of it
-        self.assertEqual(PAGE.stylesheets(), ["bi/chat.css"])
-        self.assertIn('<link rel="stylesheet" href="bi/chat.css">', PAGE.page_html)
+        self.assertEqual(PAGE.stylesheets(), ["static/chat.css"])
+        self.assertIn('<link rel="stylesheet" href="static/chat.css">', PAGE.page_html)
         css = PAGE.interface_css
         for library in ("bi-artifact-panel", "bi-panel-header", "bi-code-view", "bi-segmented", "bi-message"):
             self.assertNotRegex(css, rf"(?m)^{library}\b")  # no rule of its own starts with a tag of the library
@@ -873,17 +877,21 @@ class ModelTest(unittest.TestCase):
         return fake_agent(fake, "Fake model")
 
     def test_no_model_by_default(self):
-        def config(agent):
-            return playground.Playground(engines=server.engines, identity=server.identity, agent=agent, last_day=PAGE.last_day).config()
-
+        # The page reads the model in api/settings of the chat kit: none, the reply box then says so
+        self.assertEqual(CLIENT.get("/api/settings").json()["models"], [])
+        self.assertNotIn("model", PAGE.config())
         with mock.patch.dict(os.environ, {"BIC_MODEL": ""}):
             self.assertEqual(agent_module.model_from_env(), (None, None))
-            self.assertIsNone(config(fake_agent(*agent_module.model_from_env()))["model"])
+            self.assertIsNone(fake_agent(*agent_module.model_from_env()).name)
             with self.assertRaises(LookupError):
                 fake_agent().ask("Revenue")
         with mock.patch.dict(os.environ, {"BIC_MODEL": "json:dumps"}):
             self.assertEqual(agent_module.model_from_env(), (json.dumps, "json:dumps"))
-            self.assertEqual(config(fake_agent(*agent_module.model_from_env()))["model"], "json:dumps")
+            agent = fake_agent(*agent_module.model_from_env())
+            app = server.create_app(engine=server.engine, results=server.results, artifacts=server.artifacts, identity=server.identity,
+                                    playground=playground.Playground(engines=server.engines, identity=server.identity, agent=agent, last_day=PAGE.last_day),
+                                    playground_path="")
+            self.assertEqual(TestClient(app).get("/api/settings").json()["models"], ["json:dumps"])
 
     def test_the_server_starts_without_what_it_may_never_use(self):
         """A new instance answers sooner: the client of FastMCP (a model, « How it works »), MetricFlow and the SDK of
@@ -1227,8 +1235,9 @@ class ModelTest(unittest.TestCase):
         conversation = next(item for item in PAGE.recorded_conversations if item["id"] == "sales-overview")
         shown = [part for message in conversation["messages"] for part in message.get("parts", []) if part["type"] == "artifact"]
         self.assertEqual([part["version"] for part in shown], [1, 2])
+        # The route of the chat kit: the latest version, or the one asked (the page asks the latest too, for "of 2")
         latest = CLIENT.get(f"/api/artifacts/{shown[0]['id']}").json()
-        self.assertEqual((latest["version"], latest["versions"], latest["html"]), (2, 2, shown[1]["html"]))
+        self.assertEqual((latest["version"], latest["html"]), (2, shown[1]["html"]))
         first = CLIENT.get(f"/api/artifacts/{shown[0]['id']}", params={"version": 1}).json()
         self.assertEqual(first["html"], shown[0]["html"])
         self.assertEqual(CLIENT.get("/api/artifacts/0000000000000000").status_code, 404)

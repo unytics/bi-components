@@ -18,7 +18,6 @@ import json
 import logging
 import mimetypes
 import os
-import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any, Callable
@@ -33,12 +32,13 @@ from pydantic import BaseModel
 
 from bi_components import Artifact, MemoryResultStore, static_dir
 from bi_components.agent import STREAM_HEADERS, Turn, sse
+from bi_components.chat import create_chat_app
 
 from agent import Agent, model_from_env
 from artifact_page import HEADERS as ARTIFACT_HEADERS
 from artifact_page import artifact_page
 from demo_data import data_dates, data_instructions, file_orders_connection, orders_connection
-from engines import Engines, warm_up
+from engines import Engines, PageEngine, warm_up
 from engines.cube import CubeFromThePage
 from engines.dbt_semantic_layer import load_dbt_semantic_layer
 from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, PlaygroundEngine, measures_engine
@@ -48,10 +48,10 @@ from accounts import Vault
 from auth import Auth
 from identity import SETTINGS, DemoIdentity
 from origin_auth import OriginAuth
-from playground import LIBRARY_FOLDER, SOURCE_FOLDER, Playground
+from playground import SOURCE_FOLDER, Playground
 from sending import RateLimit, SendError, check_deliveries, dashboard_renderer, deliver, destinations_of, email_sender, outputs_of, run_schedules, send_to, set_schedule
-from stores import (artifact_json, artifact_store, certified_skills, demo_skills, find_artifact, seeded_artifact_store, seeded_conversation_store,
-                    skill_json, usage_log, user_spaces)
+from stores import (artifact_json, artifact_store, certified_skills, demo_skills, find_artifact, seeded_artifact_store, seeded_conversation_store, usage_log,
+                    user_spaces)
 from tools import mcp_server
 from usage import QuotaError
 
@@ -137,14 +137,6 @@ mimetypes.add_type("font/woff2", ".woff2")
 IMMUTABLE = "public, max-age=31536000, immutable"
 
 
-class Batch(BaseModel):
-    """A batch of queries of the playground page (and of pages that call its API: fastapi-direct.md, the sandbox
-    apps of React, Vue and Svelte)."""
-    profile: str | None = None   # who is looking; a real application reads it from the signed-in session (identity.py)
-    engine: str | None = None    # the id of an engine of the page; the default for any other value
-    queries: dict[str, Any]      # a query on a view of the dashboard carries its SQL (view), checked at each run
-
-
 class Delivery(BaseModel):
     """One output of a dashboard (email, teams, slack, google_chat, xlsx, png) and where it goes: the id of a destination of
     the signed-in user (« email »: their own address)."""
@@ -178,12 +170,21 @@ class Question(BaseModel):
     title: bool = False          # the first question of a conversation the user keeps: a short title is asked too
 
 
+def by_path(path: str, first: Any, rest: Any) -> Any:
+    """An ASGI app that sends the requests of `path` to `first`, and every other to `rest`: the MCP endpoint and the
+    app of the chat kit, when the playground is at the root."""
+    async def app(scope: dict, receive: Any, send: Any) -> None:
+        await (first if scope.get("path") == path else rest)(scope, receive, send)
+    return app
+
+
 def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, playground: Playground | None = None,
                public_url: str = PUBLIC_URL, playground_path: str = PLAYGROUND_PATH, instructions: str = "",
                origin_auth: str | None = None, send: Any = send_to, render: Any = None,
                on_start: Callable[[], Any] | None = None) -> FastAPI:
     """The ASGI app: the MCP endpoint at the path of `public_url`, the files of the library and the page of the saved
-    artifacts under it, and the playground page at `playground_path` (none without `playground`). With `origin_auth`
+    artifacts under it, and the playground page at `playground_path` (none without `playground`): its own routes,
+    then the app of the chat kit (`create_chat_app`) for every other, as a host mounts it. With `origin_auth`
     (ORIGIN_AUTH by default), only the proxy in front of it, which sends it in X-Origin-Auth, is answered.
     `on_start()` is called as the server starts, before it listens: it must return at once (warm_up starts a thread)."""
     mcp_path = urlsplit(public_url).path or "/mcp"
@@ -215,15 +216,13 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             request.scope["path"] = mcp_path
         return await call_next(request)
 
-    library_prefix = f"/{playground_path}/{LIBRARY_FOLDER}" if playground_path else f"/{LIBRARY_FOLDER}"
-
     @app.middleware("http")
     async def library_headers(request, call_next):
         response = await call_next(request)
         # The interface imports bi-components-host.js as a module, from a frame of the client, and the sandboxed frames
         # of every page (their origin is null) load layout.css and Inter with CORS: the files of the library allow it
-        path = request.url.path
-        if path.startswith(f"{mcp_path}/static/") or (playground is not None and path.startswith(f"{library_prefix}/")):
+        # (those of the playground are served by the app of the chat kit, which allows it too)
+        if request.url.path.startswith(f"{mcp_path}/static/"):
             response.headers["Access-Control-Allow-Origin"] = "*"
         return response
 
@@ -256,11 +255,20 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
 
     app.mount(f"{mcp_path}/static", StaticFiles(directory=STATIC, check_dir=False), name="static")
 
-    # --- the playground page and its API ---
+    # --- the playground page and its API: its own routes, then those of the chat kit ---
 
+    kit = None
     if playground is not None:
         base = f"/{playground_path}" if playground_path else ""
         router = APIRouter(prefix=base)
+        # The routes of the chat kit, as any host mounts them, after its own (below): api/settings, api/queries (the
+        # dashboards of the panel, on the engine and with the viewer the page sends: PageEngine, Playground.caller),
+        # api/artifacts/{id} and api/skills (the dashboards and the skills it opens), and the library under static/.
+        # The kit's page and its api/ask are replaced by the playground's, and the conversations of a user are kept by
+        # api/me/conversations (account_api.py): theirs hold the engine and the example they went on from
+        agent_model = playground.agent.model
+        kit = create_chat_app(PageEngine(playground.engines), {playground.agent.name or "Model": agent_model} if agent_model is not None else None,
+                              caller=playground.caller, title="BI Components playground")
 
         def cached_file(content: str, media_type: str, version: str | None) -> Response:
             """Kept for good when asked by its fingerprint; checked again at each visit otherwise."""
@@ -290,37 +298,11 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
                 return Response(status_code=304, headers=headers)
             return Response(config_body, media_type="application/json", headers=headers)
 
-        @router.post("/api/queries")
-        def queries(batch: Batch) -> dict:
-            """The queries of the page, with the rights of the viewer, by the engine they chose: the same function as
-            run_queries. Each query was already checked in the page by embedDashboard; it is checked again here."""
-            engine_id, chosen = playground.engines.get(batch.engine)
-            rights = identity.rights(batch.profile)
-            started = time.perf_counter()
-            try:
-                answers = chosen.answer(batch.queries, rights=rights)["answers"]
-            except ValueError as error:
-                raise HTTPException(status_code=422, detail=str(error)) from error
-            figures = {"total": len(answers), "engine_ms": round((time.perf_counter() - started) * 1000, 1), "engine": playground.engines.names[engine_id]["name"]}
-            return {"answers": answers, "last_batch": figures}
-
         @router.get("/api/model-input")
         def model_input() -> dict:
             """What the model is given with each question, as it is sent: the system prompt and the tools with their
             descriptions (« How it works »)."""
             return {"system_prompt": playground.agent.system_prompt(), "tools": playground.agent.model_tools()}
-
-        @router.get("/api/artifacts/{artifact}")
-        def saved_artifact(artifact: str, version: int | None = None, authorization: Annotated[str | None, Header()] = None) -> dict:
-            """A dashboard the model of the playground saved (save_artifact gives its address, ?artifact=...): the page
-            shows it in its panel. Its HTML is data, shown in a sandboxed frame only. A signed-in user finds their own
-            first; the recorded ones are everyone's."""
-            user = playground.auth.optional_user(authorization)
-            for store in ([playground.spaces.of(user).artifacts] if user else []) + [playground.artifacts]:
-                saved = find_artifact(store, artifact, version)
-                if saved is not None:
-                    return {**artifact_json(saved), "versions": len(store.versions(artifact))}
-            raise HTTPException(status_code=404, detail="No such artifact")
 
         sends = RateLimit()
         # How a scheduled run and "Send now" render a dashboard: with the Python package, on this server
@@ -328,16 +310,6 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
         signed_in = user_dependency(playground.auth, playground.spaces)
         router.include_router(account_router(auth=playground.auth, spaces=playground.spaces, usage=playground.usage, identity=identity,
                                              email=playground.email is not None))
-
-        @router.get("/api/skills/{skill_id}")
-        def shared_skill(skill_id: str, authorization: Annotated[str | None, Header()] = None) -> dict:
-            """A skill of the Skills view, by id, as the model reads it (get_skill): a certified one, the signed-in user's
-            own, or a demo one. Its markdown is data: the page shows it as text, escaped."""
-            user = playground.auth.optional_user(authorization)
-            found = playground.find_skill(skill_id, playground.spaces.of(user).skills if user else None)
-            if found is None:
-                raise HTTPException(status_code=404, detail="No such skill")
-            return skill_json(*found)
 
         def mine(user: Any, space: Any) -> Any:
             return destinations_of(space, user.verified_email, playground.email)
@@ -498,16 +470,19 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
                 log(ok)
 
         app.include_router(router)
-        # The library of the package and the modules of src/, under the page (playground.py names them relatively)
-        app.mount(f"{base}/{LIBRARY_FOLDER}", StaticFiles(directory=STATIC), name="playground-library")
+        # The modules of src/, under the page (playground.py names them relatively)
         app.mount(f"{base}/{SOURCE_FOLDER}", StaticFiles(directory=SOURCE, check_dir=False), name="playground-src")
         if base:
             @app.get(base, include_in_schema=False)
             def with_trailing_slash() -> RedirectResponse:
                 return RedirectResponse(f"{base}/", status_code=308)  # the page uses relative addresses
+            # Then the app of the chat kit, under the page: every route the playground did not declare
+            app.mount(base, kit, name="chat-kit")
+            kit = None
 
-    # Last: the MCP endpoint (its app answers at mcp_path only)
-    app.mount("/", mcp_app)
+    # Last: the MCP endpoint (its app answers at mcp_path only); the app of the chat kit beside it, when the playground
+    # is at the root
+    app.mount("/", mcp_app if kit is None else by_path(mcp_path, mcp_app, kit))
     # Outermost: when ORIGIN_AUTH is set, only the proxy that sends it is answered, the health check excepted
     # (origin_auth.py; on unytics.io, the Cloudflare Worker: the address of Cloud Run serves nothing)
     app.add_middleware(OriginAuth, secret=origin_auth, open_paths=["/health"])

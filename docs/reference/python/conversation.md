@@ -263,7 +263,7 @@ app = create_chat_app(MeasuresEngine("measures.yaml", connection), {"Fast": ask_
 
 ### The routes { #routes }
 
-Each route is a contract: a page of yours, or a route of yours in place of one of them, keeps it, and the thread works with either. `caller(request)` runs once per request; the stores are those of its `Caller`, so who owns what is the store's.
+Each route is a contract: a page of yours, or a route of yours in place of one of them, keeps it, and the thread works with either. `caller(request)` runs once per request; the stores are those of its `Caller`, so who owns what is the store's. On `api/ask` and `api/queries` it reads the JSON body too, `request.state.body`: what `body()` of `createChat` sends with each question and each query (the engine the person chose, the viewer a demo lets them pick). The browser says it: a choice of the page, checked like any input, never a proof of who is asking.
 
 **`POST api/ask`**, a question. The body is `{contract, question, history, model}` (`model` optional: a name of the app, its first by default), with the fields of `body()` of `createChat`. `question` is a text of at most 2,000 characters, `history` the `history` of the previous answer (`[]` first). With `Accept: text/event-stream` the answer streams the [events of `Agent.stream`](#agent), each with `contract`: `thinking` and `text` deltas, `tool_call`, `part`, then `done` with `parts`, `history` and `title`, or `{"type": "error", "message"}` once the answer has started. Otherwise it is JSON, `{contract, parts, history, title}`. Refused before the stream starts, as JSON `{detail}`: 404 without a model; 400 for a body that is not JSON, another `contract` or none (`Turn.check_contract`), or a `model` the app does not have; 422 for a question or a history that is not one (`Turn.check_history`). The page refuses an answer or an event of another `contract`, or of none. A route of your own in place of this one checks the question with `Turn.check_contract` and `Turn.check_history`, and writes its answer with `sse` or `Turn.to_dict`.
 
@@ -280,7 +280,7 @@ Each route is a contract: a page of yours, or a route of yours in place of one o
 | `DELETE api/conversations/{id}` | | `{deleted: true}` |
 | `GET api/artifacts?limit=&cursor=` | | `{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}`: the conversation of the caller that holds it |
 | `GET api/artifacts/{id}?version=` | | The artifact, its last version or the one asked |
-| `GET api/skills`, `GET api/skills/{id}` | | `{skills: [SkillSummary]}`; a skill with its `markdown` and `body` |
+| `GET api/skills`, `GET api/skills/{id}` | | `{skills: [SkillSummary]}`; a skill with its `metadata`, its `actions` (what the caller may do with it, as its store says: `edit`, `delete`), its `markdown` and `body` |
 | `GET bundle/{file}` | | The bundle given to `create_chat_app` and the files it loads |
 
 </div>

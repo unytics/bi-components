@@ -216,6 +216,9 @@ class LayeredTest(unittest.TestCase):
         self.assertEqual(sorted((summary.id, summary.label, summary.actions) for summary in skills.list()),
                          sorted([("git.churn-analysis", "Certified", ()), (saved.id, "", ("edit", "delete"))]))
         self.assertEqual(skills.get("git.churn-analysis").markdown, CHURN)
+        # The actions of one skill read alone (the page of a skill): those of its layer
+        self.assertEqual(skills.actions(SkillSummary.of(skills.get(saved.id))), ("edit", "delete"))
+        self.assertEqual(skills.actions(SkillSummary.of(skills.get("git.churn-analysis"))), ())
         # A reviewed skill is not written here: save a copy of it, under a new id
         with self.assertRaisesRegex(Forbidden, "read-only: save it as a new skill"):
             skills.save(Skill.write("churn-analysis", "Changed.", "Body", id="git.churn-analysis"))

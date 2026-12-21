@@ -16,7 +16,7 @@ Your model answers with figures and dashboards, in a chat of your own. The libra
 
 --8<-- "docs/examples/_cards/playground.md"
 
-The playground is the kit, with a sidebar, viewer profiles and recorded conversations around it.
+The playground is a host of the kit, built with its public bricks only: [step 3](#3-make-the-shell-yours).
 
 ## Start in 5 minutes
 
@@ -70,7 +70,9 @@ const { artifacts } = await client.artifacts.list();
 myPage.innerHTML = `<ul class="bic-cards">${artifacts.map((item) => artifactCardHtml(item)).join('')}</ul>`;
 ```
 
-Your own `api/ask` (declared before the mount too) keeps the [contract of the route](../reference/python/conversation.md#routes), `contract` included. Every setting, method and event: [`createChat`](../reference/generative-ai.md#createchat).
+Your own `api/ask` (declared before the mount too) keeps the [contract of the route](../reference/python/conversation.md#routes), `contract` included. Your `caller(request)` reads what the page sends with a question or its queries (`body`) in `request.state.body`. Every setting, method and event: [`createChat`](../reference/generative-ai.md#createchat).
+
+A whole shell built this way: the [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/server) (`server.py`, `static/playground_ui.js`).
 
 ## Bring your own chat
 

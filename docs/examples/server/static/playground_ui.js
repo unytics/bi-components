@@ -1,21 +1,26 @@
-// The interface of the playground: the chat kit of BI Components (createChat of bi-components-chat.js: the thread,
-// the composer, the calls of the model, the frozen visuals, the panel of the live dashboards), with what is the
-// playground's own around it: the sidebar and its recents, the account menu (who is signed in, who is looking),
-// its Measures engine, Destinations and theme of the dashboards, "How it works" (with what the model is given, from the
-// server), the recorded conversations, Cube asked from this page.
+// The interface of the playground, a host of the chat kit of BI Components built with its public bricks only
+// (bi-components-chat.js): createChat with `sidebar: false` (the thread, the composer, the calls of the model, the
+// frozen visuals, the panel of the live dashboards), createClient for the routes of the kit, the cards of the
+// Artifacts and Skills views. What is the playground's own is around them: its sidebar and its recents, its pages
+// (Artifacts, Skills), the account menu (who is signed in, who is looking), its Measures engine, Destinations and
+// theme of the dashboards, "How it works" (with what the model is given, from the server), the recorded
+// conversations, Cube asked from this page. Every request of the page goes through one function, `request` (startHttp,
+// at the end): the ID token of the user is added there, and nowhere else.
 //
 // As in Claude: each visual of an answer (a result of show_dashboard) is a sandboxed frame of its own, its figures
 // frozen in it (mountVisual); a live dashboard (a result of save_artifact) is in the panel (mountArtifactPanel), its
 // queries sent to the server (api/queries) with the rights of the viewer, by the engine they chose, one request per
 // query. Dashboard HTML never goes in this page: only in <iframe sandbox="allow-scripts">, created by embedDashboard.
 //
-// Served by docs/examples/server (playground.py): GET api/config once, POST api/queries for each query of the panel,
-// POST api/ask for a question, GET api/artifacts/{id} for a dashboard opened by its address (?artifact=...),
-// GET api/model-input for "How it works", GET and POST api/artifacts/{id}/schedule for "Schedule", POST
-// api/artifacts/{id}/send for its "Send now" (sending.py), api/me/... for the account (account_api.py), and
-// GET api/me/artifacts for the Artifacts view of a signed-in user (the examples' come with api/config), and for the
-// Skills view GET api/skills/{id} (a skill as the model of the user reads it; the certified and demo ones listed by
-// api/config) and api/me/skills (theirs).
+// Served by docs/examples/server. The routes of the chat kit (create_chat_app), by the client (createClient): GET
+// api/settings once (the model), POST api/queries for each query of the panel, GET api/artifacts/{id} for a dashboard
+// opened by its address (?artifact=...), GET api/skills and api/skills/{id} for the Skills view (the certified, demo
+// and, signed in, their own skills, as the model of the user reads them), POST api/ask for a question (the
+// playground's own route, which keeps the contract of the kit's: sign-in, quotas). The playground's own routes, by
+// account.request: GET api/config once (playground.py), GET api/model-input for "How it works", GET and POST
+// api/artifacts/{id}/schedule for "Schedule", POST api/artifacts/{id}/send for its "Send now" (sending.py),
+// api/me/... for the account (account_api.py): their conversations, their dashboards for the Artifacts view (the
+// examples' come with api/config), the deletion of a skill of theirs.
 //
 // The demo is open: no account to read the recorded conversations and their dashboards. Asking the model, Send now
 // and Schedule need one: they open a sign-in dialog, then go on (playground_account.js, appended to this module).
@@ -26,7 +31,7 @@
 // One engine is not on the server: Cube. With it, this page answers the queries of the panel itself, as a Host with
 // DuckDB-WASM does: each query of the frame, checked by embedDashboard, goes to Cube with the token of the viewer
 // (createCubeEngine of bi-components/cube). The frame keeps no network access and never sees a token.
-import { artifactCardHtml, artifactOutline, artifactsOf, createChat, escapeHtml, readAnswer, skillCardHtml, textHtml } from "__BI_COMPONENTS_CHAT__";
+import { artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, skillCardHtml, textHtml } from "__BI_COMPONENTS_CHAT__";
 
 // The Cube engine of BI Components (src/connectors/cube.js), loaded when Cube is first chosen
 const CUBE_MODULE = "__BI_COMPONENTS_CUBE__";
@@ -111,7 +116,7 @@ function skeleton(data) {
   </div>
   <button class="pg-nav-item pg-new" data-action="new-chat"><span class="pg-plus">${icon("plus", 14, 2.25)}</span>New chat</button>
   <button class="pg-nav-item" data-action="artifacts" data-slot="artifacts-item" aria-current="false">${icon("artifacts")}Artifacts</button>
-  <button class="pg-nav-item" data-action="skills" data-slot="skills-item" aria-current="false"${data.skills?.length ? "" : " hidden"}>${icon("book")}Skills</button>
+  <button class="pg-nav-item" data-action="skills" data-slot="skills-item" aria-current="false" hidden>${icon("book")}Skills</button>
   <button class="pg-nav-item" data-action="how-it-works">${icon("sparkles")}How it works</button>
   <div class="pg-recents">
     <section data-slot="mine-section" aria-labelledby="pg-mine-label" hidden><h2 class="pg-label" id="pg-mine-label">Your conversations</h2><div data-slot="mine"></div></section>
@@ -201,7 +206,7 @@ function skeleton(data) {
 // What answered the last query, in the note at the bottom of the menu
 const BATCH_ENGINES = { "MetricFlow": "MetricFlow and DuckDB", "dbt Semantic Layer": "the dbt Semantic Layer" };
 
-function create(root, data, { api = "api" }) {
+function create(root, data, { api, request, client, settings, auth }) {
   root.innerHTML = skeleton(data);
   const slot = (name) => root.querySelector(`[data-slot="${name}"]`);
   // The recorded ones, and those started here when a model is connected (`live`: their history goes to the model)
@@ -243,22 +248,17 @@ function create(root, data, { api = "api" }) {
     return engine.query(spec, { options: chat.panel.dashboard.state.options });
   }
 
-  // The queries of the panel: one request per query, each component draws as soon as its own answer arrives. A query
-  // on a view of the dashboard carries its SQL (`view`, added by the panel, read in the HTML: the frame never gets
-  // it); the server checks it again at each run, as for the page of a saved artifact
-  async function resolveQuery(spec) {
+  // The queries of the panel: one request per query (POST api/queries of the kit, by the client), each component draws
+  // as soon as its own answer arrives, with the viewer and the engine of the page beside it (Playground.caller reads
+  // them) and the dashboard it is of. A query on a view of the dashboard carries its SQL (`view`, added by the panel,
+  // read in the HTML: the frame never gets it); the server checks it again at each run, as for the page of a saved artifact
+  async function resolveQuery(spec, { artifact } = {}) {
     // Checked by embedDashboard (sanitizeSpec) like any other, then asked to Cube from this page
     if (viaCube()) { const { view, ...plain } = spec; return askCube(plain); }
     const excludeDiscounts = spec.params?.exclude_discounts === true || chat.panel.dashboard.state.options.exclude_discounts === true;
     const payload = { ...spec, params: excludeDiscounts ? { exclude_discounts: true } : {} };
     const rpcId = `r${++rpcSeq}`;
-    const response = await fetch(`${api}/queries`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ profile: ui.profile, engine: ui.engine, queries: { [rpcId]: payload } }),
-    });
-    if (!response.ok) { throw new Error(`The server refused the query (HTTP ${response.status})`); }
-    const body = await response.json();
+    const body = await client.queries({ [rpcId]: payload }, { artifact, body: { profile: ui.profile, engine: ui.engine } });
     data.last_batch = body.last_batch;
     const note = engineOpen?.querySelector("[data-last-query]");
     if (note) { note.innerHTML = lastQuery(); }
@@ -268,41 +268,50 @@ function create(root, data, { api = "api" }) {
   }
 
   const model = data.model;
+  // The account first: the one request function of the page reads its ID token (playground_account.js)
+  const account = createAccount({ data, api, request, openDialog, toast: (text) => chat.toast(text), onChange: accountChanged });
+  auth.token = account.token;
   const chat = createChat(root.querySelector(".pg-chat"), {
     conversation: opened,
-    // A question goes to <api>/ask with the engine and the viewer: the server runs the loop of the package, the model
-    // calling the tools of the MCP server
+    // The routes of the kit, through the one request function of the page; the shell is the playground's: no sidebar
+    // of the kit, and its conversations are kept by api/me/conversations (keep(), below)
     api,
-    body: () => ({ engine: ui.engine, profile: ui.profile }),
-    // A question goes with the ID token of the user: the server counts it in their quota. The first answer of a
+    request,
+    sidebar: false,
+    save: false,
+    // The model of the server, as GET api/settings names it: its name as the status, or "No model connected"
+    models: settings.models,
+    // A question goes to POST api/ask (the playground's own route, which keeps the contract of the kit's) with the
+    // engine and the viewer: the server runs the loop of the package, the model calling the tools of the MCP server.
+    // It goes with the ID token of the user (`request`): the server counts it in their quota. The first answer of a
     // conversation of theirs comes with a short title the model wrote (`title`: one more short call, counted too).
     // The answer streams (Server-Sent Events): the kit shows the thinking, the text and the calls as they come; Stop
     // aborts it
-    ask: (request, { onEvent, signal } = {}) => {
+    ask: (question, { onEvent, signal } = {}) => {
       const conversation = chat.conversation;
-      return account.request("ask", { method: "POST", signal, headers: { accept: "text/event-stream" }, read: (response) => readAnswer(response, onEvent),
-                                      body: JSON.stringify({ engine: ui.engine, profile: ui.profile, title: Boolean(conversation.untitled), ...request }) })
+      return client.ask(question, { onEvent, signal, body: { engine: ui.engine, profile: ui.profile, title: Boolean(conversation.untitled) } })
         .then((answer) => {
           if (conversation.untitled && answer.title) { conversation.title = answer.title; conversation.untitled = false; }
           return answer;
-        })
-        .catch((error) => { throw new Error(error.status === 404 ? "No model is connected to this playground" : error.message); });
+        });
     },
     resolveQuery,
-    status: `<i></i>${model ? escapeHtml(model) : "No model connected"}`,
-    connected: Boolean(model),
     note: model
       ? `The model calls the tools of the MCP server: ${escapeHtml((data.tools || []).join(", "))}. Queries are served by ${escapeHtml(data.server)}.`
       : `Recorded demo, no model connected. The tools, the visuals and the queries are real, served by ${escapeHtml(data.server)}.`,
     // The words of the panel are texts of the kit too
     texts: {
+      noModel: "No model is connected to this playground",
+      offline: "No model connected",
       empty: "No dashboard yet",
       emptyText: "No dashboard yet. Ask for one to filter, explore or keep: the model saves it with save_artifact, and it opens here.",
       codeText: "The HTML the model gave save_artifact: the same as a Claude artifact.",
     },
-    visual: { resources: RESOURCES, lang: "en" },
+    // The frames load the bundle of the app, if api/settings gives one (`visual`, `dashboard`)
+    visual: { ...settings.visual, resources: RESOURCES, lang: "en" },
     // The panel: the sandboxed frame of the live dashboard, and the rules every query of it goes through
     dashboard: {
+      ...settings.dashboard,
       resources: RESOURCES,
       lang: "en",
       // A dashboard with output tags shows a tab per output (Email, Teams, Slack...), for one output too, the messages
@@ -499,7 +508,7 @@ function create(root, data, { api = "api" }) {
           button.disabled = true;
           tell("Adding…");
           try {
-            const answer = await account.request("me/destinations", { method: "POST", body: JSON.stringify({ name: name.value.trim(), kind: one.dataset.kind, url: url.value.trim() }) });
+            const answer = await account.request("me/destinations", { method: "POST", json: { name: name.value.trim(), kind: one.dataset.kind, url: url.value.trim() } });
             added = answer.destination;
             destinations = answer.destinations;
             account.state.me = account.state.me ? { ...account.state.me, destinations } : account.state.me;
@@ -562,7 +571,7 @@ function create(root, data, { api = "api" }) {
         let answer;
         try {
           answer = await account.request(`artifacts/${encodeURIComponent(artifact.id)}/send`, {
-            method: "POST", body: JSON.stringify({ deliveries: deliveries(), profile: ui.profile, engine: ui.engine }),
+            method: "POST", json: { deliveries: deliveries(), profile: ui.profile, engine: ui.engine },
           });
         }
         catch (error) {
@@ -579,7 +588,7 @@ function create(root, data, { api = "api" }) {
         sync();
         try {
           const { schedule } = await account.request(`artifacts/${encodeURIComponent(artifact.id)}/schedule`, {
-            method: "POST", body: JSON.stringify({ frequency: frequency.value || null, deliveries: deliveries(), profile: ui.profile, engine: ui.engine }),
+            method: "POST", json: { frequency: frequency.value || null, deliveries: deliveries(), profile: ui.profile, engine: ui.engine },
           });
           chat.toast(schedule ? `Scheduled: ${FREQUENCIES[schedule.frequency].toLowerCase()}, ${schedule.deliveries.map((item) => `${OUTPUTS[item.output]} to ${item.name}`).join(", ")}` : "No schedule");
           close(schedule);
@@ -598,13 +607,12 @@ function create(root, data, { api = "api" }) {
 
   // The account: signed in on demand (playground_account.js). Their conversations are kept on the server after each
   // answer, and listed with the recorded ones
-  const account = createAccount({ data, api, openDialog, toast: (text) => chat.toast(text), onChange: accountChanged });
   const fresh = () => (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
   function keep(conversation) {
     if (!account.state.user || !conversation.live) { return; }
     if (!conversation.mine) { conversation.id = fresh(); conversation.mine = true; renderNav(); }  // its own address on the server
     account.request(`me/conversations/${encodeURIComponent(conversation.id)}`, {
-      method: "PUT", body: JSON.stringify({ title: conversation.title, messages: conversation.messages, history: conversation.history || [], engine: ui.engine, source: conversation.source || null }),
+      method: "PUT", json: { title: conversation.title, messages: conversation.messages, history: conversation.history || [], engine: ui.engine, source: conversation.source || null },
     }).catch((error) => chat.toast(error.message));
   }
   let listed = false;
@@ -626,9 +634,9 @@ function create(root, data, { api = "api" }) {
       renderNav();
     }
     if (libraryOpen) { loadMine(); renderLibrary(); }
-    renderSkillsItem();
+    // Who reads the skills changed: the list (theirs, or none) is asked again
+    loadSkills({ fresh: true });
     if (skillsOpen) {
-      loadMySkills();
       if (openedSkill) { showSkill(openedSkill, { focus: false }); } else { renderSkills(); }
     }
     if (pending?.action === "ask" && pending.question) {
@@ -995,9 +1003,10 @@ function create(root, data, { api = "api" }) {
   }
 
   // ---------------------------------------------------------------- the Skills view
-  // The skills the model may read (get_skill): the certified ones (skills/ of the repository: reviewed, read-only,
-  // everyone's), the demo ones (data/skills: not certified, everyone's), both listed by api/config, and, signed in,
-  // the user's own (GET api/me/skills): those save_skill keeps, from any of their conversations. A card each: its
+  // The skills the model may read (get_skill), as GET api/skills of the kit lists them for whoever asks
+  // (Playground.caller): the certified ones (skills/ of the repository: reviewed, read-only, everyone's), the demo ones
+  // (data/skills: not certified, everyone's) and, signed in, the user's own: those save_skill keeps, from any of their
+  // conversations. The section of each is the `kind` of its metadata (stores.py; theirs have none). A card each: its
   // name, its description, its date; the same search box as the Artifacts view, on the names and descriptions. A card
   // opens the skill (?view=skills&skill=<id>, GET api/skills/{id}): its instructions, rendered from their markdown
   // by the chat kit (textHtml escapes everything: no HTML of a skill reaches the page), « Use in a new conversation »,
@@ -1005,11 +1014,10 @@ function create(root, data, { api = "api" }) {
   // one, which the model keeps with save_skill. The item shows when there are skills, or when the user is signed in
   // (they may always write one).
   let skillsOpen = false;
-  let mySkills = null;        // the user's, from the server: null until asked
-  let mySkillsError = "";
-  let mySkillsRequest = 0;
-  let mySkillsFor = null;
-  let mySkillsLoading = null;
+  let skillList = null;       // from the server: null until asked
+  let skillsError = "";
+  let skillsRequest = 0;
+  let skillsLoading = null;
   let openedSkill = null;     // the id of the skill shown, null for the list
   const SKILLS_SEARCH = 3;    // the search box, from this many skills
   const SKILL_KINDS = { mine: "Yours", certified: "Certified", demo: "Shared demo" };
@@ -1025,16 +1033,18 @@ Tell me, in your own words:
 
 I will draft it (a short name, a description of when to use it, the steps), try it on the data and show it to you. Once you agree, I save it with save_skill: it is then yours, under Skills.`;
 
+  const kindOf = (skill) => skill.metadata?.kind || "mine";
+
   function renderSkillsItem() {
-    slot("skills-item").hidden = !(data.skills?.length || account.state.user);
+    slot("skills-item").hidden = !(skillList?.length || account.state.user);
   }
 
   function skillSections() {
-    const shared = data.skills || [];
-    const certified = shared.filter((skill) => skill.kind === "certified");
+    const listed = skillList || [];
     // Each skill has its id: two of the same name (a certified one, one of theirs) are both listed, as the model reads them
-    const mine = mySkills || [];
-    const demos = shared.filter((skill) => skill.kind === "demo");
+    const mine = listed.filter((skill) => kindOf(skill) === "mine");
+    const certified = listed.filter((skill) => kindOf(skill) === "certified");
+    const demos = listed.filter((skill) => kindOf(skill) === "demo");
     return { mine, certified, demos, all: [...mine, ...certified, ...demos] };
   }
 
@@ -1045,7 +1055,7 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     const query = folded(search.value.trim());
     const match = (skill) => !query || folded(`${skill.name} ${skill.description}`).includes(query);
     const card = (skill) => skillCardHtml(skill, { details: [skill.updated_at ? `Updated ${day(skill.updated_at)}` : ""],
-                                                   foot: skill.kind === "certified" ? certifiedMark : certifyButton("skill", skill.id, skill.name) });
+                                                   foot: kindOf(skill) === "certified" ? certifiedMark : certifyButton("skill", skill.id, skill.name) });
     const section = (id, label, items, empty) => {
       const shown = items.filter(match);
       if (!shown.length && !empty) { return ""; }
@@ -1053,7 +1063,7 @@ I will draft it (a short name, a description of when to use it, the steps), try 
         ${shown.length ? `<ul class="bic-cards pg-skill-grid" role="list">${shown.map(card).join("")}</ul>` : `<p class="pg-art-empty">${empty}</p>`}</section>`;
     };
     const signedIn = Boolean(account.state.user);
-    const mineEmpty = !signedIn ? "" : mySkills === null && !mySkillsError ? "Loading your skills…" : mySkillsError || (query ? "" : "None yet: ask the model to keep a way of analysing as a skill, or write one with New skill.");
+    const mineEmpty = !signedIn ? "" : skillList === null && !skillsError ? "Loading your skills…" : skillsError || (query ? "" : "None yet: ask the model to keep a way of analysing as a skill, or write one with New skill.");
     const shownCount = all.filter(match).length;
     slot("skills-list").innerHTML = section("mine", "Yours", mine, mineEmpty) + section("certified", "Certified", certified, "") + section("demos", "Shared demos", demos, "")
       + (query && !shownCount ? `<p class="pg-art-none">No skill matches “${escapeHtml(search.value.trim())}”.</p>` : "")
@@ -1061,20 +1071,22 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     slot("skills-count").textContent = query ? `${shownCount} of ${all.length} skill${all.length === 1 ? "" : "s"}` : `${all.length} skill${all.length === 1 ? "" : "s"}`;
   }
 
-  function loadMySkills({ fresh = false } = {}) {
-    const uid = account.state.user?.uid || null;
-    if (!uid) { mySkills = null; mySkillsError = ""; mySkillsFor = null; return null; }
-    if (mySkillsFor === uid && (mySkillsLoading || (!fresh && mySkills))) { return mySkillsLoading; }
-    mySkillsFor = uid;
-    const asked = ++mySkillsRequest;
-    mySkillsLoading = account.request("me/skills").then(({ skills = [] }) => {
-      if (asked === mySkillsRequest) { mySkills = skills; mySkillsError = ""; }
+  // GET api/skills, at the start and each time who reads them changes; the last asked wins
+  function loadSkills({ fresh = false } = {}) {
+    if (skillsLoading || (!fresh && skillList)) { return skillsLoading; }
+    const asked = ++skillsRequest;
+    skillsLoading = account.ready.then(() => client.skills.list()).then(({ skills = [] }) => {
+      if (asked === skillsRequest) { skillList = skills; skillsError = ""; }
     }, (error) => {
-      if (asked === mySkillsRequest) { mySkillsError = `Your skills could not be loaded: ${error.message}`; }
+      if (asked === skillsRequest) { skillsError = `The skills could not be loaded: ${error.message}`; }
     }).finally(() => {
-      if (asked === mySkillsRequest) { mySkillsLoading = null; if (skillsOpen && !openedSkill) { renderSkills(); } }
+      if (asked === skillsRequest) {
+        skillsLoading = null;
+        renderSkillsItem();
+        if (skillsOpen && !openedSkill) { renderSkills(); }
+      }
     });
-    return mySkillsLoading;
+    return skillsLoading;
   }
 
   function openSkills({ focus = true, fresh = true, skill = null } = {}) {
@@ -1084,10 +1096,9 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     slot("skills").hidden = false;
     slot("skills-item").setAttribute("aria-current", "page");
     if (narrow()) { root.dataset.nav = "closed"; }
-    if (!account.state.user) { mySkills = null; }
     showSkill(skill, { focus });
     renderNav();
-    account.ready.then(() => loadMySkills({ fresh }));
+    loadSkills({ fresh });
   }
 
   function closeSkills() {
@@ -1116,16 +1127,17 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     }
     const back = `<button type="button" class="pg-back" data-action="skills">${icon("back", 16, 2)}All skills</button>`;
     page.innerHTML = `${back}<p class="pg-hint">Loading…</p>`;
-    return account.ready.then(() => account.request(`skills/${encodeURIComponent(openedSkill)}`)).then((skill) => {
+    return account.ready.then(() => client.skills.open(openedSkill)).then((skill) => {
       if (asked !== skillRequest) { return; }
-      const badge = skill.kind === "certified" ? certifiedMark : `<span class="pg-badge">${escapeHtml(SKILL_KINDS[skill.kind] || "")}</span>`;
+      const kind = kindOf(skill);
+      const badge = kind === "certified" ? certifiedMark : `<span class="pg-badge">${escapeHtml(SKILL_KINDS[kind] || "")}</span>`;
       page.innerHTML = `${back}
         <header class="pg-skill-head"><h2 id="pg-skill-name" tabindex="-1">${escapeHtml(skill.name)}</h2>${badge}</header>
         <p class="pg-skill-lead">${escapeHtml(skill.description)}</p>
         ${skill.updated_at ? `<p class="pg-skill-meta">Updated ${escapeHtml(day(skill.updated_at))}</p>` : ""}
         <div class="pg-skill-actions">
           <button type="button" class="pg-primary" data-action="use-skill" data-id="${escapeHtml(skill.id)}" data-name="${escapeHtml(skill.name)}">${icon("chat", 16, 2)}Use in a new conversation</button>
-          ${skill.kind === "certified" ? "" : certifyButton("skill", skill.id, skill.name, "pg-secondary")}
+          ${kind === "certified" ? "" : certifyButton("skill", skill.id, skill.name, "pg-secondary")}
           ${(skill.actions || []).includes("delete") ? `<button type="button" class="pg-secondary pg-danger" data-action="delete-skill" data-id="${escapeHtml(skill.id)}" data-name="${escapeHtml(skill.name)}">${icon("trash")}Delete</button>` : ""}
         </div>
         <div class="pg-skill-body">${textHtml(skill.body)}</div>`;
@@ -1173,7 +1185,7 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     if (!yes) { return; }
     try { await account.request(`me/skills/${encodeURIComponent(id)}`, { method: "DELETE" }); }
     catch (error) { if (error.status !== 404) { chat.toast(error.message); return; } }
-    mySkills = (mySkills || []).filter((skill) => skill.id !== id);
+    skillList = (skillList || []).filter((skill) => skill.id !== id);
     showSkill(null);
     chat.toast("Skill deleted");
   }
@@ -1195,8 +1207,7 @@ I will draft it (a short name, a description of when to use it, the steps), try 
   function loadModelInput() {
     if (modelInput) { return; }
     const body = slot("model-input-body");
-    modelInput = fetch(`${api}/model-input`)
-      .then((response) => { if (!response.ok) { throw new Error(`HTTP ${response.status}`); } return response.json(); })
+    modelInput = account.request("model-input")
       .then(({ system_prompt: prompt, tools }) => {
         body.innerHTML = `<h3>System prompt</h3><pre class="pg-model-prompt"></pre><h3>Tools</h3><dl class="pg-model-tools">${tools.map((tool) =>
           `<dt><code>${escapeHtml(tool.name)}</code></dt><dd>${escapeHtml(tool.description || "")}</dd>`).join("")}</dl>`;
@@ -1272,7 +1283,7 @@ I will draft it (a short name, a description of when to use it, the steps), try 
         conversation.title = title;
         conversation.untitled = false;
         if (chat.conversation === conversation) { chat.title.querySelector('[data-slot="title"]')?.replaceChildren(title); }
-        try { await account.request(`me/conversations/${encodeURIComponent(conversation.id)}`, { method: "PATCH", body: JSON.stringify({ title }) }); }
+        try { await account.request(`me/conversations/${encodeURIComponent(conversation.id)}`, { method: "PATCH", json: { title } }); }
         catch (error) { conversation.title = before; chat.toast(error.message); }
       }
       renderNav();
@@ -1384,14 +1395,16 @@ I will draft it (a short name, a description of when to use it, the steps), try 
   openConversation(opened);
   renderSignIn();
   account.start();
+  loadSkills();   // the Skills item shows once there are some (or once signed in)
 
   // A dashboard opened by its address (save_artifact gives ?artifact=...), or from the Artifacts view when it is in no
-  // conversation: shown in the panel, on its own
+  // conversation: shown in the panel, on its own (GET api/artifacts/{id} of the kit, by the client)
   function openSaved(id, version = null) {
-    // Once the account is known: a dashboard of the user is found with their token, a recorded one without
-    return account.ready.then(() => account.request(`artifacts/${encodeURIComponent(id)}${version ? `?version=${encodeURIComponent(version)}` : ""}`)).then((saved) => {
+    // Once the account is known: a dashboard of the user is found with their token, a recorded one without. The
+    // route gives one version: the latest says how many there are
+    return account.ready.then(() => Promise.all([client.artifacts.open(id, version || undefined), version ? client.artifacts.open(id) : null])).then(([saved, latest]) => {
       const part = { type: "artifact", id: saved.id, version: saved.version, title: saved.title, html: saved.html };
-      const text = { type: "text", text: `A dashboard saved with save_artifact, version ${saved.version} of ${saved.versions}.` };
+      const text = { type: "text", text: `A dashboard saved with save_artifact, version ${saved.version} of ${(latest || saved).version}.` };
       let conversation = conversations.find((one) => one.id === `artifact-${saved.id}`);
       if (!conversation) {
         conversation = { id: `artifact-${saved.id}`, title: saved.title, saved: true, messages: [{ role: "assistant", parts: [text, part] }], history: [] };
@@ -1422,9 +1435,21 @@ I will draft it (a short name, a description of when to use it, the steps), try 
 }
 
 // ---------------------------------------------------------------- plain HTTP
-// GET <api>/config once; the chat asks POST <api>/ask for each question, POST <api>/queries for each query of the panel.
+// One request function for the whole page: the routes of the kit (createChat, createClient) and the playground's own
+// (account.request) all go through it, and it adds the ID token of the signed-in user, once the account is made
+// (`auth.token`, from playground_account.js). Then GET api/config (the playground's) and api/settings (the kit's) once.
 export async function startHttp(root, { api = "api" } = {}) {
-  const config = await fetch(`${api}/config`);
-  if (!config.ok) { throw new Error(`The playground could not load its configuration (HTTP ${config.status})`); }
-  return create(root, { ...await config.json(), last_batch: null }, { api });
+  const auth = { token: async () => null };
+  const request = async (url, { headers, ...init } = {}) => {
+    const token = await auth.token();
+    return defaultRequest(url, { ...init, headers: { ...headers, ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+  };
+  const client = createClient({ api, request, texts: { noModel: "No model is connected to this playground" } });
+  const loadConfig = async () => {
+    const response = await request(`${api}/config`);
+    if (!response.ok) { throw new Error(`The playground could not load its configuration (HTTP ${response.status})`); }
+    return response.json();
+  };
+  const [config, settings] = await Promise.all([loadConfig(), client.settings()]);
+  return create(root, { ...config, model: settings.models?.[0] ?? null, last_batch: null }, { api, request, client, settings, auth });
 }

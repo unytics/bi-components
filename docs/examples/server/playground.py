@@ -1,17 +1,24 @@
 """The playground page: a chat whose answers are written with the tools of the MCP server, its recorded
-conversations (the files of data/, which record.py writes), and what it is told (GET /api/config). Its questions go to POST /api/ask (agent.py), the queries of
-the dashboards of its panel to POST /api/queries (server.py).
+conversations (the files of data/, which record.py writes), and what it is told (GET /api/config). It is a host of
+the chat kit, as any application would be: server.py mounts the routes of `create_chat_app` (bi_components.chat)
+under the page, with the engines of the page and its `caller(request)` (`Playground.caller`, below), and declares
+before them its own page on `/`, its own POST api/ask (agent.py: sign-in, quotas, the engine and the viewer of the
+page), and its routes that are not the kit's (the account, Schedule and Send now, "How it works"). The queries of
+the dashboards of its panel go to POST api/queries of the kit, the dashboards and the skills it opens to GET
+api/artifacts/{id} and api/skills of the kit.
 
 As in Claude: the messages stay in the page, and each visual of an answer (show_dashboard) is a sandboxed frame of
 its own, under the text, with its figures frozen. A live dashboard (save_artifact) is shown in the panel, as on the
 page of a saved artifact, and asks its figures with the rights of the viewer, by the engine they chose.
 
-The interface is static/playground_ui.js and static/playground_ui.css: the chat kit of the library (`createChat` of
-`bi-components-chat.js`, its thread, composer, visuals and panel) with the playground's own parts around it. The kit
-comes from the Python package, which server.py serves under the page (`bi/`, the folder of
-`bi_components.static_dir()`): the library of the page is always the one of the package, from this origin. Its
-frames load the bi-components.js, layout.css and Inter next to it, and the page links the chat.css of the same
-folder: the look of the page of a saved artifact too, and of the MCP App.
+The interface is static/playground_ui.js and static/playground_ui.css: the public bricks of the chat kit
+(`createChat` of `bi-components-chat.js` with `sidebar: false`, its thread, composer, visuals and panel;
+`createClient` for the routes of the kit; the cards of the Artifacts and Skills views) with the playground's own shell
+around them: its sidebar, its pages, its account menu, « How it works ». Every request of the page goes through one
+function, with the ID token of the user. The kit comes from the Python package, which the app of the kit serves
+under the page (`static/`, the folder of `bi_components.static_dir()`): the library of the page is always the one of
+the package, from this origin. Its frames load the bi-components.js, layout.css and Inter next to it, and the page
+links the chat.css of the same folder: the look of the page of a saved artifact too, and of the MCP App.
 
 Delete this file, record.py, data/, static/playground_ui.* and the playground lines of server.py if you only want
 the MCP server.
@@ -30,15 +37,14 @@ from functools import cached_property
 from pathlib import Path
 from typing import Any
 
-from bi_components import Conversation, ConversationStore
+from bi_components import Caller, Conversation, ConversationStore
 
 from bi_components.mcp import SKILL_TOOLS, TOOLS
 from accounts import Spaces, Vault
 from auth import Auth
-from bi_components.errors import SkillError
-from bi_components.skills import SkillSummary
+from engines import Viewing
 
-from stores import artifact_cards, outline, output_kinds, seeded_conversation_store, skill_card, usage_log, user_spaces
+from stores import SharedArtifacts, artifact_cards, outline, output_kinds, seeded_conversation_store, shown_skills, usage_log, user_spaces
 from usage import Usage
 
 HERE = Path(__file__).resolve().parent
@@ -48,9 +54,10 @@ DOCS_URL = "https://unytics.io/bi-components/"
 REPO_URL = "https://github.com/unytics/bi-components"
 PRIVACY_URL = "https://unytics.io/privacy/#playground"
 PRIVACY_URL_FR = "https://unytics.io/fr/confidentialite/#playground"
-# Where server.py serves the library of the package (bi_components.static_dir()) and the modules of src/ (Cube), under
-# the page: the page and its interface name them relatively, so the playground works at any path
-LIBRARY_FOLDER = "bi"
+# Where the library of the package (bi_components.static_dir()) is served under the page, by the app of the chat kit
+# (create_chat_app), and the modules of src/ (Cube), by server.py: the page and its interface name them relatively,
+# so the playground works at any path
+LIBRARY_FOLDER = "static"
 SOURCE_FOLDER = "src"
 # What every dashboard gets besides the components, their layout.css and Inter (embedDashboard gives them to each
 # frame): nothing more. A model writes the tags in reading order and no CSS, and the colours are the default theme
@@ -204,7 +211,7 @@ class Playground:
         """Where the dashboards of the panel are kept: those save_artifact saved for this page (GET api/artifacts/{id})."""
         return self.agent.artifacts
 
-    # --- the skills: certified (skills/), demo (data/skills), and each user's own (api/me/skills) ---
+    # --- the skills: certified (skills/), demo (data/skills), and each user's own ---
 
     @property
     def certified_skills(self) -> Any:
@@ -214,25 +221,28 @@ class Playground:
     def demo_skills(self) -> Any:
         return getattr(self.agent, "demo_skills", None)
 
-    @cached_property
-    def shared_skills(self) -> list[dict]:
-        """The certified skills, then the demo ones: a card each, for the Skills view (api/config). Read once: they
-        change with a deployment only."""
-        certified = [skill_card(summary, "certified") for summary in self.certified_skills.list()] if self.certified_skills else []
-        demos = [skill_card(summary, "demo") for summary in self.demo_skills.list()] if self.demo_skills else []
-        return [*certified, *demos]
+    # --- who sends a request to the routes of the chat kit ---
 
-    def find_skill(self, skill_id: str, own: Any = None) -> tuple[Any, str, tuple] | None:
-        """(the skill, its kind, what the user may do with it) as the model of that user reads it, by id: a certified
-        one, theirs (`own`, their store), a demo one; None."""
-        try:
-            for kind, store in (("certified", self.certified_skills), ("mine", own), ("demo", self.demo_skills)):
-                found = store.get(skill_id) if store is not None else None
-                if found is not None:
-                    return found, kind, tuple(store.actions(SkillSummary.of(found)))
-        except SkillError:
-            return None
-        return None
+    def caller(self, request: Any) -> Caller:
+        """Who sends a request to a route of the chat kit (`create_chat_app`, server.py), once per request
+        (`bi_components.Caller`): the engine and the viewer the page sends with its queries (`request.state.body`,
+        the body of api/queries: `{engine, profile, queries}`, as the sandbox apps send it too), the user of the ID
+        token of the request (auth.py), and their stores. A real application reads the viewer from the session.
+
+        - `rights`: `Viewing(engine, rights of the viewer)`, which the engine of the page reads (engines/__init__.py);
+          an unknown or missing viewer sees nothing (identity.py);
+        - `artifacts`: theirs, then the recorded ones (`SharedArtifacts`): GET api/artifacts/{id};
+        - `skills`: the certified and demo ones, and theirs signed in: GET api/skills, api/skills/{id};
+        - no `conversations`: theirs keep the engine and the example they went on from, which the conversations of
+          the kit do not hold (api/me/conversations, account_api.py)."""
+        body = getattr(request.state, "body", None)
+        body = body if isinstance(body, dict) else {}
+        user = self.auth.optional_user(request.headers.get("authorization"))
+        space = self.spaces.of(user) if user is not None else None
+        engine_id = self.engines.get(body.get("engine"))[0]
+        return Caller(rights=Viewing(engine_id, self.identity.rights(body.get("profile"))), user=user.email if user is not None else None,
+                      artifacts=SharedArtifacts(space.artifacts if space is not None else None, self.artifacts),
+                      skills=shown_skills(self.certified_skills, self.demo_skills, space.skills if space is not None else None))
 
     @staticmethod
     def shown(conversation: Conversation) -> dict:
@@ -265,7 +275,8 @@ class Playground:
         return cards
 
     def config(self) -> dict:
-        """What the interface shows and never changes during a visit (GET /api/config). Never the rules of a viewer."""
+        """What the interface shows and never changes during a visit (GET /api/config), besides what the routes of the
+        kit give (api/settings, api/skills). Never the rules of a viewer."""
         # Where "set this up at my company" leads. Given by the deployment; without it, the repository.
         contact_url = os.environ.get("CONTACT_URL")
         # What the playground keeps and for how long: the privacy policy, in French for a French browser
@@ -275,10 +286,9 @@ class Playground:
                  **({"date_range": opening_range(self.cube.dates[1])} if getattr(self.cube, "dates", None) else {})}] if self.cube is not None else []
         return {
             "server": self.server,
-            "model": self.agent.name,  # the name of the connected model: the reply box then asks it
+            # The name of the connected model is in GET api/settings of the kit (`models`), the skills in GET api/skills
             "conversations": self.recorded_conversations,
             "artifacts": self.recorded_artifacts,   # the Artifacts view: a card per dashboard of the examples
-            "skills": self.shared_skills,           # the Skills view: the certified skills and the demo ones
             # The tools of the model (agent.py): those of the skills too when there are skills (a signed-in user may save
             # one), then save_artifact, which opens a dashboard in the panel
             "tools": [*(name for name in TOOLS if name not in SKILL_TOOLS or self.certified_skills is not None or self.demo_skills is not None), "save_artifact"],

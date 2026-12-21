@@ -14,11 +14,14 @@ sign-in is not configured, 401 without a valid token.
     DELETE api/me/conversations/{id}
     GET    api/me/artifacts                 their dashboards (summaries, no HTML), each with the conversation it comes
                                             from, its outline and its outputs: the Artifacts view
-    GET    api/me/skills                    their personal skills (summaries: id, name, description, updated_at,
-                                            actions), those save_skill keeps
-    GET    api/me/skills/{id}               one of them: its markdown and its body
-    DELETE api/me/skills/{id}
+    DELETE api/me/skills/{id}               one of their personal skills, those save_skill keeps
     GET    api/admin                        the sends and the questions to the model (the admins of settings.yaml)
+
+Their skills are listed and read by the routes of the chat kit (GET api/skills, api/skills/{id}: server.py), with
+the certified and demo ones. The kit lists, opens and saves conversations too, but those of the playground keep
+the engine and the example they went on from, which a conversation of the kit does not hold: they are here. The
+same for their dashboards: each card of the Artifacts view has the outline and the outputs of the dashboard, kept
+with its conversation, which GET api/artifacts of the kit does not give.
 """
 
 from __future__ import annotations
@@ -32,12 +35,11 @@ from pydantic import BaseModel
 from bi_components import Conversation
 from bi_components.errors import Invalid, SkillError
 from bi_components.store import _check_id as check_id
-from bi_components.skills import SkillSummary
 from bi_components.channels import CardOutput
 
 from accounts import DestinationError, Space, Spaces
 from auth import Auth, AuthError, User
-from stores import artifact_cards, artifact_links, skill_card, skill_json
+from stores import artifact_cards, artifact_links
 from usage import QuotaError, Usage
 
 MAX_CONVERSATION = 2 * 1024 * 1024   # bytes of a conversation kept for a user
@@ -236,24 +238,8 @@ def account_router(*, auth: Auth, spaces: Spaces, usage: Usage, identity: Any, e
         _, space = account
         return {"artifacts": artifact_cards(space.artifacts, space.conversations, limit=100)}
 
-    # --- their personal skills: the Skills view (save_skill writes them, from any of their conversations) ---
-
-    @router.get("/api/me/skills")
-    def skills(account: tuple = Depends(signed_in)) -> dict:
-        """Their own skills, by id: never anyone else's, never the certified or demo ones (api/config lists those)."""
-        _, space = account
-        return {"skills": [skill_card(summary, "mine", summary.actions) for summary in space.skills.list()]}
-
-    @router.get("/api/me/skills/{skill_id}")
-    def skill(skill_id: str, account: tuple = Depends(signed_in)) -> dict:
-        _, space = account
-        try:
-            found = space.skills.get(skill_id)
-        except SkillError:
-            found = None
-        if found is None:
-            raise HTTPException(status_code=404, detail="No such skill of yours")
-        return skill_json(found, "mine", space.skills.actions(SkillSummary.of(found)))
+    # --- their personal skills (save_skill writes them, from any of their conversations): the kit reads them, the
+    # playground deletes them, as the routes of the kit do not ---
 
     @router.delete("/api/me/skills/{skill_id}")
     def delete_skill(skill_id: str, account: tuple = Depends(signed_in)) -> dict:

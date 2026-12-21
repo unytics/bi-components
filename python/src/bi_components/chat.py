@@ -33,7 +33,7 @@ Their contract, each in detail, `api/ask` first: docs/reference/python/conversat
   title, messages, history, model} (the page saves the conversation after each answer), PATCH api/conversations/{id}
   {title}, DELETE api/conversations/{id} (`Caller.conversations`); GET api/artifacts?limit=&cursor= ->
   {artifacts: [summaries, each with the conversation that holds it], next_cursor} (`Caller.artifacts`); GET
-  api/skills -> {skills: [summaries]}, GET api/skills/{id} -> the skill with its markdown (`Caller.skills`);
+  api/skills -> {skills: [summaries]}, GET api/skills/{id} -> the skill with its markdown and its actions (`Caller.skills`);
 - GET bundle/{file}, with `bundle=` (a bundle of your own): the bundle and the files it loads from its folder.
 
 A host with a shell of its own (its sidebar, its pages, its account menu) declares its own `/` (and, if it wants,
@@ -77,6 +77,7 @@ from .agent import STREAM_HEADERS, Agent, Turn, sse
 from .errors import Forbidden, NotFound
 from .mcp import HostTool, _refuse_gone, _server
 from .origin import QueryOrigin, query_origin_set
+from .skills import SkillSummary
 from .store import ID, Conversation, FileSystemArtifactStore, _check_id
 from .validate import LIBRARY_SCRIPT, static_dir
 
@@ -196,7 +197,9 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
       `Caller(rights=None)` reads every row with the engines of this package), their `user`, and the stores of what
       they see (`artifacts`, `skills`, `conversations`: the sidebar of the page). Called once per request: api/ask
       hands it to every tool the model calls, api/queries reads with its rights, api/artifacts, api/skills and
-      api/conversations with its stores. Required;
+      api/conversations with its stores. On api/ask and api/queries, the JSON body is `request.state.body` when it
+      runs: what `body()` of `createChat` sends with each question and each query (the engine, the viewer a demo lets
+      the person choose...), said by the browser. Required;
     - `tools`: the tools of the server, as `create_mcp_server` takes them: names of `bi_components.mcp.TOOLS` and your
       `HostTool`s, in their order; by default describe_data, bi_components_reference, query_data and show_dashboard.
       Add get_skill and save_skill (the skills of the caller, listed in the prompt at each question): `TOOLS`. After
@@ -276,6 +279,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         except ValueError as error:
             return JSONResponse({"detail": str(error)}, status_code=422)
         messages = [*history, {"role": "user", "content": question.strip()}]
+        request.state.body = body   # what the page sent with the question (body() of createChat), for caller(request)
         who = await run_in_threadpool(caller_of, request)   # once: the tools of this question get this caller
         _CALLER.set(who)  # the agent opens its client in this context
         if "text/event-stream" in request.headers.get("accept", ""):
@@ -298,6 +302,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
             origin = _page_origin(body)
         except ValueError as error:
             return JSONResponse({"detail": str(error)}, status_code=400)
+        request.state.body = body   # what the page sent with the queries (body() of createChat), for caller(request)
         who = await run_in_threadpool(caller_of, request)
 
         def answer() -> dict:
@@ -395,7 +400,8 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         def read(store: Any, _who: Caller) -> dict:
             found_skill = found(store.get(_check_id(request.path_params["skill"])), "skill")
             return {"id": found_skill.id, "name": found_skill.name, "description": found_skill.description, "updated_at": found_skill.updated_at,
-                    "owner": found_skill.owner, "metadata": found_skill.metadata, "markdown": found_skill.markdown, "body": found_skill.body}
+                    "owner": found_skill.owner, "metadata": found_skill.metadata, "actions": list(store.actions(SkillSummary.of(found_skill))),
+                    "markdown": found_skill.markdown, "body": found_skill.body}
 
         return await on_store(request, "skills", read)
 

@@ -433,9 +433,11 @@ if (API_URL && !SITE) {
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
     page.on('console', (message) => { if (message.type() === 'error') { page.problems.push(`console: ${message.text()}`); } });
+    // The model, named by api/settings of the chat kit
+    await page.route('**/api/settings', async (route) => route.fulfill({ json: { ...await (await route.fetch()).json(), models: ['Test model'] } }));
     await page.route('**/api/config', async (route) => {
       const config = await (await route.fetch()).json();
-      return route.fulfill({ json: { ...config, model: 'Test model', auth: { apiKey: 'fake', authDomain: '127.0.0.1', projectId: 'fake', providers: ['google'], sdk: 'https://sdk.invalid' } } });
+      return route.fulfill({ json: { ...config, auth: { apiKey: 'fake', authDomain: '127.0.0.1', projectId: 'fake', providers: ['google'], sdk: 'https://sdk.invalid' } } });
     });
     const module = (body) => ({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body });
     await page.route('https://sdk.invalid/firebase-app.js', (route) => route.fulfill(module('export const initializeApp = () => ({});')));
@@ -691,26 +693,29 @@ if (API_URL && !SITE) {
     assert.deepEqual([...page.problems, ...signed.problems], []);
     await signed.close();
   });
-  // Skills, under Artifacts: the certified skills and the shared demos (api/config), the user's own signed in
-  // (api/me/skills), the same search box; a skill opens on its page (?view=skills&skill=<id>), its markdown rendered
+  // Skills, under Artifacts: the certified skills and the shared demos, the user's own signed in (api/skills of the
+  // chat kit, the section of each by the `kind` of its metadata), the same search box; a skill opens on its page (?view=skills&skill=<id>), its markdown rendered
   // as text, « Use in a new conversation », « Request certification » when it is not certified. « New skill » asks to
   // sign in, then opens a conversation that frames the writing of a skill
   await check('playground: Skills lists the certified and personal skills, opens one, starts a conversation with it, and New skill', async () => {
     const config = await (await fetch(`${API_URL}/api/config`)).json();
+    const { skills } = await (await fetch(`${API_URL}/api/skills`)).json();
     const page = await context.newPage();
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
     page.on('console', (message) => { if (message.type() === 'error' && !/404/.test(message.text())) { page.problems.push(`console: ${message.text()}`); } });
     await page.goto(`${API_URL}/?c=sales-overview`);
+    await page.locator('.pg-nav [data-action="skills"]:not([hidden])').waitFor({ timeout: 10000 });
     await page.locator('.pg-nav [data-action="skills"]').click();
     const view = page.locator('[data-slot="skills"]');
     await view.locator('.bic-card-skill').first().waitFor({ timeout: 10000 });
     assert.equal(await page.locator('.pg-chat').isHidden(), true);
     assert.equal(await page.locator('[data-action="skills"]').getAttribute('aria-current'), 'page');
     assert.equal(new URL(page.url()).search, '?view=skills');
-    const certified = config.skills.filter((skill) => skill.certified).map((skill) => skill.name);
-    const demos = config.skills.filter((skill) => !skill.certified).map((skill) => skill.name);
-    const demoIds = config.skills.filter((skill) => !skill.certified).map((skill) => skill.id);
+    const certified = skills.filter((skill) => skill.metadata.kind === 'certified').map((skill) => skill.name);
+    const demos = skills.filter((skill) => skill.metadata.kind === 'demo').map((skill) => skill.name);
+    const demoIds = skills.filter((skill) => skill.metadata.kind === 'demo').map((skill) => skill.id);
+    assert.equal(certified.length + demos.length, skills.length);
     assert.ok(demoIds.every((id) => id.startsWith('demo.')));
     assert.deepEqual(certified, ['pareto-analysis']);
     assert.ok(demos.length >= 1);
@@ -724,11 +729,11 @@ if (API_URL && !SITE) {
     const search = view.locator('[data-slot="skills-search"]');
     await search.fill('BLACK FRIDAY');
     assert.deepEqual(await view.locator('.bic-card-skill > b').allTextContents(), ['promotion-impact']);
-    assert.equal(await view.locator('[data-slot="skills-count"]').textContent(), `1 of ${config.skills.length} skills`);
+    assert.equal(await view.locator('[data-slot="skills-count"]').textContent(), `1 of ${skills.length} skills`);
     await search.fill('zzz');
     await view.locator('.pg-art-none', { hasText: 'No skill matches “zzz”.' }).waitFor({ timeout: 5000 });
     await search.press('Escape');
-    assert.equal(await view.locator('.bic-card-skill').count(), config.skills.length);
+    assert.equal(await view.locator('.bic-card-skill').count(), skills.length);
     // A certified skill: its markdown rendered (headings, lists, bold, code), no front matter, no Request certification
     await view.locator('.bic-card-skill', { hasText: 'pareto-analysis' }).click();
     const skillPage = view.locator('[data-slot="skill-page"]');
@@ -760,7 +765,8 @@ if (API_URL && !SITE) {
     const signed = await context.newPage();
     signed.problems = [];
     signed.on('pageerror', (error) => signed.problems.push(`exception: ${error.message}`));
-    await signed.route('**/api/config', (route) => route.fulfill({ json: { ...config, model: 'Test model', auth: { apiKey: 'fake', authDomain: '127.0.0.1', projectId: 'fake', providers: ['google'], sdk: 'https://sdk.invalid' } } }));
+    await signed.route('**/api/settings', async (route) => route.fulfill({ json: { ...await (await route.fetch()).json(), models: ['Test model'] } }));
+    await signed.route('**/api/config', (route) => route.fulfill({ json: { ...config, auth: { apiKey: 'fake', authDomain: '127.0.0.1', projectId: 'fake', providers: ['google'], sdk: 'https://sdk.invalid' } } }));
     const module = (body) => ({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body });
     await signed.route('https://sdk.invalid/firebase-app.js', (route) => route.fulfill(module('export const initializeApp = () => ({});')));
     await signed.route('https://sdk.invalid/firebase-auth.js', (route) => route.fulfill(module(`
@@ -778,8 +784,9 @@ if (API_URL && !SITE) {
       export const signOut = async () => { user = null; listeners.forEach((callback) => callback(null)); };`)));
     await signed.route('**/api/me', (route) => route.fulfill({ json: { email: 'ana@example.com', admin: false, destinations: [] } }));
     await signed.route('**/api/me/conversations', (route) => route.fulfill({ json: { conversations: [] } }));
-    const mine = { id: '0123456789abcdef', name: 'weekly-review', description: 'Review the week <b>bold</b>.', updated_at: '2026-12-12T09:30:00Z', kind: 'mine', certified: false, actions: ['edit', 'delete'] };
-    await signed.route('**/api/me/skills', (route) => route.fulfill({ json: { skills: [mine] } }));
+    const mine = { id: '0123456789abcdef', name: 'weekly-review', description: 'Review the week <b>bold</b>.', updated_at: '2026-12-12T09:30:00Z', owner: 'ana@example.com', metadata: {}, actions: ['edit', 'delete'] };
+    // Signed in (the ID token on every request of the page), theirs comes first
+    await signed.route('**/api/skills', (route) => route.fulfill({ json: { skills: route.request().headers().authorization ? [mine, ...skills] : skills } }));
     await signed.route('**/api/skills/0123456789abcdef', (route) => route.fulfill({ json: { ...mine, markdown: '', body: '## Steps\n\n1. Read <img src=x onerror="window.injected=1"> revenue.\n2. **Compare** `orders`.' } }));
     await signed.goto(`${API_URL}/?view=skills`);
     const newSkill = signed.locator('[data-slot="skills"] [data-action="new-skill"]');

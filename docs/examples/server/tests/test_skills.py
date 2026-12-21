@@ -1,5 +1,6 @@
 """Tests of the skills of the playground: the certified ones (skills/), the demo ones (data/skills), each user's own
-(their space, api/me/skills), what the page reads of them (api/config, api/skills/{id}), and the model that reads
+(their space), what the page reads of them (api/skills and api/skills/{id} of the chat kit, with Playground.caller;
+DELETE api/me/skills/{id}), and the model that reads
 and saves them (get_skill, save_skill) from any conversation of a signed-in user. No network, no browser: a fake
 verifier of the tokens, a recorded model.
 
@@ -121,13 +122,15 @@ class SkillsApiTest(unittest.TestCase):
                                                    identity=server.identity, playground=server.playground, playground_path=""))
         self.ana = self.spaces.of(user("ana"))
 
-    def test_the_config_lists_the_certified_and_demo_skills_and_artifacts(self):
+    def test_the_kit_lists_the_certified_and_demo_skills_and_the_config_the_artifacts(self):
+        listed = self.client.get("/api/skills").json()["skills"]
+        self.assertEqual([(item["id"], item["name"], item["metadata"].get("kind"), item["actions"]) for item in listed],
+                         [("pareto-analysis", "pareto-analysis", "certified", []), ("demo.period-over-period", "period-over-period", "demo", []),
+                          ("demo.promotion-impact", "promotion-impact", "demo", [])])
+        self.assertTrue(all(item["description"] and item["updated_at"] for item in listed))
+        self.assertNotIn("markdown", listed[0])
+        self.assertNotIn("skills", self.client.get("/api/config").json())
         config = self.client.get("/api/config").json()
-        self.assertEqual([(item["id"], item["name"], item["kind"], item["certified"]) for item in config["skills"]],
-                         [("pareto-analysis", "pareto-analysis", "certified", True), ("demo.period-over-period", "period-over-period", "demo", False),
-                          ("demo.promotion-impact", "promotion-impact", "demo", False)])
-        self.assertTrue(all(item["description"] and item["updated_at"] for item in config["skills"]))
-        self.assertNotIn("markdown", config["skills"][0])
         # A few examples are certified, the others are demos
         certified = sorted(card["conversation"]["id"] for card in config["artifacts"] if card["certified"])
         self.assertEqual(certified, ["category-mix", "executive-report", "outputs-complete", "sales-overview"])
@@ -135,38 +138,40 @@ class SkillsApiTest(unittest.TestCase):
 
     def test_a_skill_of_the_page_signed_out_and_signed_in(self):
         opened = self.client.get("/api/skills/pareto-analysis").json()
-        self.assertEqual((opened["kind"], opened["certified"]), ("certified", True))
+        self.assertEqual((opened["metadata"], opened["actions"]), ({"label": "Certified", "kind": "certified"}, []))
         self.assertTrue(opened["markdown"].startswith("---\nname: pareto-analysis"))
         self.assertFalse(opened["body"].startswith("---"))
-        self.assertEqual(self.client.get("/api/skills/demo.period-over-period").json()["kind"], "demo")
-        for skill_id in ("nothing-here", "Not_A_Name", "..%2Fx", "period-over-period"):
+        self.assertEqual(self.client.get("/api/skills/demo.period-over-period").json()["metadata"]["kind"], "demo")
+        for skill_id in ("nothing-here", "..%2Fx", "period-over-period"):
             self.assertEqual(self.client.get(f"/api/skills/{skill_id}").status_code, 404, skill_id)
+        self.assertEqual(self.client.get("/api/skills/Not_A_Name").status_code, 400)   # not an id: the kit says so
         # Ana's own: hers to read, signed in only, by its id; one of the name of a demo is another skill
         weekly = self.ana.skills.save(Skill.write("weekly-review", "Review the week.", "1. Read revenue by day."))
         twin = self.ana.skills.save(Skill.write("period-over-period", "My way.", "1. Mine."))
         self.assertEqual(self.client.get(f"/api/skills/{weekly.id}").status_code, 404)
         self.assertEqual(self.client.get(f"/api/skills/{weekly.id}", headers=BOB).status_code, 404)
         opened = self.client.get(f"/api/skills/{weekly.id}", headers=ANA).json()
-        self.assertEqual((opened["id"], opened["kind"], opened["actions"]), (weekly.id, "mine", ["edit", "delete"]))
+        self.assertEqual((opened["id"], opened["metadata"], opened["actions"]), (weekly.id, {}, ["edit", "delete"]))
         self.assertEqual(self.client.get(f"/api/skills/{twin.id}", headers=ANA).json()["description"], "My way.")
-        self.assertEqual(self.client.get("/api/skills/demo.period-over-period", headers=ANA).json()["kind"], "demo")
+        self.assertEqual(self.client.get("/api/skills/demo.period-over-period", headers=ANA).json()["metadata"]["kind"], "demo")
 
     def test_my_skills_are_mine_only(self):
-        self.assertEqual(self.client.get("/api/me/skills").status_code, 401)
+        def mine(headers=None):
+            return [item for item in self.client.get("/api/skills", headers=headers or {}).json()["skills"] if "kind" not in item["metadata"]]
+
+        self.assertEqual(mine(), [])
         weekly = self.ana.skills.save(Skill.write("weekly-review", "Review the week.", "1. Read revenue by day."))
-        listed = self.client.get("/api/me/skills", headers=ANA).json()["skills"]
-        self.assertEqual([(item["id"], item["name"], item["kind"], item["certified"], item["actions"]) for item in listed],
-                         [(weekly.id, "weekly-review", "mine", False, ["edit", "delete"])])
-        self.assertEqual(self.client.get("/api/me/skills", headers=BOB).json(), {"skills": []})
-        self.assertEqual(self.client.get(f"/api/me/skills/{weekly.id}", headers=ANA).json()["body"], "1. Read revenue by day.")
-        self.assertEqual(self.client.get(f"/api/me/skills/{weekly.id}", headers=BOB).status_code, 404)
+        self.assertEqual([(item["id"], item["name"], item["actions"]) for item in mine(ANA)], [(weekly.id, "weekly-review", ["edit", "delete"])])
+        self.assertEqual(mine(BOB), [])
+        self.assertEqual(self.client.get(f"/api/skills/{weekly.id}", headers=ANA).json()["body"], "1. Read revenue by day.")
+        self.assertEqual(self.client.get(f"/api/skills/{weekly.id}", headers=BOB).status_code, 404)
         # Bob deletes nothing of hers, nor a certified or demo skill
         self.assertEqual(self.client.delete(f"/api/me/skills/{weekly.id}", headers=BOB).status_code, 404)
         self.assertEqual(self.client.delete("/api/me/skills/pareto-analysis", headers=BOB).status_code, 404)
         self.assertEqual(self.client.delete("/api/me/skills/demo.period-over-period", headers=BOB).status_code, 404)
         self.assertEqual(self.client.delete(f"/api/me/skills/{weekly.id}").status_code, 401)
         self.assertEqual(self.client.delete(f"/api/me/skills/{weekly.id}", headers=ANA).json(), {"deleted": True})
-        self.assertEqual(self.client.get("/api/me/skills", headers=ANA).json(), {"skills": []})
+        self.assertEqual(mine(ANA), [])
         self.assertTrue(stores.certified_skills().get("pareto-analysis") is not None)
 
     def test_the_model_saves_a_skill_from_a_conversation_and_reads_it_in_the_next(self):
@@ -192,7 +197,7 @@ class SkillsApiTest(unittest.TestCase):
         self.assertEqual([(part["name"], part["error"]) for part in tools], [("save_skill", True), ("save_skill", False)])
         self.assertIn("read-only", tools[0]["output"])
         self.assertEqual([skill.body for skill in map(self.ana.skills.get, self.ana.skills.ids())], [body])
-        self.assertEqual(self.client.get("/api/me/skills", headers=ANA).json()["skills"][0]["name"], "weekly-review")
+        self.assertIn("weekly-review", [item["name"] for item in self.client.get("/api/skills", headers=ANA).json()["skills"]])
         self.assertIn("get_skill", systems[0][1])
         self.assertIn("save_skill", systems[0][1])
         self.assertIn("- pareto-analysis (id: pareto-analysis, Certified): Find the few items", systems[0][0])

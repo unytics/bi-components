@@ -225,6 +225,7 @@ The routes of [`create_chat_app`](python/conversation.md#routes), for the shell 
 | `skills.list()`, `skills.open(id)` | `GET <api>/skills`, `GET <api>/skills/{id}` |
 | `settings()` | `GET <api>/settings`: `{ title, models, note, visual?, dashboard? }`, to spread in the settings of `createChat`; refused when of another `contract`, or of none |
 | `ask(question, { onEvent, signal, body })` | `POST <api>/ask` with `contract`, read by `readAnswer` |
+| `queries(queries, { artifact, body, signal })` | `POST <api>/queries`: `queries` is `{ id: spec }`, `artifact` the `{ id, version }` of the dashboard they are the figures of, `body` the fields of your page beside them. Resolves with the JSON of the route, `{ answers }` and what your server adds: for a `resolveQuery` of your own (an engine your page asks itself for some queries, a note of the last query). |
 
 `browserConversations(localStorage, key)` has the same methods as `conversations`, on the browser. `readAnswer(response, onEvent, texts)` reads the answer of `api/ask`, Server-Sent Events or JSON, and refuses an event or an answer without `contract`, or with another, with a message that names both.
 
@@ -241,6 +242,14 @@ The same cards as the pages of the [playground](../examples/code/server.md), for
 
 Put them in `<ul class="bic-cards">`. Their colours are the `--bic-card-*` variables of `chat.css`.
 
+The other pages of a shell read the same texts and conversations as the thread:
+
+| Function | |
+|---|---|
+| `textHtml(markdown)` | The HTML of a text as the thread shows an answer: paragraphs, lists, headings, bold, italic, `code` and tables, everything escaped first (no HTML of the text reaches the page). For the instructions of a skill, on a page of its own. |
+| `artifactsOf(conversation)` | The dashboards of a conversation, from its `artifact` parts: a `Map` of each id to its versions, in the order they were saved. |
+| `escapeHtml(text)` | The text, with `&`, `<`, `>` and `"` escaped: for the HTML of your shell. |
+
 ### The words { #createchat-texts }
 
 `texts` takes any of these keys (`TEXTS`, exported, holds them in English); `{status}` and `{count}` are filled in.
@@ -252,7 +261,7 @@ Put them in `<ul class="bic-cards">`. Their colours are the `--bic-card-*` varia
 | The panel | `dashboard`, `view`, `preview`, `code`, `previous`, `next`, `empty`, `emptyText`, `codeText`, `of`, `back`, `backTitle`, `expand`, `expandTitle`, `shrink`, `shrinkTitle`, `close` |
 | The sidebar | `newChat`, `sidebar`, `openSidebar`, `closeSidebar`, `conversations`, `noConversation`, `artifacts`, `skills`, `more`, `rename`, `delete`, `cancel`, `confirmDelete`, `untitled`, `closeSkill` |
 
-A message of a server (the `detail` of a refusal) and a refusal of `contract` stay as the server or the kit writes them. The other exports (`icon`, `escapeHtml`, `textHtml`...) may change.
+A message of a server (the `detail` of a refusal) and a refusal of `contract` stay as the server or the kit writes them. The other exports (`icon`, `blockHtml`, `toolCallsHtml`...) may change.
 
 ## Former sections of this page { #moved }
 
