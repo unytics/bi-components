@@ -5035,11 +5035,14 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </table>
 <p>With the <code>query</code> events of the dashboard that shows the answer, an <code>answer</code> is what an <a href="../evals/#from-a-logged-question-to-an-evaluation-case">evaluation case</a> needs.</p>
 <h2 id="createchat">The chat kit: <code>createChat</code><a class="headerlink" href="#createchat" title="Permanent link">¶</a></h2>
-<p><code>bi-components/chat</code> (<code>dist/bi-components-chat.js</code>, next to <code>bi-components-host.js</code>, with <code>chat.css</code>) is a starting point for a conversational app, to copy and adapt: a thread, a composer, the calls of the model folded under each answer, its visuals each in a sealed frame (<a href="../embed-dashboard/#mountvisualelement-part-options"><code>mountVisual</code></a>), and a panel for the dashboards it saves (<a href="../embed-dashboard/#mountartifactpanelelement-settings"><code>mountArtifactPanel</code></a>). It renders the <a href="../python/conversation/#agent">parts</a> of <code>bi_components.agent</code>, as they stream. Their text is read as Markdown (paragraphs, lists, headings, bold, italic, <code>code</code> and tables with their alignments), all of it escaped: no HTML of the model reaches the page. The guide: <a href="../../guides/chat-kit/">A conversational app</a>.</p>
-<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createChat</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/chat'</span><span class="p">;</span>
+<p><code>bi-components/chat</code> (<code>dist/bi-components-chat.js</code>, next to <code>bi-components-host.js</code>, with <code>chat.css</code>) holds the bricks of a conversational app: a thread, a composer, the calls of the model folded under each answer, its visuals each in a sealed frame (<a href="../embed-dashboard/#mountvisualelement-part-options"><code>mountVisual</code></a>), a panel for the dashboards it saves (<a href="../embed-dashboard/#mountartifactpanelelement-settings"><code>mountArtifactPanel</code></a>), a client of the routes of <a href="../python/conversation/#chat"><code>create_chat_app</code></a>, and the cards of a page of artifacts or of skills. It renders the <a href="../python/conversation/#agent">parts</a> of <code>bi_components.agent</code>, as they stream. Their text is read as Markdown (paragraphs, lists, headings, bold, italic, <code>code</code> and tables with their alignments), all of it escaped: no HTML of the model reaches the page. The guide: <a href="../../guides/chat-kit/">A conversational app</a>.</p>
+<p>The thread and the panel are the hard part, and the kit's: the stream, the calls, the frozen visuals, the frames at the version of the page, the bundle, the state. The shell around them (a sidebar, pages, an account menu, the language) is the host's: <code>createChat</code> with <code>sidebar: false</code>, and the client for the lists. The bricks below are public: from 2.0.0, a change that breaks them is a major version.</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createChat</span><span class="p">,</span><span class="w"> </span><span class="nx">createClient</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/chat'</span><span class="p">;</span>
 
 <span class="kd">const</span><span class="w"> </span><span class="nx">chat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createChat</span><span class="p">(</span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s1">'chat'</span><span class="p">),</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">api</span><span class="o">:</span><span class="w"> </span><span class="s1">'/api'</span><span class="p">,</span><span class="w"> </span><span class="nx">sidebar</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
+<h3 id="createchat-settings">Settings<a class="headerlink" href="#createchat-settings" title="Permanent link">¶</a></h3>
+<p>All optional.</p>
 <table>
 <thead>
 <tr>
@@ -5050,43 +5053,225 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 <tbody>
 <tr>
 <td><code>api</code></td>
-<td>The address of the endpoints: <code>POST &lt;api&gt;/ask</code> (<code>{ question, history }</code>, and <code>model</code> with <code>models</code>, answered with the events of <code>Agent.stream</code> or JSON) and <code>POST &lt;api&gt;/queries</code>, one per query of the panel. <code>python -m bi_components chat</code> serves both.</td>
+<td>The address of the <a href="../python/conversation/#routes">routes</a>: <code>POST &lt;api&gt;/ask</code> and <code>POST &lt;api&gt;/queries</code>, one request per query of the panel, and <code>&lt;api&gt;/conversations</code>, <code>&lt;api&gt;/artifacts</code>, <code>&lt;api&gt;/skills</code>. <code>python -m bi_components chat</code> and <code>create_chat_app</code> serve them.</td>
 </tr>
 <tr>
-<td><code>ask(request, { onEvent, signal })</code>, <code>resolveQuery(spec)</code></td>
-<td>Or your own: <code>onEvent(event)</code> for each event as it streams, <code>signal</code> aborts it (the Stop button). <code>readAnswer(response, onEvent)</code> reads an answer of either kind.</td>
+<td><code>request(url, { json, headers, ...init })</code></td>
+<td>Sends every request of the chat (the questions, the queries of the panel, the conversations, the artifacts, the skills) and returns the <code>fetch</code> Response: the one place for your headers, a token, a setting of your host. <code>json</code> is a body, sent as JSON. By default <code>defaultRequest</code>, which yours may call.</td>
+</tr>
+<tr>
+<td><code>ask(question, { onEvent, signal })</code>, <code>resolveQuery(spec)</code></td>
+<td>Or your own: <code>question</code> is <code>{ contract, question, history, model? }</code>, <code>onEvent(event)</code> gets each event as it streams, <code>signal</code> aborts it (the Stop button). <code>readAnswer(response, onEvent)</code> reads an answer of either kind.</td>
 </tr>
 <tr>
 <td><code>body()</code></td>
-<td>What goes with each question and each query (who is looking, the engine...).</td>
+<td>What goes with each question and each query besides them (who is looking, the engine...): an object, or a function that returns one.</td>
 </tr>
 <tr>
 <td><code>conversation</code></td>
-<td>The one shown first, <code>{ id, title, messages, history }</code>; a new one by default.</td>
+<td>The one shown first, <code>{ id, title, messages, history, model? }</code>; a new one by default.</td>
 </tr>
 <tr>
 <td><code>visual</code>, <code>dashboard</code>, <code>state(artifact, current)</code></td>
-<td>The options of <code>mountVisual</code>; those of the <code>embedDashboard</code> of the panel; the state a dashboard opens with.</td>
+<td>The options of <code>mountVisual</code> (<code>resources</code>, <code>lang</code>, <code>theme</code>, <code>components</code>, <code>bundle</code>); those of the <code>embedDashboard</code> of the panel; the state a dashboard opens with. <code>GET &lt;api&gt;/settings</code> gives <code>visual</code> and <code>dashboard</code> for the bundle of the app.</td>
 </tr>
 <tr>
-<td><code>texts</code>, <code>status</code>, <code>note</code>, <code>connected</code></td>
-<td>The words of the interface; the line of the composer and the line under it (HTML); the dot of the status in green.</td>
+<td><code>texts</code></td>
+<td>The words of the interface: the thread, the composer, the panel, the sidebar, the errors and the buttons (<a href="#createchat-texts">below</a>).</td>
 </tr>
 <tr>
-<td><code>sidebar</code></td>
-<td><code>true</code> for a sidebar before the thread: <strong>New chat</strong>, the person's conversations (open, rename, delete; saved after each answer with <code>PUT &lt;api&gt;/conversations/{id}</code>), their artifacts (opened in the panel, in their conversation when the server says which) and their skills (read in a dialog), from <code>&lt;api&gt;/conversations</code>, <code>&lt;api&gt;/artifacts</code> and <code>&lt;api&gt;/skills</code>, which <a href="../python/conversation/#chat"><code>create_chat_app</code></a> serves. <code>{ api, storageKey }</code>: another address; the <code>localStorage</code> key of the conversations kept in the browser, when the server keeps none (404), with <code>contract</code>. On a narrow screen it is collapsed: the header has <strong>Open the sidebar</strong> and <strong>New chat</strong>. Without it, no sidebar: a page with its own list starts a conversation with <code>chat.newChat()</code>. <code>newChatButton</code> is gone: <code>createChat</code> refuses it.</td>
+<td><code>status</code>, <code>note</code>, <code>connected</code></td>
+<td>The line of the composer and the line under it (HTML); the dot of the status in green.</td>
 </tr>
 <tr>
 <td><code>models</code></td>
-<td>The names of the models a person chooses from, the first by default: with two or more, a selector in place of the status. The choice stays with its conversation (<code>conversation.model</code>) and goes with each question, <code>{ question, history, model }</code>. <code>create_chat_app</code> sets it from the names of <code>model={...}</code>.</td>
+<td>The names of the models of the server, the first by default: with two or more, a selector in place of the status, whose choice stays with its conversation (<code>conversation.model</code>) and goes with each question (<code>model</code>); with one, its name as the status, connected; with none, <code>texts.offline</code>. <code>GET &lt;api&gt;/settings</code> gives them.</td>
 </tr>
 <tr>
-<td><code>onSubmit(question)</code>, <code>onNewChat()</code>, <code>onRetry(message)</code>, <code>onAnswer(conversation)</code>, <code>onWide(wide)</code>, <code>onOpen(conversation)</code></td>
-<td>Your hooks; <code>onSubmit</code> returns <code>false</code> to keep the question.</td>
+<td><code>sidebar</code></td>
+<td><code>true</code> for a sidebar before the thread: <strong>New chat</strong>, the person's conversations (open, rename, delete), their artifacts (opened in the panel, in their conversation when the server says which) and their skills (read in a dialog). <code>{ api, storageKey }</code>: the address of these routes (the <code>api</code> of the chat by default); the <code>localStorage</code> key of the conversations kept in the browser, when the server keeps none (404), with <code>contract</code>. Collapsed on a narrow screen: the header has <strong>Open the sidebar</strong> and <strong>New chat</strong>. <code>false</code> (the default): no sidebar, the shell is yours. <code>newChatButton</code> is gone: <code>createChat</code> refuses it.</td>
+</tr>
+<tr>
+<td><code>save</code></td>
+<td>Whether each conversation is saved after each answer (<code>PUT &lt;api&gt;/conversations/{id}</code>; in the browser when the server keeps none): with the sidebar by default.</td>
+</tr>
+<tr>
+<td><code>narrow</code></td>
+<td>The media query of a narrow screen, <code>(max-width: 920px)</code> by default.</td>
+</tr>
+<tr>
+<td><code>onSubmit(question)</code></td>
+<td>Before a question is sent: <code>false</code> keeps it in the composer (a dialog of yours, a sign-in).</td>
+</tr>
+<tr>
+<td><code>onAnswer(conversation, message)</code>, <code>onSave(conversation)</code></td>
+<td>An answer came (or an error, or Stop); the conversation was saved (on the server or in the browser): your list shows it.</td>
+</tr>
+<tr>
+<td><code>onOpen(conversation)</code>, <code>onNewChat()</code></td>
+<td>A conversation is shown; <strong>New chat</strong> was asked (given, it replaces the new chat of the kit: yours calls <code>chat.open</code>).</td>
+</tr>
+<tr>
+<td><code>onRetry(message)</code>, <code>onWide(wide)</code>, <code>onView(id)</code></td>
+<td>A <strong>Retry</strong> button under each answer, and its click; the dashboard alone, or not; the view of the panel (<code>preview</code>, <code>code</code>).</td>
 </tr>
 </tbody>
 </table>
-<p>It returns the chat: <code>root</code>, <code>main</code>, <code>header</code>, <code>title</code>, <code>thread</code>, <code>composer</code>, <code>panel</code>, <code>sidebar</code> (the <code>&lt;nav&gt;</code>, or null), <code>conversation</code>, and <code>open(conversation)</code>, <code>newChat()</code>, <code>setSidebar(open)</code>, <code>send(question)</code>, <code>showArtifact(id, version)</code>, <code>setTheme(mode)</code>, <code>toast(text)</code>, <code>render()</code>, <code>destroy()</code>. Its other exports (<code>icon</code>, <code>escapeHtml</code>, <code>textHtml</code>...) may change.</p>
+<p><code>labels</code> is gone: <code>createChat</code> refuses it, with where its words go (<code>texts</code>).</p>
+<h3 id="createchat-chat">The chat it returns<a class="headerlink" href="#createchat-chat" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>root</code>, <code>main</code>, <code>header</code>, <code>title</code>, <code>thread</code>, <code>composer</code>, <code>panel</code>, <code>sidebar</code></td>
+<td>Its elements (<code>panel</code>: that of <code>mountArtifactPanel</code>; <code>sidebar</code>: the <code>&lt;nav&gt;</code>, or null). Write your buttons in <code>header</code> or <code>title</code>.</td>
+</tr>
+<tr>
+<td><code>client</code></td>
+<td>The client of the routes (<code>createClient</code>) on <code>api</code>, through <code>request</code>; null without <code>api</code>.</td>
+</tr>
+<tr>
+<td><code>conversations</code></td>
+<td>The store of the conversations in use: <code>client.conversations</code>, or the browser's when the server keeps none.</td>
+</tr>
+<tr>
+<td><code>conversation</code>, <code>asking</code></td>
+<td>The conversation on screen; whether an answer is coming.</td>
+</tr>
+<tr>
+<td><code>open(conversation)</code></td>
+<td>Shows a conversation the page holds.</td>
+</tr>
+<tr>
+<td><code>openConversation(id)</code></td>
+<td>Reads it (<code>GET &lt;api&gt;/conversations/{id}</code>, or the browser) and shows it; resolves with it.</td>
+</tr>
+<tr>
+<td><code>newChat()</code></td>
+<td>A new conversation (or <code>onNewChat</code>).</td>
+</tr>
+<tr>
+<td><code>send(question)</code>, <code>save(conversation?)</code></td>
+<td>Asks a question as the composer does; saves a conversation now, then <code>onSave</code>.</td>
+</tr>
+<tr>
+<td><code>showArtifact(id, version?)</code></td>
+<td>Shows an artifact in the panel: its version in the conversation on screen, else read from <code>GET &lt;api&gt;/artifacts/{id}?version=</code> and shown alone (the latest without <code>version</code>). Resolves with it.</td>
+</tr>
+<tr>
+<td><code>setSidebar(open)</code>, <code>setPanel(open)</code>, <code>setWide(wide)</code>, <code>setTheme(mode)</code></td>
+<td>The sidebar, the panel, the dashboard alone, the theme of every frame (no reload).</td>
+</tr>
+<tr>
+<td><code>toast(text)</code>, <code>copy(text)</code>, <code>render()</code>, <code>destroy()</code></td>
+<td>A short message; a copy, said by a toast; drawn again; removed, its frames too.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="createclient"><code>createClient({ api, request, texts })</code><a class="headerlink" href="#createclient" title="Permanent link">¶</a></h3>
+<p>The routes of <a href="../python/conversation/#routes"><code>create_chat_app</code></a>, for the shell of a host, through the same <code>request</code> function as <code>createChat</code> (<code>defaultRequest</code> by default): your headers are added in one place. Each method resolves with the JSON of the route, or throws an <code>Error</code> with the <code>detail</code> of the server and its <code>status</code> (404: the caller has no such store, or no such object).</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Route</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>conversations.list({ cursor, limit })</code></td>
+<td><code>GET &lt;api&gt;/conversations</code>: <code>{ conversations, next_cursor }</code>, paged as the server pages them</td>
+</tr>
+<tr>
+<td><code>conversations.open(id)</code></td>
+<td><code>GET &lt;api&gt;/conversations/{id}</code>: the conversation, refused when of another <code>contract</code></td>
+</tr>
+<tr>
+<td><code>conversations.save(id, savedConversation(conversation))</code>, <code>.rename(id, title)</code>, <code>.delete(id)</code></td>
+<td><code>PUT</code>, <code>PATCH</code>, <code>DELETE &lt;api&gt;/conversations/{id}</code></td>
+</tr>
+<tr>
+<td><code>artifacts.list({ cursor, limit })</code>, <code>artifacts.open(id, version?)</code></td>
+<td><code>GET &lt;api&gt;/artifacts</code>, <code>GET &lt;api&gt;/artifacts/{id}?version=</code></td>
+</tr>
+<tr>
+<td><code>skills.list()</code>, <code>skills.open(id)</code></td>
+<td><code>GET &lt;api&gt;/skills</code>, <code>GET &lt;api&gt;/skills/{id}</code></td>
+</tr>
+<tr>
+<td><code>settings()</code></td>
+<td><code>GET &lt;api&gt;/settings</code>: <code>{ title, models, note, visual?, dashboard? }</code>, to spread in the settings of <code>createChat</code>; refused when of another <code>contract</code>, or of none</td>
+</tr>
+<tr>
+<td><code>ask(question, { onEvent, signal, body })</code></td>
+<td><code>POST &lt;api&gt;/ask</code> with <code>contract</code>, read by <code>readAnswer</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>browserConversations(localStorage, key)</code> has the same methods as <code>conversations</code>, on the browser. <code>readAnswer(response, onEvent, texts)</code> reads the answer of <code>api/ask</code>, Server-Sent Events or JSON, and refuses an event or an answer without <code>contract</code>, or with another, with a message that names both.</p>
+<h3 id="createchat-cards">Cards and thumbnails<a class="headerlink" href="#createchat-cards" title="Permanent link">¶</a></h3>
+<p>The same cards as the pages of the <a href="../../examples/code/server/">playground</a>, for a page of yours, in <code>chat.css</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>artifactOutline(html, { rows, perRow })</code></td>
+<td>The outline of a dashboard, read from its HTML with no DOM, no query, no frame: its first 4 rows, each the kinds of its components (<code>kpi</code>, <code>line</code>, <code>bar</code>, <code>pie</code>, <code>scatter</code>, <code>table</code>, <code>text</code>), as <code>layout.css</code> lays them out.</td>
+</tr>
+<tr>
+<td><code>thumbnailHtml(outline)</code></td>
+<td>Its thumbnail: a glyph per component (<code>.bic-thumb</code>); a bar and a line without one.</td>
+</tr>
+<tr>
+<td><code>artifactCardHtml(artifact, { tags, details, foot, action, texts })</code></td>
+<td>A card, <code>&lt;li class="bic-card"&gt;</code>: the thumbnail (of <code>artifact.outline</code>, or read from <code>artifact.html</code>), the title, <code>tags</code> and <code>details</code> (text), <code>foot</code> (HTML of yours under it). Its button has <code>data-action="open-artifact"</code>, <code>data-id</code> and <code>data-version</code>.</td>
+</tr>
+<tr>
+<td><code>skillCardHtml(skill, { details, foot, action })</code></td>
+<td>The card of a skill: its name and its description; <code>data-action="open-skill"</code>, <code>data-id</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Put them in <code>&lt;ul class="bic-cards"&gt;</code>. Their colours are the <code>--bic-card-*</code> variables of <code>chat.css</code>.</p>
+<h3 id="createchat-texts">The words<a class="headerlink" href="#createchat-texts" title="Permanent link">¶</a></h3>
+<p><code>texts</code> takes any of these keys (<code>TEXTS</code>, exported, holds them in English); <code>{status}</code> and <code>{count}</code> are filled in.</p>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>Keys</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The thread and the composer</td>
+<td><code>title</code> (a new conversation), <code>placeholder</code>, <code>send</code>, <code>stop</code>, <code>stopped</code>, <code>copy</code>, <code>copied</code>, <code>noCopy</code>, <code>retry</code>, <code>answering</code>, <code>thinking</code>, <code>thought</code>, <code>call</code>, <code>calls</code>, <code>refused</code>, <code>visual</code> (the title of a frame), <code>card</code>, <code>open</code>, <code>version</code>, <code>model</code>, <code>status</code>, <code>note</code>, <code>offline</code></td>
+</tr>
+<tr>
+<td>The errors</td>
+<td><code>noAnswer</code>, <code>failed</code>, <code>cutShort</code>, <code>noModel</code>, <code>serverError</code>, <code>notSaved</code>, <code>loadFailed</code>, <code>missing</code></td>
+</tr>
+<tr>
+<td>The panel</td>
+<td><code>dashboard</code>, <code>view</code>, <code>preview</code>, <code>code</code>, <code>previous</code>, <code>next</code>, <code>empty</code>, <code>emptyText</code>, <code>codeText</code>, <code>of</code>, <code>back</code>, <code>backTitle</code>, <code>expand</code>, <code>expandTitle</code>, <code>shrink</code>, <code>shrinkTitle</code>, <code>close</code></td>
+</tr>
+<tr>
+<td>The sidebar</td>
+<td><code>newChat</code>, <code>sidebar</code>, <code>openSidebar</code>, <code>closeSidebar</code>, <code>conversations</code>, <code>noConversation</code>, <code>artifacts</code>, <code>skills</code>, <code>more</code>, <code>rename</code>, <code>delete</code>, <code>cancel</code>, <code>confirmDelete</code>, <code>untitled</code>, <code>closeSkill</code></td>
+</tr>
+</tbody>
+</table>
+<p>A message of a server (the <code>detail</code> of a refusal) and a refusal of <code>contract</code> stay as the server or the kit writes them. The other exports (<code>icon</code>, <code>escapeHtml</code>, <code>textHtml</code>...) may change.</p>
 <h2 id="moved">Former sections of this page<a class="headerlink" href="#moved" title="Permanent link">¶</a></h2>
 <p><a class="moved" href="../python/conversation/#agent" id="in-python">In Python</a>, <a class="moved" href="../python/streamlit/#visual" id="in-streamlit">In Streamlit</a>, <a class="moved" href="../mcp-server/" id="in-a-chat-you-do-not-build">In a chat you do not build</a>, <a class="moved" href="../validate/#validatedashboardhtml-options" id="check-before-you-show">Check before you show</a>, <a class="moved" href="../validate/#json-instead-of-html" id="json-instead-of-html">JSON instead of HTML</a>, <a class="moved" href="../../compare/build-it-yourself/#why-tags-suit-a-model" id="why-this-format-suits-a-model">Why this format suits a model</a>, <a class="moved" href="../../guides/measures-and-sql/#which-one-when" id="named-measures-or-sql-expressions">Named measures, or SQL expressions</a>, <a class="moved" href="../../examples/code/server/#swap-a-piece" id="want-this-on-your-data">Want this on your data?</a>.</p><script>(function(){var a=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(a&&a.tagName==="A"&&a.classList.contains("moved"))location.replace(a.href)})()</script>
 

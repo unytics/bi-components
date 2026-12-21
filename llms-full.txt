@@ -4421,33 +4421,57 @@ The playground is the kit, with a sidebar, viewer profiles and recorded conversa
 
 ## Start in 5 minutes
 
-### 1. Write the call to your model
+### 1. Write the call to your model, and the app
 
-One function, any provider: the system prompt, the messages and the tools in; a text and tool calls out.
+One function, any provider: the system prompt, the messages and the tools in; a text and tool calls out. Then an engine, a model and a caller: the app is ready, with its page.
 
 ``` python
-# my_models.py
+# app.py: uvicorn app:app
+import duckdb
+from bi_components import Caller, FileSystemArtifactStore, MeasuresEngine
+from bi_components.chat import create_chat_app
+
 def ask(*, system, messages, tools):
     reply = my_client.complete(system=system, messages=messages, tools=tools)   # your SDK
     return {"text": reply.text, "tool_calls": [{"id": c.id, "name": c.name, "arguments": c.input} for c in reply.calls]}
+
+store = FileSystemArtifactStore("artifacts")
+app = create_chat_app(MeasuresEngine("measures.yaml", duckdb.connect("orders.duckdb")), ask,
+                      caller=lambda request: Caller(rights=None, artifacts=store))
 ```
 
-The shapes of `messages` and `tools` are in the [reference](../reference/python/conversation.md#agent). Adapt them to your provider in this function: the package has no SDK of its own.
+The shapes of `messages` and `tools` are in the [reference](../reference/python/conversation.md#agent): adapt them to your provider in this function.
 
-### 2. Serve the kit
+### 2. Or serve it from the command line
 
 ``` bash
 pip install "bi-components[chat]"
 python -m bi_components chat --model my_models:ask --measures measures.yaml --data orders.csv
 ```
 
-To stream the answer, give `ask` a `stream` of the same call, which yields `{"thinking": delta}`, `{"text": delta}`, then `{"tool_calls": [...]}`: the page shows the thinking in a block that folds once the answer starts, the text as it is written, each call as it starts and ends, with a Stop button. Without it, the answer comes whole. The answers render Markdown tables.
+Open <http://127.0.0.1:8000/>. Without `--measures`, the measures are guessed from the columns. To stream the answer, give `ask` a `stream` of the same call, which yields `{"thinking": delta}`, `{"text": delta}`, then `{"tool_calls": [...]}`: the page shows the thinking, the text as it is written and each call, with a Stop button.
 
-Open <http://127.0.0.1:8000/>. Without `--measures`, the measures are guessed from the columns. `--engine module:attribute` takes an engine of yours.
+### 3. Make the shell yours
 
-### 3. Copy it, then adapt
+The page of the kit has a thread, a panel and a simple sidebar. `model={"Fast": ask_fast, "Deep": ask_deep}` lets the person choose the model; `Caller(..., conversations=FileSystemConversationStore(f"data/{user.id}"))` saves each conversation, else the browser keeps them.
 
-The app is [`bi_components/chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py), a page and a few endpoints. Copy it to add a sign-in, the rights of each viewer, a store for the dashboards and your instructions (`instructions=`): all but the instructions go in one function, `caller(request)` ([below](#who-is-asking-the-caller)). `model={"Fast": ask_fast, "Deep": ask_deep}` lets the person choose the model. The page is `createChat` of `bi-components/chat`, with `chat.css`: replace its texts, its colours (`--bic-chat-*`) or its parts. Its sidebar has **New chat**, the person's conversations, artifacts and skills. `Caller(..., conversations=FileSystemConversationStore(f"data/{user.id}"))` saves each conversation after each answer; without it, the browser keeps them ([routes](../reference/python/conversation.md#chat)).
+Your own sidebar, pages and account menu are your page: declare `/` before you mount the app, `Starlette(routes=[Route("/", my_page), Mount("/", app=create_chat_app(...))])`, and keep every other route, `bundle/` included. Your page uses the public bricks of `bi-components/chat`:
+
+``` js
+import { artifactCardHtml, createChat, createClient, defaultRequest } from 'bi-components/chat';
+
+// Every request of the kit goes through one function: your headers, your token
+const request = (url, init = {}) => defaultRequest(url, { ...init, headers: { ...init.headers, 'x-tenant': tenant } });
+const client = createClient({ api: 'api', request });
+const { title, ...settings } = await client.settings();   // the models, the bundle of the app
+const chat = createChat(element, { api: 'api', request, ...settings, sidebar: false, save: true,
+  texts: { placeholder: 'Votre question…', empty: 'Aucun tableau' },   // every word, the panel's too
+  onSave: () => renderMyList() });                                  // chat.openConversation(id), chat.newChat()
+const { artifacts } = await client.artifacts.list();
+myPage.innerHTML = `<ul class="bic-cards">${artifacts.map((item) => artifactCardHtml(item)).join('')}</ul>`;
+```
+
+Your own `api/ask` (declared before the mount too) keeps the [contract of the route](../reference/python/conversation.md#routes), `contract` included. Every setting, method and event: [`createChat`](../reference/generative-ai.md#createchat).
 
 ## Bring your own chat
 
@@ -4464,16 +4488,7 @@ turn = await Agent(ask, server).turn([*history, {"role": "user", "content": ques
 # turn.parts: what to show; turn.history: what to send back with the next question
 ```
 
-`Agent(ask, server).stream(messages)` gives the same turn as events, as they happen: the thinking and the text as the model writes them, each call as it starts and ends, then the turn ([streaming](../reference/python/conversation.md#agent)). Each part is a `text`, a `thinking`, a `tool` (a call, shortened), a `visual` or an `artifact`: the [parts format](../reference/python/conversation.md#agent) is the contract any interface renders. Show a visual and an artifact in sealed frames:
-
-``` js
-import { mountVisual, mountArtifactPanel, httpResolver } from 'bi-components';   // dist/bi-components-host.js
-
-mountVisual(element, part);   // frozen figures: the frame asks nothing
-const panel = mountArtifactPanel(side, { artifact: part, resolveQuery: httpResolver('/api/queries') });
-```
-
-A visual holds its figures, read by `query_data` with the rights of who asked. An artifact holds none: its queries go to your server with the rights of who looks at it.
+`Agent(ask, server).stream(messages)` gives the same turn as events, as they happen ([streaming](../reference/python/conversation.md#agent)). Each part is a `text`, a `thinking`, a `tool`, a `visual` or an `artifact`: the [parts format](../reference/python/conversation.md#agent) is the contract any interface renders. Show a visual with `mountVisual(element, part)` (frozen figures: the frame asks nothing) and an artifact with `mountArtifactPanel(side, { artifact: part, resolveQuery: httpResolver('/api/queries') })`, from `bi-components`: its queries go to your server with the rights of who looks at it.
 
 ## Who is asking: the caller
 
@@ -6573,7 +6588,7 @@ python -m bi_components render page.html --answers answers.json --out outputs/
 python -m bi_components chat [--model module:function] [--measures file.yaml] [--data file.csv] [options]
 ```
 
-Serves the [chat kit](../guides/chat-kit.md) on your data, with Starlette: the page, the library, `POST /api/ask`, `POST /api/queries` and `GET /api/artifacts/{id}`. A starting point, to copy and adapt ([`create_chat_app`](python/conversation.md#chat)). It serves one person, on their own machine: every row (`caller=lambda request: Caller(rights=None, artifacts=store)`), and the default tools with `save_artifact`. It needs `pip install "bi-components[chat]"`.
+Serves the [chat kit](../guides/chat-kit.md) on your data, with Starlette: the page, the library and [the routes](python/conversation.md#routes) (`GET /api/settings`, `POST /api/ask`, `POST /api/queries`, the conversations, artifacts and skills). A starting point, to copy and adapt ([`create_chat_app`](python/conversation.md#chat)). It serves one person, on their own machine: every row (`caller=lambda request: Caller(rights=None, artifacts=store)`), and the default tools with `save_artifact`. It needs `pip install "bi-components[chat]"`.
 
 | Option | |
 |---|---|
@@ -10510,27 +10525,98 @@ With the `query` events of the dashboard that shows the answer, an `answer` is w
 
 ## The chat kit: `createChat` { #createchat }
 
-`bi-components/chat` (`dist/bi-components-chat.js`, next to `bi-components-host.js`, with `chat.css`) is a starting point for a conversational app, to copy and adapt: a thread, a composer, the calls of the model folded under each answer, its visuals each in a sealed frame ([`mountVisual`](embed-dashboard.md#mountvisualelement-part-options)), and a panel for the dashboards it saves ([`mountArtifactPanel`](embed-dashboard.md#mountartifactpanelelement-settings)). It renders the [parts](python/conversation.md#agent) of `bi_components.agent`, as they stream. Their text is read as Markdown (paragraphs, lists, headings, bold, italic, `code` and tables with their alignments), all of it escaped: no HTML of the model reaches the page. The guide: [A conversational app](../guides/chat-kit.md).
+`bi-components/chat` (`dist/bi-components-chat.js`, next to `bi-components-host.js`, with `chat.css`) holds the bricks of a conversational app: a thread, a composer, the calls of the model folded under each answer, its visuals each in a sealed frame ([`mountVisual`](embed-dashboard.md#mountvisualelement-part-options)), a panel for the dashboards it saves ([`mountArtifactPanel`](embed-dashboard.md#mountartifactpanelelement-settings)), a client of the routes of [`create_chat_app`](python/conversation.md#chat), and the cards of a page of artifacts or of skills. It renders the [parts](python/conversation.md#agent) of `bi_components.agent`, as they stream. Their text is read as Markdown (paragraphs, lists, headings, bold, italic, `code` and tables with their alignments), all of it escaped: no HTML of the model reaches the page. The guide: [A conversational app](../guides/chat-kit.md).
+
+The thread and the panel are the hard part, and the kit's: the stream, the calls, the frozen visuals, the frames at the version of the page, the bundle, the state. The shell around them (a sidebar, pages, an account menu, the language) is the host's: `createChat` with `sidebar: false`, and the client for the lists. The bricks below are public: from 2.0.0, a change that breaks them is a major version.
 
 ``` js
-import { createChat } from 'bi-components/chat';
+import { createChat, createClient } from 'bi-components/chat';
 
 const chat = createChat(document.getElementById('chat'), { api: '/api', sidebar: true });
 ```
 
+### Settings { #createchat-settings }
+
+All optional.
+
 | Setting | |
 |---|---|
-| `api` | The address of the endpoints: `POST <api>/ask` (`{ question, history }`, and `model` with `models`, answered with the events of `Agent.stream` or JSON) and `POST <api>/queries`, one per query of the panel. `python -m bi_components chat` serves both. |
-| `ask(request, { onEvent, signal })`, `resolveQuery(spec)` | Or your own: `onEvent(event)` for each event as it streams, `signal` aborts it (the Stop button). `readAnswer(response, onEvent)` reads an answer of either kind. |
-| `body()` | What goes with each question and each query (who is looking, the engine...). |
-| `conversation` | The one shown first, `{ id, title, messages, history }`; a new one by default. |
-| `visual`, `dashboard`, `state(artifact, current)` | The options of `mountVisual`; those of the `embedDashboard` of the panel; the state a dashboard opens with. |
-| `texts`, `status`, `note`, `connected` | The words of the interface; the line of the composer and the line under it (HTML); the dot of the status in green. |
-| `sidebar` | `true` for a sidebar before the thread: **New chat**, the person's conversations (open, rename, delete; saved after each answer with `PUT <api>/conversations/{id}`), their artifacts (opened in the panel, in their conversation when the server says which) and their skills (read in a dialog), from `<api>/conversations`, `<api>/artifacts` and `<api>/skills`, which [`create_chat_app`](python/conversation.md#chat) serves. `{ api, storageKey }`: another address; the `localStorage` key of the conversations kept in the browser, when the server keeps none (404), with `contract`. On a narrow screen it is collapsed: the header has **Open the sidebar** and **New chat**. Without it, no sidebar: a page with its own list starts a conversation with `chat.newChat()`. `newChatButton` is gone: `createChat` refuses it. |
-| `models` | The names of the models a person chooses from, the first by default: with two or more, a selector in place of the status. The choice stays with its conversation (`conversation.model`) and goes with each question, `{ question, history, model }`. `create_chat_app` sets it from the names of `model={...}`. |
-| `onSubmit(question)`, `onNewChat()`, `onRetry(message)`, `onAnswer(conversation)`, `onWide(wide)`, `onOpen(conversation)` | Your hooks; `onSubmit` returns `false` to keep the question. |
+| `api` | The address of the [routes](python/conversation.md#routes): `POST <api>/ask` and `POST <api>/queries`, one request per query of the panel, and `<api>/conversations`, `<api>/artifacts`, `<api>/skills`. `python -m bi_components chat` and `create_chat_app` serve them. |
+| `request(url, { json, headers, ...init })` | Sends every request of the chat (the questions, the queries of the panel, the conversations, the artifacts, the skills) and returns the `fetch` Response: the one place for your headers, a token, a setting of your host. `json` is a body, sent as JSON. By default `defaultRequest`, which yours may call. |
+| `ask(question, { onEvent, signal })`, `resolveQuery(spec)` | Or your own: `question` is `{ contract, question, history, model? }`, `onEvent(event)` gets each event as it streams, `signal` aborts it (the Stop button). `readAnswer(response, onEvent)` reads an answer of either kind. |
+| `body()` | What goes with each question and each query besides them (who is looking, the engine...): an object, or a function that returns one. |
+| `conversation` | The one shown first, `{ id, title, messages, history, model? }`; a new one by default. |
+| `visual`, `dashboard`, `state(artifact, current)` | The options of `mountVisual` (`resources`, `lang`, `theme`, `components`, `bundle`); those of the `embedDashboard` of the panel; the state a dashboard opens with. `GET <api>/settings` gives `visual` and `dashboard` for the bundle of the app. |
+| `texts` | The words of the interface: the thread, the composer, the panel, the sidebar, the errors and the buttons ([below](#createchat-texts)). |
+| `status`, `note`, `connected` | The line of the composer and the line under it (HTML); the dot of the status in green. |
+| `models` | The names of the models of the server, the first by default: with two or more, a selector in place of the status, whose choice stays with its conversation (`conversation.model`) and goes with each question (`model`); with one, its name as the status, connected; with none, `texts.offline`. `GET <api>/settings` gives them. |
+| `sidebar` | `true` for a sidebar before the thread: **New chat**, the person's conversations (open, rename, delete), their artifacts (opened in the panel, in their conversation when the server says which) and their skills (read in a dialog). `{ api, storageKey }`: the address of these routes (the `api` of the chat by default); the `localStorage` key of the conversations kept in the browser, when the server keeps none (404), with `contract`. Collapsed on a narrow screen: the header has **Open the sidebar** and **New chat**. `false` (the default): no sidebar, the shell is yours. `newChatButton` is gone: `createChat` refuses it. |
+| `save` | Whether each conversation is saved after each answer (`PUT <api>/conversations/{id}`; in the browser when the server keeps none): with the sidebar by default. |
+| `narrow` | The media query of a narrow screen, `(max-width: 920px)` by default. |
+| `onSubmit(question)` | Before a question is sent: `false` keeps it in the composer (a dialog of yours, a sign-in). |
+| `onAnswer(conversation, message)`, `onSave(conversation)` | An answer came (or an error, or Stop); the conversation was saved (on the server or in the browser): your list shows it. |
+| `onOpen(conversation)`, `onNewChat()` | A conversation is shown; **New chat** was asked (given, it replaces the new chat of the kit: yours calls `chat.open`). |
+| `onRetry(message)`, `onWide(wide)`, `onView(id)` | A **Retry** button under each answer, and its click; the dashboard alone, or not; the view of the panel (`preview`, `code`). |
 
-It returns the chat: `root`, `main`, `header`, `title`, `thread`, `composer`, `panel`, `sidebar` (the `<nav>`, or null), `conversation`, and `open(conversation)`, `newChat()`, `setSidebar(open)`, `send(question)`, `showArtifact(id, version)`, `setTheme(mode)`, `toast(text)`, `render()`, `destroy()`. Its other exports (`icon`, `escapeHtml`, `textHtml`...) may change.
+`labels` is gone: `createChat` refuses it, with where its words go (`texts`).
+
+### The chat it returns { #createchat-chat }
+
+| | |
+|---|---|
+| `root`, `main`, `header`, `title`, `thread`, `composer`, `panel`, `sidebar` | Its elements (`panel`: that of `mountArtifactPanel`; `sidebar`: the `<nav>`, or null). Write your buttons in `header` or `title`. |
+| `client` | The client of the routes (`createClient`) on `api`, through `request`; null without `api`. |
+| `conversations` | The store of the conversations in use: `client.conversations`, or the browser's when the server keeps none. |
+| `conversation`, `asking` | The conversation on screen; whether an answer is coming. |
+| `open(conversation)` | Shows a conversation the page holds. |
+| `openConversation(id)` | Reads it (`GET <api>/conversations/{id}`, or the browser) and shows it; resolves with it. |
+| `newChat()` | A new conversation (or `onNewChat`). |
+| `send(question)`, `save(conversation?)` | Asks a question as the composer does; saves a conversation now, then `onSave`. |
+| `showArtifact(id, version?)` | Shows an artifact in the panel: its version in the conversation on screen, else read from `GET <api>/artifacts/{id}?version=` and shown alone (the latest without `version`). Resolves with it. |
+| `setSidebar(open)`, `setPanel(open)`, `setWide(wide)`, `setTheme(mode)` | The sidebar, the panel, the dashboard alone, the theme of every frame (no reload). |
+| `toast(text)`, `copy(text)`, `render()`, `destroy()` | A short message; a copy, said by a toast; drawn again; removed, its frames too. |
+
+### `createClient({ api, request, texts })` { #createclient }
+
+The routes of [`create_chat_app`](python/conversation.md#routes), for the shell of a host, through the same `request` function as `createChat` (`defaultRequest` by default): your headers are added in one place. Each method resolves with the JSON of the route, or throws an `Error` with the `detail` of the server and its `status` (404: the caller has no such store, or no such object).
+
+| Method | Route |
+|---|---|
+| `conversations.list({ cursor, limit })` | `GET <api>/conversations`: `{ conversations, next_cursor }`, paged as the server pages them |
+| `conversations.open(id)` | `GET <api>/conversations/{id}`: the conversation, refused when of another `contract` |
+| `conversations.save(id, savedConversation(conversation))`, `.rename(id, title)`, `.delete(id)` | `PUT`, `PATCH`, `DELETE <api>/conversations/{id}` |
+| `artifacts.list({ cursor, limit })`, `artifacts.open(id, version?)` | `GET <api>/artifacts`, `GET <api>/artifacts/{id}?version=` |
+| `skills.list()`, `skills.open(id)` | `GET <api>/skills`, `GET <api>/skills/{id}` |
+| `settings()` | `GET <api>/settings`: `{ title, models, note, visual?, dashboard? }`, to spread in the settings of `createChat`; refused when of another `contract`, or of none |
+| `ask(question, { onEvent, signal, body })` | `POST <api>/ask` with `contract`, read by `readAnswer` |
+
+`browserConversations(localStorage, key)` has the same methods as `conversations`, on the browser. `readAnswer(response, onEvent, texts)` reads the answer of `api/ask`, Server-Sent Events or JSON, and refuses an event or an answer without `contract`, or with another, with a message that names both.
+
+### Cards and thumbnails { #createchat-cards }
+
+The same cards as the pages of the [playground](../examples/code/server.md), for a page of yours, in `chat.css`:
+
+| Function | |
+|---|---|
+| `artifactOutline(html, { rows, perRow })` | The outline of a dashboard, read from its HTML with no DOM, no query, no frame: its first 4 rows, each the kinds of its components (`kpi`, `line`, `bar`, `pie`, `scatter`, `table`, `text`), as `layout.css` lays them out. |
+| `thumbnailHtml(outline)` | Its thumbnail: a glyph per component (`.bic-thumb`); a bar and a line without one. |
+| `artifactCardHtml(artifact, { tags, details, foot, action, texts })` | A card, `<li class="bic-card">`: the thumbnail (of `artifact.outline`, or read from `artifact.html`), the title, `tags` and `details` (text), `foot` (HTML of yours under it). Its button has `data-action="open-artifact"`, `data-id` and `data-version`. |
+| `skillCardHtml(skill, { details, foot, action })` | The card of a skill: its name and its description; `data-action="open-skill"`, `data-id`. |
+
+Put them in `<ul class="bic-cards">`. Their colours are the `--bic-card-*` variables of `chat.css`.
+
+### The words { #createchat-texts }
+
+`texts` takes any of these keys (`TEXTS`, exported, holds them in English); `{status}` and `{count}` are filled in.
+
+| Where | Keys |
+|---|---|
+| The thread and the composer | `title` (a new conversation), `placeholder`, `send`, `stop`, `stopped`, `copy`, `copied`, `noCopy`, `retry`, `answering`, `thinking`, `thought`, `call`, `calls`, `refused`, `visual` (the title of a frame), `card`, `open`, `version`, `model`, `status`, `note`, `offline` |
+| The errors | `noAnswer`, `failed`, `cutShort`, `noModel`, `serverError`, `notSaved`, `loadFailed`, `missing` |
+| The panel | `dashboard`, `view`, `preview`, `code`, `previous`, `next`, `empty`, `emptyText`, `codeText`, `of`, `back`, `backTitle`, `expand`, `expandTitle`, `shrink`, `shrinkTitle`, `close` |
+| The sidebar | `newChat`, `sidebar`, `openSidebar`, `closeSidebar`, `conversations`, `noConversation`, `artifacts`, `skills`, `more`, `rename`, `delete`, `cancel`, `confirmDelete`, `untitled`, `closeSkill` |
+
+A message of a server (the `detail` of a refusal) and a refusal of `contract` stay as the server or the kit writes them. The other exports (`icon`, `escapeHtml`, `textHtml`...) may change.
 
 ## Former sections of this page { #moved }
 
@@ -12761,7 +12847,9 @@ STREAM_HEADERS: dict
 @dataclass
 class Turn:
     parts: list; history: list[dict]; title: str
-    def to_dict(self) -> dict
+    def to_dict(self) -> dict                  # {"contract", "parts", "history", "title"}
+    @staticmethod
+    def check_contract(question) -> None
     @staticmethod
     def check_history(history, *, max_messages=200, max_bytes=2_000_000) -> list[dict]
 # The parts, typed dicts: what turn.parts holds
@@ -12778,7 +12866,7 @@ server = create_mcp_server(engine, caller=lambda request: Caller(rights=None, ar
                            artifact_url=lambda saved: f"/artifacts/{saved.id}")
 agent = Agent(ask, server)
 turn = await agent.turn([*Turn.check_history(history), {"role": "user", "content": question}])
-return turn.to_dict()            # {"parts", "history", "title"}
+return turn.to_dict()            # {"contract", "parts", "history", "title"}
 ```
 
 <div class="py-api" markdown>
@@ -12796,7 +12884,7 @@ return turn.to_dict()            # {"parts", "history", "title"}
 
 **What a provider keeps.** `provider_data` is what your adapter needs again on the next call of the same question (the signed thinking blocks of Claude, the reasoning items of another provider): the loop keeps it on the assistant message and gives it back to the model until the answer, then drops it: `turn.history` never holds it, and `Turn.check_history` refuses a history that does. To show the reasoning, stream `{"thinking": delta}`; with Claude, the adapter asks for summarized thinking (`thinking: {"type": "adaptive", "display": "summarized"}`): its text is omitted by default. Give the model 16,000 `max_tokens` or more: `save_artifact` gets a whole dashboard in its arguments, cut at 4,096.
 
-`turn` returns a `Turn`: `parts`, `history` and `title` (that of the first visual or artifact, or the question). `agent.turn_sync(messages)` is the same outside an event loop. `Turn.check_history(history)` checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB): it raises `ValueError`.
+`turn` returns a `Turn`: `parts`, `history` and `title` (that of the first visual or artifact, or the question); `to_dict()` adds `contract`. `agent.turn_sync(messages)` is the same outside an event loop. `Turn.check_history(history)` checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB), `Turn.check_contract(question)` the `contract` of a question (the body of [`api/ask`](#routes)): both raise `ValueError`, with what to send.
 
 **Streaming.** `agent.stream(messages)` gives the turn as events, as they happen; `turn` is its last event. With `model.stream`, the thinking and the text come as the model writes them; without it, its text comes at once. What the model or a tool raises is raised; closing the iterator stops the turn.
 
@@ -12811,13 +12899,14 @@ return turn.to_dict()            # {"parts", "history", "title"}
 
 </div>
 
-`sse(event)` writes one event as Server-Sent Events (`data: <json>`). The endpoint of the kit streams them when asked with `Accept: text/event-stream`, with `STREAM_HEADERS` (`Cache-Control: no-cache` and `X-Accel-Buffering: no`), and answers JSON otherwise; an error once the answer has started is an event `{"type": "error", "message"}`. Check the question and the quotas before the stream starts, so that a refusal stays a plain answer.
+`sse(event)` writes one event as Server-Sent Events (`data: <json>`), with `contract`. The endpoint of the kit streams them when asked with `Accept: text/event-stream`, with `STREAM_HEADERS` (`Cache-Control: no-cache` and `X-Accel-Buffering: no`), and answers JSON otherwise; an error once the answer has started is an event `{"type": "error", "message"}`. Check the question and the quotas before the stream starts, so that a refusal stays a plain answer.
 
 ```python
 from starlette.responses import StreamingResponse
 from bi_components.agent import STREAM_HEADERS, Agent, Turn, sse
 
-messages = [*Turn.check_history(history), {"role": "user", "content": question}]   # question: a text
+Turn.check_contract(body)                                    # body: the question of the page
+messages = [*Turn.check_history(body["history"]), {"role": "user", "content": body["question"]}]
 
 async def events():
     async for event in Agent(ask, server).stream(messages):
@@ -12872,23 +12961,44 @@ app = create_chat_app(MeasuresEngine("measures.yaml", connection), {"Fast": ask_
                       instructions="The orders of the shop, one row per order.")
 ```
 
-`create_chat_app` is the ASGI app: `GET /`, the library under `static/` (`static_dir()`), `POST api/ask`, `POST api/queries` and `GET api/artifacts/{id}`. `caller(request)` (required) gives the [`Caller`](#caller) of whoever sent the Starlette `request`, by its session or token, once per request: `api/ask` hands it to every tool the model calls for that question, `api/queries` reads with its `rights` (with the engines of the package `Caller(rights=None)` reads every row; the engine runs in a thread, never in the event loop), and `api/artifacts/{id}` reads its `artifacts` (404 without a store or such an artifact, 403 when the store raises `Forbidden`). `tools` and `instructions` are those of `create_mcp_server`, the four tools that read data by default: add `SKILL_TOOLS` (`tools=TOOLS`; [Skills](skills.md): the prompt of each question lists the skills of whoever sent it) and your `HostTool`s. There is no Claude artifact in this page: its server never has `run_queries` (the panel asks `api/queries`) and always has `save_artifact`, after the tools of `tools` (its `artifact_url` is `api/artifacts/{id}` by default), with which a dashboard to filter, explore or keep is saved, then opened in the panel; the instructions the package writes and the description of `save_artifact` say so. Naming either in `tools` is a `ValueError`. `model` is a model (`ask`, as `Agent` takes it), or a dict of them by name, `{"Fast": ask_fast, "Deep": ask_deep}`: the page shows a choice of models, the first by default; the choice stays with its conversation and goes in each question (`"model": "Deep"` in the body of `api/ask`; another name is a 400 that names those of the app). `bundle` is the path of a [bundle of your own](../bundle.md#in-a-conversation), `bi-components-acme.js` as `bi-components bundle` writes it: the app serves it and the files it loads under `bundle/` (nothing else of its folder), the visuals of the thread and the panel load it in place of `bi-components.js`, and the server reads its manifest, `bi-components-acme.manifest.json` beside it. `components=` too is a `TypeError`; `components=` the manifest of a bundle without `bundle` is a `ValueError`: its components would be accepted and never drawn. `server_options` go to `create_chat_server` (`limits`...). `context=`, `system=` and `name=` are gone: `TypeError`, which says what to write.
+`create_chat_app` is the ASGI app: `GET /` (a page: the thread, the panel and a list of conversations), `GET api/settings`, `POST api/ask`, `POST api/queries`, the conversations, artifacts and skills, the library under `static/` (`static_dir()`) and the bundle under `bundle/`: [the routes](#routes). `caller(request)` (required) gives the [`Caller`](#caller) of whoever sent the Starlette `request`, by its session or token, once per request: `api/ask` hands it to every tool the model calls for that question, `api/queries` reads with its `rights` (with the engines of the package `Caller(rights=None)` reads every row; the engine runs in a thread, never in the event loop), and `api/artifacts/{id}` reads its `artifacts` (404 without a store or such an artifact, 403 when the store raises `Forbidden`). `tools` and `instructions` are those of `create_mcp_server`, the four tools that read data by default: add `SKILL_TOOLS` (`tools=TOOLS`; [Skills](skills.md): the prompt of each question lists the skills of whoever sent it) and your `HostTool`s. There is no Claude artifact in this page: its server never has `run_queries` (the panel asks `api/queries`) and always has `save_artifact`, after the tools of `tools` (its `artifact_url` is `api/artifacts/{id}` by default), with which a dashboard to filter, explore or keep is saved, then opened in the panel; the instructions the package writes and the description of `save_artifact` say so. Naming either in `tools` is a `ValueError`. `model` is a model (`ask`, as `Agent` takes it), or a dict of them by name, `{"Fast": ask_fast, "Deep": ask_deep}`: the page shows a choice of models, the first by default; the choice stays with its conversation and goes in each question (`"model": "Deep"` in the body of `api/ask`; another name is a 400 that names those of the app). `bundle` is the path of a [bundle of your own](../bundle.md#in-a-conversation), `bi-components-acme.js` as `bi-components bundle` writes it: the app serves it and the files it loads under `bundle/` (nothing else of its folder), the visuals of the thread and the panel load it in place of `bi-components.js`, and the server reads its manifest, `bi-components-acme.manifest.json` beside it. `components=` too is a `TypeError`; `components=` the manifest of a bundle without `bundle` is a `ValueError`: its components would be accepted and never drawn. `server_options` go to `create_chat_server` (`limits`...). `context=`, `system=` and `name=` are gone: `TypeError`, which says what to write.
 
 `create_chat_server` is that server alone, for a chat page of yours that opens the saved dashboards in its own panel (with [`Agent`](#agent)): the options of `create_mcp_server`, `artifact_url(saved)` required (the address your panel opens), no `run_queries`, always `save_artifact`, and instructions that say there is no Claude artifact in the page. With a bundle, your page gives it to `mountVisual` and `mountArtifactPanel` (`visual` and `dashboard` of `createChat`), and the server takes its manifest in `components`: `show_dashboard` then checks a visual with its components. No `bundle_url`: `TypeError`.
 
-The sidebar of the page (`createChat` with [`sidebar: true`](../generative-ai.md#createchat)) reads these routes, each on a store of the caller, read once per request. Who owns what is the store's: give each person theirs in `caller(request)`.
+### The routes { #routes }
+
+Each route is a contract: a page of yours, or a route of yours in place of one of them, keeps it, and the thread works with either. `caller(request)` runs once per request; the stores are those of its `Caller`, so who owns what is the store's.
+
+**`POST api/ask`**, a question. The body is `{contract, question, history, model}` (`model` optional: a name of the app, its first by default), with the fields of `body()` of `createChat`. `question` is a text of at most 2,000 characters, `history` the `history` of the previous answer (`[]` first). With `Accept: text/event-stream` the answer streams the [events of `Agent.stream`](#agent), each with `contract`: `thinking` and `text` deltas, `tool_call`, `part`, then `done` with `parts`, `history` and `title`, or `{"type": "error", "message"}` once the answer has started. Otherwise it is JSON, `{contract, parts, history, title}`. Refused before the stream starts, as JSON `{detail}`: 404 without a model; 400 for a body that is not JSON, another `contract` or none (`Turn.check_contract`), or a `model` the app does not have; 422 for a question or a history that is not one (`Turn.check_history`). The page refuses an answer or an event of another `contract`, or of none. A route of your own in place of this one checks the question with `Turn.check_contract` and `Turn.check_history`, and writes its answer with `sse` or `Turn.to_dict`.
+
+<div class="py-api" markdown>
 
 | Route | Body | Answer |
 |---|---|---|
+| `GET api/settings` | | `{contract, title, models, note, visual, dashboard}`: what the page of the kit gives `createChat` (`visual` and `dashboard` only with a bundle: `{components, bundle}`, its address and manifest). `createClient().settings()` reads it. |
+| `POST api/queries` | `{queries, artifact}`, as the panel sends them (`artifact`: `{id, version}` of the dashboard it shows, optional) | The answers of the engine, [`answer`](engines.md#answer), read with the `rights` of the caller; 422 with what is wrong. |
 | `GET api/conversations?limit=50&cursor=` | | `{conversations: [ConversationSummary], next_cursor}`, the most recent first, as the store pages them (`limit` 1 to 200) |
 | `GET api/conversations/{id}` | | `{contract, id, title, messages, history, model, created_at, updated_at}` |
 | `PUT api/conversations/{id}` | `{contract, title, messages, history, model}`, as the page holds it, after each answer | `{id, title, updated_at}`: the same id replaces it, its artifacts linked from their parts |
 | `PATCH api/conversations/{id}` | `{title}` | `{id, title, updated_at}` |
 | `DELETE api/conversations/{id}` | | `{deleted: true}` |
 | `GET api/artifacts?limit=&cursor=` | | `{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}`: the conversation of the caller that holds it |
+| `GET api/artifacts/{id}?version=` | | The artifact, its last version or the one asked |
 | `GET api/skills`, `GET api/skills/{id}` | | `{skills: [SkillSummary]}`; a skill with its `markdown` and `body` |
+| `GET bundle/{file}` | | The bundle given to `create_chat_app` and the files it loads |
 
-A caller without the store: 404, which says so (the page then hides the artifacts or the skills, and keeps the conversations in the browser). An id that is not one (1 to 128 lowercase letters, digits, `.`, `-` and `_`, never `/`), a body that is not what the table says, or a saved conversation of another `contract`: 400 with what to send or do. `Forbidden` of the store: 403; no such object: 404; a conversation over 2 MB: 413.
+</div>
+
+A caller without the store: 404, which says so (the page then hides the artifacts or the skills, and keeps the conversations in the browser). An id that is not one (1 to 128 lowercase letters, digits, `.`, `-` and `_`, never `/`), a version that is not a number, a body that is not what the table says, or a saved conversation of another `contract`: 400 with what to send or do. `Forbidden` of the store: 403; no such object: 404; a conversation over 2 MB: 413.
+
+**A shell of your own.** Declare your page on `/` before mounting the app of the kit, and keep every other route, `bundle/` included; replace `api/ask` the same way, keeping its contract. The page reads `api/settings` with [`createClient`](../generative-ai.md#createclient) and gives them to `createChat`:
+
+```python
+from starlette.applications import Starlette
+from starlette.routing import Mount, Route
+
+app = Starlette(routes=[Route("/", my_page), Mount("/", create_chat_app(engine, ask, caller=caller_of))])
+```
 
 [`python -m bi_components chat`](../cli.md#python-chat) serves the kit on your data, with Starlette: `pip install "bi-components[chat]"` (FastMCP, DuckDB, PyYAML). A starting point, to copy and adapt ([`chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py)).
 
@@ -15058,7 +15168,7 @@ The two files below are those of the repository, included as they are, and run b
     from pydantic import BaseModel
 
     from bi_components import Artifact, MemoryResultStore, static_dir
-    from bi_components.agent import STREAM_HEADERS, sse
+    from bi_components.agent import STREAM_HEADERS, Turn, sse
 
     from agent import Agent, model_from_env
     from artifact_page import HEADERS as ARTIFACT_HEADERS
@@ -15196,6 +15306,7 @@ The two files below are those of the repository, included as they are, and run b
 
 
     class Question(BaseModel):
+        contract: Any = None         # the contract of the page: checked first (Turn.check_contract), a 400 for another or none
         question: str
         history: list[Any] = []      # the messages /api/ask gave back: the questions, the calls of the model, their results
         engine: str | None = None    # the engine of the tools: "cube" checks against what Cube declares; "explore" reads views
@@ -15462,6 +15573,10 @@ The two files below are those of the repository, included as they are, and run b
                 plain answers; an error once it has started is an event `error`. Nothing buffers it: GZipMiddleware leaves
                 text/event-stream alone, Cloud Run streams HTTP/1.1, the Worker passes the body on as it comes."""
                 user, space = account
+                try:
+                    Turn.check_contract(body.model_dump())
+                except ValueError as error:
+                    raise HTTPException(status_code=400, detail=str(error)) from None
                 if playground.agent.model is None:
                     raise HTTPException(status_code=404, detail="No model is connected to this playground")
                 try:
