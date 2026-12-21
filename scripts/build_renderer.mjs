@@ -14,15 +14,19 @@
 // --targets builds every executable on one Linux x64 machine (.github/workflows/wheels.yml), as on a base image: the
 // official binaries of one pinned Node (scripts/node_binaries.json, sha256 checked; downloaded once into build/node/),
 // the same blob in each (built once, without snapshot nor code cache: the only blob Node's docs say runs on another
-// platform), injected with postject (ELF, PE, Mach-O). The macOS ones are signed again, ad hoc, with rcodesign
-// (apple-codesign; RCODESIGN or the PATH): macOS on arm64 runs no binary without a valid signature, and the injection
-// breaks the one of Node. The Windows ones keep the Authenticode signature of node.exe, which the injection
+// platform), injected with postject (ELF, PE, Mach-O), the targets side by side (one process each, as many at once as
+// the machine has cores). The macOS ones are signed again, ad hoc, with rcodesign (apple-codesign: RCODESIGN, or the
+// official build of its release pinned with its sha256 in scripts/rcodesign.json, downloaded once into build/rcodesign/
+// and checked at every build): macOS on arm64 runs no binary without a valid signature, and the injection breaks the
+// one of Node. The Windows ones keep the Authenticode signature of node.exe, which the injection
 // invalidates (Windows runs it, as an unsigned program). Keep the version line of node_binaries.json the one the tests
 // run on: a render in Python and a render in Node cannot differ. Nothing is published here.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, chmodSync, rmSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { componentModules, definitionKeysPlugin } from '../bin/define_keys.mjs';
@@ -86,62 +90,118 @@ export function buildExecutable(bundle) {
   return executable;
 }
 
-// The official Node of a target (scripts/node_binaries.json): the archive of the release, downloaded once into
-// build/node/<version>/ (the cache of wheels.yml), checked against its pinned sha256 at every build, and its node
-// unpacked into build/node-unpacked/<version>/<target>/
-export function officialNode(pins, target) {
-  const pin = pins.targets[target];
-  const dir = path.join(ROOT, 'build', 'node', pins.version);
+const execFileAsync = promisify(execFile);
+const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
+
+// A pinned download (url, sha256), kept in `dir` and checked against its sha256 at every build, from the cache or not
+function pinnedDownload(dir, url, pinned, pins) {
   mkdirSync(dir, { recursive: true });
-  const archive = path.join(dir, path.basename(new URL(pin.url).pathname));
-  const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
-  if (!existsSync(archive) || sha256(archive) !== pin.sha256) {
-    execFileSync('curl', ['-fsSL', '--retry', '3', '-o', `${archive}.part`, pin.url], { stdio: 'inherit' });
+  const archive = path.join(dir, path.basename(new URL(url).pathname));
+  if (!existsSync(archive) || sha256(archive) !== pinned) {
+    execFileSync('curl', ['-fsSL', '--retry', '3', '-o', `${archive}.part`, url], { stdio: 'inherit' });
     const got = sha256(`${archive}.part`);
-    if (got !== pin.sha256) {
+    if (got !== pinned) {
       rmSync(`${archive}.part`, { force: true });
-      throw new Error(`${pin.url}: sha256 ${got}, not the ${pin.sha256} pinned in scripts/node_binaries.json`);
+      throw new Error(`${url}: sha256 ${got}, not the ${pinned} pinned in ${pins}`);
     }
     renameSync(`${archive}.part`, archive);
   }
+  return archive;
+}
+
+// The official Node of a target (scripts/node_binaries.json): the archive of the release, downloaded once into
+// build/node/<version>/ (the cache of wheels.yml), checked against its pinned sha256 at every build, and its node
+// unpacked into build/node-unpacked/<version>/<target>/ (asynchronously: the targets unpack side by side)
+export async function officialNode(pins, target) {
+  const pin = pins.targets[target];
+  const archive = pinnedDownload(path.join(ROOT, 'build', 'node', pins.version), pin.url, pin.sha256, 'scripts/node_binaries.json');
   const unpacked = path.join(ROOT, 'build', 'node-unpacked', pins.version, target);
   rmSync(unpacked, { recursive: true, force: true });
   mkdirSync(unpacked, { recursive: true });
   if (archive.endsWith('.zip')) {
-    execFileSync('unzip', ['-q', '-j', archive, pin.binary, '-d', unpacked]);
+    await execFileAsync('unzip', ['-q', '-j', archive, pin.binary, '-d', unpacked]);
   }
   else {
-    execFileSync('tar', ['-xJf', archive, '--no-same-owner', '-C', unpacked, '--strip-components', String(pin.binary.split('/').length - 1), pin.binary]);
+    await execFileAsync('tar', ['-xJf', archive, '--no-same-owner', '-C', unpacked, '--strip-components', String(pin.binary.split('/').length - 1), pin.binary]);
   }
   return path.join(unpacked, path.basename(pin.binary));
 }
 
-function rcodesign() {
-  const given = process.env.RCODESIGN || 'rcodesign';
-  try {
-    execFileSync(given, ['--version'], { stdio: 'ignore' });
+// rcodesign: RCODESIGN when set; otherwise, on a machine scripts/rcodesign.json pins a build for, the official build of
+// the release of apple-codesign (github.com/indygreg/apple-platform-rs), its sha256 checked as for Node (the
+// SHA256SUMS of the release lists the same), downloaded once into build/rcodesign/<version>/ (the cache of wheels.yml)
+export function rcodesign(host) {
+  if (process.env.RCODESIGN) {
+    try {
+      execFileSync(process.env.RCODESIGN, ['--version'], { stdio: 'ignore' });
+    }
+    catch {
+      throw new Error(`RCODESIGN=${process.env.RCODESIGN} does not run`);
+    }
+    return process.env.RCODESIGN;
   }
-  catch {
-    throw new Error(`${given} is missing: the macOS executables are signed with rcodesign (cargo install apple-codesign --locked --version <APPLE_CODESIGN of .github/workflows/wheels.yml>), or set RCODESIGN`);
+  const pins = JSON.parse(readFileSync(path.join(ROOT, 'scripts', 'rcodesign.json'), 'utf8'));
+  const pin = pins.targets[host];
+  if (!pin) {
+    throw new Error(`No rcodesign pinned for ${host} in scripts/rcodesign.json (${Object.keys(pins.targets).join(', ')}): the macOS executables are signed with rcodesign (apple-codesign ${pins.version}); set RCODESIGN`);
   }
-  return given;
+  const dir = path.join(ROOT, 'build', 'rcodesign', pins.version);
+  const archive = pinnedDownload(dir, pin.url, pin.sha256, 'scripts/rcodesign.json');
+  const unpacked = path.join(dir, host);
+  rmSync(unpacked, { recursive: true, force: true });
+  mkdirSync(unpacked, { recursive: true });
+  execFileSync('tar', ['-xzf', archive, '--no-same-owner', '-C', unpacked, '--strip-components', String(pin.binary.split('/').length - 1), pin.binary]);
+  const signer = path.join(unpacked, path.basename(pin.binary));
+  const version = execFileSync(signer, ['--version'], { encoding: 'utf8' }).trim();
+  if (version !== `apple-codesign ${pins.version}`) {
+    throw new Error(`${signer} --version said "${version}", not apple-codesign ${pins.version}`);
+  }
+  return signer;
 }
 
-export function buildTargets(bundle, only = null) {
+// Runs `tasks` (functions returning a promise), `limit` at a time
+async function pool(tasks, limit) {
+  const results = new Array(tasks.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < tasks.length) {
+      const index = next++;
+      results[index] = await tasks[index]();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
+  return results;
+}
+
+// One command of one target, its output printed at once when it ends (the targets run side by side)
+async function step(target, label, command, args) {
+  try {
+    const { stdout, stderr } = await execFileAsync(command, args, { cwd: OUT, maxBuffer: 64 * 1024 * 1024 });
+    const output = `${stdout}${stderr}`.trim();
+    console.log(`[${target}] ${label}${output ? `\n${output.replace(/^/gm, `[${target}]   `)}` : ''}`);
+  }
+  catch (error) {
+    throw new Error(`[${target}] ${command} ${args.join(' ')} failed:\n${error.stdout ?? ''}${error.stderr ?? ''}${error.message}`);
+  }
+}
+
+export async function buildTargets(bundle, only = null) {
   const pins = JSON.parse(readFileSync(path.join(ROOT, 'scripts', 'node_binaries.json'), 'utf8'));
   const host = `${process.platform === 'win32' ? 'win' : process.platform}-${process.arch}`;
   if (!pins.targets[host]) {
     throw new Error(`--targets runs on one of ${Object.keys(pins.targets).join(', ')}, not ${host}`);
   }
   const targets = only ?? Object.keys(pins.targets);
-  const signer = targets.some((target) => target.startsWith('darwin-')) ? rcodesign() : null;
+  const signer = targets.some((target) => target.startsWith('darwin-')) ? rcodesign(host) : null;
   // The blob is made by the Node it goes into, at the same version: the pinned one of this machine
   const blob = path.join(OUT, 'sea-prep.blob');
   writeFileSync(path.join(OUT, 'sea-config.json'), JSON.stringify({ main: bundle, output: blob, disableExperimentalSEAWarning: true, useSnapshot: false, useCodeCache: false }));
-  run(officialNode(pins, host), ['--experimental-sea-config', 'sea-config.json']);
-  const built = {};
-  for (const target of targets) {
-    const node = officialNode(pins, target);
+  const hostNode = await officialNode(pins, host);
+  run(hostNode, ['--experimental-sea-config', 'sea-config.json']);
+  // postject installed once by npx, before the targets each run it at the same time
+  run('npx', ['--yes', POSTJECT, '--help'], { stdio: 'ignore' });
+  const inject = (target) => async () => {
+    const node = target === host ? hostNode : await officialNode(pins, target);
     const dir = path.join(OUT, target);
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
@@ -149,10 +209,10 @@ export function buildTargets(bundle, only = null) {
     copyFileSync(node, executable);
     chmodSync(executable, 0o755);
     const macho = target.startsWith('darwin-') ? ['--macho-segment-name', 'NODE_SEA'] : [];
-    run('npx', ['--yes', POSTJECT, executable, 'NODE_SEA_BLOB', blob, '--sentinel-fuse', FUSE, ...macho]);
+    await step(target, 'postject', 'npx', ['--yes', POSTJECT, executable, 'NODE_SEA_BLOB', blob, '--sentinel-fuse', FUSE, ...macho]);
     if (macho.length) {
       // Ad hoc (no identity): what codesign --sign - does on a Mac, and what the linker gives a binary built there
-      run(signer, ['sign', executable]);
+      await step(target, 'rcodesign sign', signer, ['sign', executable]);
     }
     if (target === host) {
       const version = execFileSync(executable, ['--version'], { encoding: 'utf8' }).trim();
@@ -160,8 +220,10 @@ export function buildTargets(bundle, only = null) {
         throw new Error(`${executable} --version said "${version}", not ${VERSION}`);
       }
     }
-    built[target] = executable;
-  }
+    return executable;
+  };
+  const executables = await pool(targets.map(inject), availableParallelism());
+  const built = Object.fromEntries(targets.map((target, index) => [target, executables[index]]));
   rmSync(blob, { force: true });
   writeFileSync(path.join(OUT, 'targets.json'), `${JSON.stringify({ node: pins.version, targets: Object.fromEntries(Object.entries(built).map(([target, file]) => [target, { executable: path.relative(OUT, file), wheel: pins.targets[target].wheel }])) }, null, 2)}\n`);
   return built;
@@ -176,7 +238,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(`${path.relative(ROOT, executable)}: ${mb(executable)}`);
   }
   if (process.argv.includes('--targets')) {
-    for (const executable of Object.values(buildTargets(bundle))) {
+    for (const executable of Object.values(await buildTargets(bundle))) {
       console.log(`${path.relative(ROOT, executable)}: ${mb(executable)}`);
     }
   }

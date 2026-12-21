@@ -4,15 +4,19 @@
 # Actions tab > Release > Run workflow, on main, with the version to publish (for instance 1.26.0). Nothing reaches
 # main, no tag, nothing is published until the commit of the release has passed every check, its wheels included:
 #   prepare  sets the version everywhere (scripts/bump_version.mjs), assembles the fragments of changes/ into its
-#            section of CHANGELOG.md (scripts/assemble_changelog.mjs), commits, runs the tests on that commit, then
-#            pushes it to a branch of its own, release/<version>, not to main
-#   wheels   builds every wheel of that commit on one Linux machine (wheels.yml): the source distribution, the pure
-#            wheel and the six platform wheels, each checked to hold the files of the pure wheel and its executable
-#            only; tests the pure one and the Linux x64 one, in a container without Node. No macOS or Windows runner:
-#            the release never waits for one (the weekly run of tests.yml tests each wheel on its platform)
-#   release  fast-forwards main to that commit (it fails, pushing nothing, if main moved meanwhile: run the workflow
-#            again), pushes the tag, publishes on npm and PyPI, creates the GitHub release, starts the deploys, then
-#            deletes release/<version>
+#            section of CHANGELOG.md (scripts/assemble_changelog.mjs), commits, and pushes the commit to a branch of
+#            its own, release/<version>, not to main: a few seconds, for the two jobs below to start from it
+#   tests    the tests of that commit (npm test, the tests of the Python package), then packs the npm package from the
+#            dist/ they ran on (npm pack): the very file the job release publishes on npm
+#   wheels   at the same time, builds every wheel of that commit on one Linux machine (wheels.yml): the source
+#            distribution, the pure wheel and the six platform wheels, each checked to hold the files of the pure
+#            wheel and its executable only; tests the pure one and the Linux x64 one, in a container without Node. No
+#            macOS or Windows runner: the release never waits for one (the weekly run of tests.yml tests each wheel
+#            on its platform)
+#   release  once both passed: fast-forwards main to that commit (it fails, pushing nothing, if main moved meanwhile:
+#            run the workflow again), pushes the tag, publishes on npm the package of the job tests and on PyPI the
+#            wheels of the job wheels, as they are (nothing is built again), creates the GitHub release, starts the
+#            deploys, then deletes release/<version>
 # The commits of main were each tested on their pull request (tests.yml); the commit of the release is tested here.
 #
 # Rerunnable, with the same version:
@@ -22,9 +26,9 @@
 #     published;
 #   - otherwise, even when release/<version> exists (a run that failed in its tests, its wheels, or before main moved
 #     to it): bumped again from the head of main, and release/<version> overwritten. A fix merged on main meanwhile is
-#     in the release, and the commit is always one step ahead of main. A job that failed by chance (a download of the
-#     wheels, a publication) can instead be rerun with "Re-run failed jobs": the same commit, still on
-#     release/<version>, and the wheels the job wheels built for it.
+#     in the release, and the commit is always one step ahead of main. A job that failed by chance (a download, a
+#     publication) can instead be rerun with "Re-run failed jobs": the same commit, still on release/<version>, and
+#     the npm package and the wheels the jobs tests and wheels built for it.
 #
 # npm: Trusted Publishing, no token. The package `bi-components` trusts this workflow (npmjs.com >
 # bi-components > Settings > Trusted Publisher: GitHub Actions, unytics/bi-components, release.yml):
@@ -54,7 +58,8 @@ permissions:
   actions: write    # starts the workflows a push to main would have started (see the last step)
 
 jobs:
-  # The commit of the release, checked, on the branch release/<version>: main does not move yet
+  # The commit of the release, on the branch release/<version>: main does not move yet. No test here: the jobs tests
+  # and wheels start from this commit at once, side by side, and the job release waits for both
   prepare:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -68,10 +73,10 @@ jobs:
         with:
           ref: main       # the head of main now, not when the run was queued
           fetch-depth: 0  # the whole history: a rerun finds the commit that set the version
+          filter: blob:none  # its commits, not the files of each: git fetches a file when a command reads it
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: astral-sh/setup-uv@v6
       # Already released, or on main by a run that failed later: the commit of that release, bumped nothing again.
       # Otherwise bumped from the head of main, even when release/<version> exists (a run that failed before main
       # moved to it): its commit is replaced, so that a fix merged on main meanwhile is in the release
@@ -110,10 +115,38 @@ jobs:
           awk -v version="$VERSION" '/^## /{ printing = ($2 == version) ; next } printing' CHANGELOG.md > notes.md
           test -s notes.md || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
           test "$(node -p 'require("./package.json").version')" = "$VERSION" || { echo "package.json is not at $VERSION"; exit 1; }
-      # The checks the commit must pass before it goes on main: tests.yml does not run on it (no pull request, and a
-      # push with the GITHUB_TOKEN starts no workflow), so these steps are its tests. The bump changes only version
-      # numbers and CHANGELOG.md, on commits tested on their pull requests; these tests also catch two pull requests
-      # merged one after the other, each tested without the other
+      # On a branch of its own, for the jobs tests and wheels to check it: not main, which moves only once both
+      # passed. Forced: a release/<version> left by a run that failed is replaced by this commit. Pushed before its
+      # tests, so a run that fails in them leaves an untested commit on release/<version>: nothing else reads that
+      # branch, and the next run replaces it
+      - name: The commit, on release/<version>
+        id: commit
+        run: |
+          sha=$(git rev-parse HEAD)
+          if [ "${{ steps.bump.outputs.bumped }}" = yes ]; then
+            git push --force origin "HEAD:refs/heads/release/$VERSION"
+          fi
+          echo "Release $VERSION: $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  # The checks the commit must pass before it goes on main: tests.yml does not run on it (no pull request, and a push
+  # with the GITHUB_TOKEN starts no workflow), so this job is its test. The bump changes only version numbers and
+  # CHANGELOG.md, on commits tested on their pull requests; these tests also catch two pull requests merged one after
+  # the other, each tested without the other. Then the npm package, packed from the dist/ the tests ran on
+  tests:
+    needs: prepare
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
       - run: npm ci
       # The public entries point to dist/lib/ (scripts/build_lib.mjs), and tests read dist/: build first
       - run: npm run build
@@ -131,17 +164,19 @@ jobs:
           # duckdb: the engine of a file of measures, which the conformance tests require under CI
           # (the package itself needs nothing)
           uv run --isolated --no-project --python 3.13 --with pyyaml --with sqlglot --with duckdb python -m unittest discover python/tests
-      # On a branch of its own, for the job wheels to build it: not main, which moves only once the wheels passed.
-      # Forced: a release/<version> left by a run that failed is replaced by this commit
-      - name: The commit, on release/<version>
-        id: commit
+      # What the job release publishes on npm, as it is: the dist/ the tests above ran on. npm pack runs no build
+      # (package.json builds in prepublishOnly, which npm runs for a folder, never for a tarball)
+      - name: The npm package, packed
         run: |
-          sha=$(git rev-parse HEAD)
-          if [ "${{ steps.bump.outputs.bumped }}" = yes ]; then
-            git push --force origin "HEAD:refs/heads/release/$VERSION"
-          fi
-          echo "Release $VERSION: $sha"
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          mkdir -p npm-package
+          npm pack --pack-destination npm-package
+          test -f "npm-package/bi-components-$VERSION.tgz" || { ls npm-package; echo "No npm-package/bi-components-$VERSION.tgz"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-package
+          path: npm-package/bi-components-${{ inputs.version }}.tgz
+          compression-level: 0  # already compressed
+          retention-days: 7
 
   # The wheels, each platform one with the renderer of bi_components.outputs inside, built on Linux and checked, from
   # the commit of the release (on release/<version>, or already on main for a rerun). What the job release publishes
@@ -155,7 +190,7 @@ jobs:
 
   # Everything passed: main, the tag, then the publications
   release:
-    needs: [prepare, wheels]
+    needs: [prepare, tests, wheels]
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ inputs.version }}
@@ -166,6 +201,50 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.sha }}
           fetch-depth: 0  # main and the history: the push to main must be a fast-forward
+          filter: blob:none  # the commits, not the files of each
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Notes from CHANGELOG.md
+        run: |
+          awk -v version="$VERSION" '/^## /{ printing = ($2 == version) ; next } printing' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
+          test "$(node -p 'require("./package.json").version')" = "$VERSION" || { echo "package.json is not at $VERSION"; exit 1; }
+      # The npm package the job tests packed (npm-package/) and the source distribution and the wheels the job wheels
+      # built (python/dist/), from this commit and checked (wheels.yml): published as they are, nothing built again.
+      # Checked before main moves
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-package
+          path: npm-package
+      - uses: actions/download-artifact@v4
+        with:
+          name: wheels
+          path: python/dist
+      - name: The npm package, the source distribution and the seven wheels, at the version
+        run: |
+          for file in "bi_components-$VERSION.tar.gz" "bi_components-$VERSION-py3-none-any.whl" \
+              $(for tag in manylinux_2_28_x86_64 manylinux_2_28_aarch64 macosx_11_0_arm64 macosx_11_0_x86_64 win_amd64 win_arm64; do echo "bi_components-$VERSION-py3-none-$tag.whl"; done); do
+            test -f "python/dist/$file" || { echo "No $file"; exit 1; }
+          done
+          test "$(ls python/dist | wc -l)" = 8 || { echo "python/dist holds more than the source distribution and the seven wheels"; exit 1; }
+          ls -l python/dist npm-package
+          test "$(ls npm-package)" = "bi-components-$VERSION.tgz" || { echo "npm-package holds more or less than bi-components-$VERSION.tgz"; exit 1; }
+          test "$(tar -xzOf "npm-package/bi-components-$VERSION.tgz" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0)).version')" = "$VERSION" \
+            || { echo "The npm package is not at $VERSION"; exit 1; }
+          # The library on npm is the one in the Python package: each file of dist/ the wheels carry
+          # (bi_components/frontend/, python/setup.py), the same bytes in the npm package
+          python3 -I - "npm-package/bi-components-$VERSION.tgz" "python/dist/bi_components-$VERSION-py3-none-any.whl" <<'PY'
+          import sys, tarfile, zipfile
+          with tarfile.open(sys.argv[1]) as package, zipfile.ZipFile(sys.argv[2]) as wheel:
+              npm = {member.name.split("/")[-1]: member for member in package.getmembers() if member.name.startswith("package/dist/") and member.isfile()}
+              shared = [name for name in wheel.namelist() if name.startswith("bi_components/frontend/") and name.split("/")[-1] in npm]
+              differ = [name for name in shared if wheel.read(name) != package.extractfile(npm[name.split("/")[-1]]).read()]
+          if "bi_components/frontend/bi-components.js" not in shared or differ:
+              sys.exit(f"The npm package and the wheels do not carry the same library: {differ or 'no bi-components.js in both'}")
+          print(f"{len(shared)} files of dist/, the same bytes in the npm package and the wheels")
+          PY
       # main has no branch protection. The commit of the release is one step ahead of the main it was bumped from
       # (BASE): main moves to it only if it is still there, so the push is a fast-forward. A rerun whose commit is
       # already on main (the tag, or main at the version) pushes nothing
@@ -198,27 +277,16 @@ jobs:
             git tag "v$VERSION" "$SHA"
             git push origin "refs/tags/v$VERSION"
           fi
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          registry-url: https://registry.npmjs.org
       # Trusted Publishing needs npm 11.5.1 or later; Node 22 comes with npm 10
       - run: npm install --global npm@^11.5.1
-      - run: npm ci
-      # Tested by the job prepare, on this commit
-      - run: npm run build
-      - name: Notes from CHANGELOG.md
-        run: |
-          awk -v version="$VERSION" '/^## /{ printing = ($2 == version) ; next } printing' CHANGELOG.md > notes.md
-          test -s notes.md || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
-          test "$(node -p 'require("./package.json").version')" = "$VERSION" || { echo "package.json is not at $VERSION"; exit 1; }
-      # First, because a version published on npm cannot be replaced: dist/ (bi-components.js, bi-components-host.js, echarts.js, ssf.js)
+      # First, because a version published on npm cannot be replaced. The tarball of the job tests: npm publishes a
+      # tarball as it is (no script, no build), with Trusted Publishing and provenance as for a folder
       - name: Publish on npm
         run: |
           # Already there (a rerun after the next step failed): go on to the tag and the release
-          if [ "$(npm view "bi-components@$(node -p 'require("./package.json").version')" version 2>/dev/null)" != "" ]; then
+          if [ "$(npm view "bi-components@$VERSION" version 2>/dev/null)" != "" ]; then
             echo "Already published on npm: skipped"
-          elif ! npm publish --access public 2> publish.log; then
+          elif ! npm publish "./npm-package/bi-components-$VERSION.tgz" --access public 2> publish.log; then
             cat publish.log
             # npm view can lag for minutes after a publish: a rerun then gets a 409, which means it is there
             grep -q "Cannot publish over previously" publish.log || exit 1
@@ -231,18 +299,6 @@ jobs:
       # The pure wheel carries the renderer of bi_components.outputs as one script, run by the system's node; the
       # wheel of each platform carries its own executable and needs no Node.
       - uses: astral-sh/setup-uv@v6
-      - uses: actions/download-artifact@v4
-        with:
-          name: wheels
-          path: python/dist
-      - name: The source distribution and the seven wheels, at the version
-        run: |
-          for file in "bi_components-$VERSION.tar.gz" "bi_components-$VERSION-py3-none-any.whl" \
-              $(for tag in manylinux_2_28_x86_64 manylinux_2_28_aarch64 macosx_11_0_arm64 macosx_11_0_x86_64 win_amd64 win_arm64; do echo "bi_components-$VERSION-py3-none-$tag.whl"; done); do
-            test -f "python/dist/$file" || { echo "No $file"; exit 1; }
-          done
-          test "$(ls python/dist | wc -l)" = 8 || { echo "python/dist holds more than the source distribution and the seven wheels"; exit 1; }
-          ls -l python/dist
       - name: Publish on PyPI
         # A version already on PyPI is skipped (a rerun after a later step failed). --check-url alone is not enough:
         # a wheel built again (Re-run all jobs) differs from the one published (the dates in the archive), and uv

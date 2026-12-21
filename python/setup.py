@@ -14,8 +14,9 @@
 
 - The renderer of `bi_components.outputs` (scripts/build_renderer.mjs), when BIC_RENDERER says which one to carry:
   `js` copies build/renderer/bic-render.cjs into src/bi_components/_bin/ (the pure wheel: it runs with the system's
-  node), `bin` copies the single executable build/renderer/bic-render (.exe) there (a platform wheel: no Node
-  needed; scripts/build_wheels.py puts the executable of each platform there in turn, and retags each wheel).
+  node), `bin` copies the single executable build/renderer/bic-render (.exe) there (a package for this platform, no
+  Node needed: `node scripts/build_renderer.mjs --sea`, docs/examples/server/Dockerfile). The platform wheels of PyPI
+  are made from the pure wheel instead, its executable in place of the bundle (scripts/build_wheels.py).
   Unset: none, the package uses the repository's.
 
 `python python/setup.py copy` makes the two copies only (dist/ and schema/ into src/bi_components), for the tests of a

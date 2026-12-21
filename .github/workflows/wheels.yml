@@ -2,12 +2,13 @@
 #
 # Every wheel is built by one Linux job (build), as on a base image we only copy our files onto: the official Node
 # binaries of each platform, at the version pinned with their sha256 in scripts/node_binaries.json (downloaded once,
-# kept in the cache), each with the same bundle of the renderer of bi_components.outputs injected
+# kept in the cache), each with the same bundle of the renderer of bi_components.outputs injected, side by side
 # (scripts/build_renderer.mjs --targets: a Node single executable application; the macOS ones signed again, ad hoc,
-# with rcodesign). Then the source distribution, the pure wheel (the bundle, run by the system's node) and one wheel
-# per platform (scripts/build_wheels.py), which fails when a wheel is over 95 MB (PyPI takes 100 MB per file), lacks
-# a built file, or when a platform wheel holds anything but the files of the pure wheel and its executable. No
-# release waits for a macOS or Windows runner.
+# with rcodesign, the official build of its release pinned with its sha256 in scripts/rcodesign.json, kept in the
+# cache too). Then the source distribution and the pure wheel (the bundle, run by the system's node), built once, and
+# one wheel per platform made from the pure wheel, its executable in place of the bundle (scripts/build_wheels.py),
+# which fails when a wheel is over 95 MB (PyPI takes 100 MB per file), lacks a built file, or when a platform wheel
+# holds anything but the files of the pure wheel and its executable. No release waits for a macOS or Windows runner.
 #
 # The wheels are tested where no Node is installed: the Linux x64 one in a container, by the job build; each other on
 # a machine of its platform (job machines), with node taken off the PATH.
@@ -37,11 +38,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # rcodesign (apple-codesign, crates.io), which signs the macOS executables from Linux: built from its source at
-  # this version, with its own lock file (--locked), and kept in the cache
-  APPLE_CODESIGN: 0.29.0
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -56,29 +52,23 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # The archives of the official Node binaries, downloaded once per version: build_renderer.mjs checks their
-      # sha256 against scripts/node_binaries.json at every build, from the cache or not
+      # The archives of the official Node binaries and of rcodesign, downloaded once per version: build_renderer.mjs
+      # checks their sha256 against scripts/node_binaries.json and scripts/rcodesign.json at every build, from the
+      # cache or not
       - if: inputs.wheels == 'all'
         uses: actions/cache@v4
         with:
-          path: build/node
-          key: node-binaries-${{ hashFiles('scripts/node_binaries.json') }}
-      - if: inputs.wheels == 'all'
-        id: rcodesign
-        uses: actions/cache@v4
-        with:
-          path: ~/rcodesign
-          key: rcodesign-${{ env.APPLE_CODESIGN }}-${{ runner.os }}-${{ runner.arch }}
-      - if: inputs.wheels == 'all' && steps.rcodesign.outputs.cache-hit != 'true'
-        run: cargo install apple-codesign --version "$APPLE_CODESIGN" --locked --root ~/rcodesign
+          path: |
+            build/node
+            build/rcodesign
+          key: renderer-binaries-${{ hashFiles('scripts/node_binaries.json', 'scripts/rcodesign.json') }}
       - name: Build dist/ and the renderer
         run: |
           npm ci && npm run build
-          export RCODESIGN="$HOME/rcodesign/bin/rcodesign"
           node scripts/build_renderer.mjs ${{ inputs.wheels == 'all' && '--targets' || '' }}
       - name: The wheels, each checked
         run: |
-          python -m pip install build wheel
+          python -m pip install -q build
           python scripts/build_wheels.py wheelhouse ${{ inputs.wheels == 'pure' && '--pure' || '' }}
       - name: The pure wheel, with the system's node
         run: |
@@ -95,6 +85,7 @@ jobs:
           path: |
             wheelhouse/*.whl
             wheelhouse/*.tar.gz
+          compression-level: 0  # wheels and the source distribution are archives already
           retention-days: 7
 
   # Each platform wheel, built above, on a machine of its platform, with node off the PATH: the weekly run and a run

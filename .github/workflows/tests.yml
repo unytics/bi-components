@@ -32,10 +32,10 @@ jobs:
   # The jobs: unit, python and docs always run. A change of docs only skips the others. A change of python and docs
   # only skips the JavaScript browser tests (browsers, evals) and supabase. On a pull request, every wheel is built (on
   # one Linux machine) when python/ or the renderer changes (scripts/build_renderer.mjs, build_wheels.py,
-  # node_binaries.json, scripts/renderer/, bin/render.mjs, src/outputs/, the lock file, wheels.yml), and the Linux x64
-  # one tested in a container; otherwise the pure wheel only, which carries the same bundle and is tested the same
-  # way. The test of each wheel on a machine of its platform (macOS, Windows, Linux arm64) waits for the weekly run:
-  # those runners can be scarce, and a pull request should not wait for them.
+  # node_binaries.json, rcodesign.json, scripts/renderer/, bin/render.mjs, src/outputs/, the lock file, wheels.yml),
+  # and the Linux x64 one tested in a container; otherwise the pure wheel only, which carries the same bundle and is
+  # tested the same way. The test of each wheel on a machine of its platform (macOS, Windows, Linux arm64) waits for the
+  # weekly run: those runners can be scarce, and a pull request should not wait for them.
   # No check is required to merge (main has no branch protection), and a skipped job counts as passed anyway.
   changes:
     runs-on: ubuntu-latest
@@ -53,7 +53,7 @@ jobs:
           DOCS: '^(docs/(guides|reference|compare|stylesheets|site_theme_overrides)/|docs/assets/(screenshots/)?[^/]*\.(png|jpe?g|webp|gif)$|docs/[^/]+\.md$|[^/]+\.md$|LICENSE$|\.github/ISSUE_TEMPLATE/|\.github/workflows/README\.md$)'
           PYTHON: '^(python/|docs/examples/(server|streamlit|open-webui|metricflow)/)'
           # The renderer the platform wheels carry, and how they are built (wheels.yml)
-          WHEELS: '^(python/|scripts/(build_renderer\.mjs|build_wheels\.py|node_binaries\.json)$|scripts/renderer/|bin/render\.mjs$|src/outputs/|package(-lock)?\.json$|\.github/workflows/wheels\.yml$)'
+          WHEELS: '^(python/|scripts/(build_renderer\.mjs|build_wheels\.py|node_binaries\.json|rcodesign\.json)$|scripts/renderer/|bin/render\.mjs$|src/outputs/|package(-lock)?\.json$|\.github/workflows/wheels\.yml$)'
           # The Docusaurus site of the examples (job apps): its folder, the library it bundles (src/, packages/react/,
           # and what builds dist/), how it is built, published and tested
           DOCUSAURUS: '^(docs/examples/docusaurus/|src/|packages/react/|packages/core\.js$|scripts/(build|build_apps)\.mjs$|scripts/(versioned_library|mkdocs_hooks)\.py$|tests/docusaurus\.e2e\.mjs$|package(-lock)?\.json$|\.github/workflows/tests\.yml$)'
