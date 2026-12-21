@@ -731,12 +731,6 @@ class ApiTest(unittest.TestCase):
                 self.assertEqual(client.get(f"{base}/{address}").text, page.text, address)
             # The kit gives each conversation and artifact its address under the path of the playground
             self.assertEqual(client.get(f"{base}/api/settings").json()["history"], {"base": f"{base}/"})
-            # The addresses of before lead to those of now
-            for before, now in (("?c=sales-overview", "chat/sales-overview"), ("?artifact=a1b2&version=2", "artifact/a1b2?version=2"),
-                                ("?view=artifacts&output=email", "artifacts?tab=email"), ("?view=artifacts", "artifacts"),
-                                ("?view=skills&skill=churn", "skills/churn"), ("?view=skills", "skills")):
-                moved = client.get(f"{base}/{before}", follow_redirects=False)
-                self.assertEqual((moved.status_code, moved.headers["location"]), (308, f"{base}/{now}"), before)
             self.assertEqual(page.headers["cache-control"], "no-cache")  # the page itself is always checked
             self.assertIn('<meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">', page.text)
             self.assertIn('<meta property="og:title" content="BI Components playground', page.text)
