@@ -289,7 +289,7 @@ jobs:
           elif ! npm publish "./npm-package/bi-components-$VERSION.tgz" --access public 2> publish.log; then
             cat publish.log
             # npm view can lag for minutes after a publish: a rerun then gets a 409, which means it is there
-            grep -q "Cannot publish over previously" publish.log || exit 1
+            grep -qiE "cannot publish over (the )?previously" publish.log || exit 1
             echo "Already published on npm (not yet visible to npm view): skipped"
           fi
       # The Python package (python/), on PyPI, published with uv: the source distribution and the wheels the job
