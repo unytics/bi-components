@@ -125,11 +125,10 @@
     :is(period-filter, value-filter, option-filter):is(:first-child, :not(:is(period-filter, value-filter, option-filter)) + *)
   ) { grid-column-start: 1; }
 
-  /* The card of a component: the surface of the components, a fine edge, no shadow */
-  :where(body, bi-dashboard, tab-group > section, bi-row) > :where(
-    bar-chart, line-chart, area-chart, pie-chart, doughnut-chart, scatter-chart, histogram-chart, heatmap-chart,
-    funnel-chart, waterfall-chart, data-table, score-card, bar-chart-grid, measures-explorer, tables-list, table-columns
-  ) {
+  /* The card of a component: the surface of the components, a fine edge, no shadow. [data-component]: any data
+     component once defined (src/components/base_chart.js, element.js), those of BIComponents.define included:
+     no list of tags to keep */
+  :where(body, bi-dashboard, tab-group > section, bi-row) > :where([data-component]) {
     background: var(--bic-bg, Canvas);
     border: 1px solid var(--bic-border, color-mix(in srgb, CanvasText 15%, transparent));
     border-radius: var(--bic-radius, .25rem);
