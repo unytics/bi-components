@@ -1277,6 +1277,10 @@ A `<bar-chart>` in a page of this bundle is an error: "`<bar-chart>` is not avai
 components (`<score-card>`, `<data-table>`, `<leaderboard-table>`, `<my-target-bars>`), or build the bundle again with
 `import 'bi-components/tags/bar-chart'`." In Python, `components=` takes the same file.
 
+The chat kit draws with it too, its visuals and its panel: `python -m bi_components chat --model my_models:ask
+--data docs/examples/data/orders.csv --bundle docs/examples/custom-bundle/build/bi-components-custom.js`. An MCP server takes its address and its manifest,
+`create_mcp_server(..., bundle_url=..., components=...)`: [In a conversation](../../reference/bundle.md#in-a-conversation).
+
 Everything about bundles: [A bundle of your own](../../reference/bundle.md).
 
 ---
@@ -5145,6 +5149,7 @@ defineAcme({ define });
 | Validator, reference, render on the command line | `npx bi-components validate page.html --components acme-components.mjs` (`reference`, `render` the same); with a bundle, `--bundle` its manifest too |
 | Render in Python (`Artifact.render`, `plan`) | `components=["acme-components.mjs"]`: the renderer of the wheel (`bic-render`) loads it, with no Node |
 | Validator and reference in Python (`Artifact.validate`, `engine.reference`, `create_mcp_server`) | `components="acme-components.json"`, written by `npx bi-components manifest --components acme-components.mjs > acme-components.json`, or the manifest of the bundle |
+| Chat kit, MCP App, Claude artifacts | `create_chat_app(..., bundle=...)`, `create_mcp_server(..., bundle_url=..., components=...)`: see [In a conversation](../reference/bundle.md#in-a-conversation) |
 | The Host and the conversation loop | `bundle` of `embedDashboard` and `createConversation`: the manifest of the bundle, or that JSON |
 
 The JSON is data: write it again whenever a definition changes, as the bundle. The images of the outputs need the module: a manifest alone draws your components as tables, and `render` refuses an image it cannot draw.
@@ -6578,6 +6583,7 @@ Serves the [chat kit](../guides/chat-kit.md) on your data, with Starlette: the p
 | `--engine module:attribute` | An engine of yours, or a function that returns one, instead of the file of measures (`measures`, the default). |
 | `--instructions text` | What the model is told of the data, after the instructions of the tools (`instructions=` of `create_chat_app`). |
 | `--title text` | The title of the page (`BI Components chat`). |
+| `--bundle bi/bi-components-acme.js` | A [bundle of your own](bundle.md#in-a-conversation), its manifest beside it: the visuals and the panel load it, the model writes its components (`bundle=` of `create_chat_app`). |
 | `--artifacts folder` | Where the dashboards the model saves are kept: a temporary folder by default. |
 | `--host`, `--port` | Where it listens (`127.0.0.1`, `8000`). |
 
@@ -10276,6 +10282,10 @@ In a page, load it as `bi-components.js`:
 <script src="/bi/bi-components-acme.js" defer></script>
 ```
 
+The validator and `embedDashboard` know this line as the one that loads the library, by the name of the file
+(`bi-components-<name>.js`, but not `bi-components-host.js`, `-chat.js`, `-outputs.js` or `-duckdb.js`): it is
+accepted in a sandbox, and a frame, which loads the bundle itself, leaves it out.
+
 In a Host, give its address and its manifest to [`embedDashboard`](embed-dashboard.md), and the manifest to the
 [conversation loop](generative-ai.md):
 
@@ -10292,13 +10302,31 @@ The validator, the reference and the outputs read the manifest everywhere:
 |---|---|
 | Command line | `bi-components validate page.html --bundle bi-components-acme.manifest.json`, the same for `reference` and `render`. The manifest holds data, not what draws: to draw an image of one of your components (email, PNG), `render` takes its module too, `--components acme-components.mjs`, as `components=[...]` of `Artifact.render` in Python. |
 | JavaScript | `validateDashboard(html, { bundle })`, `componentsReference(bundleManifest(bundle))`, `planOutputs(html, { bundle })` of `bi-components/render`. |
-| Python | `components=` takes the manifest of a bundle as that of `bi-components manifest`: `Artifact(html).validate(components="bi-components-acme.manifest.json")`, `engine.reference(components=...)`, `create_mcp_server(engine, components=...)`. |
+| Python | `components=` takes the manifest of a bundle as that of `bi-components manifest`: `Artifact(html).validate(components="bi-components-acme.manifest.json")`, `engine.reference(components=...)`. The apps of a conversation draw with the bundle too: [below](#in-a-conversation). |
 
 A tag of the library the bundle does not hold is an error, `not-in-bundle`: "`<bar-chart>` is not available in this
 bundle: write one of its components (...), or build the bundle again with `import
 'bi-components/tags/bar-chart'`." The reference a model reads lists the components of the bundle only, and the
 outputs ask nothing for the others. The manifest carries `contract`: one of another contract, or of none, is refused,
 with what to build again.
+
+## In a conversation
+
+Three places draw what a model writes. Each loads the bundle, so that a component the server accepts is drawn:
+
+| Where | How |
+|---|---|
+| The [chat kit](../guides/chat-kit.md) | `create_chat_app(engine, model, caller=..., bundle="public/bi/bi-components-acme.js")`, or `python -m bi_components chat --bundle public/bi/bi-components-acme.js`. The app serves the bundle and the files it loads under `bundle/`, nothing else of the folder; the visuals of the thread and the panel load it (`visual` and `dashboard` of `createChat`: `{ components, bundle }`); the server reads the manifest beside it. Not with `components=`: one source. |
+| The [interface of an MCP App](mcp-server.md) (Claude, ChatGPT...) | `create_mcp_server(engine, caller=..., bundle_url="https://cdn.jsdelivr.net/npm/@acme/bi-components@1.0.0/bi-components-acme.js", components="public/bi/bi-components-acme.manifest.json")`, both or neither. The client loads the interface, not your server: an https address, served with CORS (jsDelivr is), whose origin the server adds to the policy of the resource. Every frame loads the bundle, and `show_dashboard` checks a visual with its components. |
+| [Claude artifacts](claude-artifacts.md) | The same `bundle_url`: the reference tells the model to write it as the script line of a live dashboard. |
+
+claude.ai lets an artifact load scripts from a few public CDNs only (jsDelivr, cdnjs, unpkg): an address of your own
+is refused there. Publish the folder of the bundle as a public npm package (a `package.json` beside its files, then
+`npm publish --access public`), and give its jsDelivr address at an exact version,
+`https://cdn.jsdelivr.net/npm/@acme/bi-components@1.0.0/bi-components-acme.js`. The code of your components becomes
+public; your data never does: an artifact asks `run_queries` for its figures, with the rights of whoever opens it.
+Without a public package, the interface of an MCP App still draws with any https address, but a Claude artifact
+cannot hold your components.
 
 ## Components of the bundle, components of a dashboard
 
@@ -12533,7 +12561,7 @@ Address: https://unytics.io/bi-components/reference/python/conversation/
 # bi_components.mcp
 create_mcp_server(engine, *, caller, tools=None, instructions="", results=None, result_secret=None,
                   artifact_url=None, script=None, limits=None, clock=None, components=None,
-                  name=..., version=..., **server_options) -> FastMCP
+                  bundle_url=None, name=..., version=..., **server_options) -> FastMCP
 @dataclass(frozen=True)
 class ToolLimits(Limits):
     max_html: int = 200_000; max_shown: int = 120_000; max_state_bytes: int = 100_000; extract_rows: int = 20
@@ -12592,7 +12620,8 @@ app = mcp.http_app(path="/mcp", stateless_http=True, json_response=True)   # uvi
 | Errors | A `QueryError` of the engine is told to the model (a refusal it can correct); any other exception is logged (logger `bi_components`) and the model reads "the engine could not answer this query". |
 | `tools` | The tools of the server, in their order: names among `TOOLS` and your [`HostTool`](#caller)s. By default the four that read data, which need no store; `tools=[*TOOLS, HostTool(...)]` with the skills; `tools=[]` for none of them (a host with its own tools of data: the server has `run_queries`, and `save_artifact` with `artifact_url`). Then `run_queries`, always, and `save_artifact` with `artifact_url`. Checked at creation (`ValueError`): an unknown name (the message lists those of the package), `run_queries` or `save_artifact` (decided by the entry point: the message says what to write), a name twice, a `HostTool` with the name of a tool of the package, `show_dashboard` without `query_data`, `save_skill` without `get_skill`, two tools for one role. A server that lists its tools gets a new tool of the package only when it adds it. |
 | `instructions` | What the model is told besides the tools: the data, the habits of your company. Read after the instructions the package writes from `tools` (which never name a tool the server does not have: the data tool by its name, `describe_data` or the `HostTool` that replaces it), then a word of the skills with `get_skill`. `Agent` and `create_chat_app` give the model the same text. |
-| `components` | [Components of your own](../define.md#the-validator-and-the-reference): the file `bi-components manifest --components` writes. The reference the model reads lists them, and `save_artifact` checks them. |
+| `components` | [Components of your own](../define.md#the-validator-and-the-reference): the file `bi-components manifest --components` writes. The reference the model reads lists them, and `save_artifact` checks them. Or the manifest of a [bundle of your own](../bundle.md), with `bundle_url`. |
+| `bundle_url` | The https address of a [bundle of your own](../bundle.md#in-a-conversation), `bi-components-acme.js`, its manifest in `components` (both or neither: `ValueError`). Every frame of the interface loads it in place of `bi-components.js` (its origin is added to the policy of the resource, and a result carries no version), `show_dashboard` checks a visual with its components, and the reference tells the model to write it as the script line of a Claude artifact: on claude.ai, an address of jsDelivr (a public npm package). |
 | `clock()` | The time a result of `query_data` is computed at (`computed_at`, `2026-12-13T09:30:00Z`): now by default; your own for fixed times (tests, recordings). |
 | `name`, `version`, and the rest | Given to `FastMCP` (`website_url`, `icons`, `auth`...). `host_tools=`, `context=` and `system=` are gone: they raise `TypeError`, which says to write `tools=` or `instructions=`. |
 
@@ -12831,7 +12860,7 @@ A model that answers recorded steps, `{"text", "calls": [{"name", "arguments"}]}
 ``` python
 # bi_components.chat
 create_chat_app(engine, model, *, caller, tools=None, instructions="",
-                title="BI Components chat", max_steps=12, **server_options) -> Starlette
+                title="BI Components chat", max_steps=12, bundle=None, **server_options) -> Starlette
 create_chat_server(engine, *, caller, artifact_url, tools=None, instructions="", results=None, result_secret=None,
                    script=None, limits=None, clock=None, name=..., version=..., **server_options) -> FastMCP
 ```
@@ -12843,9 +12872,9 @@ app = create_chat_app(MeasuresEngine("measures.yaml", connection), {"Fast": ask_
                       instructions="The orders of the shop, one row per order.")
 ```
 
-`create_chat_app` is the ASGI app: `GET /`, the library under `static/` (`static_dir()`), `POST api/ask`, `POST api/queries` and `GET api/artifacts/{id}`. `caller(request)` (required) gives the [`Caller`](#caller) of whoever sent the Starlette `request`, by its session or token, once per request: `api/ask` hands it to every tool the model calls for that question, `api/queries` reads with its `rights` (with the engines of the package `Caller(rights=None)` reads every row; the engine runs in a thread, never in the event loop), and `api/artifacts/{id}` reads its `artifacts` (404 without a store or such an artifact, 403 when the store raises `Forbidden`). `tools` and `instructions` are those of `create_mcp_server`, the four tools that read data by default: add `SKILL_TOOLS` (`tools=TOOLS`; [Skills](skills.md): the prompt of each question lists the skills of whoever sent it) and your `HostTool`s. There is no Claude artifact in this page: its server never has `run_queries` (the panel asks `api/queries`) and always has `save_artifact`, after the tools of `tools` (its `artifact_url` is `api/artifacts/{id}` by default), with which a dashboard to filter, explore or keep is saved, then opened in the panel; the instructions the package writes and the description of `save_artifact` say so. Naming either in `tools` is a `ValueError`. `model` is a model (`ask`, as `Agent` takes it), or a dict of them by name, `{"Fast": ask_fast, "Deep": ask_deep}`: the page shows a choice of models, the first by default; the choice stays with its conversation and goes in each question (`"model": "Deep"` in the body of `api/ask`; another name is a 400 that names those of the app). `server_options` go to `create_chat_server` (`limits`...). `context=`, `system=` and `name=` are gone: `TypeError`, which says what to write.
+`create_chat_app` is the ASGI app: `GET /`, the library under `static/` (`static_dir()`), `POST api/ask`, `POST api/queries` and `GET api/artifacts/{id}`. `caller(request)` (required) gives the [`Caller`](#caller) of whoever sent the Starlette `request`, by its session or token, once per request: `api/ask` hands it to every tool the model calls for that question, `api/queries` reads with its `rights` (with the engines of the package `Caller(rights=None)` reads every row; the engine runs in a thread, never in the event loop), and `api/artifacts/{id}` reads its `artifacts` (404 without a store or such an artifact, 403 when the store raises `Forbidden`). `tools` and `instructions` are those of `create_mcp_server`, the four tools that read data by default: add `SKILL_TOOLS` (`tools=TOOLS`; [Skills](skills.md): the prompt of each question lists the skills of whoever sent it) and your `HostTool`s. There is no Claude artifact in this page: its server never has `run_queries` (the panel asks `api/queries`) and always has `save_artifact`, after the tools of `tools` (its `artifact_url` is `api/artifacts/{id}` by default), with which a dashboard to filter, explore or keep is saved, then opened in the panel; the instructions the package writes and the description of `save_artifact` say so. Naming either in `tools` is a `ValueError`. `model` is a model (`ask`, as `Agent` takes it), or a dict of them by name, `{"Fast": ask_fast, "Deep": ask_deep}`: the page shows a choice of models, the first by default; the choice stays with its conversation and goes in each question (`"model": "Deep"` in the body of `api/ask`; another name is a 400 that names those of the app). `bundle` is the path of a [bundle of your own](../bundle.md#in-a-conversation), `bi-components-acme.js` as `bi-components bundle` writes it: the app serves it and the files it loads under `bundle/` (nothing else of its folder), the visuals of the thread and the panel load it in place of `bi-components.js`, and the server reads its manifest, `bi-components-acme.manifest.json` beside it. `components=` too is a `TypeError`; `components=` the manifest of a bundle without `bundle` is a `ValueError`: its components would be accepted and never drawn. `server_options` go to `create_chat_server` (`limits`...). `context=`, `system=` and `name=` are gone: `TypeError`, which says what to write.
 
-`create_chat_server` is that server alone, for a chat page of yours that opens the saved dashboards in its own panel (with [`Agent`](#agent)): the options of `create_mcp_server`, `artifact_url(saved)` required (the address your panel opens), no `run_queries`, always `save_artifact`, and instructions that say there is no Claude artifact in the page.
+`create_chat_server` is that server alone, for a chat page of yours that opens the saved dashboards in its own panel (with [`Agent`](#agent)): the options of `create_mcp_server`, `artifact_url(saved)` required (the address your panel opens), no `run_queries`, always `save_artifact`, and instructions that say there is no Claude artifact in the page. With a bundle, your page gives it to `mountVisual` and `mountArtifactPanel` (`visual` and `dashboard` of `createChat`), and the server takes its manifest in `components`: `show_dashboard` then checks a visual with its components. No `bundle_url`: `TypeError`.
 
 The sidebar of the page (`createChat` with [`sidebar: true`](../generative-ai.md#createchat)) reads these routes, each on a store of the caller, read once per request. Who owns what is the store's: give each person theirs in `caller(request)`.
 
@@ -14828,7 +14857,7 @@ The server has the four tools that read data by default, the two of the skills w
 | `save_artifact({ title, html, artifact })` | the model, only when the person asks (`visibility: ["model"]`, not read-only); with `artifact_url` | Saves the HTML of a Claude artifact in the store of the caller (`Caller.artifacts`): see [Save an artifact](claude-artifacts.md#save-it-in-your-application). |
 | `get_skill({ id })`, `save_skill({ name, description, markdown, id })` | the model; when `tools` names them (`TOOLS`, `SKILL_TOOLS`) | Read a skill of the caller by id (without an id, the list of their skills), and save one of theirs: see [Skills](python/skills.md#skills). |
 | The tools of your application | the model; `tools` | Each a `HostTool`, called with the arguments of the model, once checked against its schema, and the caller: see [Caller and host tools](#caller-and-host-tools). |
-| `ui://bi-components/dashboard.html` | the client | The interface: a small page that loads `bi-components-host.js` from the server itself and calls `showMcpDashboard`. Its policy (`_meta.ui.csp.resourceDomains`, which the specification applies to scripts, stylesheets, images and fonts) names the origin of the server, and jsDelivr for the [version of a result](#size-and-version-of-a-result). |
+| `ui://bi-components/dashboard.html` | the client | The interface: a small page that loads `bi-components-host.js` from the server itself and calls `showMcpDashboard`. Its policy (`_meta.ui.csp.resourceDomains`, which the specification applies to scripts, stylesheets, images and fonts) names the origin of the server, and jsDelivr for the [version of a result](#size-and-version-of-a-result). With `bundle_url`, every frame loads a [bundle of your own](bundle.md#in-a-conversation) instead, from its origin, added to the policy. |
 | `PUBLIC_URL/artifacts/{id}`, `PUBLIC_URL/api/queries` | a browser | The page of a saved artifact, a Host that shows it in the sandboxed frame of `embedDashboard`, and the queries of the frame, with the protocol of `<source-api>`: the same function as `run_queries`. |
 
 
@@ -15629,7 +15658,7 @@ The period follows the calendar: `this_month` is always the current month, and t
 
 No source tag: where `window.claude.use` exists and the page names no source (`<source-api>`, `<source-table>`, `<source-cube>`, `<source-supabase>`), `bi-components.js` installs the connector of Claude itself. It asks `mcp.listTools()` and sends the queries to the first connector whose tools include `run_queries` (the servers of the artifact itself, `kind: "artifact"`, are left out); there is no tag nor attribute to name another. When none has it, the components and a status bar at the top of the page say so ("None of your connectors answers run_queries..."), with "Retry". DuckDB-WASM is never installed in such a page. A `<source-view>` is no source: its view goes with each table-mode query on its name, as `view: { sql, date_column }` (the shape `run_queries` of the example server takes, checked again at each run by `ViewRegistry.engine`). `claude.use("mcp")` can take up to a minute to answer `null` in a viewer that never answers: past 90 s (30 s for `listTools()`), the page says where to open the dashboard rather than wait.
 
-The same HTML works unchanged in a frame of `embedDashboard`, a Claude artifact, a page saved by `save_artifact` and a plain page: the validators, in JavaScript and Python, accept the script line and a `<link rel="stylesheet" href=".../layout.css">`, and `embedDashboard` removes both before the dashboard goes into its frame, which has its own; any other script with an address is reported as before. In a page of its own (an artifact, a plain HTML page), `bi-components.js` adds `layout.css` and the font Inter from its own folder, unless the page links a `layout.css` itself: the dashboard looks as in the frame. The browser test `the same HTML` (`tests/e2e/run.mjs`) shows one fragment in `embedDashboard`, a page with a fake `window.claude` and a plain page.
+The same HTML works unchanged in a frame of `embedDashboard`, a Claude artifact, a page saved by `save_artifact` and a plain page: the validators, in JavaScript and Python, accept the script line and a `<link rel="stylesheet" href=".../layout.css">`, and `embedDashboard` removes both before the dashboard goes into its frame, which has its own; any other script with an address is reported as before. A [bundle of your own](bundle.md#in-a-conversation) (`bi-components-acme.js`) is that line too: `create_mcp_server(..., bundle_url=...)` makes the reference write its address, which claude.ai loads only from a public CDN (a public npm package, on jsDelivr). In a page of its own (an artifact, a plain HTML page), `bi-components.js` adds `layout.css` and the font Inter from its own folder, unless the page links a `layout.css` itself: the dashboard looks as in the frame. The browser test `the same HTML` (`tests/e2e/run.mjs`) shows one fragment in `embedDashboard`, a page with a fake `window.claude` and a plain page.
 
 ## The capability
 

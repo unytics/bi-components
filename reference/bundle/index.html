@@ -3613,6 +3613,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#in-a-conversation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In a conversation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#components-of-the-bundle-components-of-a-dashboard" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4683,6 +4694,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#in-a-conversation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In a conversation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#components-of-the-bundle-components-of-a-dashboard" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4776,6 +4798,9 @@ imported (import a library that needs the page inside <code>render</code> or <co
 <p>In a page, load it as <code>bi-components.js</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"/bi/bi-components-acme.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
+<p>The validator and <code>embedDashboard</code> know this line as the one that loads the library, by the name of the file
+(<code>bi-components-&lt;name&gt;.js</code>, but not <code>bi-components-host.js</code>, <code>-chat.js</code>, <code>-outputs.js</code> or <code>-duckdb.js</code>): it is
+accepted in a sandbox, and a frame, which loads the bundle itself, leaves it out.</p>
 <p>In a Host, give its address and its manifest to <a href="../embed-dashboard/"><code>embedDashboard</code></a>, and the manifest to the
 <a href="../generative-ai/">conversation loop</a>:</p>
 <div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">bundle</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="s1">'/bi/bi-components-acme.manifest.json'</span><span class="p">)).</span><span class="nx">json</span><span class="p">();</span>
@@ -4802,7 +4827,7 @@ imported (import a library that needs the page inside <code>render</code> or <co
 </tr>
 <tr>
 <td>Python</td>
-<td><code>components=</code> takes the manifest of a bundle as that of <code>bi-components manifest</code>: <code>Artifact(html).validate(components="bi-components-acme.manifest.json")</code>, <code>engine.reference(components=...)</code>, <code>create_mcp_server(engine, components=...)</code>.</td>
+<td><code>components=</code> takes the manifest of a bundle as that of <code>bi-components manifest</code>: <code>Artifact(html).validate(components="bi-components-acme.manifest.json")</code>, <code>engine.reference(components=...)</code>. The apps of a conversation draw with the bundle too: <a href="#in-a-conversation">below</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -4811,6 +4836,37 @@ bundle: write one of its components (...), or build the bundle again with <code>
 'bi-components/tags/bar-chart'</code>." The reference a model reads lists the components of the bundle only, and the
 outputs ask nothing for the others. The manifest carries <code>contract</code>: one of another contract, or of none, is refused,
 with what to build again.</p>
+<h2 id="in-a-conversation">In a conversation<a class="headerlink" href="#in-a-conversation" title="Permanent link">¶</a></h2>
+<p>Three places draw what a model writes. Each loads the bundle, so that a component the server accepts is drawn:</p>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The <a href="../../guides/chat-kit/">chat kit</a></td>
+<td><code>create_chat_app(engine, model, caller=..., bundle="public/bi/bi-components-acme.js")</code>, or <code>python -m bi_components chat --bundle public/bi/bi-components-acme.js</code>. The app serves the bundle and the files it loads under <code>bundle/</code>, nothing else of the folder; the visuals of the thread and the panel load it (<code>visual</code> and <code>dashboard</code> of <code>createChat</code>: <code>{ components, bundle }</code>); the server reads the manifest beside it. Not with <code>components=</code>: one source.</td>
+</tr>
+<tr>
+<td>The <a href="../mcp-server/">interface of an MCP App</a> (Claude, ChatGPT...)</td>
+<td><code>create_mcp_server(engine, caller=..., bundle_url="https://cdn.jsdelivr.net/npm/@acme/bi-components@1.0.0/bi-components-acme.js", components="public/bi/bi-components-acme.manifest.json")</code>, both or neither. The client loads the interface, not your server: an https address, served with CORS (jsDelivr is), whose origin the server adds to the policy of the resource. Every frame loads the bundle, and <code>show_dashboard</code> checks a visual with its components.</td>
+</tr>
+<tr>
+<td><a href="../claude-artifacts/">Claude artifacts</a></td>
+<td>The same <code>bundle_url</code>: the reference tells the model to write it as the script line of a live dashboard.</td>
+</tr>
+</tbody>
+</table>
+<p>claude.ai lets an artifact load scripts from a few public CDNs only (jsDelivr, cdnjs, unpkg): an address of your own
+is refused there. Publish the folder of the bundle as a public npm package (a <code>package.json</code> beside its files, then
+<code>npm publish --access public</code>), and give its jsDelivr address at an exact version,
+<code>https://cdn.jsdelivr.net/npm/@acme/bi-components@1.0.0/bi-components-acme.js</code>. The code of your components becomes
+public; your data never does: an artifact asks <code>run_queries</code> for its figures, with the rights of whoever opens it.
+Without a public package, the interface of an MCP App still draws with any https address, but a Claude artifact
+cannot hold your components.</p>
 <h2 id="components-of-the-bundle-components-of-a-dashboard">Components of the bundle, components of a dashboard<a class="headerlink" href="#components-of-the-bundle-components-of-a-dashboard" title="Permanent link">¶</a></h2>
 <p>Both are definitions of <a href="../define/"><code>BIComponents.define</code></a>. A component of the bundle is written once by a developer of
 the company, for every dashboard; one in a <code>&lt;script&gt;</code> of a dashboard is written by its author, a model included, for that

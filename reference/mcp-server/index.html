@@ -4859,7 +4859,7 @@
 <tr>
 <td><code>ui://bi-components/dashboard.html</code></td>
 <td>the client</td>
-<td>The interface: a small page that loads <code>bi-components-host.js</code> from the server itself and calls <code>showMcpDashboard</code>. Its policy (<code>_meta.ui.csp.resourceDomains</code>, which the specification applies to scripts, stylesheets, images and fonts) names the origin of the server, and jsDelivr for the <a href="#size-and-version-of-a-result">version of a result</a>.</td>
+<td>The interface: a small page that loads <code>bi-components-host.js</code> from the server itself and calls <code>showMcpDashboard</code>. Its policy (<code>_meta.ui.csp.resourceDomains</code>, which the specification applies to scripts, stylesheets, images and fonts) names the origin of the server, and jsDelivr for the <a href="#size-and-version-of-a-result">version of a result</a>. With <code>bundle_url</code>, every frame loads a <a href="../bundle/#in-a-conversation">bundle of your own</a> instead, from its origin, added to the policy.</td>
 </tr>
 <tr>
 <td><code>PUBLIC_URL/artifacts/{id}</code>, <code>PUBLIC_URL/api/queries</code></td>

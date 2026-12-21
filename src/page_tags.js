@@ -5,8 +5,10 @@
 // before the dashboard goes into its frame (withoutPageTags). Any other script or stylesheet is checked as before.
 // Pure: no DOM.
 
-// The file, in any folder, with a query or an anchor: bi-components.js (or .min.js), layout.css
-const LIBRARY_SCRIPT = /(?:^|\/)bi-components(?:\.min)?\.js(?:[?#].*)?$/i;
+// The file, in any folder, with a query or an anchor: bi-components.js (or .min.js), a bundle of your own
+// (bi-components-acme.js, which `bi-components bundle` names so), layout.css. Not the other files of dist/:
+// bi-components-host.js, -chat.js, -outputs.js and -duckdb.js
+const LIBRARY_SCRIPT = /(?:^|\/)bi-components(?:-(?!(?:host|chat|outputs|duckdb)(?:\.min)?\.js)[\w.-]+?)?(?:\.min)?\.js(?:[?#].*)?$/i;
 const LAYOUT_STYLESHEET = /(?:^|\/)layout(?:\.min)?\.css(?:[?#].*)?$/i;
 
 export const isLibraryScript = (address) => LIBRARY_SCRIPT.test(String(address ?? '').trim());

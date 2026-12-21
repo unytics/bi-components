@@ -4751,6 +4751,9 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>reference<span c
 <p>A <code>&lt;bar-chart&gt;</code> in a page of this bundle is an error: "<code>&lt;bar-chart&gt;</code> is not available in this bundle: write one of its
 components (<code>&lt;score-card&gt;</code>, <code>&lt;data-table&gt;</code>, <code>&lt;leaderboard-table&gt;</code>, <code>&lt;my-target-bars&gt;</code>), or build the bundle again with
 <code>import 'bi-components/tags/bar-chart'</code>." In Python, <code>components=</code> takes the same file.</p>
+<p>The chat kit draws with it too, its visuals and its panel: <code>python -m bi_components chat --model my_models:ask
+--data docs/examples/data/orders.csv --bundle docs/examples/custom-bundle/build/bi-components-custom.js</code>. An MCP server takes its address and its manifest,
+<code>create_mcp_server(..., bundle_url=..., components=...)</code>: <a href="../../../reference/bundle/#in-a-conversation">In a conversation</a>.</p>
 <p>Everything about bundles: <a href="../../../reference/bundle/">A bundle of your own</a>.</p>
 
 
