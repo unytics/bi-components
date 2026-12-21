@@ -11,6 +11,7 @@
 //   node scripts/e2e_timings.mjs ...     refreshes timings.json from the logs of runs (see the script)
 
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -18,6 +19,20 @@ import { pathToFileURL } from 'node:url';
 import { launch, startServer, open, settle, dashboardFrame, HELPERS, ROOT } from './harness.mjs';
 import { assignShards, readTimings } from './shards.mjs';
 
+// JOBS=4: the checks of this part shared between 4 processes, each with its own browser and its own server
+const jobs = Number(process.env.JOBS || 1);
+if (jobs > 1) {
+  const [part, of] = (process.env.SHARD || '1/1').split('/').map(Number);
+  const codes = await Promise.all(Array.from({ length: jobs }, (_, job) => new Promise((resolve) => {
+    const child = spawn(process.execPath, [new URL(import.meta.url).pathname], {
+      env: { ...process.env, JOBS: '1', SHARD: `${(part - 1) * jobs + job + 1}/${of * jobs}` }, stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    let output = '';
+    child.stdout.on('data', (data) => { output += data; });
+    child.on('close', (code) => { process.stdout.write(output); resolve(code ?? 1); });
+  })));
+  process.exit(codes.some(Boolean) ? 1 : 0);
+}
 const session = await launch();
 if (!session) {
   console.log('Playwright is not installed: end-to-end tests skipped.');

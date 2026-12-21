@@ -1,0 +1,33 @@
+# Temporary: measures the browser tests in parallel on one machine. Never merged.
+name: tmp-bench
+on:
+  push:
+    branches: [claude/faster-tests]
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --user 1001
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+        jobs: [2, 3, 4, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm install --no-save playwright@1.63.0
+      - run: npm run build && npm run build:examples
+      - run: nproc; free -g; time node tests/e2e/run.mjs
+        shell: bash
+        env:
+          BROWSER: ${{ matrix.browser }}
+          JOBS: ${{ matrix.jobs }}
+          HOME: /home/pwuser
