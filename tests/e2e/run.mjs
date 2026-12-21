@@ -5580,11 +5580,14 @@ await check('data table · links from a sandboxed dashboard: only with links, op
     assert.equal(opened[1]?.url(), 'https://shop.example.com/stores/M003%2F..%2Fadmin');
 
     step('requests a script of the dashboard writes itself: refused and reported');
-    for (const hostile of ['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'https://shop.example.com.evil.com/stores/', 'https://shop.example.com@evil.com/stores/', 'https://evil.com/?https://shop.example.com/stores/']) {
+    // postMessage is delivered later, from another process: the clock moves only once the Host has refused the
+    // request before, else two requests could meet the same second and one be refused as too many links
+    const hostiles = ['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'https://shop.example.com.evil.com/stores/', 'https://shop.example.com@evil.com/stores/', 'https://evil.com/?https://shop.example.com/stores/'];
+    for (const [index, hostile] of hostiles.entries()) {
       await passHostTime(page, 1100);
       await post(frame, hostile);
+      await page.waitForFunction((count) => window.errors.length === count, index + 1);
     }
-    await page.waitForFunction(() => window.errors.length === 5);
     assert.deepEqual(opened.length, 2);
     const errors = await page.evaluate(() => window.errors);
     assert.ok(errors.every((message) => /^Rejected OPEN_REQ: (Not an http or https address|not an address this Host opens|An address with a user)/.test(message)), errors.join('\n'));
