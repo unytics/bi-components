@@ -49,13 +49,17 @@ export const DRAWING_MODULES = ['base_chart', 'echarts', 'element', 'datatable',
 
 const LIST = path.join('src', 'components', 'index.js');
 const isRelative = (specifier) => specifier.startsWith('./') || specifier.startsWith('../');
+// A package (a peer dependency, a library from jsDelivr), not an entry nor a file: on Windows an absolute path
+// (D:\\a\\...) starts with neither . nor /, so the filter alone would take the entries for packages
+const isPackage = (args) => args.kind !== 'entry-point' && !path.isAbsolute(args.path);
+const packagesOutside = (b) => b.onResolve({ filter: /^[^./]/ }, (args) => (isPackage(args) ? { path: args.path, external: true } : undefined));
 
 // The modules of the package (absolute paths) that import the list of the components, directly or not
 async function readersOfTheComponents(root, entries) {
   const result = await build({
     entryPoints: entries.map((entry) => path.join(root, entry)), bundle: true, write: false, metafile: true, format: 'esm',
     outdir: path.join(root, '.lib-graph'), splitting: true, logLevel: 'silent', absWorkingDir: root,
-    plugins: [{ name: 'only-the-package', setup(b) { b.onResolve({ filter: /^[^./]/ }, (args) => ({ path: args.path, external: true })); } }],
+    plugins: [{ name: 'only-the-package', setup: packagesOutside }],
   });
   const imports = new Map(Object.entries(result.metafile.inputs).map(([file, input]) => [path.resolve(root, file), input.imports.filter((one) => !one.external).map((one) => path.resolve(root, one.path))]));
   const list = path.resolve(root, LIST);
@@ -96,7 +100,7 @@ export async function buildLib(root, outdir = path.join(root, 'dist', 'lib')) {
           name: 'the-rest-from-src',
           setup(b) {
             // A package (a peer dependency, a library from jsDelivr): as written
-            b.onResolve({ filter: /^[^./]/ }, (args) => ({ path: args.path, external: true }));
+            packagesOutside(b);
             // A module of the package that does not read the components: the one of src/ (or packages/), by its path
             b.onResolve({ filter: /^\.\.?\// }, (args) => {
               const file = path.resolve(args.resolveDir, args.path);
@@ -124,7 +128,7 @@ export async function measureEntries(root) {
     const result = await build({
       entryPoints: [path.join(root, exported[name])], bundle: true, minify: true, format: 'esm', platform: 'neutral', write: false, metafile: true,
       logLevel: 'silent', absWorkingDir: root,
-      plugins: [{ name: 'packages-outside', setup(b) { b.onResolve({ filter: /^[^./]/ }, (args) => ({ path: args.path, external: true })); } }],
+      plugins: [{ name: 'packages-outside', setup: packagesOutside }],
     });
     const bytes = result.outputFiles[0].contents;
     sizes[`bi-components/${name.slice(2)}`] = { bytes: bytes.length, gzip: gzipSync(bytes, { level: 9 }).length, inputs: Object.keys(result.metafile.inputs).map((file) => path.relative(root, path.resolve(root, file)).split(path.sep).join('/')) };
