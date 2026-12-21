@@ -252,9 +252,8 @@ class Playground:
     @staticmethod
     def shown(conversation: Conversation) -> dict:
         """A conversation as the page reads it: its id, title and engine, its messages, and the history."""
-        metadata = {key: value for key, value in conversation.metadata.items() if key != "history"}
-        return {"id": conversation.id, "title": conversation.title, **metadata, "messages": conversation.messages,
-                "history": conversation.metadata.get("history", [])}
+        return {"id": conversation.id, "title": conversation.title, **conversation.metadata, "messages": conversation.messages,
+                "history": conversation.history}
 
     @cached_property
     def recorded_conversations(self) -> list[dict]:

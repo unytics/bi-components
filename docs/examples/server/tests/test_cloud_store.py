@@ -27,7 +27,7 @@ from auth import User  # noqa: E402
 from bi_components import Artifact, Conversation  # noqa: E402
 from cloud_store import Datastore, DatastoreArtifactStore, DatastoreConversationStore, DatastoreLog, DatastoreSkillStore  # noqa: E402
 from bi_components import Skill  # noqa: E402
-from bi_components.errors import Forbidden, NotFound, SkillError  # noqa: E402
+from bi_components.errors import Forbidden, Invalid, NotFound, SkillError  # noqa: E402
 from identity import load_settings  # noqa: E402
 from sending import destinations_of, run_schedules, set_schedule  # noqa: E402
 from usage import QuotaError, Usage  # noqa: E402
@@ -156,6 +156,15 @@ class DatastoreTest(unittest.TestCase):
         self.assertTrue(store.delete(later.id))
         self.assertFalse(store.delete(later.id))
         self.assertIsNone(store.get(later.id))
+        # one kept before 1.34 (the history of the model in its metadata): listed, refused when opened with what to
+        # do, deleted
+        old = {key: value for key, value in Conversation(id="old", title="Old").to_dict().items() if key not in ("history", "model")}
+        old["metadata"] = {"history": [], "engine": "measures"}
+        self.db.put(store._path("old"), {"title": "Old", "seq": 0, "artifacts": "[]", "message_count": 0, "body": json.dumps(old)})
+        self.assertEqual([(summary.id, summary.metadata) for summary in store.list()], [(conversation.id, {}), ("old", {})])
+        with self.assertRaisesRegex(Invalid, "saved before BI Components 1.34"):
+            store.get("old")
+        self.assertTrue(store.delete("old"))
 
     def test_skills(self):
         """The personal skills of a user: one entity each under their user, listed by one ancestor query, the markdown

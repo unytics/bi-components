@@ -1026,8 +1026,8 @@ def recorded_versions(folder: Path) -> dict[tuple[str, int], dict]:
 
 def record(agent, conversation: dict, now) -> "Conversation":
     """A conversation, through the loop and the tools of a connected model (agent.py): its steps are those of a
-    recorded model. Its messages are what the page shows of each answer; its metadata keeps the history a model reads
-    to go on (`history`), and the engine; its artifacts, those save_artifact saved."""
+    recorded model. Its messages are what the page shows of each answer; its history, what a model reads to go on;
+    its metadata, the engine and whether it is certified; its artifacts, those save_artifact saved."""
     from bi_components import Conversation
     from bi_components.testing import recorded_model
 
@@ -1045,7 +1045,7 @@ def record(agent, conversation: dict, now) -> "Conversation":
         for part in answer["parts"]:
             if part["type"] == "artifact":
                 written.add_artifact(agent.artifacts.get(part["id"], part["version"]))
-    written.metadata["history"] = history
+    written.history = history
     return written
 
 

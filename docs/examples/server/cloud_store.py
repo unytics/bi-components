@@ -189,14 +189,14 @@ class DatastoreConversationStore(ConversationStore):
 
     def write(self, conversation: Conversation) -> None:
         summary = ConversationSummary.of(conversation).to_dict()
-        self.db.put(self._path(conversation.id), {**summary, "artifacts": json.dumps(summary["artifacts"]), "listed": json.dumps(summary["listed"], ensure_ascii=False),
+        self.db.put(self._path(conversation.id), {**summary, "artifacts": json.dumps(summary["artifacts"]), "metadata": json.dumps(summary["metadata"], ensure_ascii=False),
                                                   "seq": _seq(), "body": json.dumps(conversation.to_dict(), ensure_ascii=False)},
-                    unindexed=("body", "artifacts", "listed", "title"))
+                    unindexed=("body", "artifacts", "metadata", "title"))
 
     def summaries(self) -> list[tuple[int, ConversationSummary]]:
         return [(int(values.get("seq") or 0), ConversationSummary.from_dict({key: value for key, value in values.items() if key != "body"}
                                                                              | {"id": name, "artifacts": json.loads(values.get("artifacts") or "[]"),
-                                                                                "listed": json.loads(values.get("listed") or "{}")}))
+                                                                                "metadata": json.loads(values.get("metadata") or "{}")}))
                 for name, values in self.db.children(self.parent, "Conversation")]
 
     def remove(self, conversation_id: str) -> bool:

@@ -145,7 +145,7 @@ class ArtifactStore:
 # bi_components
 @dataclass
 class Conversation:
-    id: str; title: str; messages: list[dict]; artifacts: list[dict]; metadata: dict; listed: dict
+    id: str; title: str; messages: list[dict]; artifacts: list[dict]; metadata: dict; history: list[dict]; model: str | None
     def add_message(self, message) -> dict
     def add_artifact(self, artifact) -> None           # {"id", "version"}
 class ConversationStore:  # FileSystemConversationStore(root), MemoryConversationStore()
@@ -156,7 +156,7 @@ class ConversationStore:  # FileSystemConversationStore(root), MemoryConversatio
     # the extension points: read, write, summaries, remove; now(), for fixed times
 ```
 
-A `Conversation` has `id`, `title`, `messages` (JSON objects with a `role`, in the format of your model), `artifacts` (`{"id", "version"}`), `metadata` (what the loop keeps with it: the kit puts the `history` and the `model` there), `listed` (a small JSON object given with it in the list: the kit keeps there the `metadata` a host gives a conversation, [at most 16 KB](conversation.md#routes)), `created_at`, `updated_at`. It is saved with `"contract": 2` (`to_dict()`), and read again only with it: `from_dict()`, and so `get()`, raise `Invalid` for a conversation of another contract, or of none, saved by another version of BI Components, with what to do. `ConversationStore.list()` gives a `ConversationSummary` of each, the most recently saved first, without its messages: `id`, `title`, `created_at`, `updated_at`, `message_count`, `artifacts`, `listed`.
+A `Conversation` has `id`, `title`, `messages` (JSON objects with a `role`, in the format of your model), `artifacts` (`{"id", "version"}`), `metadata` (a small JSON object of your application, saved as it is and given with it in the list too: the kit keeps there the `metadata` a host gives a conversation, [at most 16 KB](conversation.md#routes)), `history` (what the model reads to go on: the `history` of the last `Turn`), `model` (the name of the model chosen, or `None`), `created_at`, `updated_at`. It is saved with `"contract": 2` (`to_dict()`), and read again only with it: `from_dict()`, and so `get()`, raise `Invalid` for a conversation of another contract, or of none, saved by another version of BI Components, or saved before 1.34 without `history` (its `metadata` held the history and the model), with what to do. `ConversationStore.list()` gives a `ConversationSummary` of each, the most recently saved first, without its messages: `id`, `title`, `created_at`, `updated_at`, `message_count`, `artifacts`, `metadata`.
 
 ### Pages of a list { #page }
 

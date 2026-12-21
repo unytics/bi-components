@@ -377,7 +377,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
     async def conversations_list(request: Request) -> Response:
         def read(store: Any, _who: Caller) -> dict:
             page = store.list(**_page_of(request))
-            return {"conversations": [_summary_json(item) for item in page], "next_cursor": page.next_cursor}
+            return {"conversations": [item.to_dict() for item in page], "next_cursor": page.next_cursor}
 
         return await on_store(request, "conversations", read)
 
@@ -543,7 +543,7 @@ def _conversation_of(conversation_id: str, body: Any, *, created_at: str | None 
     """The conversation a page saves (PUT api/conversations/{id}): `{contract, title, messages, history, model,
     metadata}`, as `createChat` holds it. The messages are the page's (`{role, text}` and `{role, parts}`), kept as
     they are; the artifacts saved in it are linked (`Conversation.artifacts`) from their parts; `metadata`, the host's,
-    is kept as it is (`Conversation.listed`). Raises ValueError."""
+    is kept as it is (`Conversation.metadata`). Raises ValueError."""
     if not isinstance(body, dict):
         raise ValueError('The body is {"contract": %d, "title", "messages", "history", "model", "metadata"}' % CONTRACT)
     if not _is_contract(body.get("contract")):
@@ -566,7 +566,7 @@ def _conversation_of(conversation_id: str, body: Any, *, created_at: str | None 
                     and type(part.get("version")) is int and {"id": part["id"], "version": part["version"]} not in links:
                 links.append({"id": part["id"], "version": part["version"]})
     return Conversation(id=conversation_id, title=_title_of(body.get("title", "")), messages=messages, artifacts=links,
-                        metadata={"history": history, "model": model}, listed=_metadata_of(body.get("metadata", {})),
+                        history=history, model=model, metadata=_metadata_of(body.get("metadata", {})),
                         **({"created_at": created_at} if created_at else {}))
 
 
@@ -590,21 +590,13 @@ def _changed(conversation: Conversation, body: Any) -> None:
     if "title" in body:
         conversation.title = _title_of(body["title"], required=True)
     if "metadata" in body:
-        conversation.listed = _metadata_of(body["metadata"])
-
-
-def _summary_json(summary: Any) -> dict:
-    """A conversation of GET api/conversations: its `ConversationSummary`, its `listed` given as `metadata`."""
-    item = summary.to_dict()
-    item["metadata"] = item.pop("listed")
-    return item
+        conversation.metadata = _metadata_of(body["metadata"])
 
 
 def _conversation_json(conversation: Conversation) -> dict:
     """A saved conversation, as the page opens it (GET api/conversations/{id}): what it saved, with `contract`."""
     return {"contract": CONTRACT, "id": conversation.id, "title": conversation.title, "messages": conversation.messages,
-            "history": conversation.metadata.get("history", []), "model": conversation.metadata.get("model"),
-            "metadata": conversation.listed, "created_at": conversation.created_at, "updated_at": conversation.updated_at}
+            "history": conversation.history, "model": conversation.model, "metadata": conversation.metadata, "created_at": conversation.created_at, "updated_at": conversation.updated_at}
 
 
 # --- the command: python -m bi_components chat ---

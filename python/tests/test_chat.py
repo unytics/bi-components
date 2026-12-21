@@ -401,7 +401,7 @@ class SidebarRoutesTest(unittest.TestCase):
         self.assertEqual((answer["id"], answer["title"]), ("c1", "Revenue"))
         kept = self.conversations.get("c1")
         self.assertEqual(kept.artifacts, [{"id": "a1", "version": 2}])          # linked from its parts
-        self.assertEqual(kept.metadata["history"][0], {"role": "user", "content": "Revenue?"})
+        self.assertEqual((kept.history[0], kept.model, kept.metadata), ({"role": "user", "content": "Revenue?"}, None, {}))
         self.assertEqual(kept.to_dict()["contract"], 2)
         opened = self.json("GET", "/api/conversations/c1")
         self.assertEqual({key: opened[key] for key in ("contract", "id", "title", "model")}, {"contract": 2, "id": "c1", "title": "Revenue", "model": None})
@@ -482,11 +482,10 @@ class SidebarRoutesTest(unittest.TestCase):
         never read by the kit. 16 KB at most, an object only."""
         scope = {"account": "acc-42", "scope": {"regions": ["west"], "since": None}, "label": "Compte été"}
         self.json("PUT", "/api/conversations/c1", self.saved(metadata=scope))
-        self.assertEqual(self.conversations.get("c1").listed, scope)
+        self.assertEqual(self.conversations.get("c1").metadata, scope)
         self.assertEqual(self.json("GET", "/api/conversations/c1")["metadata"], scope)
         listed = self.json("GET", "/api/conversations")["conversations"][0]
         self.assertEqual(listed["metadata"], scope)
-        self.assertNotIn("listed", listed)
         # Without it: {}; PATCH replaces it, the rest unchanged
         self.json("PUT", "/api/conversations/c2", self.saved())
         self.assertEqual(self.json("GET", "/api/conversations/c2")["metadata"], {})
@@ -494,7 +493,7 @@ class SidebarRoutesTest(unittest.TestCase):
         opened = self.json("GET", "/api/conversations/c1")
         self.assertEqual((opened["metadata"], opened["title"], opened["messages"]), ({"account": "acc-7"}, "Revenue", self.saved()["messages"]))
         self.json("PATCH", "/api/conversations/c1", {"title": "Sales", "metadata": {}})
-        self.assertEqual((self.conversations.get("c1").title, self.conversations.get("c1").listed), ("Sales", {}))
+        self.assertEqual((self.conversations.get("c1").title, self.conversations.get("c1").metadata), ("Sales", {}))
         # Refused: not an object, too large, a PATCH of something else
         for body, said in ((self.saved(metadata=[1]), "metadata is a JSON object of the host ({} for none), not list"),
                            (self.saved(metadata="acc-42"), "not str"),

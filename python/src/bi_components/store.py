@@ -133,7 +133,7 @@ def _paged(entries: list[tuple[int, Any]], limit: int | None, cursor: str | None
 
 
 # The format of the index of a folder (FileSystemArtifactStore, FileSystemConversationStore): an index of another
-# format is a cache of another version, rebuilt from the files (2: the summaries carry `outline`, `outputs` and `listed`)
+# format is a cache of another version, rebuilt from the files (2: the summaries carry `outline`, `outputs` and `metadata`)
 INDEX_FORMAT = 2
 
 
@@ -637,11 +637,11 @@ class FileSystemArtifactStore(ArtifactStore):
 @dataclass
 class Conversation:
     """A conversation: its messages, JSON objects with a `role` (`user`, `assistant`, `tool`... in the format of your
-    model), and the artifacts saved in it, `{"id", "version"}`, in order. `metadata`: what else the application keeps
-    and reads when it opens the conversation (the chat kit: the history of the model, the model chosen). `listed`: a
-    small JSON object of the application given with the conversation in the list too (`ConversationSummary.listed`),
-    what a list shows or restores without opening it (the chat kit: the `metadata` of the host). Keep it small: every
-    summary of a list carries it.
+    model), and the artifacts saved in it, `{"id", "version"}`, in order. `history`: what the model reads to go on
+    (the `history` of the last `Turn`), and `model`: the name of the model chosen, or None. `metadata`: a small JSON
+    object of the application (the chat kit: the `metadata` of the host, 16 KB at most), saved as it is and given with
+    the conversation in the list too (`ConversationSummary.metadata`), what a list shows or restores without opening
+    it. Keep it small: every summary of a list carries it.
     Extension points: none (a value)."""
 
     id: str = field(default_factory=_new_id)
@@ -651,7 +651,8 @@ class Conversation:
     metadata: dict = field(default_factory=dict)
     created_at: str = field(default_factory=_now)
     updated_at: str = ""
-    listed: dict = field(default_factory=dict)
+    history: list[dict] = field(default_factory=list)
+    model: str | None = None
 
     def __post_init__(self) -> None:
         _check_id(self.id)
@@ -676,7 +677,8 @@ class Conversation:
     def to_dict(self) -> dict:
         """The conversation as it is saved: with `contract`, read again by `from_dict`."""
         return {"contract": CONTRACT, "id": self.id, "title": self.title, "created_at": self.created_at, "updated_at": self.updated_at,
-                "metadata": self.metadata, "listed": self.listed, "artifacts": self.artifacts, "messages": self.messages}
+                "metadata": self.metadata, "history": self.history, "model": self.model, "artifacts": self.artifacts,
+                "messages": self.messages}
 
     @classmethod
     def from_dict(cls, data: dict) -> Conversation:
@@ -688,15 +690,24 @@ class Conversation:
             raise Invalid(f"The conversation {str(data.get('id'))[:80]!r} is saved with contract {_show_contract(data.get('contract'))[:50]}: this "
                           f"version of BI Components reads contract {CONTRACT}. Save it again with this version (\"contract\": {CONTRACT} "
                           "at the top of the file when nothing else changed), or read it with the version that saved it.")
+        if "history" not in data:
+            raise Invalid(f"The conversation {str(data.get('id'))[:80]!r} is saved without \"history\": saved before BI Components 1.34, "
+                          "whose \"metadata\" held the history of the model and the model chosen. Move \"metadata\".\"history\" and "
+                          "\"metadata\".\"model\" to \"history\" and \"model\" at the top of the file (\"history\": [] and \"model\": null "
+                          "when it has none), and keep in \"metadata\" only what your application gave it; or delete it.")
+        history, model = data["history"], data.get("model")
+        if not isinstance(history, list) or not (model is None or isinstance(model, str)):
+            raise Invalid(f"The conversation {str(data.get('id'))[:80]!r} has a \"history\" that is not a list, or a \"model\" that is "
+                          "neither a name nor null")
         return cls(id=data["id"], title=str(data.get("title") or ""), messages=list(data.get("messages") or []),
-                   artifacts=list(data.get("artifacts") or []), metadata=dict(data.get("metadata") or {}), listed=dict(data.get("listed") or {}),
-                   created_at=str(data.get("created_at") or _now()), updated_at=str(data.get("updated_at") or ""))
+                   artifacts=list(data.get("artifacts") or []), metadata=dict(data.get("metadata") or {}), history=list(history),
+                   model=model, created_at=str(data.get("created_at") or _now()), updated_at=str(data.get("updated_at") or ""))
 
 
 @dataclass(frozen=True)
 class ConversationSummary:
     """What `ConversationStore.list()` gives of a conversation, without its messages: its `id`, `title`, `created_at`,
-    `updated_at`, `message_count`, the artifacts saved in it (`{"id", "version"}`) and its `listed`.
+    `updated_at`, `message_count`, the artifacts saved in it (`{"id", "version"}`) and its `metadata`.
     Extension points: none (a value)."""
 
     id: str
@@ -705,22 +716,22 @@ class ConversationSummary:
     updated_at: str = ""
     message_count: int = 0
     artifacts: list = field(default_factory=list)
-    listed: dict = field(default_factory=dict)
+    metadata: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return {"id": self.id, "title": self.title, "created_at": self.created_at, "updated_at": self.updated_at,
-                "message_count": self.message_count, "artifacts": self.artifacts, "listed": self.listed}
+                "message_count": self.message_count, "artifacts": self.artifacts, "metadata": self.metadata}
 
     @classmethod
     def from_dict(cls, data: dict) -> ConversationSummary:
         return cls(id=_check_id(data["id"]), title=str(data.get("title") or ""), created_at=str(data.get("created_at") or ""),
                    updated_at=str(data.get("updated_at") or ""), message_count=int(data.get("message_count") or 0),
-                   artifacts=list(data.get("artifacts") or []), listed=dict(data.get("listed") or {}))
+                   artifacts=list(data.get("artifacts") or []), metadata=dict(data.get("metadata") or {}))
 
     @classmethod
     def of(cls, conversation: Conversation) -> ConversationSummary:
         return cls(conversation.id, conversation.title, conversation.created_at, conversation.updated_at,
-                   len(conversation.messages), [dict(link) for link in conversation.artifacts], copy.deepcopy(conversation.listed))
+                   len(conversation.messages), [dict(link) for link in conversation.artifacts], copy.deepcopy(conversation.metadata))
 
 
 class ConversationStore(ABC):

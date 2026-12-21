@@ -144,7 +144,7 @@ class RecordedTest(unittest.TestCase):
         checked = 0
         for conversation in self.conversations:
             engine = conversation.metadata.get("engine")
-            history = conversation.metadata["history"]
+            history = conversation.history
             results = {message["tool_call_id"]: message for message in history if message["role"] == "tool"}
             kept: dict[str, dict] = {}
             for message in history:
