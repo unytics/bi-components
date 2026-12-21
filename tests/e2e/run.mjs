@@ -3455,6 +3455,10 @@ await check('chat kit: a Markdown table in an answer is a table, written as it s
   await page.close();
 });
 
+// What went wrong in the page, but the loads of a frame that a navigation of the test (a reload, Back, another
+// artifact) cut short, as each browser says it: Chromium, WebKit, Firefox (a font: the number of NS_BINDING_ABORTED)
+const problems = (page) => page.problems.filter((problem) => !/ERR_ABORTED|Load request cancelled|NS_BINDING_ABORTED|status=2152398850/.test(problem));
+
 // The sidebar of the chat kit (tests/e2e/pages/chat_sidebar.html: the routes of bi_components.chat answered by the
 // page): New chat at its top, never a + in the composer; the conversations of the server, opened, saved after each
 // answer (with contract), renamed and deleted; an artifact opened in the panel, in its conversation when the server
@@ -3579,7 +3583,7 @@ await check('chat kit: the sidebar: New chat, the conversations of the server op
   await nav.getByRole('button', { name: 'Margins', exact: true }).click();
   await page.locator('bi-message[from="assistant"]', { hasText: 'Margins are up.' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('.bic-chat-sidebar').isVisible(), false);
-  assert.deepEqual(page.problems, []);
+  assert.deepEqual(problems(page), []);
   await page.close();
 });
 
@@ -3646,9 +3650,6 @@ const historyPage = (address, settings = {}) => open(context, `${url}${address}`
     await page.setViewportSize({ width: 1280, height: 800 });
   },
 });
-// What went wrong in the page, but the loads of a frame that a navigation of the test (a reload, Back, another
-// artifact) cut short, as each browser says it: Chromium, WebKit, Firefox (a font: the number of NS_BINDING_ABORTED)
-const problems = (page) => page.problems.filter((problem) => !/ERR_ABORTED|Load request cancelled|NS_BINDING_ABORTED|status=2152398850/.test(problem));
 // The conversation on screen, by its title
 const titled = (page, name) => page.locator('.bic-chat-header [data-slot="title"]', { hasText: new RegExp(`^${name}$`) }).waitFor({ timeout: 5000 });
 const where = (page) => page.evaluate(() => location.pathname + location.search);
