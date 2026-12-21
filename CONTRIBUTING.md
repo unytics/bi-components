@@ -19,7 +19,7 @@ scripts/check.sh          # build, npm test, the Python tests, the example serve
 scripts/check.sh --all    # and the browser tests (Chromium), the FastAPI sandbox, Streamlit, Open WebUI, Python without fastmcp
 ```
 
-It works from any checkout or git worktree (`npm ci` when `node_modules` is missing, the Python package of the checkout), runs every step even after a failure, and ends with a table of the steps; `--only python` (or `js`, `docs`, `e2e`) runs one group, `--help` says the rest, and what it cannot run (Firefox, WebKit, Cube, MetricFlow, Supabase, the wheels). The commands below are its steps, one by one.
+It works from any checkout or git worktree (`npm ci` when `node_modules` is missing, the Python package of the checkout), runs the cheapest checks first (the word budgets, the fragments of `changes/`, the tests that read the source; then the build, the tests at once, the browsers) and stops at the first failure, with the end of its log and a table of the steps (`--keep-going` runs them all); `--only python` (or `js`, `docs`, `e2e`) runs one group, `--help` says the rest, and what it cannot run (Firefox, WebKit, Cube, MetricFlow, Supabase, the wheels). The commands below are its steps, one by one.
 
 ```bash
 npm test
