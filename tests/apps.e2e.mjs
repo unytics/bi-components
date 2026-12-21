@@ -733,11 +733,11 @@ if (API_URL && !SITE) {
     await dashboardFrame(page, 60000);
     assert.equal(addressOf(page), opened);
     assert.equal(await page.locator('.bic-chat').getAttribute('data-panel'), 'open');
-    // A skill by its address, and an address of before
-    await page.goto(`${API_URL}/?view=skills`);
+    // The skills by their address, and a conversation by its address
+    await page.goto(`${API_URL}/skills`);
     await page.locator('[data-slot="skills"]').waitFor({ timeout: 10000 });
     assert.equal(addressOf(page), '/skills');
-    await page.goto(`${API_URL}/?c=exploration`);
+    await page.goto(`${API_URL}/chat/exploration`);
     await page.waitForFunction(() => location.pathname === '/chat/exploration');
     // A conversation nobody has: a new one, said so
     await page.goto(`${API_URL}/chat/nobody-has-this`);
