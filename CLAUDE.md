@@ -32,10 +32,36 @@ format that two different versions of the library may exchange, or that is saved
   nothing of that now.
 - A new format gets `contract` when its two ends may run different versions of the library, or when it is saved.
 
+## Working fast
+
+Time is lost waiting, rarely writing: a fix found and written in 3 minutes once took 32, because full browser suites ran
+locally before each push. Aim for a small fix pushed within 5 minutes and a contained feature within 20, the time of the
+CI (about 6 minutes) aside. A larger request: say so at the start, and push it in steps.
+
+- **Do what was asked.** The smallest change that answers it. An improvement, a redirect or a refactoring seen on the way
+  is proposed, not done. A mechanical change over many files is one script.
+- **Test what changed, in seconds.** While working, run only the tests concerned: `node --test tests/<file>.test.mjs`,
+  `python -m pytest <file> -k <name>`, `ONLY="chat kit" node tests/e2e/run.mjs` (the checks whose name contains it).
+- **Push early.** Open a draft pull request as soon as the core works: the CI tests three browsers while you write the
+  docs, the examples and the changelog. Never run locally, before a push, a full suite that the CI runs.
+- **Fix a red CI in one round.** Read every failed job first. Reproduce each failure with its own check in its own
+  browser (`BROWSER=firefox ONLY="..." node tests/e2e/run.mjs`; a browser missing takes 20 seconds to install with
+  `npx playwright install firefox`), never by guessing from the log. Fix them all, run those checks again, push.
+- **Never wait idle.** What takes more than a minute runs in the background while you do the next thing. No chain of
+  `sleep`. When only the CI is left, hand back.
+- **Step back.** Before any wait of more than a minute, after 10 minutes without a push, and when a second attempt
+  fails, ask: what takes the time, is it needed, what is the shortest proof? Change the approach, or say what blocks.
+  Past twice the expected time, say so with the reason.
+- **Delegate small.** A brief holds one result, the decisions already taken, the files and the tests to run. A red CI
+  goes to a new agent with the failed logs, not to the one that carries the whole history.
+
+Fast is not careless: a test is never skipped or loosened to go faster, and nothing is merged on a red CI.
+
 ## Checks
 
-Run `scripts/check.sh` before pushing (about a minute: build, JS and Python tests, example server, docs), and
-`scripts/check.sh --all` before a release-sized pull request (adds the browser tests, the apps, Streamlit, Open WebUI and
-Python without fastmcp). It works from any worktree; `--only python|js|docs|e2e` runs one group, logs in `.check/logs/`.
+Before pushing: the tests of what changed, then `scripts/check.sh` (about a minute: build, JS and Python tests, example
+server, docs). The browser tests in Chromium, Firefox and WebKit, and the apps, are the work of the CI;
+`scripts/check.sh --all` runs those of Chromium locally, for when there is no CI. It works from any worktree;
+`--only python|js|docs|e2e` runs one group, logs in `.check/logs/`.
 The recorded conversations: `PYTHONPATH=python/src python docs/examples/server/record.py`, deterministic (a rerun
 changes nothing).
