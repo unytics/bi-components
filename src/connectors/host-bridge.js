@@ -1475,16 +1475,16 @@ export function embedDashboard(container, options = {}) {
       // are for the engine of the Host (createDuckDBEngine), the frame has no network.
       // The lines that load bi-components.js and layout.css (written for a page of its own) go too: the frame has both
       const body = extractSourceTables(extractViews(withoutPageTags(String(nextHtml ?? ''))).html).html;
-      // Another dashboard goes in a new frame. Desktop Chrome (sandboxed frames in a process of their own) could leave
-      // a frame blank when its document was replaced: while it was hidden (the panel of a phone, closed), or a few
-      // milliseconds after the previous one
-      if (iframe.srcdoc) {
-        const next = newFrame();
-        iframe.replaceWith(next);
-        iframe = next;
-        bridge.iframe = next;
-      }
-      iframe.srcdoc = buildSrcdoc({ body, components: script, resources: files, images, css, lang, theme: bridge.state.theme?.mode, outputs });
+      // Each dashboard goes in a new frame, its document set before the frame is in the page. Desktop Chrome
+      // (sandboxed frames in a process of their own) could leave a frame blank when its document was replaced: while
+      // it was hidden (the panel of a phone, closed), or a few milliseconds after the previous one. And a document set
+      // in a frame already in the page is a navigation of that frame, which WebKit and Firefox keep in the history of
+      // the page: Back would then go to the frame, not to what the page showed before
+      const next = newFrame();
+      next.srcdoc = buildSrcdoc({ body, components: script, resources: files, images, css, lang, theme: bridge.state.theme?.mode, outputs });
+      iframe.replaceWith(next);
+      iframe = next;
+      bridge.iframe = next;
       bridge.onStateChange?.(bridge.state);  // the selection was reset
     },
     destroy() {

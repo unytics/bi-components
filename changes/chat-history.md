@@ -25,6 +25,12 @@ on screen, and a link opens it.
   through `onRoute` and `chat.navigate`; the addresses of before (`?c=`, `?artifact=`, `?view=`) lead there.
 - Not yet: an answer still coming when the page is reloaded is lost; the page shows the conversation as last saved.
 
+### Fixed
+
+- `embedDashboard` writes each dashboard in a new frame before the frame is in the page: a dashboard loaded in a frame
+  already in the page was a navigation that WebKit and Firefox kept in the history of the page, so Back went to the
+  previous dashboard of the frame instead of what the page showed before.
+
 ### Changed: the page of `create_chat_app` keeps the address of what it shows
 
 `GET api/settings` now gives `history: {base}`, and the page spreads it into `createChat`: the address changes with

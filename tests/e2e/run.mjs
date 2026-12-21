@@ -3642,8 +3642,9 @@ const historyPage = (address, settings = {}) => open(context, `${url}${address}`
     await page.setViewportSize({ width: 1280, height: 800 });
   },
 });
-// What went wrong in the page, but the loads of a frame that a navigation cut short
-const problems = (page) => page.problems.filter((problem) => !problem.includes('ERR_ABORTED'));
+// What went wrong in the page, but the loads of a frame that a navigation of the test (a reload, Back, another
+// artifact) cut short, as each browser says it: Chromium, WebKit, Firefox
+const problems = (page) => page.problems.filter((problem) => !/ERR_ABORTED|Load request cancelled|NS_BINDING_ABORTED/.test(problem));
 // The conversation on screen, by its title
 const titled = (page, name) => page.locator('.bic-chat-header [data-slot="title"]', { hasText: new RegExp(`^${name}$`) }).waitFor({ timeout: 5000 });
 const where = (page) => page.evaluate(() => location.pathname + location.search);
