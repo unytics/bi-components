@@ -5068,6 +5068,26 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 <td>What goes with each question and each query besides them (who is looking, the engine...): an object, or a function that returns one.</td>
 </tr>
 <tr>
+<td><code>history</code></td>
+<td><code>{ base }</code>: one address per conversation and per artifact, under <code>base</code>, the path the page is served at (<a href="#createchat-history">below</a>): reload, Back and Forward work. <code>create_chat_app</code> gives it in <code>GET &lt;api&gt;/settings</code>. <code>false</code>, or none: the kit writes no address. With it, a relative <code>api</code> (and <code>visual.components</code>, <code>dashboard.components</code>, <code>sidebar.api</code>) is read from <code>base</code>, never from the address of the page.</td>
+</tr>
+<tr>
+<td><code>titleSuffix</code></td>
+<td>With <code>history</code>: what follows the title of the tab (<code>" · My app"</code>). The kit names the tab after the artifact shown, else the conversation (<code>texts.title</code> while it is empty), or <code>texts.notFound</code>.</td>
+</tr>
+<tr>
+<td><code>onRoute(url)</code></td>
+<td>With <code>history</code>: an address under <code>base</code> that is not the kit's (<code>new</code>, <code>chat/&lt;id&gt;</code>, <code>artifact/&lt;id&gt;</code>): a page of your shell. Called at the start, on Back and Forward, and by <code>chat.navigate</code>, with a <code>URL</code>; return <code>true</code> when you show that page, else the kit opens a new conversation in its place. Called with <code>null</code> when the kit shows its own again: hide your page.</td>
+</tr>
+<tr>
+<td><code>storageKey</code></td>
+<td>The prefix of the keys of the kit in <code>localStorage</code>, <code>bic-chat</code> by default: <code>&lt;storageKey&gt;-conversations</code> (the conversations kept in the browser, when the server keeps none) and <code>&lt;storageKey&gt;-page</code> (with <code>history</code>: the draft of each conversation, the panels closed), each with <code>contract</code>. One per person on a shared browser (<code>'bic-chat-' + id</code>), and <code>chat.clearLocal()</code> at sign-out.</td>
+</tr>
+<tr>
+<td><code>conversations</code></td>
+<td>A store of yours, <code>{ open(id) }</code> at least (and <code>list</code>, <code>save</code>, <code>rename</code>, <code>delete</code> for the sidebar and <code>save</code>), as <code>browserConversations</code> gives one: where the kit reads a conversation by its address, in place of <code>&lt;api&gt;/conversations</code>.</td>
+</tr>
+<tr>
 <td><code>conversation</code></td>
 <td>The one shown first, <code>{ id, title, messages, history, model?, metadata? }</code>; a new one by default. <code>metadata</code> is yours: a JSON object (<code>{}</code> by default, at most 16 KB) saved and opened with the conversation and given in the list (an account, a scope the person chose, to show and restore), never read by the kit. Set <code>chat.conversation.metadata</code>: it is saved with the next answer, or now with <code>chat.save()</code>. The page writes it: what it carries is checked again by <code>caller(request)</code> on the server, never trusted.</td>
 </tr>
@@ -5089,7 +5109,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td><code>sidebar</code></td>
-<td><code>true</code> for a sidebar before the thread: <strong>New chat</strong>, the person's conversations (open, rename, delete), their artifacts (opened in the panel, in their conversation when the server says which) and their skills (read in a dialog). <code>{ api, storageKey }</code>: the address of these routes (the <code>api</code> of the chat by default); the <code>localStorage</code> key of the conversations kept in the browser, when the server keeps none (404), with <code>contract</code>. Collapsed on a narrow screen: the header has <strong>Open the sidebar</strong> and <strong>New chat</strong>. <code>false</code> (the default): no sidebar, the shell is yours. <code>newChatButton</code> is gone: <code>createChat</code> refuses it.</td>
+<td><code>true</code> for a sidebar before the thread: <strong>New chat</strong>, the person's conversations (open, rename, delete), their artifacts (opened in the panel, in their conversation when the server says which) and their skills (read in a dialog). <code>{ api }</code>: the address of these routes (the <code>api</code> of the chat by default); when the server keeps no conversation (404), they are kept in the browser (<code>storageKey</code>). <code>sidebar.storageKey</code> is gone: <code>createChat</code> refuses it, with <code>storageKey</code> in its place. Collapsed on a narrow screen: the header has <strong>Open the sidebar</strong> and <strong>New chat</strong>. <code>false</code> (the default): no sidebar, the shell is yours. <code>newChatButton</code> is gone: <code>createChat</code> refuses it.</td>
 </tr>
 <tr>
 <td><code>save</code></td>
@@ -5109,7 +5129,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td><code>onOpen(conversation)</code>, <code>onNewChat()</code></td>
-<td>A conversation is shown; <strong>New chat</strong> was asked (given, it replaces the new chat of the kit: yours calls <code>chat.open</code>).</td>
+<td>A conversation is shown, never during <code>createChat</code>, nor for the new one it starts with (the start is <code>chat.ready</code>); <strong>New chat</strong> was asked (given, it replaces the new chat of the kit: yours calls <code>chat.open</code>).</td>
 </tr>
 <tr>
 <td><code>onRetry(message)</code>, <code>onWide(wide)</code>, <code>onView(id)</code></td>
@@ -5118,6 +5138,88 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tbody>
 </table>
 <p><code>labels</code> is gone: <code>createChat</code> refuses it, with where its words go (<code>texts</code>).</p>
+<h3 id="createchat-history">Addresses<a class="headerlink" href="#createchat-history" title="Permanent link">¶</a></h3>
+<p>With <code>history: { base }</code>, the kit keeps the address of what it shows, and reads it at the start: the page opens on it directly, with no new conversation first. The rule: a new entry of the history for another page, the same entry for another state of the same page.</p>
+<table>
+<thead>
+<tr>
+<th>What is shown</th>
+<th>Address</th>
+<th>History</th>
+<th>Reloaded</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A new conversation</td>
+<td><code>new</code></td>
+<td>a new entry</td>
+<td>a new conversation, its draft kept</td>
+</tr>
+<tr>
+<td>A conversation started here</td>
+<td><code>chat/&lt;id&gt;</code>, as soon as its first question is sent, before the first word of the answer</td>
+<td>in place of <code>new</code></td>
+<td>the conversation as saved (an answer still coming when the page closed is not taken up again yet)</td>
+</tr>
+<tr>
+<td>A conversation opened (the list, <code>openConversation</code>, <code>open</code>)</td>
+<td><code>chat/&lt;id&gt;</code></td>
+<td>a new entry</td>
+<td>the same conversation, its draft kept, scrolled to its last exchange</td>
+</tr>
+<tr>
+<td>An artifact in the panel, opened by hand or at the end of an answer</td>
+<td><code>chat/&lt;id&gt;?artifact=&lt;id&gt;</code>, <code>&amp;version=&lt;n&gt;</code> for a version other than the latest</td>
+<td>in place, from one artifact to another too</td>
+<td>the panel open on it</td>
+</tr>
+<tr>
+<td>The panel closed</td>
+<td>unchanged</td>
+<td>none</td>
+<td>the panel closed (kept in <code>localStorage</code>, not in the address)</td>
+</tr>
+<tr>
+<td>An artifact alone, on the whole width (<strong>Expand</strong>, <code>showArtifact</code> of an artifact in no conversation on screen)</td>
+<td><code>artifact/&lt;id&gt;</code>, <code>?version=&lt;n&gt;</code></td>
+<td>a new entry</td>
+<td>the same; <strong>Show conversation</strong> goes to <code>chat/&lt;id&gt;?artifact=&lt;id&gt;</code> when it has one</td>
+</tr>
+<tr>
+<td>The values of its view (<code>v.&lt;name&gt;</code>, <a href="../components/#view-values">view values</a>)</td>
+<td><code>&amp;v.&lt;name&gt;=&lt;value&gt;</code>, on the address of the artifact shown</td>
+<td>in place</td>
+<td>the same view; gone with another artifact or conversation</td>
+</tr>
+<tr>
+<td>An unknown conversation</td>
+<td><code>new</code></td>
+<td>in place</td>
+<td>a toast, <code>texts.unavailable</code></td>
+</tr>
+<tr>
+<td>An unknown artifact of a conversation</td>
+<td>unchanged</td>
+<td>—</td>
+<td>the conversation, its panel says <code>texts.artifactGone</code></td>
+</tr>
+<tr>
+<td>An unknown artifact alone</td>
+<td>unchanged</td>
+<td>—</td>
+<td><code>texts.notFound</code></td>
+</tr>
+<tr>
+<td><code>base</code> itself</td>
+<td><code>chat/&lt;id&gt;</code> of <code>conversation</code>, else <code>new</code></td>
+<td>in place</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Every address the kit builds (its routes, <code>static/</code>, the bundle, the frames) starts from <code>api</code> and the settings, never from the address of the page: serve the page at <code>base</code>, <code>new</code>, <code>chat/{id}</code> and <code>artifact/{id}</code> (<code>create_chat_app</code> does). One <code>popstate</code> listener, the kit's: the pages of your shell under <code>base</code> come to <code>onRoute(url)</code>, and <code>chat.navigate(url, { replace })</code> opens one (<code>replace: true</code> for another tab of the same page); <code>openConversation</code>, <code>open</code> and <code>showArtifact</code> from a page of yours add an entry, as a click in the thread does. What stays yours: whether your sidebar is open, and the addresses of your pages. The draft of each conversation is kept in <code>localStorage</code> (<code>&lt;storageKey&gt;-page</code>, 50 at most). A frame in another frame keeps its own history: the kit writes it all the same.</p>
+<p>Not yet: an answer still coming when the page is reloaded is lost (the server stops when the page closes); the page shows the conversation as last saved.</p>
 <h3 id="createchat-chat">The chat it returns<a class="headerlink" href="#createchat-chat" title="Permanent link">¶</a></h3>
 <table>
 <thead>
@@ -5161,11 +5263,23 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td><code>showArtifact(id, version?)</code></td>
-<td>Shows an artifact in the panel: its version in the conversation on screen, else read from <code>GET &lt;api&gt;/artifacts/{id}?version=</code> and shown alone (the latest without <code>version</code>). Resolves with it.</td>
+<td>Shows an artifact in the panel: its version in the conversation on screen, else read from <code>GET &lt;api&gt;/artifacts/{id}?version=</code> and shown alone, on the whole width (the latest without <code>version</code>; <strong>Show conversation</strong> when the server names its <code>conversation</code>). Resolves with it.</td>
+</tr>
+<tr>
+<td><code>navigate(url, { replace })</code></td>
+<td>With <code>history</code>: goes to an address under <code>base</code> (relative to it, or absolute), a new entry of the history or in place: a page of your shell (<code>onRoute</code>), or one of the kit. Throws without <code>history</code>.</td>
+</tr>
+<tr>
+<td><code>ready</code></td>
+<td>A promise: resolved once the address read at the start is shown (<code>onOpen</code> runs after <code>createChat</code> returned).</td>
+</tr>
+<tr>
+<td><code>clearLocal()</code></td>
+<td>Forgets what the kit keeps in <code>localStorage</code> under <code>storageKey</code>: the conversations of the browser, the drafts, the panels closed. At sign-out.</td>
 </tr>
 <tr>
 <td><code>setSidebar(open)</code>, <code>setPanel(open)</code>, <code>setWide(wide)</code>, <code>setTheme(mode)</code></td>
-<td>The sidebar, the panel, the dashboard alone, the theme of every frame (no reload).</td>
+<td>The sidebar, the panel, the artifact alone on the whole width (a new entry of the history with <code>history</code>; <code>false</code>: back to its conversation), the theme of every frame (no reload).</td>
 </tr>
 <tr>
 <td><code>toast(text)</code>, <code>copy(text)</code>, <code>render()</code>, <code>destroy()</code></td>
@@ -5209,7 +5323,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td><code>settings()</code></td>
-<td><code>GET &lt;api&gt;/settings</code>: <code>{ title, models, note, visual?, dashboard? }</code>, to spread in the settings of <code>createChat</code>; refused when of another <code>contract</code>, or of none</td>
+<td><code>GET &lt;api&gt;/settings</code>: <code>{ title, models, note, history, visual?, dashboard? }</code>, to spread in the settings of <code>createChat</code>; refused when of another <code>contract</code>, or of none</td>
 </tr>
 <tr>
 <td><code>ask(question, { onEvent, signal, body })</code></td>
@@ -5221,7 +5335,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 </tbody>
 </table>
-<p><code>browserConversations(localStorage, key)</code> has the same methods as <code>conversations</code>, on the browser. <code>readAnswer(response, onEvent, texts)</code> reads the answer of <code>api/ask</code>, Server-Sent Events or JSON, and refuses an event or an answer without <code>contract</code>, or with another, with a message that names both.</p>
+<p><code>parseAddress(url, base)</code> and <code>formatAddress(route, base)</code> read and write the addresses of the kit (<code>{ page: 'new' | 'chat' | 'artifact' | 'host' | 'root', id, artifact, version, view, path }</code>), for the links of your shell. <code>browserConversations(localStorage, key)</code> has the same methods as <code>conversations</code>, on the browser. <code>readAnswer(response, onEvent, texts)</code> reads the answer of <code>api/ask</code>, Server-Sent Events or JSON, and refuses an event or an answer without <code>contract</code>, or with another, with a message that names both.</p>
 <h3 id="createchat-cards">Cards and thumbnails<a class="headerlink" href="#createchat-cards" title="Permanent link">¶</a></h3>
 <p>The same cards as the pages of the <a href="../../examples/code/server/">playground</a>, for a page of yours, in <code>chat.css</code>:</p>
 <table>
@@ -5291,6 +5405,10 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 <tr>
 <td>The errors</td>
 <td><code>noAnswer</code>, <code>failed</code>, <code>cutShort</code>, <code>noModel</code>, <code>serverError</code>, <code>notSaved</code>, <code>loadFailed</code>, <code>missing</code></td>
+</tr>
+<tr>
+<td>The addresses</td>
+<td><code>unavailable</code> (an unknown conversation), <code>artifactGone</code>, <code>artifactGoneText</code> (an unknown artifact of a conversation), <code>notFound</code>, <code>notFoundText</code> (an unknown artifact alone)</td>
 </tr>
 <tr>
 <td>The panel</td>

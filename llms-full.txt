@@ -16,7 +16,7 @@ Address: https://unytics.io/bi-components/
 A dashboard is a few HTML tags. Claude, your developers or your app write them; your engine answers each query, with your definitions and the rights of the person looking. The same document is also the email, the Teams card, the Slack message and the Excel file.
 
 <div class="hero__actions" markdown>
-[Try the live demo](https://unytics.io/bi-components/examples/playground/?c=outputs-complete){ .md-button .md-button--primary }
+[Try the live demo](https://unytics.io/bi-components/examples/playground/chat/outputs-complete){ .md-button .md-button--primary }
 [Get started](guides/index.md){ .md-button }
 </div>
 
@@ -150,16 +150,16 @@ Write the dashboard once, then one output tag per channel. Your server renders t
 
 </div>
 <div class="outputs-demo__shots">
-<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-complete" title="Open the Dashboard tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-dashboard.jpg#only-light" alt="The dashboard: key figures and revenue by country" loading="lazy"><img src="assets/examples/outputs-dashboard-dark.jpg#only-dark" alt="The dashboard: key figures and revenue by country" loading="lazy"></span><span>Dashboard</span></a>
-<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-email" title="Open the Email tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-email.jpg#only-light" alt="The email: key figures and a chart image" loading="lazy"><img src="assets/examples/outputs-email-dark.jpg#only-dark" alt="The email: key figures and a chart image" loading="lazy"></span><span>Email</span></a>
-<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-teams" title="Open the Teams tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-teams.jpg#only-light" alt="The Teams card: three key figures and revenue by country" loading="lazy"><img src="assets/examples/outputs-teams-dark.jpg#only-dark" alt="The Teams card: three key figures and revenue by country" loading="lazy"></span><span>Teams</span></a>
-<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-slack" title="Open the Slack tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-slack.jpg#only-light" alt="The Slack message: key figures and a chart" loading="lazy"><img src="assets/examples/outputs-slack-dark.jpg#only-dark" alt="The Slack message: key figures and a chart" loading="lazy"></span><span>Slack</span></a>
-<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-google-chat" title="Open the Google Chat tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-google-chat.jpg#only-light" alt="The Google Chat card: key figures and text bars" loading="lazy"><img src="assets/examples/outputs-google-chat-dark.jpg#only-dark" alt="The Google Chat card: key figures and text bars" loading="lazy"></span><span>Google Chat</span></a>
-<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx" title="Open the Excel tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-xlsx.jpg#only-light" alt="The Excel file, drawn as a spreadsheet" loading="lazy"><img src="assets/examples/outputs-xlsx-dark.jpg#only-dark" alt="The Excel file, drawn as a spreadsheet" loading="lazy"></span><span>Excel</span></a>
+<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/chat/outputs-complete" title="Open the Dashboard tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-dashboard.jpg#only-light" alt="The dashboard: key figures and revenue by country" loading="lazy"><img src="assets/examples/outputs-dashboard-dark.jpg#only-dark" alt="The dashboard: key figures and revenue by country" loading="lazy"></span><span>Dashboard</span></a>
+<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/chat/outputs-email" title="Open the Email tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-email.jpg#only-light" alt="The email: key figures and a chart image" loading="lazy"><img src="assets/examples/outputs-email-dark.jpg#only-dark" alt="The email: key figures and a chart image" loading="lazy"></span><span>Email</span></a>
+<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/chat/outputs-teams" title="Open the Teams tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-teams.jpg#only-light" alt="The Teams card: three key figures and revenue by country" loading="lazy"><img src="assets/examples/outputs-teams-dark.jpg#only-dark" alt="The Teams card: three key figures and revenue by country" loading="lazy"></span><span>Teams</span></a>
+<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/chat/outputs-slack" title="Open the Slack tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-slack.jpg#only-light" alt="The Slack message: key figures and a chart" loading="lazy"><img src="assets/examples/outputs-slack-dark.jpg#only-dark" alt="The Slack message: key figures and a chart" loading="lazy"></span><span>Slack</span></a>
+<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/chat/outputs-google-chat" title="Open the Google Chat tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-google-chat.jpg#only-light" alt="The Google Chat card: key figures and text bars" loading="lazy"><img src="assets/examples/outputs-google-chat-dark.jpg#only-dark" alt="The Google Chat card: key figures and text bars" loading="lazy"></span><span>Google Chat</span></a>
+<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/chat/outputs-xlsx" title="Open the Excel tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-xlsx.jpg#only-light" alt="The Excel file, drawn as a spreadsheet" loading="lazy"><img src="assets/examples/outputs-xlsx-dark.jpg#only-dark" alt="The Excel file, drawn as a spreadsheet" loading="lazy"></span><span>Excel</span></a>
 </div>
 </div>
 
-[Guide](guides/outputs.md) · [Every output, live](https://unytics.io/bi-components/examples/playground/?c=outputs-complete) · [Reference](reference/outputs.md)
+[Guide](guides/outputs.md) · [Every output, live](https://unytics.io/bi-components/examples/playground/chat/outputs-complete) · [Reference](reference/outputs.md)
 { .home-links }
 
 *The Teams, Slack and Google Chat previews are approximate: the exact rendering is in each official tool. No scheduler or PDF yet.*
@@ -344,79 +344,79 @@ The same document gives a dashboard, an email, a Teams card, a Slack message, a 
 <div class="ex-cards" markdown>
 
 <div class="ex-card" markdown>
-[![One dashboard, every output](../assets/examples/outputs-complete.jpg#only-light){ loading=lazy }![One dashboard, every output](../assets/examples/outputs-complete-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/?c=outputs-complete)
+[![One dashboard, every output](../assets/examples/outputs-complete.jpg#only-light){ loading=lazy }![One dashboard, every output](../assets/examples/outputs-complete-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/chat/outputs-complete)
 <div class="ex-card__body" markdown>
 **One dashboard, every output** <span class="ex-card__tag">2 · B</span>
 
 The dashboard of the guide with the six outputs: an email with two attachments, a Teams card, a Slack message, a Google Chat card, an Excel file and a PNG image. A tab bar shows each one.
 
-[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-complete){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-complete.md){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/playground/chat/outputs-complete){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-complete.md){ .md-button }
 </div>
 </div>
 
 <div class="ex-card" markdown>
-[![Monthly sales by email](../assets/examples/outputs-email.jpg#only-light){ loading=lazy }![Monthly sales by email](../assets/examples/outputs-email-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/?c=outputs-email)
+[![Monthly sales by email](../assets/examples/outputs-email.jpg#only-light){ loading=lazy }![Monthly sales by email](../assets/examples/outputs-email-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/chat/outputs-email)
 <div class="ex-card__body" markdown>
 **Monthly sales by email** <span class="ex-card__tag">2 · B</span>
 
 An email of tables, as mail clients draw them: the key figures, two charts as PNG images, the detail table, and two files attached.
 
-[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-email){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-email.md){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/playground/chat/outputs-email){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-email.md){ .md-button }
 </div>
 </div>
 
 <div class="ex-card" markdown>
-[![Monthly sales in Microsoft Teams](../assets/examples/outputs-teams.jpg#only-light){ loading=lazy }![Monthly sales in Microsoft Teams](../assets/examples/outputs-teams-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/?c=outputs-teams)
+[![Monthly sales in Microsoft Teams](../assets/examples/outputs-teams.jpg#only-light){ loading=lazy }![Monthly sales in Microsoft Teams](../assets/examples/outputs-teams-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/chat/outputs-teams)
 <div class="ex-card__body" markdown>
 **Monthly sales in Microsoft Teams** <span class="ex-card__tag">2 · B</span>
 
 An Adaptive Card 1.5 with native charts: three key figures, then a tab group drawn as buttons that show one section at a time.
 
-[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-teams){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-teams.md){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/playground/chat/outputs-teams){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-teams.md){ .md-button }
 </div>
 </div>
 
 <div class="ex-card" markdown>
-[![Monthly sales in Slack](../assets/examples/outputs-slack.jpg#only-light){ loading=lazy }![Monthly sales in Slack](../assets/examples/outputs-slack-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/?c=outputs-slack)
+[![Monthly sales in Slack](../assets/examples/outputs-slack.jpg#only-light){ loading=lazy }![Monthly sales in Slack](../assets/examples/outputs-slack-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/chat/outputs-slack)
 <div class="ex-card__body" markdown>
 **Monthly sales in Slack** <span class="ex-card__tag">2 · B</span>
 
 Block Kit blocks for a Slack app (a bot): the key figures as fields, two native charts and a table block, with no image.
 
-[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-slack){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-slack.md){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/playground/chat/outputs-slack){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-slack.md){ .md-button }
 </div>
 </div>
 
 <div class="ex-card" markdown>
-[![Monthly sales in Google Chat](../assets/examples/outputs-google-chat.jpg#only-light){ loading=lazy }![Monthly sales in Google Chat](../assets/examples/outputs-google-chat-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/?c=outputs-google-chat)
+[![Monthly sales in Google Chat](../assets/examples/outputs-google-chat.jpg#only-light){ loading=lazy }![Monthly sales in Google Chat](../assets/examples/outputs-google-chat-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/chat/outputs-google-chat)
 <div class="ex-card__body" markdown>
 **Monthly sales in Google Chat** <span class="ex-card__tag">2 · B</span>
 
 A Google Chat card (cardsV2), text only: the key figures, the charts as text bars, a tab group as collapsible sections.
 
-[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-google-chat){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-google-chat.md){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/playground/chat/outputs-google-chat){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-google-chat.md){ .md-button }
 </div>
 </div>
 
 <div class="ex-card" markdown>
-[![Monthly sales as an Excel file](../assets/examples/outputs-xlsx.jpg#only-light){ loading=lazy }![Monthly sales as an Excel file](../assets/examples/outputs-xlsx-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx)
+[![Monthly sales as an Excel file](../assets/examples/outputs-xlsx.jpg#only-light){ loading=lazy }![Monthly sales as an Excel file](../assets/examples/outputs-xlsx-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/chat/outputs-xlsx)
 <div class="ex-card__body" markdown>
 **Monthly sales as an Excel file** <span class="ex-card__tag">2 · B</span>
 
 An Excel file with a sheet per component and an About sheet; the detailed table is for the Excel file only.
 
-[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-xlsx.md){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/playground/chat/outputs-xlsx){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-xlsx.md){ .md-button }
 </div>
 </div>
 
 <div class="ex-card" markdown>
-[![A chart as a PNG image](../assets/examples/outputs-png.jpg#only-light){ loading=lazy }![A chart as a PNG image](../assets/examples/outputs-png-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/?c=outputs-png)
+[![A chart as a PNG image](../assets/examples/outputs-png.jpg#only-light){ loading=lazy }![A chart as a PNG image](../assets/examples/outputs-png-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/chat/outputs-png)
 <div class="ex-card__body" markdown>
 **A chart as a PNG image** <span class="ex-card__tag">2 · B</span>
 
 One PNG file per chart, drawn by ECharts at twice the pixels: for a slide, a wiki or a message.
 
-[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-png){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-png.md){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/playground/chat/outputs-png){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-png.md){ .md-button }
 </div>
 </div>
 
@@ -1492,14 +1492,14 @@ One HTML document holds a dashboard and, after it, one output tag per channel: a
 
 | Example | What it shows | |
 |---|---|---|
-| [Every output](https://unytics.io/bi-components/examples/playground/?c=outputs-complete) | The six outputs from one dashboard, with the tab bar | [Code](../code/outputs-complete.md) |
-| [Email](https://unytics.io/bi-components/examples/playground/?c=outputs-email) | Tables, two charts as images, the Excel file and a chart attached | [Code](../code/outputs-email.md) |
-| [Teams](https://unytics.io/bi-components/examples/playground/?c=outputs-teams) | An Adaptive Card with native charts, a tab group as buttons | [Code](../code/outputs-teams.md) |
-| [Slack](https://unytics.io/bi-components/examples/playground/?c=outputs-slack) | Key figures, two native charts, a table | [Code](../code/outputs-slack.md) |
-| [Google Chat](https://unytics.io/bi-components/examples/playground/?c=outputs-google-chat) | Key figures, text bars, collapsible sections | [Code](../code/outputs-google-chat.md) |
-| [Excel](https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx) | A sheet per component, a detail for the file only | [Code](../code/outputs-xlsx.md) |
-| [PNG](https://unytics.io/bi-components/examples/playground/?c=outputs-png) | One chart as an image | [Code](../code/outputs-png.md) |
-| [Commentary](https://unytics.io/bi-components/examples/playground/?c=outputs-commentary) | A `<bi-markdown>` text with its `<bi-value>` figures, in the email, Teams, Slack and Google Chat | [Text](../../reference/components.md#text) |
+| [Every output](https://unytics.io/bi-components/examples/playground/chat/outputs-complete) | The six outputs from one dashboard, with the tab bar | [Code](../code/outputs-complete.md) |
+| [Email](https://unytics.io/bi-components/examples/playground/chat/outputs-email) | Tables, two charts as images, the Excel file and a chart attached | [Code](../code/outputs-email.md) |
+| [Teams](https://unytics.io/bi-components/examples/playground/chat/outputs-teams) | An Adaptive Card with native charts, a tab group as buttons | [Code](../code/outputs-teams.md) |
+| [Slack](https://unytics.io/bi-components/examples/playground/chat/outputs-slack) | Key figures, two native charts, a table | [Code](../code/outputs-slack.md) |
+| [Google Chat](https://unytics.io/bi-components/examples/playground/chat/outputs-google-chat) | Key figures, text bars, collapsible sections | [Code](../code/outputs-google-chat.md) |
+| [Excel](https://unytics.io/bi-components/examples/playground/chat/outputs-xlsx) | A sheet per component, a detail for the file only | [Code](../code/outputs-xlsx.md) |
+| [PNG](https://unytics.io/bi-components/examples/playground/chat/outputs-png) | One chart as an image | [Code](../code/outputs-png.md) |
+| [Commentary](https://unytics.io/bi-components/examples/playground/chat/outputs-commentary) | A `<bi-markdown>` text with its `<bi-value>` figures, in the email, Teams, Slack and Google Chat | [Text](../../reference/components.md#text) |
 
 ## How it works
 
@@ -1532,7 +1532,7 @@ Address: https://unytics.io/bi-components/examples/code/outputs-complete/
 
 The dashboard of the guide with the six outputs: an email with two attachments, a Teams card, a Slack message, a Google Chat card, an Excel file and a PNG image. A tab bar shows each one.
 
-[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-complete) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
+[Open live](https://unytics.io/bi-components/examples/playground/chat/outputs-complete) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
 
 ## How it works
 
@@ -1574,7 +1574,7 @@ Address: https://unytics.io/bi-components/examples/code/outputs-email/
 
 An email of tables, as mail clients draw them: the key figures, two charts as PNG images, the detail table, and two files attached.
 
-[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-email) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
+[Open live](https://unytics.io/bi-components/examples/playground/chat/outputs-email) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
 
 ## How it works
 
@@ -1616,7 +1616,7 @@ Address: https://unytics.io/bi-components/examples/code/outputs-teams/
 
 An Adaptive Card 1.5 with native charts: three key figures, then a tab group drawn as buttons that show one section at a time.
 
-[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-teams) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
+[Open live](https://unytics.io/bi-components/examples/playground/chat/outputs-teams) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
 
 ## How it works
 
@@ -1658,7 +1658,7 @@ Address: https://unytics.io/bi-components/examples/code/outputs-slack/
 
 Block Kit blocks for a Slack app (a bot): the key figures as fields, two native charts and a table block, with no image.
 
-[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-slack) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
+[Open live](https://unytics.io/bi-components/examples/playground/chat/outputs-slack) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
 
 ## How it works
 
@@ -1700,7 +1700,7 @@ Address: https://unytics.io/bi-components/examples/code/outputs-google-chat/
 
 A Google Chat card (cardsV2), text only: the key figures, the charts as text bars, a tab group as collapsible sections.
 
-[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-google-chat) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
+[Open live](https://unytics.io/bi-components/examples/playground/chat/outputs-google-chat) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
 
 ## How it works
 
@@ -1742,7 +1742,7 @@ Address: https://unytics.io/bi-components/examples/code/outputs-xlsx/
 
 An Excel file with a sheet per component and an About sheet; the detailed table is for the Excel file only.
 
-[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
+[Open live](https://unytics.io/bi-components/examples/playground/chat/outputs-xlsx) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
 
 ## How it works
 
@@ -1784,7 +1784,7 @@ Address: https://unytics.io/bi-components/examples/code/outputs-png/
 
 One PNG file per chart, drawn by ECharts at twice the pixels: for a slide, a wiki or a message.
 
-[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-png) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
+[Open live](https://unytics.io/bi-components/examples/playground/chat/outputs-png) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
 
 ## How it works
 
@@ -2300,7 +2300,7 @@ The site runs this page. The sandbox source (`cube-sandbox`) shows the dashboard
 
 <data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
 
-The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) uses this Cube too: choose Cube in its account menu, **Measures engine**: the page asks Cube for the dashboards a model writes, with the same tokens; their sandboxed frame has no network ([how](../reference/semantic-layers.md#in-a-sandboxed-frame)).
+The [playground](https://unytics.io/bi-components/examples/playground/chat/cube-weekdays) uses this Cube too: choose Cube in its account menu, **Measures engine**: the page asks Cube for the dashboards a model writes, with the same tokens; their sandboxed frame has no network ([how](../reference/semantic-layers.md#in-a-sandboxed-frame)).
 
 The "Western Europe" token carries `"countries": ["France", "Germany", "Spain"]`: Cube adds them as a filter to every query (`queryRewrite` in [`cube.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/cube/cube.js)). The country filter of the page cannot show another country: the page would need another token.
 
@@ -4455,23 +4455,25 @@ Open <http://127.0.0.1:8000/>. Without `--measures`, the measures are guessed fr
 
 The page of the kit has a thread, a panel and a simple sidebar. `model={"Fast": ask_fast, "Deep": ask_deep}` lets the person choose the model; `Caller(..., conversations=FileSystemConversationStore(f"data/{user.id}"))` saves each conversation, else the browser keeps them.
 
-Your own sidebar, pages and account menu are your page: declare `/` before you mount the app, `Starlette(routes=[Route("/", my_page), Mount("/", app=create_chat_app(...))])`, and keep every other route, `bundle/` included. Your page uses the public bricks of `bi-components/chat`:
+Your sidebar, pages and account menu are your page: declare it on `/`, `new`, `chat/{id}`, `artifact/{id}` and your paths before mounting the app, `Starlette(routes=[*my_pages, Mount("/", app=create_chat_app(...))])`, and keep every other route. It uses the bricks of `bi-components/chat`, with absolute addresses:
 
 ``` js
 import { artifactCardHtml, createChat, createClient, defaultRequest } from 'bi-components/chat';
 
 // Every request of the kit goes through one function: your headers, your token
 const request = (url, init = {}) => defaultRequest(url, { ...init, headers: { ...init.headers, 'x-tenant': tenant } });
-const client = createClient({ api: 'api', request });
-const { title, ...settings } = await client.settings();   // the models, the bundle of the app
-const chat = createChat(element, { api: 'api', request, ...settings, sidebar: false, save: true,
+const client = createClient({ api: '/api', request });
+const { title, ...settings } = await client.settings();   // models, bundle, history
+const chat = createChat(element, { api: '/api', request, ...settings, sidebar: false, save: true,
   texts: { placeholder: 'Votre question…', empty: 'Aucun tableau' },   // every word, the panel's too
+  onRoute: (url) => url?.pathname === '/library' && showLibrary(),
   onSave: () => renderMyList() });                                  // chat.openConversation(id), chat.newChat()
+libraryButton.onclick = () => chat.navigate('library');
 const { artifacts } = await client.artifacts.list();
 myPage.innerHTML = `<ul class="bic-cards">${artifacts.map((item) => artifactCardHtml(item)).join('')}</ul>`;
 ```
 
-What your page chooses for a conversation (an account, a scope) goes in `chat.conversation.metadata`, saved and listed with it; your `caller(request)` checks it again. `client.modelInput()` gives what the model receives, for a « How it works » page.
+Each conversation and artifact gets [its address](../reference/generative-ai.md#createchat-history). What your page chooses for a conversation (an account, a scope) goes in `chat.conversation.metadata`, saved and listed with it; your `caller(request)` checks it again. `client.modelInput()` gives what the model receives.
 
 Your own `api/ask` (declared before the mount too) keeps the [contract of the route](../reference/python/conversation.md#routes), `contract` included. Your `caller(request)` reads what the page sends with a question or its queries (`body`) in `request.state.body`. Every setting, method and event: [`createChat`](../reference/generative-ai.md#createchat).
 
@@ -5267,7 +5269,7 @@ A [`<bi-markdown>`](../reference/components.md#text) goes into every message as 
 
 ## 2. See them in the page
 
-A page with two outputs or more shows a tab bar: **Dashboard · Email · Teams · Slack · Chat · Excel · PNG**. Each tab renders its output from the answers of the page, the same way for every output: the preview first; under it, one line, « Approximate preview · November 2026 (default selection) »; one row of actions (the official tool; the files: `.eml`, `.xlsx`, `.png`); then a status line, « ✓ 6 checks · 3.0 KB of 28.0 KB ». What the channel refuses stays in view; its warnings (the experimental charts of Slack and Teams) and each check are in **Details**. The Excel tab draws the file as a spreadsheet: a grid per sheet, the sheet tabs at the bottom, the value of the cell you click. In a sandboxed dashboard (`embedDashboard`), the Host checks and saves them. The [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-complete) shows each output: [the examples](../examples/outputs/README.md).
+A page with two outputs or more shows a tab bar: **Dashboard · Email · Teams · Slack · Chat · Excel · PNG**. Each tab renders its output from the answers of the page, the same way for every output: the preview first; under it, one line, « Approximate preview · November 2026 (default selection) »; one row of actions (the official tool; the files: `.eml`, `.xlsx`, `.png`); then a status line, « ✓ 6 checks · 3.0 KB of 28.0 KB ». What the channel refuses stays in view; its warnings (the experimental charts of Slack and Teams) and each check are in **Details**. The Excel tab draws the file as a spreadsheet: a grid per sheet, the sheet tabs at the bottom, the value of the cell you click. In a sandboxed dashboard (`embedDashboard`), the Host checks and saves them. The [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-complete) shows each output: [the examples](../examples/outputs/README.md).
 
 The Teams, Slack and Chat tabs open on **Preview**: an approximate mock-up of the message of a bot, « BI reports », drawn by BI Components (no library of Microsoft, Slack or Google). **Code** shows its JSON, with **Copy**: what the official tool takes, or the whole **Message** a webhook takes. Paste it in the tool for the exact rendering.
 
@@ -5403,7 +5405,7 @@ Check a message in the [Block Kit Builder](https://app.slack.com/block-kit-build
 
 ## Send it from your server
 
-Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python/outputs.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-slack), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or an incoming webhook you paste (at [api.slack.com/apps](https://api.slack.com/apps), **Incoming Webhooks**, **Add New Webhook**), used for that send only.
+Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python/outputs.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-slack), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or an incoming webhook you paste (at [api.slack.com/apps](https://api.slack.com/apps), **Incoming Webhooks**, **Add New Webhook**), used for that send only.
 
 ---
 
@@ -5492,7 +5494,7 @@ Check a card in the [Adaptive Cards Designer](https://adaptivecards.microsoft.co
 
 ## Send it from your server
 
-Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python/outputs.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-teams), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or the URL of a workflow you paste (step 1; the playground's server takes the addresses of Azure Logic Apps, `https://prod-….logic.azure.com/workflows/…`, only), used for that send only.
+Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python/outputs.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-teams), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or the URL of a workflow you paste (step 1; the playground's server takes the addresses of Azure Logic Apps, `https://prod-….logic.azure.com/workflows/…`, only), used for that send only.
 
 ---
 
@@ -5571,7 +5573,7 @@ Check a card in the [Card Builder](https://addons.gsuite.google.com/uikit/builde
 
 ## Send it from your server
 
-Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python/outputs.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-google-chat), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or the webhook of a space you paste (step 1), used for that send only.
+Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python/outputs.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-google-chat), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or the webhook of a space you paste (step 1), used for that send only.
 
 ---
 
@@ -9693,7 +9695,7 @@ An `artifact` part, live, in a `<bi-artifact-panel>` (`element`, or a new one in
 | `labels` | The words: `preview`, `code`, `copy`, `empty`, `emptyText`, `codeText`, `version`, `of`... |
 | `onVersion(artifact, index)`, `onView(id)`, `onCopy(text)` | Your hooks; without `onCopy`, Copy writes to the clipboard. |
 
-The handle: `show(artifact, versions)`, `setView(id)`, `render()`, `destroy()`, and `artifact`, `versions`, `view`, `dashboard` (the handle of `embedDashboard`: `setState`, `state`), `element`, `header`, `actions` (add your buttons) and `body`.
+The handle: `show(artifact, versions, empty)` (`empty`: `{ title, text }` in place of `labels.empty` and `labels.emptyText` while no artifact is shown: an artifact no longer available), `setView(id)`, `render()`, `destroy()`, and `artifact`, `versions`, `view`, `dashboard` (the handle of `embedDashboard`: `setState`, `state`), `element`, `header`, `actions` (add your buttons) and `body`.
 
 ## `restrictFilters(filters, allowed)`
 
@@ -10549,20 +10551,47 @@ All optional.
 | `request(url, { json, headers, ...init })` | Sends every request of the chat (the questions, the queries of the panel, the conversations, the artifacts, the skills) and returns the `fetch` Response: the one place for your headers, a token, a setting of your host. `json` is a body, sent as JSON. By default `defaultRequest`, which yours may call. |
 | `ask(question, { onEvent, signal })`, `resolveQuery(spec)` | Or your own: `question` is `{ contract, question, history, model? }`, `onEvent(event)` gets each event as it streams, `signal` aborts it (the Stop button). `readAnswer(response, onEvent)` reads an answer of either kind. |
 | `body()` | What goes with each question and each query besides them (who is looking, the engine...): an object, or a function that returns one. |
+| `history` | `{ base }`: one address per conversation and per artifact, under `base`, the path the page is served at ([below](#createchat-history)): reload, Back and Forward work. `create_chat_app` gives it in `GET <api>/settings`. `false`, or none: the kit writes no address. With it, a relative `api` (and `visual.components`, `dashboard.components`, `sidebar.api`) is read from `base`, never from the address of the page. |
+| `titleSuffix` | With `history`: what follows the title of the tab (`" · My app"`). The kit names the tab after the artifact shown, else the conversation (`texts.title` while it is empty), or `texts.notFound`. |
+| `onRoute(url)` | With `history`: an address under `base` that is not the kit's (`new`, `chat/<id>`, `artifact/<id>`): a page of your shell. Called at the start, on Back and Forward, and by `chat.navigate`, with a `URL`; return `true` when you show that page, else the kit opens a new conversation in its place. Called with `null` when the kit shows its own again: hide your page. |
+| `storageKey` | The prefix of the keys of the kit in `localStorage`, `bic-chat` by default: `<storageKey>-conversations` (the conversations kept in the browser, when the server keeps none) and `<storageKey>-page` (with `history`: the draft of each conversation, the panels closed), each with `contract`. One per person on a shared browser (`'bic-chat-' + id`), and `chat.clearLocal()` at sign-out. |
+| `conversations` | A store of yours, `{ open(id) }` at least (and `list`, `save`, `rename`, `delete` for the sidebar and `save`), as `browserConversations` gives one: where the kit reads a conversation by its address, in place of `<api>/conversations`. |
 | `conversation` | The one shown first, `{ id, title, messages, history, model?, metadata? }`; a new one by default. `metadata` is yours: a JSON object (`{}` by default, at most 16 KB) saved and opened with the conversation and given in the list (an account, a scope the person chose, to show and restore), never read by the kit. Set `chat.conversation.metadata`: it is saved with the next answer, or now with `chat.save()`. The page writes it: what it carries is checked again by `caller(request)` on the server, never trusted. |
 | `visual`, `dashboard`, `state(artifact, current)` | The options of `mountVisual` (`resources`, `lang`, `theme`, `components`, `bundle`); those of the `embedDashboard` of the panel; the state a dashboard opens with. `GET <api>/settings` gives `visual` and `dashboard` for the bundle of the app. |
 | `texts` | The words of the interface: the thread, the composer, the panel, the sidebar, the errors and the buttons ([below](#createchat-texts)). |
 | `status`, `note`, `connected` | The line of the composer and the line under it (HTML); the dot of the status in green. |
 | `models` | The names of the models of the server, the first by default: with two or more, a selector in place of the status, whose choice stays with its conversation (`conversation.model`) and goes with each question (`model`); with one, its name as the status, connected; with none, `texts.offline`. `GET <api>/settings` gives them. |
-| `sidebar` | `true` for a sidebar before the thread: **New chat**, the person's conversations (open, rename, delete), their artifacts (opened in the panel, in their conversation when the server says which) and their skills (read in a dialog). `{ api, storageKey }`: the address of these routes (the `api` of the chat by default); the `localStorage` key of the conversations kept in the browser, when the server keeps none (404), with `contract`. Collapsed on a narrow screen: the header has **Open the sidebar** and **New chat**. `false` (the default): no sidebar, the shell is yours. `newChatButton` is gone: `createChat` refuses it. |
+| `sidebar` | `true` for a sidebar before the thread: **New chat**, the person's conversations (open, rename, delete), their artifacts (opened in the panel, in their conversation when the server says which) and their skills (read in a dialog). `{ api }`: the address of these routes (the `api` of the chat by default); when the server keeps no conversation (404), they are kept in the browser (`storageKey`). `sidebar.storageKey` is gone: `createChat` refuses it, with `storageKey` in its place. Collapsed on a narrow screen: the header has **Open the sidebar** and **New chat**. `false` (the default): no sidebar, the shell is yours. `newChatButton` is gone: `createChat` refuses it. |
 | `save` | Whether each conversation is saved after each answer (`PUT <api>/conversations/{id}`; in the browser when the server keeps none): with the sidebar by default. |
 | `narrow` | The media query of a narrow screen, `(max-width: 920px)` by default. |
 | `onSubmit(question)` | Before a question is sent: `false` keeps it in the composer (a dialog of yours, a sign-in). |
 | `onAnswer(conversation, message)`, `onSave(conversation)` | An answer came (or an error, or Stop); the conversation was saved (on the server or in the browser): your list shows it. |
-| `onOpen(conversation)`, `onNewChat()` | A conversation is shown; **New chat** was asked (given, it replaces the new chat of the kit: yours calls `chat.open`). |
+| `onOpen(conversation)`, `onNewChat()` | A conversation is shown, never during `createChat`, nor for the new one it starts with (the start is `chat.ready`); **New chat** was asked (given, it replaces the new chat of the kit: yours calls `chat.open`). |
 | `onRetry(message)`, `onWide(wide)`, `onView(id)` | A **Retry** button under each answer, and its click; the dashboard alone, or not; the view of the panel (`preview`, `code`). |
 
 `labels` is gone: `createChat` refuses it, with where its words go (`texts`).
+
+### Addresses { #createchat-history }
+
+With `history: { base }`, the kit keeps the address of what it shows, and reads it at the start: the page opens on it directly, with no new conversation first. The rule: a new entry of the history for another page, the same entry for another state of the same page.
+
+| What is shown | Address | History | Reloaded |
+|---|---|---|---|
+| A new conversation | `new` | a new entry | a new conversation, its draft kept |
+| A conversation started here | `chat/<id>`, as soon as its first question is sent, before the first word of the answer | in place of `new` | the conversation as saved (an answer still coming when the page closed is not taken up again yet) |
+| A conversation opened (the list, `openConversation`, `open`) | `chat/<id>` | a new entry | the same conversation, its draft kept, scrolled to its last exchange |
+| An artifact in the panel, opened by hand or at the end of an answer | `chat/<id>?artifact=<id>`, `&version=<n>` for a version other than the latest | in place, from one artifact to another too | the panel open on it |
+| The panel closed | unchanged | none | the panel closed (kept in `localStorage`, not in the address) |
+| An artifact alone, on the whole width (**Expand**, `showArtifact` of an artifact in no conversation on screen) | `artifact/<id>`, `?version=<n>` | a new entry | the same; **Show conversation** goes to `chat/<id>?artifact=<id>` when it has one |
+| The values of its view (`v.<name>`, [view values](components.md#view-values)) | `&v.<name>=<value>`, on the address of the artifact shown | in place | the same view; gone with another artifact or conversation |
+| An unknown conversation | `new` | in place | a toast, `texts.unavailable` |
+| An unknown artifact of a conversation | unchanged | — | the conversation, its panel says `texts.artifactGone` |
+| An unknown artifact alone | unchanged | — | `texts.notFound` |
+| `base` itself | `chat/<id>` of `conversation`, else `new` | in place | |
+
+Every address the kit builds (its routes, `static/`, the bundle, the frames) starts from `api` and the settings, never from the address of the page: serve the page at `base`, `new`, `chat/{id}` and `artifact/{id}` (`create_chat_app` does). One `popstate` listener, the kit's: the pages of your shell under `base` come to `onRoute(url)`, and `chat.navigate(url, { replace })` opens one (`replace: true` for another tab of the same page); `openConversation`, `open` and `showArtifact` from a page of yours add an entry, as a click in the thread does. What stays yours: whether your sidebar is open, and the addresses of your pages. The draft of each conversation is kept in `localStorage` (`<storageKey>-page`, 50 at most). A frame in another frame keeps its own history: the kit writes it all the same.
+
+Not yet: an answer still coming when the page is reloaded is lost (the server stops when the page closes); the page shows the conversation as last saved.
 
 ### The chat it returns { #createchat-chat }
 
@@ -10576,8 +10605,11 @@ All optional.
 | `openConversation(id)` | Reads it (`GET <api>/conversations/{id}`, or the browser) and shows it; resolves with it. |
 | `newChat()` | A new conversation (or `onNewChat`). |
 | `send(question)`, `save(conversation?)` | Asks a question as the composer does; saves a conversation now, then `onSave`. |
-| `showArtifact(id, version?)` | Shows an artifact in the panel: its version in the conversation on screen, else read from `GET <api>/artifacts/{id}?version=` and shown alone (the latest without `version`). Resolves with it. |
-| `setSidebar(open)`, `setPanel(open)`, `setWide(wide)`, `setTheme(mode)` | The sidebar, the panel, the dashboard alone, the theme of every frame (no reload). |
+| `showArtifact(id, version?)` | Shows an artifact in the panel: its version in the conversation on screen, else read from `GET <api>/artifacts/{id}?version=` and shown alone, on the whole width (the latest without `version`; **Show conversation** when the server names its `conversation`). Resolves with it. |
+| `navigate(url, { replace })` | With `history`: goes to an address under `base` (relative to it, or absolute), a new entry of the history or in place: a page of your shell (`onRoute`), or one of the kit. Throws without `history`. |
+| `ready` | A promise: resolved once the address read at the start is shown (`onOpen` runs after `createChat` returned). |
+| `clearLocal()` | Forgets what the kit keeps in `localStorage` under `storageKey`: the conversations of the browser, the drafts, the panels closed. At sign-out. |
+| `setSidebar(open)`, `setPanel(open)`, `setWide(wide)`, `setTheme(mode)` | The sidebar, the panel, the artifact alone on the whole width (a new entry of the history with `history`; `false`: back to its conversation), the theme of every frame (no reload). |
 | `toast(text)`, `copy(text)`, `render()`, `destroy()` | A short message; a copy, said by a toast; drawn again; removed, its frames too. |
 
 ### `createClient({ api, request, texts })` { #createclient }
@@ -10592,11 +10624,11 @@ The routes of [`create_chat_app`](python/conversation.md#routes), for the shell 
 | `artifacts.list({ cursor, limit })`, `artifacts.open(id, version?)` | `GET <api>/artifacts`: each with its `outline`, `outputs` and `conversation`; `GET <api>/artifacts/{id}?version=`, with `versions` |
 | `skills.list()`, `skills.open(id)`, `skills.delete(id)` | `GET <api>/skills`, `GET`, `DELETE <api>/skills/{id}` (403: read-only) |
 | `modelInput()` | `GET <api>/model-input`: `{ contract, system, tools }`, what the model receives with each question of this caller; refused when of another `contract` |
-| `settings()` | `GET <api>/settings`: `{ title, models, note, visual?, dashboard? }`, to spread in the settings of `createChat`; refused when of another `contract`, or of none |
+| `settings()` | `GET <api>/settings`: `{ title, models, note, history, visual?, dashboard? }`, to spread in the settings of `createChat`; refused when of another `contract`, or of none |
 | `ask(question, { onEvent, signal, body })` | `POST <api>/ask` with `contract`, read by `readAnswer` |
 | `queries(queries, { artifact, body, signal })` | `POST <api>/queries`: `queries` is `{ id: spec }`, `artifact` the `{ id, version }` of the dashboard they are the figures of, `body` the fields of your page beside them. Resolves with the JSON of the route, `{ answers }` and what your server adds: for a `resolveQuery` of your own (an engine your page asks itself for some queries, a note of the last query). |
 
-`browserConversations(localStorage, key)` has the same methods as `conversations`, on the browser. `readAnswer(response, onEvent, texts)` reads the answer of `api/ask`, Server-Sent Events or JSON, and refuses an event or an answer without `contract`, or with another, with a message that names both.
+`parseAddress(url, base)` and `formatAddress(route, base)` read and write the addresses of the kit (`{ page: 'new' | 'chat' | 'artifact' | 'host' | 'root', id, artifact, version, view, path }`), for the links of your shell. `browserConversations(localStorage, key)` has the same methods as `conversations`, on the browser. `readAnswer(response, onEvent, texts)` reads the answer of `api/ask`, Server-Sent Events or JSON, and refuses an event or an answer without `contract`, or with another, with a message that names both.
 
 ### Cards and thumbnails { #createchat-cards }
 
@@ -10627,6 +10659,7 @@ The other pages of a shell read the same texts and conversations as the thread:
 |---|---|
 | The thread and the composer | `title` (a new conversation), `placeholder`, `send`, `stop`, `stopped`, `copy`, `copied`, `noCopy`, `retry`, `answering`, `thinking`, `thought`, `call`, `calls`, `refused`, `visual` (the title of a frame), `card`, `open`, `version`, `model`, `status`, `note`, `offline` |
 | The errors | `noAnswer`, `failed`, `cutShort`, `noModel`, `serverError`, `notSaved`, `loadFailed`, `missing` |
+| The addresses | `unavailable` (an unknown conversation), `artifactGone`, `artifactGoneText` (an unknown artifact of a conversation), `notFound`, `notFoundText` (an unknown artifact alone) |
 | The panel | `dashboard`, `view`, `preview`, `code`, `previous`, `next`, `empty`, `emptyText`, `codeText`, `of`, `back`, `backTitle`, `expand`, `expandTitle`, `shrink`, `shrinkTitle`, `close` |
 | The sidebar | `newChat`, `sidebar`, `openSidebar`, `closeSidebar`, `conversations`, `noConversation`, `artifacts`, `skills`, `more`, `rename`, `delete`, `cancel`, `confirmDelete`, `untitled`, `closeSkill` |
 
@@ -12980,7 +13013,7 @@ app = create_chat_app(MeasuresEngine("measures.yaml", connection), {"Fast": ask_
                       instructions="The orders of the shop, one row per order.")
 ```
 
-`create_chat_app` is the ASGI app: `GET /` (a page: the thread, the panel and a list of conversations), `GET api/settings`, `POST api/ask`, `POST api/queries`, the conversations, artifacts and skills, the library under `static/` (`static_dir()`) and the bundle under `bundle/`: [the routes](#routes). `caller(request)` (required) gives the [`Caller`](#caller) of whoever sent the Starlette `request`, by its session or token, once per request: `api/ask` hands it to every tool the model calls for that question, `api/queries` reads with its `rights` (with the engines of the package `Caller(rights=None)` reads every row; the engine runs in a thread, never in the event loop), and `api/artifacts/{id}` reads its `artifacts` (404 without a store or such an artifact, 403 when the store raises `Forbidden`). `tools` and `instructions` are those of `create_mcp_server`, the four tools that read data by default: add `SKILL_TOOLS` (`tools=TOOLS`; [Skills](skills.md): the prompt of each question lists the skills of whoever sent it) and your `HostTool`s. There is no Claude artifact in this page: its server never has `run_queries` (the panel asks `api/queries`) and always has `save_artifact`, after the tools of `tools` (its `artifact_url` is `api/artifacts/{id}` by default), with which a dashboard to filter, explore or keep is saved, then opened in the panel; the instructions the package writes and the description of `save_artifact` say so. Naming either in `tools` is a `ValueError`. `model` is a model (`ask`, as `Agent` takes it), or a dict of them by name, `{"Fast": ask_fast, "Deep": ask_deep}`: the page shows a choice of models, the first by default; the choice stays with its conversation and goes in each question (`"model": "Deep"` in the body of `api/ask`; another name is a 400 that names those of the app). `bundle` is the path of a [bundle of your own](../bundle.md#in-a-conversation), `bi-components-acme.js` as `bi-components bundle` writes it: the app serves it and the files it loads under `bundle/` (nothing else of its folder), the visuals of the thread and the panel load it in place of `bi-components.js`, and the server reads its manifest, `bi-components-acme.manifest.json` beside it. `components=` too is a `TypeError`; `components=` the manifest of a bundle without `bundle` is a `ValueError`: its components would be accepted and never drawn. `server_options` go to `create_chat_server` (`limits`...). `context=`, `system=` and `name=` are gone: `TypeError`, which says what to write.
+`create_chat_app` is the ASGI app: a page (the thread, the panel and a list of conversations) at `/`, `new`, `chat/{id}` and `artifact/{id}`, the [addresses](../generative-ai.md#createchat-history) the kit gives each conversation and each artifact, `GET api/settings`, `POST api/ask`, `POST api/queries`, the conversations, artifacts and skills, the library under `static/` (`static_dir()`) and the bundle under `bundle/`: [the routes](#routes). `caller(request)` (required) gives the [`Caller`](#caller) of whoever sent the Starlette `request`, by its session or token, once per request: `api/ask` hands it to every tool the model calls for that question, `api/queries` reads with its `rights` (with the engines of the package `Caller(rights=None)` reads every row; the engine runs in a thread, never in the event loop), and `api/artifacts/{id}` reads its `artifacts` (404 without a store or such an artifact, 403 when the store raises `Forbidden`). `tools` and `instructions` are those of `create_mcp_server`, the four tools that read data by default: add `SKILL_TOOLS` (`tools=TOOLS`; [Skills](skills.md): the prompt of each question lists the skills of whoever sent it) and your `HostTool`s. There is no Claude artifact in this page: its server never has `run_queries` (the panel asks `api/queries`) and always has `save_artifact`, after the tools of `tools` (its `artifact_url` is `api/artifacts/{id}` by default), with which a dashboard to filter, explore or keep is saved, then opened in the panel; the instructions the package writes and the description of `save_artifact` say so. Naming either in `tools` is a `ValueError`. `model` is a model (`ask`, as `Agent` takes it), or a dict of them by name, `{"Fast": ask_fast, "Deep": ask_deep}`: the page shows a choice of models, the first by default; the choice stays with its conversation and goes in each question (`"model": "Deep"` in the body of `api/ask`; another name is a 400 that names those of the app). `bundle` is the path of a [bundle of your own](../bundle.md#in-a-conversation), `bi-components-acme.js` as `bi-components bundle` writes it: the app serves it and the files it loads under `bundle/` (nothing else of its folder), the visuals of the thread and the panel load it in place of `bi-components.js`, and the server reads its manifest, `bi-components-acme.manifest.json` beside it. `components=` too is a `TypeError`; `components=` the manifest of a bundle without `bundle` is a `ValueError`: its components would be accepted and never drawn. `server_options` go to `create_chat_server` (`limits`...). `context=`, `system=` and `name=` are gone: `TypeError`, which says what to write.
 
 `create_chat_server` is that server alone, for a chat page of yours that opens the saved dashboards in its own panel (with [`Agent`](#agent)): the options of `create_mcp_server`, `artifact_url(saved)` required (the address your panel opens), no `run_queries`, always `save_artifact`, and instructions that say there is no Claude artifact in the page. With a bundle, your page gives it to `mountVisual` and `mountArtifactPanel` (`visual` and `dashboard` of `createChat`), and the server takes its manifest in `components`: `show_dashboard` then checks a visual with its components. No `bundle_url`: `TypeError`.
 
@@ -12994,7 +13027,8 @@ Each route is a contract: a page of yours, or a route of yours in place of one o
 
 | Route | Body | Answer |
 |---|---|---|
-| `GET api/settings` | | `{contract, title, models, note, visual, dashboard}`: what the page of the kit gives `createChat` (`visual` and `dashboard` only with a bundle: `{components, bundle}`, its address and manifest). `createClient().settings()` reads it. |
+| `GET /`, `GET new`, `GET chat/{id}`, `GET artifact/{id}` | | The page, the same at each: the kit reads its address. Every address in it starts at the path of the app (Starlette's `root_path`: mounted at `/chat`, or behind a proxy with `uvicorn --root-path /chat`), never at the address of the page. |
+| `GET api/settings` | | `{contract, title, models, note, history, visual, dashboard}`: what the page of the kit gives `createChat` (`history`: `{base}`, the path of the app with its trailing slash, `"/"` at the root; `visual` and `dashboard` only with a bundle: `{components, bundle}`, its address from `base` and its manifest). `createClient().settings()` reads it. |
 | `POST api/queries` | `{queries, artifact}`, as the panel sends them (`artifact`: `{id, version}` of the dashboard it shows, optional) | The answers of the engine, [`answer`](engines.md#answer), read with the `rights` of the caller; 422 with what is wrong. |
 | `GET api/conversations?limit=50&cursor=` | | `{conversations: [ConversationSummary], next_cursor}`, the most recent first, as the store pages them (`limit` 1 to 200); each summary has the `metadata` of the host |
 | `GET api/conversations/{id}` | | `{contract, id, title, messages, history, model, metadata, created_at, updated_at}` |
@@ -13002,7 +13036,7 @@ Each route is a contract: a page of yours, or a route of yours in place of one o
 | `PATCH api/conversations/{id}` | `{title}`, `{metadata}` or both | `{id, title, updated_at}` |
 | `DELETE api/conversations/{id}` | | `{deleted: true}` |
 | `GET api/artifacts?limit=&cursor=` | | `{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}`: each with its `outline` and `outputs`, and the conversation of the caller that holds it |
-| `GET api/artifacts/{id}?version=` | | `{id, version, title, html, owner, author, created_at, versions}`: its last version or the one asked; `versions`, the numbers of its versions, the first first (`[1, 2, 3]`), each what `?version=` takes |
+| `GET api/artifacts/{id}?version=` | | `{id, version, title, html, owner, author, created_at, versions, conversation}`: its last version or the one asked; `versions`, the numbers of its versions, the first first (`[1, 2, 3]`), each what `?version=` takes; `conversation`, the most recent conversation of the caller that holds it (`{id, title}`, or null): **Show conversation** of the artifact alone |
 | `GET api/skills`, `GET api/skills/{id}` | | `{skills: [SkillSummary]}`; a skill with its `metadata`, its `actions` (what the caller may do with it, as its store says: `edit`, `delete`), its `markdown` and `body` |
 | `DELETE api/skills/{id}` | | `{deleted: true}`, in the store of the caller: 403 when its layer or store is read-only (`Forbidden`), 404 when the caller has no such skill |
 | `GET api/model-input` | | `{contract, system, tools}`: what the model receives with each question of this caller, computed by the code of `api/ask` (`system` the prompt, with the skills of the caller; `tools`, `[{name, description, input_schema}]`). No model needed. |
@@ -13016,13 +13050,14 @@ Each route is a contract: a page of yours, or a route of yours in place of one o
 
 A caller without the store: 404, which says so (the page then hides the artifacts or the skills, and keeps the conversations in the browser). An id that is not one (1 to 128 lowercase letters, digits, `.`, `-` and `_`, never `/`), a version that is not a number, a body that is not what the table says, or a saved conversation of another `contract`: 400 with what to send or do. `Forbidden` of the store: 403; no such object: 404; a conversation over 2 MB: 413.
 
-**A shell of your own.** Declare your page on `/` before mounting the app of the kit, and keep every other route, `bundle/` included; replace `api/ask` the same way, keeping its contract. The page reads `api/settings` with [`createClient`](../generative-ai.md#createclient) and gives them to `createChat`:
+**A shell of your own.** Declare your page on `/`, `new`, `chat/{id}` and `artifact/{id}` (and your own pages beside them, which the kit gives you with `onRoute`) before mounting the app of the kit, and keep every other route, `bundle/` included; replace `api/ask` the same way, keeping its contract. The page reads `api/settings` with [`createClient`](../generative-ai.md#createclient) and gives them to `createChat` (`history` with them). Write the addresses of your page from the path of the app, never relative to the page: `chat/{id}` would read `static/` under `chat/`.
 
 ```python
 from starlette.applications import Starlette
 from starlette.routing import Mount, Route
 
-app = Starlette(routes=[Route("/", my_page), Mount("/", create_chat_app(engine, ask, caller=caller_of))])
+pages = [Route(path, my_page) for path in ("/", "/new", "/chat/{id}", "/artifact/{id}", "/library")]
+app = Starlette(routes=[*pages, Mount("/", create_chat_app(engine, ask, caller=caller_of))])
 ```
 
 [`python -m bi_components chat`](../cli.md#python-chat) serves the kit on your data, with Starlette: `pip install "bi-components[chat]"` (FastMCP, DuckDB, PyYAML). A starting point, to copy and adapt ([`chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py)).
@@ -14651,7 +14686,7 @@ another viewer: another token on your page, then dashboard.setState(...): the fr
 - **CORS**: the requests come from your page, so Cube allows its origin, as for `<source-cube>`. Never `'null'`: that is the origin of any sandboxed frame or local file.
 - **The model** is told what Cube declares: `{ mode: 'capabilities' }` gives its measures, its dimensions and its comparisons (`yoy`, `mom`, `prev_period`, `yoy_364`). Give them to the reference and the validator (`engine.reference()`, `Artifact(html=html).validate(engine)`): the prompt lists them, and the validator refuses a comparison Cube does not declare. The tools of the example server do this with Cube (`CubeForTheTools`).
 
-The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) does this: choose Cube in the account menu (**Measures engine**), then change the viewer in the account menu. Cube also has its own embedded analytics and AI features: see [the comparison](../compare/embedded-analytics.md#cube-cloud).
+The [playground](https://unytics.io/bi-components/examples/playground/chat/cube-weekdays) does this: choose Cube in the account menu (**Measures engine**), then change the viewer in the account menu. Cube also has its own embedded analytics and AI features: see [the comparison](../compare/embedded-analytics.md#cube-cloud).
 
 ## Names
 
@@ -15182,7 +15217,7 @@ The two files below are those of the repository, included as they are, and run b
     from contextlib import asynccontextmanager
     from pathlib import Path
     from typing import Annotated, Any, Callable
-    from urllib.parse import urlsplit
+    from urllib.parse import quote, urlsplit
 
     from fastapi import APIRouter, Body, Depends, FastAPI, Header, HTTPException, Request, Response
     from fastapi.middleware.cors import CORSMiddleware
@@ -15331,6 +15366,24 @@ The two files below are those of the repository, included as they are, and run b
         title: bool = False          # the first question of a conversation the user keeps: a short title is asked too
 
 
+    def legacy_address(query: Any) -> str | None:
+        """The address, under the playground, of what an address of before named in its query (?c=<id>, ?artifact=<id>
+        &version=<n>, ?view=artifacts&output=<kind>, ?view=skills&skill=<id>), or None."""
+        def part(value: str) -> str:
+            return quote(value, safe="")
+
+        if query.get("c"):
+            return f"chat/{part(query['c'])}"
+        if query.get("artifact"):
+            version = query.get("version")
+            return f"artifact/{part(query['artifact'])}" + (f"?version={part(version)}" if version else "")
+        if query.get("view") == "artifacts":
+            return "artifacts" + (f"?tab={part(query['output'])}" if query.get("output") else "")
+        if query.get("view") == "skills":
+            return "skills" + (f"/{part(query['skill'])}" if query.get("skill") else "")
+        return None
+
+
     def by_path(path: str, first: Any, rest: Any) -> Any:
         """An ASGI app that sends the requests of `path` to `first`, and every other to `rest`: the MCP endpoint and the
         app of the chat kit, when the playground is at the root."""
@@ -15438,9 +15491,24 @@ The two files below are those of the repository, included as they are, and run b
                 current = hashlib.sha256(content.encode()).hexdigest()[:16]
                 return Response(content, media_type=media_type, headers={"Cache-Control": IMMUTABLE if version == current else "no-cache", "ETag": f'"{current}"'})
 
+            def page_response(request: Request) -> HTMLResponse:
+                # Every address of the page starts at the path of the playground (behind a proxy that strips a prefix:
+                # root_path), never at its own address, which changes with the conversation and the artifact shown
+                at = f"{request.scope.get('root_path', '').rstrip('/')}{base}/"
+                return HTMLResponse(playground.page_html(at), headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"})
+
             @router.get("/", response_class=HTMLResponse)
-            def page() -> HTMLResponse:
-                return HTMLResponse(playground.page_html, headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"})
+            def page(request: Request) -> Response:
+                # The addresses of before (?c=, ?artifact=, ?view=), still in links: the address of the same thing now
+                moved = legacy_address(request.query_params)
+                if moved is not None:
+                    return RedirectResponse(f"{request.scope.get('root_path', '').rstrip('/')}{base}/{moved}", status_code=308)
+                return page_response(request)
+
+            # The page at each of its addresses: those of the chat kit (a new conversation, a conversation, an artifact,
+            # history: {base}), and its own pages (Artifacts, Skills), which the kit gives it (onRoute)
+            for path in ("/new", "/chat/{conversation}", "/artifact/{artifact}", "/artifacts", "/skills", "/skills/{skill}"):
+                router.add_api_route(path, page_response, methods=["GET"], response_class=HTMLResponse, include_in_schema=False)
 
             @router.get("/playground.js")
             def interface_js(v: str | None = None) -> Response:
@@ -15632,7 +15700,7 @@ The two files below are those of the repository, included as they are, and run b
             if base:
                 @app.get(base, include_in_schema=False)
                 def with_trailing_slash() -> RedirectResponse:
-                    return RedirectResponse(f"{base}/", status_code=308)  # the page uses relative addresses
+                    return RedirectResponse(f"{base}/", status_code=308)  # the kit reads its addresses under base/
                 # Then the app of the chat kit, under the page: every route the playground did not declare
                 app.mount(base, kit, name="chat-kit")
                 kit = None
@@ -15900,7 +15968,7 @@ If you need only one client, or no dashboard of yours outlives the conversation,
 
 ## One dashboard, every output { #outputs }
 
-What BI tools call subscriptions or scheduled deliveries, BI Components writes as tags of the same page: `<output-email>`, `<output-teams>`, `<output-slack>`, `<output-google-chat>`, `<output-xlsx>`, `<output-png>`. A render on your server, in Node or Python, gives the email, the cards, the Excel file and the images, with the charts each channel draws itself, from the queries your engine answers with the rights of the recipient. Rendering never touches the network; your scheduler sends, with the optional, stateless channels of the Python package or your own bot and mail server, so the secrets and the list of recipients stay yours. There is no scheduler, no alert on a threshold and no PDF. See [One dashboard, every output](../guides/outputs.md), and each output in the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-complete).
+What BI tools call subscriptions or scheduled deliveries, BI Components writes as tags of the same page: `<output-email>`, `<output-teams>`, `<output-slack>`, `<output-google-chat>`, `<output-xlsx>`, `<output-png>`. A render on your server, in Node or Python, gives the email, the cards, the Excel file and the images, with the charts each channel draws itself, from the queries your engine answers with the rights of the recipient. Rendering never touches the network; your scheduler sends, with the optional, stateless channels of the Python package or your own bot and mail server, so the secrets and the list of recipients stay yours. There is no scheduler, no alert on a threshold and no PDF. See [One dashboard, every output](../guides/outputs.md), and each output in the [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-complete).
 
 ## What BI Components does not have
 

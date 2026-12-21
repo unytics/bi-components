@@ -29,8 +29,12 @@
 // <api>/queries, one request per query. The contract of every route: docs/reference/python/conversation.md#routes.
 // Not in bi-components.js nor in the host module: a page that brings its own chat (Open WebUI, the AI SDK, an MCP
 // App) never loads it.
-import { mountVisual, mountArtifactPanel, httpResolver } from './bi-components-host.js';
+import { mountVisual, mountArtifactPanel, httpResolver, writeUrlState } from './bi-components-host.js';
 import { CONTRACT, showContract } from './capabilities.js';
+import { checkBase, formatAddress, historyMode, parseAddress } from './chat_routes.js';
+
+// The addresses of the kit (`history`): parseAddress(url, base), formatAddress(route, base), for the links of a shell
+export { formatAddress, parseAddress };
 
 const ICONS = {
   newChat: '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.4 2.6a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4Z"/>',
@@ -275,6 +279,12 @@ export const TEXTS = Object.freeze({
   loadFailed: 'Could not load the list.',
   notSaved: 'The conversation could not be saved.',
   missing: 'No such conversation',
+  // The addresses (`history`): a conversation, an artifact that is not there
+  unavailable: 'This conversation is not available',
+  artifactGone: 'This artifact is no longer available',
+  artifactGoneText: 'It was deleted, or it is not yours to open.',
+  notFound: 'Page not found',
+  notFoundText: 'No artifact has this address.',
 });
 // The words of the panel, given to mountArtifactPanel as its labels
 const PANEL_TEXTS = ['view', 'preview', 'code', 'copy', 'previous', 'next', 'empty', 'emptyText', 'codeText', 'version', 'of'];
@@ -607,19 +617,30 @@ const thinkingHtml = (text, label) =>
 //     status, whose choice stays with the conversation (`conversation.model`) and goes with each question (`model`);
 //     with one, its name as the status; with none, texts.offline;
 //   - sidebar: true for a sidebar before the thread: New chat, the conversations of the person (open, rename,
-//     delete), their artifacts and their skills, from <api> (or { api, storageKey }: another address, the key of
-//     the conversations kept in the browser when the server keeps none). Collapsed on a narrow screen: a button of
-//     the header opens it, another starts a new chat. Without it, the shell is yours: chat.newChat(),
-//     chat.open(conversation), chat.openConversation(id), chat.showArtifact(id, version), chat.client;
+//     delete), their artifacts and their skills, from <api> (or { api }: another address). Collapsed on a narrow
+//     screen: a button of the header opens it, another starts a new chat. Without it, the shell is yours:
+//     chat.newChat(), chat.open(conversation), chat.openConversation(id), chat.showArtifact(id, version), chat.client;
+//   - history: { base } (GET <api>/settings gives it): one address per resource under `base`, the path the page is
+//     served at (src/chat_routes.js: new, chat/<id>?artifact=<id>&version=<n>, artifact/<id>), so that a reload,
+//     Back and Forward show what was on screen; a relative `api` is then read from `base`, never from the address of
+//     the page. false (or none: the default without a base) writes no address. With it: titleSuffix (after the title
+//     of the tab), onRoute(url) (an address under `base` that is not the kit's: a page of the host, true when it
+//     shows it; null when the kit shows its own again), chat.navigate(url, { replace }) for the pages of the host;
+//     the drafts and the closed panels kept in localStorage;
+//   - storageKey: the prefix of every key of the kit in localStorage ('bic-chat': bic-chat-conversations, the
+//     conversations kept in the browser when the server keeps none; bic-chat-page, the drafts and the closed
+//     panels), one per person on a shared machine; chat.clearLocal() removes them (at sign-out);
+//   - conversations: a store of your own in place of the kit's ({ open(id), and list, save, rename, delete for the
+//     sidebar and `save` }): the conversations an address names that are not all on the server of the kit;
 //   - save: whether each conversation is saved after each answer (the server, or the browser when it keeps none):
 //     with the sidebar by default;
 //   - onSubmit(question): false to keep the question (a dialog of your own); onNewChat() (in place of a new chat),
 //     onRetry(message) (a Retry button under each answer), onAnswer(conversation, message),
-//     onSave(conversation) (it is saved), onOpen(conversation), onWide(wide), onView(id) (the view of the panel).
+//     onSave(conversation) (it is saved), onOpen(conversation) (never for the empty conversation of the start, never
+//     during createChat), onWide(wide) (the artifact alone, full width), onView(id) (the view of the panel).
 // Returns the chat: { root, main, header, title, thread, composer, panel, sidebar, client, conversations (the store
-// in use), conversation, asking, open,
-// openConversation, newChat, send, save, showArtifact, setSidebar, setPanel, setWide, setTheme, toast, copy, render,
-// destroy }.
+// in use), conversation, asking, ready (the state of the address shown), open, openConversation, newChat, send,
+// save, showArtifact, navigate, clearLocal, setSidebar, setPanel, setWide, setTheme, toast, copy, render, destroy }.
 export function createChat(root, settings = {}) {
   if ('newChatButton' in settings) {
     throw new TypeError('createChat: newChatButton is gone, and so is the + of the composer (it read as attaching a file). New chat is at the top of the sidebar: sidebar: true. A page with its own list of conversations starts one with chat.newChat().');
@@ -627,13 +648,32 @@ export function createChat(root, settings = {}) {
   if ('labels' in settings) {
     throw new TypeError('createChat: labels is gone: put the words of the panel in texts, with those of the thread (texts: { empty, emptyText, codeText, preview, code... }, see TEXTS).');
   }
+  if (settings.sidebar && typeof settings.sidebar === 'object' && 'storageKey' in settings.sidebar) {
+    throw new TypeError(`createChat: sidebar.storageKey is gone: give storageKey: 'my-prefix' beside the other settings, the prefix of every key of the kit in localStorage (the conversations kept in the browser are then under my-prefix-conversations; bic-chat-conversations by default).`);
+  }
   const texts = { ...TEXTS, ...settings.texts };
   const view = root.ownerDocument.defaultView;
   const narrowQuery = view.matchMedia(settings.narrow || '(max-width: 920px)');
   const narrow = () => narrowQuery.matches;
   const body = () => (typeof settings.body === 'function' ? settings.body() : settings.body || {});
-  const clean = (address) => String(address).replace(/\/$/, '');
+  // The addresses of the kit: with a base, one per resource (src/chat_routes.js); and every address the kit builds
+  // (its routes, the components of the frames) from `api` and the settings, a relative one read from the base: never
+  // from the address of the page, which changes
+  const routing = historyOf(settings.history);
+  const resolved = (address) => (routing && typeof address === 'string' && !/^([a-z][a-z\d+.-]*:|\/)/i.test(address)
+    ? `${routing.base}${address.replace(/^\.\//, '')}` : address);
+  const clean = (address) => resolved(String(address).replace(/\/$/, ''));
   const api = settings.api === undefined ? null : clean(settings.api);
+  const storageKey = settings.storageKey ?? 'bic-chat';
+  if (typeof storageKey !== 'string' || !/^[\w.:@-]{1,200}$/.test(storageKey)) {
+    throw new TypeError(`createChat: storageKey is the prefix of the keys of the kit in localStorage, letters, digits, ".", ":", "@", "-" and "_" (one per person: 'bic-chat-' + their id), not ${JSON.stringify(storageKey)?.slice(0, 80)}`);
+  }
+  if (settings.conversations !== undefined && typeof settings.conversations?.open !== 'function') {
+    throw new TypeError('createChat: conversations is a store of your own, { open(id) } at least (and list, save, rename, delete for the sidebar and `save`), as browserConversations gives one');
+  }
+  if (settings.onRoute !== undefined && typeof settings.onRoute !== 'function') {
+    throw new TypeError('createChat: onRoute is a function onRoute(url): a page of the host under the base of the history, true when the host shows it');
+  }
   // Every request of the page to its server goes through here: what each must carry (headers, fields of the
   // body) is added in this one place
   const request = settings.request ?? defaultRequest;
@@ -656,10 +696,14 @@ export function createChat(root, settings = {}) {
   const fresh = () => ({ id: newId(), title: texts.title, messages: [], history: [], metadata: {}, live: true });
   // Where the conversations are saved: the server, or the browser when it keeps none (404) or there is no server
   const saving = settings.save ?? sidebarOn;
-  const browser = () => browserConversations(view.localStorage, settings.sidebar?.storageKey || 'bic-chat-conversations', { texts });
-  let store = client ? client.conversations : browser();
+  const storage = (() => {
+    try { return view.localStorage; }
+    catch { return null; }   // a sandboxed document without storage
+  })();
+  const browser = () => browserConversations(storage, `${storageKey}-conversations`, { texts });
+  let store = settings.conversations || (client ? client.conversations : browser());
   const toBrowser = (error) => {
-    if (error?.status === 404 && store.where === 'server') {
+    if (error?.status === 404 && store.where === 'server' && store === client?.conversations) {
       store = browser();
       return true;
     }
@@ -738,29 +782,63 @@ export function createChat(root, settings = {}) {
     root, main: $('.bic-chat-main'), header: $('.bic-chat-header'), title: $('.bic-chat-title'), thread, composer: form,
     sidebar: $('.bic-chat-sidebar'), client, conversation: settings.conversation || fresh(), asking: false, visuals: [], theme: settings.visual?.theme || 'light',
   };
+  // The components of the frames, from the settings: a relative address read from the base of the history
+  const withComponents = (options) => (typeof options?.components === 'string' ? { ...options, components: resolved(options.components) } : options);
+  const visualSettings = withComponents(settings.visual);
+  const dashboardSettings = withComponents(settings.dashboard);
+  if (routing && dashboardSettings?.onStateChange === writeUrlState) {
+    throw new TypeError('createChat: with history, the kit writes the values of the view of the dashboard shown in its address (v.<name>=<value>): leave writeUrlState out of dashboard.onStateChange, or give history: false to write the address yourself.');
+  }
   // A frozen visual: its frame titled, in the theme of the chat
-  const visualOptions = (part) => ({ ...settings.visual, title: part.title || texts.visual, theme: chat.theme });
-  // conversation id -> { id, index } of the dashboard in the panel (its last one by default), or { alone }: an
-  // artifact opened from the sidebar that is in no conversation
+  const visualOptions = (part) => ({ ...visualSettings, title: part.title || texts.visual, theme: chat.theme });
+  // conversation id -> { id, index } of the dashboard in the panel (its last one by default), or { gone: { id,
+  // version } }: an artifact its address names that is not in the conversation
   const selected = new Map();
+  // The artifact alone, full width, outside the thread (its address: artifact/<id>): { id, artifact, versions,
+  // latest, conversation: { id, title } | null }, or { id, version, missing: true } for one not found; null when the
+  // thread is shown
+  let page = null;
+  // The values of the view of the dashboard shown (v.<name>=<value> in its address): those the address gave when it
+  // opened it (`pendingView`, for its next load), then those the person chose (onStateChange of its frame)
+  let viewValues = {};
+  let pendingView = null;
+  let shownKey = null;      // 'id:version' of the dashboard in the frame of the panel
+  let rendering = false;
 
   // The panel: the live dashboard of the conversation, its views, its versions; back, expand and close around it
   const panel = mountArtifactPanel($('bi-artifact-panel'), {
     resolveQuery: resolveQuery || undefined,
-    options: settings.dashboard,
-    state: settings.state,
+    options: {
+      ...dashboardSettings,
+      onStateChange(state) {
+        dashboardSettings?.onStateChange?.(state);
+        viewChanged(state);
+      },
+    },
+    state(artifact, current) {
+      const own = settings.state?.(artifact, current) || {};
+      const asked = pendingView?.key === `${artifact.id}:${artifact.version}` ? pendingView.view : null;
+      pendingView = null;
+      return asked && Object.keys(asked).length ? { ...own, view: asked } : own;
+    },
     labels: Object.fromEntries(PANEL_TEXTS.map((name) => [name, texts[name]])),
     onCopy: copy,
     onVersion(artifact, index) {
-      selected.set(chat.conversation.id, { id: artifact.id, index });
-      markCards();
+      if (page) {
+        page.artifact = artifact;
+      }
+      else {
+        selected.set(chat.conversation.id, { id: artifact.id, index });
+      }
+      renderPanel();
+      sync('replace');
     },
     onView: (id) => settings.onView?.(id),
   });
   chat.panel = panel;
   panel.header.insertAdjacentHTML('afterbegin', `<button type="button" class="bic-chat-back" data-action="close-panel" title="${escapeHtml(texts.backTitle)}" aria-label="${escapeHtml(texts.backTitle)}">${icon('left', 18)}<span class="bic-chat-back-label">${escapeHtml(texts.back)}</span></button>`);
-  panel.actions.insertAdjacentHTML('beforeend', `<button type="button" class="bic-chat-wide-on" data-action="toggle-wide" title="${escapeHtml(texts.expandTitle)}">${icon('expand')}${escapeHtml(texts.expand)}</button>
-    <button type="button" class="bic-chat-wide-off" data-action="toggle-wide" title="${escapeHtml(texts.shrinkTitle)}">${icon('chat')}${escapeHtml(texts.shrink)}</button>
+  panel.actions.insertAdjacentHTML('beforeend', `<button type="button" class="bic-chat-wide-on" data-action="expand" title="${escapeHtml(texts.expandTitle)}">${icon('expand')}${escapeHtml(texts.expand)}</button>
+    <button type="button" class="bic-chat-wide-off" data-action="show-chat" title="${escapeHtml(texts.shrinkTitle)}">${icon('chat')}${escapeHtml(texts.shrink)}</button>
     <button type="button" class="bic-chat-icon bic-chat-close" data-action="close-panel" title="${escapeHtml(texts.close)}" aria-label="${escapeHtml(texts.close)}">${icon('close', 18)}</button>`);
 
   function toast(text) {
@@ -1018,12 +1096,14 @@ export function createChat(root, settings = {}) {
             if (element) { show(event.part); }
             if (event.part.type === 'artifact') {
               selected.delete(conversation.id);   // the newest dashboard, in the panel as soon as it is saved
-              if (chat.conversation === conversation) {
+              remember('closed', conversation.id, false);
+              if (chat.conversation === conversation && !page) {
                 if (!narrow()) {
                   root.dataset.panel = 'open';
                   if (panel.view !== 'preview') { panel.setView('preview'); }
                 }
                 renderPanel();
+                sync('replace');
               }
             }
           }
@@ -1075,47 +1155,203 @@ export function createChat(root, settings = {}) {
 
   // --- the panel ---
 
+  // The dashboard of the panel: the artifact alone (`page`), or the one chosen in the conversation (its last one by
+  // default); an artifact the address names that is not there, or not found, says so
   function renderPanel() {
-    const all = artifactsOf(chat.conversation);
-    const chosen = selected.get(chat.conversation.id);
-    if (chosen?.alone) {
-      panel.show(chosen.alone, [chosen.alone]);
-      $('[data-action="open-panel"]').hidden = root.dataset.panel === 'open';
-      markCards();
-      return;
+    let artifact = null;
+    let versions = [];
+    let empty = null;
+    const chosen = page ? null : selected.get(chat.conversation.id);
+    if (page) {
+      artifact = page.artifact || null;
+      versions = page.versions || [];
+      empty = page.missing ? { title: texts.notFound, text: texts.notFoundText } : null;
     }
-    const versions = all.get(chosen?.id) || Array.from(all.values()).at(-1) || [];
-    const index = chosen && all.has(chosen.id) ? Math.min(Math.max(chosen.index, 0), versions.length - 1) : versions.length - 1;
-    const artifact = versions[index] || null;
-    panel.show(artifact, versions);
+    else if (chosen?.gone) {
+      empty = { title: texts.artifactGone, text: texts.artifactGoneText };
+    }
+    else {
+      const all = artifactsOf(chat.conversation);
+      versions = all.get(chosen?.id) || Array.from(all.values()).at(-1) || [];
+      const index = chosen && all.has(chosen.id) ? Math.min(Math.max(chosen.index, 0), versions.length - 1) : versions.length - 1;
+      artifact = versions[index] || null;
+    }
+    const key = artifact ? `${artifact.id}:${artifact.version}` : null;
+    if (key !== shownKey) {
+      shownKey = key;
+      viewValues = {};   // another dashboard: the values of the view of the one before are not its own
+    }
+    rendering = true;
+    try {
+      panel.show(artifact, versions, empty);
+    }
+    finally {
+      rendering = false;
+    }
+    // The artifact of the address of the conversation: the one the panel shows, kept when the panel closes
+    if (!page && root.dataset.panel === 'open' && (artifact || chosen?.gone)) {
+      shownArtifacts.set(chat.conversation.id, chosen?.gone || { id: artifact.id, version: artifact === versions.at(-1) ? null : artifact.version });
+    }
+    root.toggleAttribute('data-alone', Boolean(page && !page.conversation));
     $('[data-action="open-panel"]').hidden = root.dataset.panel === 'open';
     markCards();
+    tabTitle();
+  }
+
+  // The values of the view the person chose in the dashboard shown: in its address, the same entry of the history
+  function viewChanged(state) {
+    if (!panel || !panel.artifact) {
+      return;
+    }
+    viewValues = { ...state.view };
+    if (!rendering) {
+      sync('replace');
+    }
   }
 
   function setPanel(open) {
+    if (page) {
+      if (!open) { closePage(); }
+      return;
+    }
     root.dataset.panel = open ? 'open' : 'closed';
+    remember('closed', chat.conversation.id, !open);
     renderPanel();
+    sync('replace');
   }
 
+  // The artifact alone, full width: entered (`setWide(true)`, Expand), or left for its conversation (`setWide(false)`)
   function setWide(wide) {
-    root.dataset.wide = String(wide);
-    settings.onWide?.(wide);
+    if (wide && !page) { expand(); }
+    else if (!wide && page) { showChat(); }
   }
 
-  function open(conversation) {
+  function enterPage(next) {
+    const before = Boolean(page);
+    page = next;
+    root.dataset.wide = 'true';
+    root.dataset.panel = 'open';
+    if (panel.view !== 'preview') { panel.setView('preview'); }
+    if (!page.missing && page.artifact) {
+      pendingView = pendingView?.key === `${page.artifact.id}:${page.artifact.version}` ? pendingView : null;
+    }
+    renderPanel();
+    if (!before) { settings.onWide?.(true); }
+  }
+
+  function leavePage() {
+    if (!page) { return; }
+    page = null;
+    root.dataset.wide = 'false';
+    root.removeAttribute('data-alone');
+    settings.onWide?.(false);
+  }
+
+  // Expand: the artifact of the panel alone (a new entry of the history), its conversation behind it
+  function expand() {
+    const artifact = panel.artifact;
+    if (!artifact || page) { return; }
+    const versions = panel.versions;
+    const conversation = shown && chat.conversation.messages.length ? { id: chat.conversation.id, title: chat.conversation.title } : null;
+    enterPage({ id: artifact.id, artifact, versions, latest: versions.at(-1)?.version ?? artifact.version, conversation });
+    sync('push');
+  }
+
+  // Show the conversation of the artifact alone, its panel on that artifact
+  async function showChat() {
+    if (!page?.conversation) {
+      closePage();
+      return;
+    }
+    const { conversation: target, artifact } = page;
+    let conversation = chat.conversation;
+    if (!shown || conversation.id !== target.id) {
+      try { conversation = await load(target.id); }
+      catch (error) {
+        toast(error.status === 404 ? texts.unavailable : error.message || texts.failed);
+        return;
+      }
+    }
+    choose(conversation, artifact ? { artifact: artifact.id, version: artifact.version } : {});
+    remember('closed', conversation.id, false);
+    show(conversation, { panel: true });
+  }
+
+  // Close the artifact alone: its conversation, the panel closed, or the conversation that was on screen, or a new one
+  async function closePage() {
+    const target = page?.conversation;
+    if (target) {
+      try {
+        const conversation = shown && chat.conversation.id === target.id ? chat.conversation : await load(target.id);
+        remember('closed', conversation.id, true);
+        show(conversation, { panel: false });
+        return;
+      }
+      catch { /* gone: as one alone */ }
+    }
+    show(shown ? chat.conversation : fresh(), { panel: false });
+  }
+
+  // The artifact the address of a conversation names, chosen in its panel: { artifact, version, view }
+  function choose(conversation, { artifact, version = null, view: values = {} } = {}) {
+    if (!artifact) {
+      return;
+    }
+    const versions = artifactsOf(conversation).get(artifact);
+    const index = versions ? (version ? versions.findIndex((part) => part.version === version) : versions.length - 1) : -1;
+    if (index < 0) {
+      selected.set(conversation.id, { gone: { id: artifact, version } });
+      shownArtifacts.set(conversation.id, { id: artifact, version });
+      return;
+    }
+    selected.set(conversation.id, { id: artifact, index });
+    shownArtifacts.set(conversation.id, { id: artifact, version: index === versions.length - 1 ? null : versions[index].version });
+    pendingView = { key: `${artifact}:${versions[index].version}`, view: values };
+  }
+
+  // A conversation on screen: the thread drawn again, unless it is the one there (back from the artifact alone or a
+  // page of the host). `panel`: open or closed, else as the conversation asks (open on its last artifact, unless the
+  // person closed it); `address`: 'auto' (a new entry of the history for another page), 'replace', or false
+  function show(conversation, { panel: open, address = 'auto', notify = true, redraw = false } = {}) {
+    const same = !redraw && shown && chat.conversation === conversation;
+    leavePage();
+    leaveHost();
+    if (same) {
+      if (open !== undefined) { root.dataset.panel = open ? 'open' : 'closed'; }
+      renderPanel();
+      sync(address);
+      return;
+    }
+    known.set(conversation.id, conversation);
     chat.conversation = conversation;
+    shown = true;
     if (modelSelect) {
       modelSelect.value = modelOf(conversation);
     }
-    root.dataset.panel = !narrow() && artifactsOf(conversation).size > 0 ? 'open' : 'closed';
+    const hasArtifacts = artifactsOf(conversation).size > 0 || selected.get(conversation.id)?.gone;
+    root.dataset.panel = (open ?? (!narrow() && hasArtifacts && !kept().closed.includes(conversation.id))) ? 'open' : 'closed';
     if (panel.view !== 'preview') {
       panel.setView('preview');
     }
     renderThread();
     renderPanel();
+    // Scrolled to the last exchange: the last question at the top
     scroll.scrollTop = 0;
+    const last = Array.from(thread.querySelectorAll('bi-message[from="user"]')).at(-1);
+    if (last) {
+      scroll.scrollTop = Math.max(0, last.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 16);
+    }
+    restoreDraft();
     sidebar?.mark();
-    settings.onOpen?.(conversation);
+    sync(address);
+    if (notify) {
+      settings.onOpen?.(conversation);
+    }
+  }
+
+  // A conversation the page holds, on screen (a new entry of the history with `history`)
+  function open(conversation) {
+    show(conversation, { redraw: true });
   }
 
   function newChat() {
@@ -1123,7 +1359,7 @@ export function createChat(root, settings = {}) {
       settings.onNewChat();
       return;
     }
-    open(fresh());
+    show(fresh());
     if (sidebarOn && narrow()) {
       setSidebar(false, { focus: false });
     }
@@ -1149,15 +1385,21 @@ export function createChat(root, settings = {}) {
 
   async function send(question) {
     const conversation = chat.conversation;
+    const first = conversation.messages.length === 0;
     const pending = { role: 'assistant', pending: true };
     pending.live = liveAnswer(conversation);
     pending.parts = pending.live.parts;   // the dashboards it saved are in the panel at once (artifactsOf)
     conversation.messages.push({ role: 'user', text: question }, pending);
+    known.set(conversation.id, conversation);
+    // Its own address as soon as it is asked, before the first word of the answer: `new` leaves the history
+    if (shown && !page) {
+      sync(first ? 'replace' : 'auto');
+    }
     const controller = new AbortController();
     chat.stop = () => controller.abort();
     setAsking(true);
-    const shown = [messageElement(conversation.messages.at(-2), conversation.messages.length - 2), messageElement(pending, conversation.messages.length - 1)];
-    thread.append(...shown);
+    const shownMessages = [messageElement(conversation.messages.at(-2), conversation.messages.length - 2), messageElement(pending, conversation.messages.length - 1)];
+    thread.append(...shownMessages);
     scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'instant' });   // then followed as the answer streams
     let message;
     let streamed = false;
@@ -1188,6 +1430,7 @@ export function createChat(root, settings = {}) {
     const saved = message.parts.some((part) => part.type === 'artifact');
     if (saved && !streamed) {
       selected.delete(conversation.id);  // the newest dashboard
+      remember('closed', conversation.id, false);
     }
     if (chat.conversation === conversation) {
       const current = thread.children[number];
@@ -1196,10 +1439,10 @@ export function createChat(root, settings = {}) {
       }
       else {
         const element = messageElement(message, number);
-        (current || shown[1]).replaceWith(element);
+        (current || shownMessages[1]).replaceWith(element);
         element.mountVisuals?.();
       }
-      if (saved && !streamed && !narrow()) {
+      if (saved && !streamed && !narrow() && !page) {
         root.dataset.panel = 'open';
         if (panel.view !== 'preview') {
           panel.setView('preview');
@@ -1210,6 +1453,7 @@ export function createChat(root, settings = {}) {
       if (!streamed) {
         scroll.scrollTop = scroll.scrollHeight;   // a streamed answer was followed as it came, unless the person scrolled up
       }
+      sync('replace');
     }
     settings.onAnswer?.(conversation, message);
     if (saving) {
@@ -1220,20 +1464,28 @@ export function createChat(root, settings = {}) {
 
   // --- the conversations: opened by their id, saved after each answer ---
 
-  // The conversation `id`, from the server (or the browser, when it keeps none), opened in the thread
-  async function openConversation(id) {
-    if (chat.conversation.id === id) {
-      return chat.conversation;
+  // The conversation `id`: the one this page holds, else from the store (the server, the browser when it keeps none,
+  // or the store of the host). Throws an Error with its `status` (404: no such conversation)
+  async function load(id) {
+    if (known.has(id)) {
+      return known.get(id);
     }
-    let conversation;
     try {
-      conversation = await store.open(id);
+      return await store.open(id);
     }
     catch (error) {
       if (!toBrowser(error)) { throw error; }
-      conversation = await store.open(id);
+      return store.open(id);
     }
-    open(conversation);
+  }
+
+  // The conversation `id`, from the server (or the browser, when it keeps none), opened in the thread
+  async function openConversation(id) {
+    if (shown && chat.conversation.id === id && !page && !hosting) {
+      return chat.conversation;
+    }
+    const conversation = await load(id);
+    show(conversation);
     return conversation;
   }
 
@@ -1257,25 +1509,307 @@ export function createChat(root, settings = {}) {
     return true;
   }
 
-  // A saved artifact in the panel: its version in the conversation on screen, else read from the server
-  // (client.artifacts.open) and shown alone
+  // A saved artifact: its version in the conversation on screen, in the panel; else read from the server
+  // (client.artifacts.open) and shown alone, full width. From a page of the host, a new entry of the history
   async function showArtifact(id, version) {
-    const versions = artifactsOf(chat.conversation).get(id);
+    const versions = shown ? artifactsOf(chat.conversation).get(id) : null;
     const found = version === undefined || version === null ? versions?.at(-1) : versions?.find((one) => one.version === Number(version));
     if (found) {
-      actions['show-artifact']({ dataset: { id, version: String(found.version) } });
+      choose(chat.conversation, { artifact: id, version: found.version });
+      remember('closed', chat.conversation.id, false);
+      show(chat.conversation, { panel: true });
       return found;
     }
     if (!client) {
       throw new Error(`createChat: the artifact ${id} is not in the conversation, and there is no api to read it from`);
     }
-    const saved = await client.artifacts.open(id, version);
+    const saved = await client.artifacts.open(id, version ?? undefined);
     const alone = { type: 'artifact', id: saved.id, version: saved.version, title: saved.title, html: saved.html };
-    selected.set(chat.conversation.id, { alone });
-    root.dataset.panel = 'open';
-    if (panel.view !== 'preview') { panel.setView('preview'); }
-    renderPanel();
+    leaveHost();
+    enterPage({ id: saved.id, artifact: alone, versions: [alone], latest: saved.versions?.at(-1) ?? saved.version, conversation: saved.conversation || null });
+    sync('auto');
     return alone;
+  }
+
+  // --- the address: one per resource, under the base of the history (src/chat_routes.js) ---
+
+  const known = new Map();             // the conversations this page holds, by id: Back and Forward find them here
+  const shownArtifacts = new Map();    // conversation id -> { id, version } of the artifact of its address
+  let shown = false;                   // a conversation was shown (not only the empty one of the start)
+  let hosting = false;                 // a page of the host is on screen (onRoute)
+  let lastRoute = null;
+  let started = false;                 // the address was read (applyRoute at the start)
+  let applying = 0;
+  if (settings.conversation) {
+    known.set(settings.conversation.id, settings.conversation);
+  }
+
+  // The route of what is on screen
+  function currentRoute() {
+    if (hosting) {
+      return lastRoute;
+    }
+    if (page) {
+      if (page.missing) {
+        return { page: 'artifact', id: page.id, version: page.version ?? null, view: {} };
+      }
+      const version = page.artifact.version === page.latest ? null : page.artifact.version;
+      return { page: 'artifact', id: page.id, version, view: viewValues };
+    }
+    const conversation = chat.conversation;
+    if (!conversation.messages.length) {
+      return { page: 'new' };
+    }
+    const artifact = shownArtifacts.get(conversation.id);
+    return { page: 'chat', id: conversation.id, artifact: artifact?.id || null, version: artifact?.version ?? null, view: artifact ? viewValues : {} };
+  }
+
+  // The address of what is on screen, in the history: `mode` 'auto' (a new entry for another page, the same one for
+  // the same page), 'push', 'replace' or false (nothing written)
+  function sync(mode = 'auto') {
+    if (!routing || !started || mode === false) {
+      return;
+    }
+    const route = currentRoute();
+    if (!route) {
+      return;
+    }
+    const address = formatAddress(route, routing.base);
+    const decided = mode === 'auto' ? historyMode(lastRoute, route, routing.base) : mode;
+    if (address !== view.location.pathname + view.location.search && decided !== 'none') {
+      const state = page?.conversation ? { conversation: page.conversation } : null;
+      try {
+        view.history[decided === 'push' ? 'pushState' : 'replaceState'](state, '', address);
+      }
+      catch { /* a document that cannot change its address: the page works, the address is late */ }
+    }
+    lastRoute = route;
+    tabTitle();
+  }
+
+  // The title of the tab: the artifact shown, else the conversation, and the suffix of the host
+  function tabTitle() {
+    if (!routing || hosting || !started) {
+      return;
+    }
+    const named = page ? (page.missing ? texts.notFound : page.artifact?.title)
+      : root.dataset.panel === 'open' && panel.artifact ? panel.artifact.title : chat.conversation.title;
+    root.ownerDocument.title = `${named || texts.untitled}${settings.titleSuffix ?? ''}`;
+  }
+
+  function leaveHost() {
+    if (hosting) {
+      hosting = false;
+      settings.onRoute?.(null);
+    }
+  }
+
+  // An address that names nothing the page can show: a new conversation, in place of it in the history
+  function unknown(error, { start }) {
+    show(fresh(), { address: 'replace', notify: !start, panel: false });
+    if (error !== null) {
+      toast(error?.status === 404 || !error ? texts.unavailable : error.message || texts.unavailable);
+    }
+  }
+
+  // Shows the state an address names, without a new entry of the history (the start, Back, Forward, navigate)
+  async function applyRoute(route, { start = false } = {}) {
+    const ticket = ++applying;
+    if (start) {
+      await null;   // after createChat returned: onOpen never runs during it
+      started = true;
+      if (ticket !== applying) {
+        return;   // the host navigated meanwhile
+      }
+    }
+    if (!route || route.page === 'root') {
+      if (start && settings.conversation) {
+        show(settings.conversation, { address: 'replace', notify: Boolean(settings.conversation.messages?.length) });
+      }
+      else {
+        show(fresh(), { address: 'replace', notify: !start });
+      }
+      return;
+    }
+    if (route.page === 'host') {
+      const url = new URL(formatAddress(route, routing.base), view.location.origin);
+      lastRoute = route;
+      if (settings.onRoute?.(url) === true) {
+        hosting = true;
+        return;
+      }
+      hosting = false;
+      unknown(null, { start });
+      return;
+    }
+    if (route.page === 'new') {
+      if (shown && !page && !hosting && !chat.conversation.messages.length) {
+        sync('replace');
+        return;
+      }
+      show(fresh(), { address: 'replace', notify: !start });
+      return;
+    }
+    if (route.page === 'chat') {
+      let conversation;
+      try {
+        if (!route.id) { throw Object.assign(new Error(texts.unavailable), { status: 404 }); }
+        conversation = await load(route.id);
+      }
+      catch (error) {
+        if (ticket === applying) { unknown(error, { start }); }
+        return;
+      }
+      if (ticket !== applying) {
+        return;
+      }
+      if (route.artifact) {
+        choose(conversation, { artifact: route.artifact, version: route.version, view: route.view });
+      }
+      const closed = kept().closed.includes(conversation.id);
+      show(conversation, { address: 'replace', panel: route.artifact ? !closed && !narrow() : undefined });
+      return;
+    }
+    // artifact/<id>: in the conversation on screen, or the one of Back; else read from the server
+    if (page && !page.missing && page.id === route.id && (route.version ?? page.latest) === page.artifact.version) {
+      leaveHost();
+      sync('replace');
+      return;
+    }
+    const inConversation = shown && route.id ? artifactsOf(chat.conversation).get(route.id) : null;
+    const local = inConversation && (route.version ? inConversation.find((part) => part.version === route.version) : inConversation.at(-1));
+    let next;
+    if (local) {
+      next = { id: route.id, artifact: local, versions: inConversation, latest: inConversation.at(-1).version, conversation: { id: chat.conversation.id, title: chat.conversation.title } };
+    }
+    else {
+      try {
+        if (!route.id || !client) { throw Object.assign(new Error(texts.notFound), { status: 404 }); }
+        const saved = await client.artifacts.open(route.id, route.version ?? undefined);
+        const alone = { type: 'artifact', id: saved.id, version: saved.version, title: saved.title, html: saved.html };
+        next = { id: saved.id, artifact: alone, versions: [alone], latest: saved.versions?.at(-1) ?? saved.version,
+          conversation: saved.conversation || view.history.state?.conversation || null };
+      }
+      catch (error) {
+        if (error.status !== 404 && error.status !== 400) { toast(error.message || texts.failed); }
+        next = { id: route.id || '', version: route.version, missing: true };
+      }
+    }
+    if (ticket !== applying) {
+      return;
+    }
+    if (!next.missing) {
+      pendingView = { key: `${next.artifact.id}:${next.artifact.version}`, view: route.view };
+    }
+    leaveHost();
+    enterPage(next);
+    if (next.missing) {
+      lastRoute = route;   // the address stays as it is
+      tabTitle();
+      return;
+    }
+    sync('replace');
+  }
+
+  // An address of the page, opened through the history of the kit: a page of the host (onRoute), or one of the kit
+  function navigate(url, { replace = false } = {}) {
+    if (!routing) {
+      throw new TypeError('chat.navigate writes the address of the page: give history: { base } to createChat (create_chat_app gives it in GET api/settings)');
+    }
+    const target = new URL(String(url), `${view.location.origin}${routing.base}`);
+    const route = target.origin === view.location.origin ? parseAddress(target, routing.base) : null;
+    if (!route) {
+      throw new TypeError(`chat.navigate: ${String(url).slice(0, 200)} is not an address under ${routing.base}`);
+    }
+    const address = target.pathname + target.search;
+    if (address !== view.location.pathname + view.location.search) {
+      try {
+        view.history[replace ? 'replaceState' : 'pushState'](null, '', address);
+      }
+      catch { /* the address is late */ }
+    }
+    return applyRoute(route);
+  }
+
+  // --- what the page keeps in the browser, with `history`: the drafts, the conversations whose panel was closed ---
+
+  const LOCAL_MAX = 50;
+  const localKey = `${storageKey}-page`;
+  let localRefused = false;
+  // { drafts: { id: text }, closed: [id] }, with `contract`: a version of another contract is not read (a warning
+  // says so), and the next change replaces it
+  function kept() {
+    let text = null;
+    try { text = routing ? storage?.getItem(localKey) ?? null : null; }
+    catch { text = null; }
+    if (text === null) {
+      return { drafts: {}, closed: [] };
+    }
+    let data;
+    try { data = JSON.parse(text); }
+    catch { data = null; }
+    if (data?.contract !== CONTRACT || typeof data.drafts !== 'object' || !data.drafts || !Array.isArray(data.closed)) {
+      if (!localRefused) {
+        localRefused = true;
+        console.warn(`The drafts kept in this browser (${localKey}) are of contract ${showContract(data?.contract).slice(0, 50)}: this page reads contract ${CONTRACT}. They are not read, and the next draft replaces them.`);
+      }
+      return { drafts: {}, closed: [] };
+    }
+    return { drafts: data.drafts, closed: data.closed };
+  }
+  function keep(change) {
+    if (!routing || !storage) {
+      return;
+    }
+    const data = kept();
+    change(data);
+    const ids = Object.keys(data.drafts);
+    for (const id of ids.slice(0, Math.max(0, ids.length - LOCAL_MAX))) {
+      delete data.drafts[id];
+    }
+    try {
+      storage.setItem(localKey, JSON.stringify({ contract: CONTRACT, drafts: data.drafts, closed: data.closed.slice(-LOCAL_MAX) }));
+    }
+    catch { /* full, or refused: nothing kept */ }
+  }
+  // The panel of a conversation closed by the person (true), or opened again (false)
+  function remember(what, id, closed) {
+    if (!routing || kept().closed.includes(id) === closed) {
+      return;
+    }
+    keep((data) => {
+      data.closed = data.closed.filter((one) => one !== id);
+      if (closed) { data.closed.push(id); }
+    });
+  }
+  // The draft of a conversation, under its id; that of a new one, under "new"
+  const draftKey = () => (chat.conversation.messages.length ? `chat:${chat.conversation.id}` : 'new');
+  function restoreDraft() {
+    if (!routing) {
+      return;
+    }
+    input.value = kept().drafts[draftKey()] || '';
+    input.style.height = 'auto';
+    input.style.height = input.value ? `${input.scrollHeight}px` : '';
+    form.querySelector('.bic-chat-send').disabled = input.value.trim() === '';
+  }
+  function keepDraft() {
+    const key = draftKey();
+    const text = input.value.slice(0, 20000);
+    if ((kept().drafts[key] || '') === (text.trim() ? text : '')) {
+      return;
+    }
+    keep((data) => {
+      delete data.drafts[key];
+      if (text.trim()) { data.drafts[key] = text; }
+    });
+  }
+  // Everything the kit keeps in this browser under storageKey: at sign-out
+  function clearLocal() {
+    for (const key of [localKey, `${storageKey}-conversations`]) {
+      try { storage?.removeItem(key); }
+      catch { /* nothing kept */ }
+    }
   }
 
   // --- the sidebar: New chat, the conversations, the artifacts, the skills (createClient) ---
@@ -1385,6 +1919,7 @@ export function createChat(root, settings = {}) {
             if (chat.conversation.id === id) {
               chat.conversation.title = title;
               $('[data-slot="title"]').textContent = title;
+              tabTitle();
             }
           }
         }
@@ -1420,8 +1955,9 @@ export function createChat(root, settings = {}) {
         const removed = await attempt(() => store.delete(id).then(() => true));
         if (removed) {
           lists.conversations.items = lists.conversations.items.filter((item) => item.id !== id);
+          known.delete(id);
           if (chat.conversation.id === id) {
-            open(fresh());
+            show(fresh(), { address: 'replace' });
           }
         }
         render('conversations');
@@ -1497,13 +2033,9 @@ export function createChat(root, settings = {}) {
     'new-chat': newChat,
     'toggle-sidebar': () => setSidebar(root.dataset.sidebar !== 'open'),
     'open-panel': () => setPanel(true),
-    'close-panel': () => {
-      if (root.dataset.wide === 'true') {
-        setWide(false);
-      }
-      setPanel(false);
-    },
-    'toggle-wide': () => setWide(root.dataset.wide !== 'true'),
+    'close-panel': () => setPanel(false),
+    expand: () => setWide(true),
+    'show-chat': () => setWide(false),
     stop: () => chat.stop?.(),
     'copy-message': (target) => {
       const message = chat.conversation.messages[Number(target.dataset.number)];
@@ -1511,14 +2043,16 @@ export function createChat(root, settings = {}) {
     },
     retry: (target) => settings.onRetry?.(chat.conversation.messages[Number(target.dataset.number)]),
     ...sidebar?.actions,
+    // A card of the thread: its artifact in the panel, the same entry of the history
     'show-artifact': (target) => {
-      const versions = artifactsOf(chat.conversation).get(target.dataset.id) || [];
-      selected.set(chat.conversation.id, { id: target.dataset.id, index: versions.findIndex((part) => part.version === Number(target.dataset.version)) });
+      choose(chat.conversation, { artifact: target.dataset.id, version: Number(target.dataset.version) });
+      remember('closed', chat.conversation.id, false);
       root.dataset.panel = 'open';
       if (panel.view !== 'preview') {
         panel.setView('preview');
       }
       renderPanel();
+      sync('replace');
     },
   };
   const onClick = (event) => {
@@ -1540,11 +2074,15 @@ export function createChat(root, settings = {}) {
     narrowQuery.addEventListener?.('change', onNarrow);
   }
 
-  // The composer: Enter sends, Shift+Enter is a new line; it grows with the text
+  // The composer: Enter sends, Shift+Enter is a new line; it grows with the text; with `history`, the draft of each
+  // conversation is kept
   input.addEventListener('input', () => {
     input.style.height = 'auto';
     input.style.height = `${input.scrollHeight}px`;
     form.querySelector('.bic-chat-send').disabled = input.value.trim() === '';
+    if (routing && started) {
+      keepDraft();
+    }
   });
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
@@ -1563,6 +2101,10 @@ export function createChat(root, settings = {}) {
     send(question);
   });
 
+  // Back and Forward: the state of the address, shown again (one listener, the kit's: the pages of the host are told
+  // by onRoute)
+  const onPop = () => applyRoute(parseAddress(view.location, routing.base));
+
   Object.assign(chat, {
     open,
     newChat,
@@ -1577,6 +2119,8 @@ export function createChat(root, settings = {}) {
     openConversation,
     save,
     showArtifact,
+    navigate,
+    clearLocal,
     // Pushed to the running dashboards: no reload, no flicker, no query
     setTheme(mode) {
       chat.theme = mode;
@@ -1588,6 +2132,9 @@ export function createChat(root, settings = {}) {
       root.removeEventListener('click', onClick);
       root.removeEventListener('keydown', onKey);
       narrowQuery.removeEventListener?.('change', onNarrow);
+      if (routing) {
+        view.removeEventListener('popstate', onPop);
+      }
       chat.visuals.forEach((visual) => visual.destroy());
       panel.destroy();
       root.replaceChildren();
@@ -1595,7 +2142,36 @@ export function createChat(root, settings = {}) {
   });
   // The store of the conversations in use: client.conversations, or the browser when the server keeps none
   Object.defineProperty(chat, 'conversations', { get: () => store, enumerable: true });
-  open(chat.conversation);
+  // What the address names, once shown (`ready`); without `history`, the conversation given (onOpen after createChat
+  // returned), else an empty one, never told
+  if (routing) {
+    renderThread();
+    $('[data-slot="title"]').textContent = '';
+    view.addEventListener('popstate', onPop);
+    chat.ready = applyRoute(parseAddress(view.location, routing.base), { start: true });
+  }
+  else {
+    const first = chat.conversation;
+    show(first, { notify: false });
+    chat.ready = Promise.resolve().then(() => {
+      if (settings.conversation && chat.conversation === first) { settings.onOpen?.(first); }
+    });
+  }
   sidebar?.load();
   return chat;
+}
+
+// The `history` setting: { base }, or none
+function historyOf(history) {
+  if (history === undefined || history === null || history === false) {
+    return null;
+  }
+  if (typeof history !== 'object' || Array.isArray(history)) {
+    throw new TypeError(`createChat: history is { base: '/chat/' } (the path the page is served at, from the root of the site: create_chat_app gives it in GET api/settings), or false to write no address; not ${JSON.stringify(history)?.slice(0, 80)}`);
+  }
+  const unknownKeys = Object.keys(history).filter((key) => key !== 'base');
+  if (unknownKeys.length) {
+    throw new TypeError(`createChat: history has one setting, base, not ${unknownKeys.join(', ').slice(0, 100)}`);
+  }
+  return { base: checkBase(history.base) };
 }

@@ -86,7 +86,7 @@
   <script>window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init()</script>
   
 
-    <meta name="bi-components-libraries" content="../../assets/bi-components/a3e3db331b84/">
+    <meta name="bi-components-libraries" content="../../assets/bi-components/39fd0d46c8c8/">
 </head>
   
   
@@ -4772,14 +4772,14 @@
 </ul>
 </div>
 <p><data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table></p>
-<p>The <a href="https://unytics.io/bi-components/examples/playground/?c=cube-weekdays">playground</a> uses this Cube too: choose Cube in its account menu, <strong>Measures engine</strong>: the page asks Cube for the dashboards a model writes, with the same tokens; their sandboxed frame has no network (<a href="../../reference/semantic-layers/#in-a-sandboxed-frame">how</a>).</p>
+<p>The <a href="https://unytics.io/bi-components/examples/playground/chat/cube-weekdays">playground</a> uses this Cube too: choose Cube in its account menu, <strong>Measures engine</strong>: the page asks Cube for the dashboards a model writes, with the same tokens; their sandboxed frame has no network (<a href="../../reference/semantic-layers/#in-a-sandboxed-frame">how</a>).</p>
 <p>The "Western Europe" token carries <code>"countries": ["France", "Germany", "Spain"]</code>: Cube adds them as a filter to every query (<code>queryRewrite</code> in <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/cube/cube.js"><code>cube.js</code></a>). The country filter of the page cannot show another country: the page would need another token.</p>
 <h2 id="through-your-backend">Through your backend<a class="headerlink" href="#through-your-backend" title="Permanent link">¶</a></h2>
 <p><span class="setup__tag">1 · B: you write, your server answers</span></p>
 <p>The same dashboard, answered by Cube through a FastAPI server that checks each query and applies the countries of the viewer. It runs on your machine: <a href="../code/cube/">Cube · 1 · B</a>, with its diagram, its files and how to run it.</p>
 <p><img alt="The dashboard answered by Cube, viewed as Western Europe: four score cards, revenue by country with France, Germany and Spain only, revenue by week compared with last year, orders by category, order amounts, and a table by category" src="../../assets/examples/cube-backend.webp" /></p>
 <p><em>Viewed as "Western Europe": the server gives Cube a filter on France, Germany and Spain, and Belgium and Italy never appear.</em></p>
-<script type="module" src="../../assets/bi-components/a3e3db331b84/bi-components.js"></script>
+<script type="module" src="../../assets/bi-components/39fd0d46c8c8/bi-components.js"></script>
 
 <script>
   // Who is looking: another token, then every component asks again
