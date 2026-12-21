@@ -1,5 +1,6 @@
 # Runs on every pull request: unit tests, the tests of the Python package and of the example server (the MCP server
-# and the playground), the browser tests in Chromium, Firefox and WebKit (the engine of Safari), and the apps of the
+# and the playground), the browser tests in Chromium, those a browser may change in Firefox and WebKit too (the engine
+# of Safari; every one of them in the weekly run), and the apps of the
 # examples (React, Vue, SvelteKit, Docusaurus), skipping what the change cannot break (job changes).
 # Each commit is tested once, on its pull request: not again when it lands on main (no `push` trigger). The release
 # (release.yml) tests its own commit before it pushes anything. Everything, the wheels on macOS, Windows and Linux arm64
@@ -439,10 +440,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
-        # The browser tests, in three parts run at the same time (SHARD in tests/e2e/run.mjs), shared out by their
-        # durations (tests/e2e/timings.json): about 2.5 minutes of checks each, against 4 with two parts
-        shard: [1, 2, 3]
+        # Chromium runs every check, in two parts (SHARD in tests/e2e/run.mjs) shared out by their durations
+        # (tests/e2e/timings.json). Firefox and WebKit run, on a pull request, those of what each browser does its own
+        # way (checkInEachBrowser); every check in the weekly run and in a run by hand
+        include:
+          - { browser: chromium, part: 1/2 }
+          - { browser: chromium, part: 2/2 }
+          - { browser: firefox, part: 1/1 }
+          - { browser: webkit, part: 1/1 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -457,7 +462,9 @@ jobs:
         run: npm run test:e2e
         env:
           BROWSER: ${{ matrix.browser }}
-          SHARD: ${{ matrix.shard }}/3
+          SHARD: ${{ matrix.part }}
+          JOBS: 2
+          CHECKS: ${{ github.event_name == 'pull_request' && matrix.browser != 'chromium' && 'browser' || 'all' }}
 
   # The React, Vue and SvelteKit apps of the examples, two sources each (docs/examples/react-static, react-sandbox...):
   # built with Vite, then opened in Chromium, one check per source, even those the site does not run. The static apps on

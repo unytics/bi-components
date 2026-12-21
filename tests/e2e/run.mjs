@@ -8,15 +8,38 @@
 //   ONLY="url-state" npm run test:e2e    the checks whose name contains this text
 //   SHARD=1/2 npm run test:e2e           one part of the checks, shared out by their durations (tests/e2e/timings.json,
 //                                        tests/e2e/shards.mjs): CI runs each part in a job of its own
+//   JOBS=2 npm run test:e2e              this part shared between 2 processes, each with its browser and its server
+//   CHECKS=browser npm run test:e2e      the checks of what each browser does its own way (checkInEachBrowser) only
 //   node scripts/e2e_timings.mjs ...     refreshes timings.json from the logs of runs (see the script)
 
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launch, startServer, open, settle, dashboardFrame, HELPERS, ROOT } from './harness.mjs';
 import { assignShards, readTimings } from './shards.mjs';
+
+// JOBS: each process is a part of this part. Two on a machine of the CI (4 cores) take about 60 % of the time of one;
+// more gain nothing (DuckDB-WASM and the drawing take the cores) and slow checks then time out
+const jobs = process.env.ONLY ? 1 : Number(process.env.JOBS || 1);   // (with ONLY, a part could have no check)
+if (jobs > 1) {
+  const [part, of] = (process.env.SHARD || '1/1').split('/').map(Number);
+  const codes = await Promise.all(Array.from({ length: jobs }, (_, job) => new Promise((resolve) => {
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url)], {
+      env: { ...process.env, JOBS: '1', SHARD: `${(part - 1) * jobs + job + 1}/${of * jobs}` },
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    let output = '';
+    child.stdout.on('data', (data) => { output += data; });
+    child.on('close', (code) => {
+      process.stdout.write(output);
+      resolve(code ?? 1);
+    });
+  })));
+  process.exit(codes.some(Boolean) ? 1 : 0);
+}
 
 const session = await launch();
 if (!session) {
@@ -101,6 +124,18 @@ function check(name, run) {
   checks.push({ name, run });
 }
 
+// A check of what a browser does its own way: frames and their security policy, history, storage, streams, files,
+// clipboard, print, keyboard, layout, Intl, the start of DuckDB-WASM. On a pull request, Firefox and WebKit run these
+// only (CHECKS=browser); the others check what the library computes, the same in each browser: Chromium runs them, and
+// the three browsers every week
+function checkInEachBrowser(name, run) {
+  checks.push({ name, run, inEachBrowser: true });
+}
+const { CHECKS = 'all' } = process.env;
+if (!['all', 'browser'].includes(CHECKS)) {
+  throw new Error(`CHECKS is "all" or "browser", not "${CHECKS}"`);
+}
+
 async function runCheck(name, run) {
   const started = Date.now();
   lastStep = 'start';
@@ -129,17 +164,18 @@ async function runChecks() {
   if (duplicates.length) {
     throw new Error(`Two checks have the same name: ${duplicates.join(', ')}`);
   }
-  const { parts, loads } = assignShards(names, readTimings(process.env.BROWSER || 'chromium'), shards);
-  const mine = checks.filter((item, index) => parts[index] === shard - 1);
+  const planned = checks.filter(({ inEachBrowser }) => CHECKS === 'all' || inEachBrowser);
+  const { parts, loads } = assignShards(planned.map(({ name }) => name), readTimings(process.env.BROWSER || 'chromium'), shards);
+  const mine = planned.filter((item, index) => parts[index] === shard - 1);
   if (shards > 1) {
-    console.log(`part ${shard} of ${shards}: ${mine.length} of ${checks.length} checks, ${Math.round(loads[shard - 1] / 1000)} s expected (${loads.map((load) => Math.round(load / 1000)).join(' s, ')} s for the parts)`);
+    console.log(`part ${shard} of ${shards}: ${mine.length} of ${planned.length} checks, ${Math.round(loads[shard - 1] / 1000)} s expected (${loads.map((load) => Math.round(load / 1000)).join(' s, ')} s for the parts)`);
   }
   for (const { name, run } of mine.filter(({ name }) => name.includes(only))) {
     await runCheck(name, run);
   }
 }
 
-await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl + click), filters, sort, theme', async () => {
+await checkInEachBrowser('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl + click), filters, sort, theme', async () => {
   const page = await open(context, `${url}/docs/examples/sales-dashboard/index.html`);
   await settle(page);
   const all = await states(page);
@@ -306,7 +342,7 @@ await check('the markup of the docs pages: one script per file, source views, da
   await page.close();
 });
 
-await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, row-level security, table mode', async () => {
+await checkInEachBrowser('02 · sandboxed iframe + semantic Host: batching, filters, theme, row-level security, table mode', async () => {
   const page = await open(context, `${url}/docs/examples/sandbox-semantic-layer/index.html`);
   const iframeRequests = [];
   page.on('request', (request) => request.frame() !== page.mainFrame() && /^https?:/.test(request.url()) && iframeRequests.push(request.url()));
@@ -521,7 +557,7 @@ await check('03 · sandboxed iframe in table mode, DuckDB-WASM running in the Ho
   await page.close();
 });
 
-await check('host DuckDB: two dashboards with <source-table>, one after the other, in sandboxed frames; DuckDB-WASM starts once, in the Host', async () => {
+await checkInEachBrowser('host DuckDB: two dashboards with <source-table>, one after the other, in sandboxed frames; DuckDB-WASM starts once, in the Host', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/host_duckdb.html`);
   const requests = [];
   page.on('request', (request) => requests.push(request.url()));
@@ -589,7 +625,7 @@ await check('host DuckDB: two dashboards with <source-table>, one after the othe
   await page.close();
 });
 
-await check('resources: daisyUI and the Tailwind runtime work in the sandboxed frame, which may download these two files only', async () => {
+await checkInEachBrowser('resources: daisyUI and the Tailwind runtime work in the sandboxed frame, which may download these two files only', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/resources.html`);
   const frame = await dashboardFrame(page);
   await settle(frame);
@@ -760,7 +796,7 @@ function distRequests(page) {
   return names;
 }
 
-await check('libraries on demand: a page without charts never downloads echarts.js, a page with charts downloads it once', async () => {
+await checkInEachBrowser('libraries on demand: a page without charts never downloads echarts.js, a page with charts downloads it once', async () => {
   step('score cards and a table');
   let page = await context.newPage();
   page.problems = [];
@@ -1168,7 +1204,7 @@ await check('the same HTML: one fragment, with its script line, in embedDashboar
   await plain.close();
 });
 
-await check('a plain page opened from disk (file://): layout.css added by bi-components.js from its folder, and applied', async () => {
+await checkInEachBrowser('a plain page opened from disk (file://): layout.css added by bi-components.js from its folder, and applied', async () => {
   const address = pathToFileURL(path.join(ROOT, 'tests/e2e/pages/page_style_file.html')).href;
   const layout = pathToFileURL(path.join(ROOT, 'dist/layout.css')).href;
   const page = await open(context, address);
@@ -1242,7 +1278,7 @@ await check('the same HTML with a <source-view>: its view goes with the queries 
 });
 
 
-await check('standalone: Parquet, CSV, JSON and records load, and every SQL type becomes a plain value', async () => {
+await checkInEachBrowser('standalone: Parquet, CSV, JSON and records load, and every SQL type becomes a plain value', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/formats.html`);
   await settle(page);
   assert.deepEqual(await states(page), ['score-card:ready', 'score-card:ready', 'score-card:ready', 'score-card:ready', 'bar-chart:ready']);
@@ -1412,7 +1448,7 @@ await check('conformance suite: the engine of the browser passes the cases of `b
   await page.close();
 });
 
-await check('sandbox: the iframe cannot navigate itself away, and frames added to it are removed', async () => {
+await checkInEachBrowser('sandbox: the iframe cannot navigate itself away, and frames added to it are removed', async () => {
   const page = await open(context, `${url}/docs/examples/sandbox-direct-queries/index.html`);
   const outside = [];
   page.on('request', (request) => /example\.com/.test(request.url()) && outside.push(request.url()));
@@ -2419,7 +2455,7 @@ await check('pivot table · breakdown-by, totals and subtotals: every number com
 const selection = (page) => page.evaluate(() => ({ filters: window.dashboard.filters.getAll(), dateRange: window.dashboard.filters.getDateRange(), options: window.dashboard.filters.getOptions() }));
 const ordersWhere = async (page, where) => Number(await page.evaluate(async (w) => (await window.dashboard.sql(`select count(*) as n from orders where ${w}`))[0].n, where)).toLocaleString('en-US');
 
-await check('url-state: the address restores the selection and wins over the defaults, a click rewrites it', async () => {
+await checkInEachBrowser('url-state: the address restores the selection and wins over the defaults, a click rewrites it', async () => {
   const address = 'f.channel=Web&f.country=Germany&f.country=France&from=2026-06-01&to=2026-11-29&o.exclude_discounts=json:true';
   const page = await open(context, `${url}/tests/e2e/pages/url_state.html?utm_source=mail&${address}#chapter-2`);
   await settle(page);
@@ -2560,7 +2596,7 @@ await check('url-state: mode="hash", and an address written to harm sets nothing
   await page.close();
 });
 
-await check('url-state: the example keeps its selection in the address; a sandboxed dashboard through its Host, where <url-state> is not defined', async () => {
+await checkInEachBrowser('url-state: the example keeps its selection in the address; a sandboxed dashboard through its Host, where <url-state> is not defined', async () => {
   step('docs/examples/sales-dashboard: filter, copy the address, open it in another tab');
   const example = await open(context, `${url}/docs/examples/sales-dashboard/index.html`);
   await settle(example);
@@ -3143,7 +3179,7 @@ await check('views in a sandboxed frame: the frame never gets the SQL of a <sour
   await page.close();
 });
 
-await check('mcp app: the interface in a fake client draws the rows show_dashboard wrote in the result, takes its height, calls no tool, and a script of the dashboard reaches nothing', async () => {
+await checkInEachBrowser('mcp app: the interface in a fake client draws the rows show_dashboard wrote in the result, takes its height, calls no tool, and a script of the dashboard reaches nothing', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/mcp_app.html`);
   // Three frames deep: client > interface (policy of the client, frame-src 'none') > frame of the library > dashboard
   const frame = await dashboardFrame(page);
@@ -3214,7 +3250,7 @@ await check('mcp app: a result of a version jsDelivr cannot give is shown with t
   await page.close();
 });
 
-await check('artifact panel: no document in its frame before a dashboard, then the dashboard written once, and shown', async () => {
+await checkInEachBrowser('artifact panel: no document in its frame before a dashboard, then the dashboard written once, and shown', async () => {
   // Desktop Chrome left the frame blank when an empty document and the dashboard were written a few milliseconds
   // apart (the playground opened on ?c=...): the panel writes nothing before its first dashboard
   const page = await open(context, `${url}/tests/e2e/pages/empty.html`);
@@ -3241,7 +3277,7 @@ await check('artifact panel: no document in its frame before a dashboard, then t
 // each event when this check says): the thinking fills a block that folds once the answer starts, the text appears as
 // it is written (before the turn ends), each call as a chip that turns done, the Markdown of the text; then the last
 // event leaves the element as it is, with its actions. Stop aborts the request and keeps what came.
-await check('chat kit: an answer that streams shows its thinking, its text and its calls before the turn ends; Stop aborts it', async () => {
+await checkInEachBrowser('chat kit: an answer that streams shows its thinking, its text and its calls before the turn ends; Stop aborts it', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/chat_stream.html`);
   await page.waitForFunction(() => window.chat);
   const input = page.locator('.bic-chat-composer textarea');
@@ -3463,7 +3499,7 @@ const problems = (page) => page.problems.filter((problem) => !/ERR_ABORTED|Load 
 // page): New chat at its top, never a + in the composer; the conversations of the server, opened, saved after each
 // answer (with contract), renamed and deleted; an artifact opened in the panel, in its conversation when the server
 // says which; the skills, read in a dialog; on a narrow screen, collapsed, with a button of the header for each.
-await check('chat kit: the sidebar: New chat, the conversations of the server opened, saved, renamed and deleted, an artifact in the panel, the skills, collapsed on a phone', async () => {
+await checkInEachBrowser('chat kit: the sidebar: New chat, the conversations of the server opened, saved, renamed and deleted, an artifact in the panel, the skills, collapsed on a phone', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/chat_sidebar.html`);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.waitForFunction(() => window.chat && document.querySelectorAll('[data-list="skills"] li').length === 1);
@@ -3590,7 +3626,7 @@ await check('chat kit: the sidebar: New chat, the conversations of the server op
 // Without a store of conversations on the server (404), the sidebar keeps them in the browser, with contract: listed
 // again after a reload, renamed and deleted there; kept by another version (another contract), they are refused, left
 // as they are, and can be deleted
-await check('chat kit: the sidebar keeps the conversations in the browser when the server keeps none', async () => {
+await checkInEachBrowser('chat kit: the sidebar keeps the conversations in the browser when the server keeps none', async () => {
   const address = `${url}/tests/e2e/pages/chat_sidebar.html?store=none`;
   const page = await open(context, address);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -3656,7 +3692,7 @@ const where = (page) => page.evaluate(() => location.pathname + location.search)
 // The entries of the history since the page opened, its first one included
 const entries = (page) => page.evaluate(() => history.length - Number(sessionStorage.getItem('hist-start')) + 1);
 
-await check('chat kit: history: reload on a conversation and on its artifact, the panel closed kept, the title of the tab', async () => {
+await checkInEachBrowser('chat kit: history: reload on a conversation and on its artifact, the panel closed kept, the title of the tab', async () => {
   const page = await historyPage('/hist/chat/c-old', { storageKey: 'hist-reload' });
   await page.locator('bi-message[from="assistant"]', { hasText: 'Done.' }).waitFor({ timeout: 5000 });
   // Opened directly: never an empty conversation first, onOpen once, after createChat returned
@@ -3692,7 +3728,7 @@ await check('chat kit: history: reload on a conversation and on its artifact, th
   await page.close();
 });
 
-await check('chat kit: history: a new conversation has its address before the first word of its answer, its draft kept', async () => {
+await checkInEachBrowser('chat kit: history: a new conversation has its address before the first word of its answer, its draft kept', async () => {
   const page = await historyPage('/hist/', { storageKey: 'hist-new' });
   await page.waitForFunction(() => location.pathname === '/hist/new');
   assert.equal(await entries(page), 1);
@@ -3731,7 +3767,7 @@ await check('chat kit: history: a new conversation has its address before the fi
   await page.close();
 });
 
-await check('chat kit: history: Back and Forward between conversations, between the panel and the artifact alone', async () => {
+await checkInEachBrowser('chat kit: history: Back and Forward between conversations, between the panel and the artifact alone', async () => {
   const page = await historyPage('/hist/chat/c-other', { storageKey: 'hist-back' });
   await titled(page, 'Orders');
   assert.equal(await where(page), '/hist/chat/c-other');
@@ -3775,7 +3811,7 @@ await check('chat kit: history: Back and Forward between conversations, between 
   await page.close();
 });
 
-await check('chat kit: history: an unknown conversation leads to a new one; history: false writes no address', async () => {
+await checkInEachBrowser('chat kit: history: an unknown conversation leads to a new one; history: false writes no address', async () => {
   const page = await historyPage('/hist/chat/nothing-here', { storageKey: 'hist-unknown' });
   await page.locator('.bic-chat-toast', { hasText: 'This conversation is not available' }).waitFor({ timeout: 5000 });
   assert.equal(await where(page), '/hist/new');
@@ -3794,7 +3830,7 @@ await check('chat kit: history: an unknown conversation leads to a new one; hist
   await off.close();
 });
 
-await check('chat kit: history: a page of the host through onRoute and chat.navigate, its tab replaced', async () => {
+await checkInEachBrowser('chat kit: history: a page of the host through onRoute and chat.navigate, its tab replaced', async () => {
   const page = await historyPage('/hist/chat/c-other', { storageKey: 'hist-host' });
   await titled(page, 'Orders');
   await page.locator('#to-library').click();
@@ -3826,7 +3862,7 @@ await check('chat kit: history: a page of the host through onRoute and chat.navi
   await page.close();
 });
 
-await check('chat kit: history: the values of the view follow the artifact shown', async () => {
+await checkInEachBrowser('chat kit: history: the values of the view follow the artifact shown', async () => {
   const page = await historyPage('/hist/chat/c-old?artifact=a-linked', { storageKey: 'hist-view' });
   const frame = await dashboardFrame(page);
   await frame.waitForFunction(() => document.querySelector('score-card')?.dataset.state === 'ready', null, { timeout: 30000 });
@@ -4402,7 +4438,7 @@ await check('chart types · waterfall: a start then changes, or one change per v
   await page.close();
 });
 
-await check('chart types · in a sandboxed frame: every tag renders, a click filters', async () => {
+await checkInEachBrowser('chart types · in a sandboxed frame: every tag renders, a click filters', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/chart_types_sandbox.html`);
   await page.waitForFunction(() => window.specs?.length > 0);
   const frame = await dashboardFrame(page);
@@ -4727,7 +4763,7 @@ async function downloaded(page, frame, selector, format) {
 const BOM = '﻿';
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
-await check('download in a page: the CSV and the Excel file of a table, the CSV of a chart and of a score card, the PNG of a chart', async () => {
+await checkInEachBrowser('download in a page: the CSV and the Excel file of a table, the CSV of a chart and of a score card, the PNG of a chart', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/export.html`);
   await settle(page);
   const button = (id) => page.evaluate((i) => {
@@ -4897,7 +4933,7 @@ await check('download in a page: the CSV and the Excel file of a table, the CSV 
   await page.close();
 });
 
-await check('download from a sandboxed dashboard: only when the Host passed downloads, checked and rate-limited by the Host', async () => {
+await checkInEachBrowser('download from a sandboxed dashboard: only when the Host passed downloads, checked and rate-limited by the Host', async () => {
   // Posted by a script of the dashboard, as its author could write it
   const post = (frame, file, times = 1) => frame.evaluate(([f, n]) => {
     for (let k = 0; k < n; k += 1) {
@@ -5072,7 +5108,7 @@ const onPaper = (page) => page.evaluate(() => {
   };
 });
 
-await check('print a page: charts as vector drawings, every row of a table, no buttons, filters as text, light colours', async () => {
+await checkInEachBrowser('print a page: charts as vector drawings, every row of a table, no buttons, filters as text, light colours', async () => {
   for (const theme of ['light', 'dark']) {
     step(`${theme} page`);
     const page = await open(context, `${url}/tests/e2e/pages/print.html?theme=${theme}`);
@@ -5122,7 +5158,7 @@ await check('print a page: charts as vector drawings, every row of a table, no b
   }
 });
 
-await check('print a sandboxed dashboard: only with the option, from a checked copy, on several sheets', async () => {
+await checkInEachBrowser('print a sandboxed dashboard: only with the option, from a checked copy, on several sheets', async () => {
   step('without the option: dashboard.print() is refused, the frame is never asked');
   let page = await open(context, `${url}/tests/e2e/pages/print_host.html`);
   let frame = await dashboardFrame(page);
@@ -5242,7 +5278,7 @@ await check('filters · calendar presets, two filters with a default, the measur
   await page.close();
 });
 
-await check('filters · searchable with the keyboard alone, and a list that depends on another filter', async () => {
+await checkInEachBrowser('filters · searchable with the keyboard alone, and a list that depends on another filter', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/filters.html`);
   await page.evaluate(HELPERS);
   await page.waitForFunction(() => window.bic.find('#city')?.dataset.state === 'ready' && window.bic.find('#country')?.dataset.state === 'ready');
@@ -5310,7 +5346,7 @@ await check('filters · searchable with the keyboard alone, and a list that depe
   await page.close();
 });
 
-await check('filters · a range, a text, a filter to choose first', async () => {
+await checkInEachBrowser('filters · a range, a text, a filter to choose first', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/filters_conditions.html`);
   await page.evaluate(HELPERS);
   await page.waitForFunction(() => window.bic.settled() && window.bic.find('#revenue')?.dataset.state === 'ready' && window.bic.find('#channel')?.dataset.state === 'ready');
@@ -5497,7 +5533,7 @@ await check('data table · rules, sparklines, widths, links, frozen dimensions: 
   await pivot.close();
 });
 
-await check('data table · links from a sandboxed dashboard: only with links, opened by the Host after a click in the frame', async () => {
+await checkInEachBrowser('data table · links from a sandboxed dashboard: only with links, opened by the Host after a click in the frame', async () => {
   const opened = [];
   const record = (tab) => opened.push(tab);
   context.on('page', record);
@@ -5601,7 +5637,7 @@ await check('data table · links from a sandboxed dashboard: only with links, op
   }
 });
 
-await check('languages · a page in French: no English left in presets, tables, filters and labels; currencies; charts read by a screen reader', async () => {
+await checkInEachBrowser('languages · a page in French: no English left in presets, tables, filters and labels; currencies; charts read by a screen reader', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/languages.html`);
   await settle(page);
   assert.ok((await states(page)).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
@@ -5790,7 +5826,7 @@ const tabsState = (page) => page.evaluate(() => {
   };
 });
 
-await check('tabs: one section at a time, every one queried and drawn at its width, keys, a print shows every tab', async () => {
+await checkInEachBrowser('tabs: one section at a time, every one queried and drawn at its width, keys, a print shows every tab', async () => {
   const page = await context.newPage();
   page.problems = [];
   page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
@@ -5854,7 +5890,7 @@ await check('tabs: one section at a time, every one queried and drawn at its wid
   await page.close();
 });
 
-await check('layout.css: no sideways scroll at 400 and 1200 px, score cards in one row, bi-row stacks below 600 px, dark mode', async () => {
+await checkInEachBrowser('layout.css: no sideways scroll at 400 and 1200 px, score cards in one row, bi-row stacks below 600 px, dark mode', async () => {
   const page = await context.newPage();
   page.problems = [];
   page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
@@ -6272,7 +6308,7 @@ const comparisonLines = (page) => page.evaluate(() => {
 const explorerRow = (explorer, dimension, name) => explorer.locator(`leaderboard-table[by="${dimension}"]`).locator('tr[data-value]', { hasText: name });
 const pill = (explorer, name) => explorer.locator('active-filters').locator('.af-pill', { hasText: name });
 
-await check('explorer · overview: key figures, leaderboards, a click filters the page, Ctrl + click, exclude, the address', async () => {
+await checkInEachBrowser('explorer · overview: key figures, leaderboards, a click filters the page, Ctrl + click, exclude, the address', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/measures_explorer.html`);
   await settle(page);
   const explorer = explorerOf(page);
@@ -6488,7 +6524,7 @@ await check('explorer · two in one page: each its own view, the grain follows t
   await page.close();
 });
 
-await check('explorer · on a phone (390 px): stacked, no sideways scroll, every name of a leaderboard readable', async () => {
+await checkInEachBrowser('explorer · on a phone (390 px): stacked, no sideways scroll, every name of a leaderboard readable', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/measures_explorer.html`);
   await page.setViewportSize({ width: 390, height: 844 });
   await settle(page);
@@ -6882,7 +6918,7 @@ await check('inline definitions · components defined in a sandboxed dashboard (
 // again. Twice: the page as it is, then with records of attribute changes that cannot be read, as in that bundle (Babel
 // had turned `[...map]` into `[].concat(map)`): each attribute a component writes on itself (data-state) then looked like
 // a change made by the page.
-await check('render loop · a component whose drawing throws shows its error once, stops drawing, and the page answers', async () => {
+await checkInEachBrowser('render loop · a component whose drawing throws shows its error once, stops drawing, and the page answers', async () => {
   const MESSAGE = "Cannot read properties of undefined (reading 'values')";
   for (const unreadable of [false, true]) {
     step(unreadable ? 'records that cannot be read' : 'the page as it is');
@@ -7121,7 +7157,7 @@ await check('bar-chart horizontal: the title of the dimension stays inside the c
   await page.close();
 });
 
-await check('source-table · DuckDB-WASM blocked by the security policy of the page: an error in French, never a skeleton forever', async () => {
+await checkInEachBrowser('source-table · DuckDB-WASM blocked by the security policy of the page: an error in French, never a skeleton forever', async () => {
   for (const claude of [false, true]) {
     step(claude ? 'in a Claude artifact' : 'in a page of its own');
     const target = `${url}/tests/e2e/pages/engine_blocked.html`;
@@ -7466,7 +7502,7 @@ await check('outputs · a message first (preview), then the Dashboard tab: « La
   await page.close();
 });
 
-await check('outputs · in a sandboxed frame: the Host saves the .eml and the .xlsx and copies the JSON; one output, no tab bar; no downloads, no button', async () => {
+await checkInEachBrowser('outputs · in a sandboxed frame: the Host saves the .eml and the .xlsx and copies the JSON; one output, no tab bar; no downloads, no button', async () => {
   if (CHROMIUM) {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url });
   }
