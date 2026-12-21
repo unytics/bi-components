@@ -5,8 +5,9 @@
 # the bundle and renders with the system's node. A wheel over 95 MB fails: PyPI takes 100 MB per file.
 #
 # Called by tests.yml (every pull request: the two Linux wheels and the pure one when python/ or the renderer changes,
-# the pure wheel otherwise, so that no pull request waits for a macOS or Windows runner; every push to main: the six)
-# and release.yml (always the six, which it publishes, built from the commit of the release: `ref`).
+# the pure wheel otherwise, so that no pull request waits for a macOS or Windows runner; the weekly run and a run by
+# hand: the six) and release.yml (always the six, which it publishes, built from the commit of the release before it
+# reaches main: `ref`). The macOS and Windows wheels are built only there: once a week and once per release.
 name: Wheels
 
 on:
@@ -17,7 +18,7 @@ on:
         type: string
         default: all
       ref:
-        description: 'The commit to build (release.yml: the commit of the release, pushed by the run); empty: the one of the event'
+        description: 'The commit to build (release.yml: the commit of the release, on its branch release/<version>); empty: the one of the event'
         type: string
         default: ''
 

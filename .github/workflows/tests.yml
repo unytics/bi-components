@@ -1,19 +1,20 @@
-# Runs on every pull request and every push to main: unit tests, the tests of the Python package and of the
-# example server (the MCP server and the playground), the browser tests in Chromium, Firefox and WebKit (the engine of Safari), and the apps of the examples (React, Vue, SvelteKit, Docusaurus).
-# Also every week, for the Docusaurus site, which has no lock file (see the job `apps`), and by hand (Actions > Tests > Run workflow).
+# Runs on every pull request: unit tests, the tests of the Python package and of the example server (the MCP server
+# and the playground), the browser tests in Chromium, Firefox and WebKit (the engine of Safari), and the apps of the
+# examples (React, Vue, SvelteKit, Docusaurus), skipping what the change cannot break (job changes).
+# Each commit is tested once, on its pull request: not again when it lands on main (no `push` trigger). The release
+# (release.yml) tests its own commit before it pushes anything. Everything, macOS and Windows wheels and the live test
+# of the dbt Semantic Layer included, runs every week on main (`schedule`) and by hand (Actions > Tests > Run workflow).
 name: Tests
 
 on:
   pull_request:
-  # A branch is tested through its pull request: with `push` too, each commit of a pull request ran twice
-  push:
-    branches: [main]
   schedule:
     - cron: '41 3 * * 2'   # Tuesdays, 03:41 UTC
   workflow_dispatch:
 
 concurrency:
-  # The weekly run of main neither cancels a push to main nor is cancelled by one
+  # A new commit of a pull request cancels the run of the one before; the weekly run and a run by hand of main do not
+  # cancel each other
   group: tests-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
@@ -21,8 +22,8 @@ permissions:
   contents: read
 
 jobs:
-  # What the change touches, for the jobs below to skip what it cannot break. On a pull request only: a push to main,
-  # the weekly run and a run by hand run everything (all = yes). Each file changed falls in one class:
+  # What the change touches, for the jobs below to skip what it cannot break. On a pull request only: the weekly run
+  # and a run by hand run everything (all = yes). Each file changed falls in one class:
   #   docs     the pages of the site outside the examples (docs/guides, reference, compare, assets...), Markdown at the
   #            root, the templates of issues: the unit tests and the Python tests read them, the job docs builds them
   #   python   the Python package and the Python examples (server, Streamlit, Open WebUI, MetricFlow)
@@ -31,7 +32,7 @@ jobs:
   # only skips the JavaScript browser tests (browsers, evals) and supabase. On a pull request, the two Linux wheels and
   # the pure one are built when python/ or the renderer changes (scripts/build_renderer.mjs, scripts/renderer/,
   # bin/render.mjs, src/outputs/, the lock file, wheels.yml); otherwise the pure wheel only, which carries the same
-  # bundle and is tested the same way. The macOS and Windows wheels wait for a push to main and for a release: their
+  # bundle and is tested the same way. The macOS and Windows wheels wait for the weekly run and for a release: their
   # runners can be scarce, and a pull request should not wait for them.
   # No check is required to merge (main has no branch protection), and a skipped job counts as passed anyway.
   changes:
@@ -54,7 +55,6 @@ jobs:
           # The Docusaurus site of the examples (job apps): its folder, the library it bundles (src/, packages/react/,
           # and what builds dist/), how it is built, published and tested
           DOCUSAURUS: '^(docs/examples/docusaurus/|src/|packages/react/|packages/core\.js$|scripts/(build|build_apps)\.mjs$|scripts/(versioned_library|mkdocs_hooks)\.py$|tests/docusaurus\.e2e\.mjs$|package(-lock)?\.json$|\.github/workflows/tests\.yml$)'
-          BEFORE: ${{ github.event.before }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && changed=$(git diff --name-only HEAD^1 HEAD); then
             echo "$changed"
@@ -64,12 +64,6 @@ jobs:
             wheels=$(has "$WHEELS"); docusaurus=$(has "$DOCUSAURUS")
           else
             code=yes python=yes wheels=yes docusaurus=yes
-            # A push to main builds the Docusaurus site only when it touches it: a breaking release of one of its
-            # dependencies (no lock file) shows in the weekly run, not on an unrelated commit
-            if [ "$GITHUB_EVENT_NAME" = push ] && git fetch --no-tags --depth=1 origin "$BEFORE" \
-              && changed=$(git diff --name-only "$BEFORE" HEAD) && ! echo "$changed" | grep -qE "$DOCUSAURUS"; then
-              docusaurus=no
-            fi
           fi
           echo "code: $code, python: $python, wheels of every platform: $wheels, Docusaurus site: $docusaurus"
           printf 'code=%s\npython=%s\nwheels=%s\ndocusaurus=%s\n' $code $python $wheels $docusaurus >> "$GITHUB_OUTPUT"
@@ -122,7 +116,7 @@ jobs:
       # With python/tests/test_conformance.py: `bi-components test-engine` (Node) against the Python engine, on the
       # orders of the examples. The browser jobs run the same cases against the engine of the browser.
       # LiveTest of python/tests/test_dbt_semantic_layer.py (a dbt account) is skipped here: no secret in this job.
-      # It runs in the job dbt-live, on main only.
+      # It runs in the job dbt-live, in the weekly run and by hand.
       - run: python -m unittest discover python/tests
       # The example server (docs/examples/server): its MCP tools with the in-memory client of FastMCP, the playground
       # page and its API. The job example-apps checks its image over HTTP.
@@ -135,7 +129,8 @@ jobs:
         run: python -m unittest docs/examples/open-webui/test_open_webui.py
 
   # The wheels of the Python package, built and tested (.github/workflows/wheels.yml): one per platform with the
-  # renderer of bi_components.outputs inside, tested where no Node is installed, and the pure wheel
+  # renderer of bi_components.outputs inside, tested where no Node is installed, and the pure wheel. The six in the
+  # weekly run and by hand; on a pull request, the Linux ones or the pure one (job changes)
   wheels:
     needs: changes
     if: needs.changes.outputs.code == 'yes' || needs.changes.outputs.python == 'yes'
@@ -144,9 +139,9 @@ jobs:
       platforms: ${{ github.event_name != 'pull_request' && 'all' || needs.changes.outputs.wheels == 'yes' && 'linux' || 'pure' }}
 
   # LiveTest of python/tests/test_dbt_semantic_layer.py, against the dbt Semantic Layer of an account, when the
-  # environment live-tests (main only: a workflow of another branch cannot read its secrets) has DBT_SL_TOKEN and
-  # DBT_SL_ENVIRONMENT_ID (and DBT_SL_HOST outside the US); skipped otherwise. Not on pull requests: the job python
-  # tests the engine on recorded answers.
+  # environment live-tests has DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID (and DBT_SL_HOST outside the US); skipped
+  # otherwise. In the weekly run and by hand only, on main: a pull request cannot read the secrets of the environment
+  # (main only), and each query is billed by dbt. The job python tests the engine on recorded answers.
   dbt-live:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -493,7 +488,7 @@ jobs:
       # and so do the weekly run and a run by hand, which never take them from the cache. Not the cache of webpack
       # (node_modules/.cache): it knows the copy of the library by its version, not by its content
       - name: The packages of the Docusaurus site, from the cache
-        if: steps.docusaurus.outputs.build == 'yes' && (github.event_name == 'pull_request' || github.event_name == 'push')
+        if: steps.docusaurus.outputs.build == 'yes' && github.event_name == 'pull_request'
         uses: actions/cache@v4
         with:
           path: |

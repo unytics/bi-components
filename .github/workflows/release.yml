@@ -1,14 +1,28 @@
 # Publishes a version, with no pull request: the commit "Release <version>" on main, the package on npm, the Python
 # package on PyPI, the tag and the GitHub release.
 #
-# Actions tab > Release > Run workflow, on main, with the version to publish (for instance 1.26.0). The job prepare
-# sets the version everywhere (scripts/bump_version.mjs), assembles the fragments of changes/ into its section of
-# CHANGELOG.md (scripts/assemble_changelog.mjs), runs the checks, then pushes the commit to main and tags it. The
-# wheels are built from that commit, and the job release publishes them.
+# Actions tab > Release > Run workflow, on main, with the version to publish (for instance 1.26.0). Nothing reaches
+# main, no tag, nothing is published until the commit of the release has passed every check, the wheels of the six
+# platforms included:
+#   prepare  sets the version everywhere (scripts/bump_version.mjs), assembles the fragments of changes/ into its
+#            section of CHANGELOG.md (scripts/assemble_changelog.mjs), commits, runs the tests on that commit, then
+#            pushes it to a branch of its own, release/<version>, not to main
+#   wheels   builds and tests the wheels of the six platforms from that commit (wheels.yml)
+#   release  fast-forwards main to that commit (it fails, pushing nothing, if main moved meanwhile: run the workflow
+#            again), pushes the tag, publishes on npm and PyPI, creates the GitHub release, starts the deploys, then
+#            deletes release/<version>
+# The commits of main were each tested on their pull request (tests.yml); the commit of the release is tested here,
+# and the macOS and Windows wheels are built here and in the weekly run of tests.yml only.
 #
-# Rerunnable: when the tag exists, or main is already at the version (a run that failed after its push), nothing is
-# bumped again: the run takes the commit of the tag, or the one that set the version, and goes on. Each publication
-# skips what is already published (npm, PyPI, the release).
+# Rerunnable, with the same version:
+#   - the tag exists (published, or half published): nothing is bumped, the run takes the commit of the tag and
+#     publishes what is missing (each publication skips what is already there: npm, PyPI, the release);
+#   - main is already at the version (a run that failed after its push to main): the commit that set it, tagged and
+#     published;
+#   - otherwise, even when release/<version> exists (a run that failed in its tests, its wheels, or before main moved
+#     to it): bumped again from the head of main, and release/<version> overwritten. A fix merged on main meanwhile is
+#     in the release, and the commit is always one step ahead of main. A flaky wheel can instead be rerun with
+#     "Re-run failed jobs": the same commit, still on release/<version>.
 #
 # npm: Trusted Publishing, no token. The package `bi-components` trusts this workflow (npmjs.com >
 # bi-components > Settings > Trusted Publisher: GitHub Actions, unytics/bi-components, release.yml):
@@ -27,23 +41,24 @@ on:
         required: true
         type: string
 
-# Two releases at once would push two commits on main
+# Two releases at once would push two commits on main, and the same release branch
 concurrency:
   group: release
   cancel-in-progress: false
 
 permissions:
-  contents: write   # the commit on main, the tag and the release
+  contents: write   # the branch release/<version>, main, the tag and the release
   id-token: write   # Trusted Publishing on npm and PyPI
   actions: write    # starts the workflows a push to main would have started (see the last step)
 
 jobs:
-  # The commit of the release, checked, on main, and its tag
+  # The commit of the release, checked, on the branch release/<version>: main does not move yet
   prepare:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.commit.outputs.sha }}
+      base: ${{ steps.bump.outputs.base }}
     env:
       VERSION: ${{ inputs.version }}
     steps:
@@ -55,12 +70,15 @@ jobs:
         with:
           node-version: 22
       - uses: astral-sh/setup-uv@v6
-      # Already released, or bumped by a run that failed later: the commit of that release, bumped nothing again
+      # Already released, or on main by a run that failed later: the commit of that release, bumped nothing again.
+      # Otherwise bumped from the head of main, even when release/<version> exists (a run that failed before main
+      # moved to it): its commit is replaced, so that a fix merged on main meanwhile is in the release
       - name: The version, bumped once
         id: bump
         run: |
           echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Not a version: $VERSION"; exit 1; }
           current=$(node -p 'require("./package.json").version')
+          base=""
           if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
             git fetch --force origin "refs/tags/v$VERSION:refs/tags/v$VERSION"
             target=$(git rev-list -n 1 "v$VERSION")
@@ -70,6 +88,10 @@ jobs:
             echo "main is already at $VERSION, set by $target: nothing to bump"
           else
             target=""
+            base=$(git rev-parse HEAD)
+            if git ls-remote --exit-code --heads origin "refs/heads/release/$VERSION" > /dev/null; then
+              echo "release/$VERSION exists (a run that failed before main moved to it): bumped again from main, $base"
+            fi
             node scripts/bump_version.mjs "$VERSION"
             node scripts/assemble_changelog.mjs "$VERSION" "$(date -u +%F)"
             git config user.name "github-actions[bot]"
@@ -80,18 +102,24 @@ jobs:
           fi
           if [ -n "$target" ]; then git checkout -q "$target"; fi
           echo "bumped=$([ -z "$target" ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
       - name: The section of CHANGELOG.md and package.json at the version
         run: |
           awk -v version="$VERSION" '/^## /{ printing = ($2 == version) ; next } printing' CHANGELOG.md > notes.md
           test -s notes.md || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
           test "$(node -p 'require("./package.json").version')" = "$VERSION" || { echo "package.json is not at $VERSION"; exit 1; }
-      # The checks the commit must pass before it goes on main. A push with the GITHUB_TOKEN of a workflow starts
-      # no other workflow, so tests.yml does not run on the commit of the release: these steps are its tests. The
-      # bump changes only version numbers and CHANGELOG.md, on a main tests.yml has already tested.
+      # The checks the commit must pass before it goes on main: tests.yml does not run on it (no pull request, and a
+      # push with the GITHUB_TOKEN starts no workflow), so these steps are its tests. The bump changes only version
+      # numbers and CHANGELOG.md, on commits tested on their pull requests; these tests also catch two pull requests
+      # merged one after the other, each tested without the other
       - run: npm ci
       # The public entries point to dist/lib/ (scripts/build_lib.mjs), and tests read dist/: build first
       - run: npm run build
+      # BUMP_LOOKAHEAD=off: the rehearsal of the releases after this one (tests/bump_version.test.mjs) is for the pull
+      # requests, which fix what a later release would trip on; this release checks its own version only
       - run: npm test
+        env:
+          BUMP_LOOKAHEAD: 'off'
       - name: The tests of the Python package, with the pure renderer
         env:
           BIC_RENDERER: js
@@ -101,40 +129,71 @@ jobs:
           # duckdb: the engine of a file of measures, which the conformance tests require under CI
           # (the package itself needs nothing)
           uv run --isolated --no-project --python 3.13 --with pyyaml --with sqlglot --with duckdb python -m unittest discover python/tests
-      - name: The commit on main, and its tag
+      # On a branch of its own, for the job wheels to build it: not main, which moves only once the wheels passed.
+      # Forced: a release/<version> left by a run that failed is replaced by this commit
+      - name: The commit, on release/<version>
         id: commit
         run: |
-          if [ "${{ steps.bump.outputs.bumped }}" = yes ]; then
-            # main has no branch protection; a push refused because main moved meanwhile pushed nothing: run again
-            git push origin HEAD:refs/heads/main || { echo "main moved during the release: nothing was pushed, run the workflow again"; exit 1; }
-          fi
           sha=$(git rev-parse HEAD)
-          # The tag first, with git (the credentials of actions/checkout), then the release on it: creating the tag
-          # through the API of releases was refused (403) for 1.10.0, and git says why when it refuses
-          if ! git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
-            git tag "v$VERSION" "$sha"
-            git push origin "refs/tags/v$VERSION"
+          if [ "${{ steps.bump.outputs.bumped }}" = yes ]; then
+            git push --force origin "HEAD:refs/heads/release/$VERSION"
           fi
           echo "Release $VERSION: $sha"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
   # The wheels of every platform, each with the renderer of bi_components.outputs inside, built and tested, from the
-  # commit of the release
+  # commit of the release (on release/<version>, or already on main for a rerun)
   wheels:
     needs: prepare
     uses: ./.github/workflows/wheels.yml
     with:
       ref: ${{ needs.prepare.outputs.sha }}
 
+  # Everything passed: main, the tag, then the publications
   release:
     needs: [prepare, wheels]
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ inputs.version }}
+      SHA: ${{ needs.prepare.outputs.sha }}
+      BASE: ${{ needs.prepare.outputs.base }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.prepare.outputs.sha }}
+          fetch-depth: 0  # main and the history: the push to main must be a fast-forward
+      # main has no branch protection. The commit of the release is one step ahead of the main it was bumped from
+      # (BASE): main moves to it only if it is still there, so the push is a fast-forward. A rerun whose commit is
+      # already on main (the tag, or main at the version) pushes nothing
+      - name: main at the commit of the release
+        run: |
+          git fetch --no-tags origin main
+          main=$(git rev-parse FETCH_HEAD)
+          if git merge-base --is-ancestor "$SHA" "$main"; then
+            echo "main ($main) already holds the commit of the release, $SHA"
+          elif [ -z "$BASE" ]; then
+            echo "The commit of the release, $SHA (the tag v$VERSION, or the version on main), is not on main ($main): fix main or the tag by hand"
+            exit 1
+          elif [ "$(git rev-parse "$SHA^")" != "$BASE" ]; then
+            echo "The commit of the release, $SHA, is not one step ahead of $BASE, the main it was bumped from"
+            exit 1
+          elif [ "$main" != "$BASE" ]; then
+            echo "main moved during the release (from $BASE to $main): nothing was pushed, nothing published. Run the workflow again (Run workflow, or Re-run all jobs; not Re-run failed jobs): it bumps from the new main"
+            exit 1
+          else
+            git push origin "$SHA:refs/heads/main" || { echo "main moved during the release: nothing was pushed, nothing published. Run the workflow again (Run workflow, or Re-run all jobs; not Re-run failed jobs)"; exit 1; }
+            echo "main: $BASE -> $SHA"
+          fi
+      # The tag first, with git (the credentials of actions/checkout), then the release on it: creating the tag
+      # through the API of releases was refused (403) for 1.10.0, and git says why when it refuses
+      - name: The tag
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "The tag v$VERSION exists: skipped"
+          else
+            git tag "v$VERSION" "$SHA"
+            git push origin "refs/tags/v$VERSION"
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -208,7 +267,7 @@ jobs:
           if gh release view "v$VERSION" > /dev/null 2>&1; then
             echo "The release v$VERSION exists: skipped"
           else
-            # The tag, pushed by the job prepare
+            # The tag, pushed above
             gh release create "v$VERSION" --verify-tag --title "v$VERSION" --notes-file notes.md
           fi
       # The commit of the release changed the docs (the addresses at the new version), the examples and package.json,
@@ -221,3 +280,11 @@ jobs:
           for workflow in publish-docs.yml deploy-example-apps.yml deploy-streamlit-and-cube.yml; do
             gh workflow run "$workflow" --ref main
           done
+      # The release is on main and tagged: its branch served the job wheels only
+      - name: Delete release/<version>
+        run: |
+          if git ls-remote --exit-code --heads origin "refs/heads/release/$VERSION" > /dev/null; then
+            git push origin --delete "refs/heads/release/$VERSION"
+          else
+            echo "No branch release/$VERSION: skipped"
+          fi

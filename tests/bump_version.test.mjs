@@ -6,7 +6,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bump, bumpText, compare, kept, occurrences } from '../scripts/bump_version.mjs';
+import { bump, bumpText, compare, kept, nextVersions, occurrences, rehearse, untouched } from '../scripts/bump_version.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -102,6 +102,50 @@ test('KEEP: the history, the fragments and the lock files only', () => {
   assert.equal(kept('src/libraries.js'), undefined);
 });
 
+test('tests/ is never changed nor reported: a fixture may hold any version, the current one included', () => {
+  const line = "import 'https://cdn.jsdelivr.net/npm/bi-components@1.21.0/dist/bi-components.js';";
+  for (const file of ['tests/bump_version.test.mjs', 'tests/fixtures/wrappers/react.tsx', 'tests/libraries.test.mjs']) {
+    assert.ok(untouched(file), file);
+    assert.deepEqual(bumpText(file, line, '1.21.0', '1.22.0'), { text: line, count: 0 }, file);
+  }
+  // Elsewhere, the same line changes: python/tests and the tests of an example are not tests/
+  assert.equal(untouched('python/tests/test_mcp.py'), undefined);
+  assert.equal(bumpText('python/tests/test_mcp.py', line, '1.21.0', '1.22.0').count, 1);
+  const root = repository({
+    'package.json': '{\n  "name": "bi-components",\n  "version": "1.21.0"\n}\n',
+    'package-lock.json': '{\n  "name": "bi-components",\n  "version": "1.21.0"\n}\n',
+    'tests/fixtures/page.html': `<script src="https://cdn.jsdelivr.net/npm/bi-components@1.21.0/dist/bi-components.js"></script>\nSince 1.21.0\n`,
+  });
+  try {
+    const { changed, left } = bump(root, '1.21.0', '1.22.0', { write: true });
+    assert.deepEqual(changed.map(({ file }) => file).sort(), ['package-lock.json', 'package.json']);
+    assert.deepEqual(left, []);
+    assert.match(readFileSync(path.join(root, 'tests/fixtures/page.html'), 'utf8'), /bi-components@1\.21\.0/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a rehearsal finds what the release would leave at the new version: another place of ours already at it', () => {
+  const root = repository({
+    'package.json': '{\n  "name": "bi-components",\n  "version": "1.21.0",\n  "devDependencies": {\n    "@duckdb/duckdb-wasm": "1.22.0"\n  }\n}\n',
+    'package-lock.json': '{\n  "name": "bi-components",\n  "version": "1.21.0"\n}\n',
+    'src/engine.js': "const DUCKDB = 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.22.0/+esm';\n",
+    'docs/page.md': 'Planned for 1.22.0.\n',
+  });
+  try {
+    // The bump itself leaves nothing of 1.21.0; once at 1.22.0, the page names a version no rule knows
+    assert.deepEqual(bump(root, '1.21.0', '1.22.0').left, []);
+    const { left } = rehearse(root, '1.21.0', '1.22.0');
+    assert.deepEqual(left, [{ file: 'docs/page.md', line: 1, text: 'once at 1.22.0: Planned for 1.22.0.' }]);
+    assert.deepEqual(rehearse(root, '1.21.0', '1.21.1').left, []);
+    // Nothing written
+    assert.match(readFileSync(path.join(root, 'package.json'), 'utf8'), /"version": "1\.21\.0"/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('versions compare as numbers', () => {
   assert.ok(compare('1.10.0', '1.9.0') > 0);
   assert.ok(compare('2.0.0', '1.19.3') > 0);
@@ -149,6 +193,14 @@ test('another package at the same number is its version, not ours: left as it is
   assert.deepEqual(occurrences(code, '9.8.7', 'src/x.js').map(({ line }) => line), [2]);
   const pkg = '{\n  "name": "bi-components",\n  "version": "9.8.7",\n  "devDependencies": {\n    "@duckdb/duckdb-wasm": "9.8.7"\n  }\n}\n';
   assert.deepEqual(occurrences(pkg, '9.8.7', 'package.json').map(({ line }) => line), [3]);
+  // A Python requirement of another package, never one of bi-components
+  assert.deepEqual(occurrences('duckdb>=9.8.7\nfastmcp[cli] == 9.8.7\nbi-components==9.8.7\n', '9.8.7', 'docs/examples/server/requirements.txt').map(({ line }) => line), [3]);
+  // A package named in code, then its version
+  assert.deepEqual(occurrences('`@modelcontextprotocol/ext-apps` 9.8.7, `bi-components` 9.8.7', '9.8.7', 'docs/x.md').map(({ line }) => line), [1]);
+  assert.deepEqual(occurrences('`@modelcontextprotocol/ext-apps` 9.8.7', '9.8.7', 'docs/x.md'), []);
+  // A milestone is not the version of the library: the promise of compatibility names 2.0.0 long before it
+  assert.deepEqual(occurrences('Until 9.8.7, a minor may break. From 9.8.7, only a major; before 9.8.7, nothing.', '9.8.7', 'docs/x.md'), []);
+  assert.deepEqual(occurrences('Since 9.8.7, it works.', '9.8.7', 'docs/x.md').map(({ line }) => line), [1]);
   // Elsewhere than a package.json, a key that reads as a package is not taken for a dependency
   assert.deepEqual(occurrences('{ "libraryVersion": "9.8.7" }', '9.8.7', 'docs/x.json').map(({ line }) => line), [1]);
 });
@@ -158,4 +210,21 @@ test('this repository: a bump would leave the version in no file the rules do no
   const { changed, left } = bump(ROOT, current, '999.999.999');
   assert.deepEqual(left, [], 'Add a rule to scripts/bump_version.mjs, or the file to its KEEP');
   assert.ok(changed.some(({ file }) => file === 'package.json'));
+});
+
+// The next release, whichever it is, rehearsed in memory: the bump, then the check its tests run at the new version.
+// The release of 1.32.0 (@duckdb/duckdb-wasm at 1.32.0 too) would have failed here, in a pull request; the one of 1.33.0
+// (a fixture of this file rewritten by the bump) cannot happen again: tests/ is UNTOUCHED.
+// Only on pull requests: in the release (BUMP_LOOKAHEAD=off, release.yml), this commit is the next release, and a
+// place one of the releases after it would trip on is fixed in a pull request, it does not stop this one.
+test('this repository: the next patch, minor and major would pass their own check', {
+  skip: process.env.BUMP_LOOKAHEAD === 'off' && 'BUMP_LOOKAHEAD=off: the release checks its own version only',
+}, () => {
+  const current = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+  assert.deepEqual(nextVersions('1.9.3'), ['1.9.4', '1.10.0', '2.0.0']);
+  for (const to of nextVersions(current)) {
+    const { changed, left } = rehearse(ROOT, current, to);
+    assert.deepEqual(left, [], `${current} -> ${to}: add a rule to scripts/bump_version.mjs, or the file to its KEEP`);
+    assert.ok(changed.some(({ file }) => file === 'package.json'));
+  }
 });
