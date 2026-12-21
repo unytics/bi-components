@@ -3637,8 +3637,12 @@ await check('chat kit: the sidebar keeps the conversations in the browser when t
 // storageKey (localStorage is shared by the pages of the context).
 const historyPage = (address, settings = {}) => open(context, `${url}${address}`, {
   before: async (page) => {
-    await page.route(/\/hist\//, (route) => route.continue({ url: `${url}/tests/e2e/pages/chat_history.html` }));
-    await page.addInitScript((given) => { window.CHAT_SETTINGS = given; }, settings);
+    await page.addInitScript((given) => {
+      if (window !== window.top) { return; }   // the frames of the dashboards, sandboxed: no storage
+      window.CHAT_SETTINGS = given;
+      // The length of the history when the page first opened: Chromium and WebKit count the blank page before it, Firefox does not
+      if (!sessionStorage.getItem('hist-start')) { sessionStorage.setItem('hist-start', String(history.length)); }
+    }, settings);
     await page.setViewportSize({ width: 1280, height: 800 });
   },
 });
@@ -3648,8 +3652,8 @@ const problems = (page) => page.problems.filter((problem) => !/ERR_ABORTED|Load 
 // The conversation on screen, by its title
 const titled = (page, name) => page.locator('.bic-chat-header [data-slot="title"]', { hasText: new RegExp(`^${name}$`) }).waitFor({ timeout: 5000 });
 const where = (page) => page.evaluate(() => location.pathname + location.search);
-// The entries of the history since the page opened (a new page starts with one of its own)
-const entries = (page) => page.evaluate(() => history.length - 1);
+// The entries of the history since the page opened, its first one included
+const entries = (page) => page.evaluate(() => history.length - Number(sessionStorage.getItem('hist-start')) + 1);
 
 await check('chat kit: history: reload on a conversation and on its artifact, the panel closed kept, the title of the tab', async () => {
   const page = await historyPage('/hist/chat/c-old', { storageKey: 'hist-reload' });

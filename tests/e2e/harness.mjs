@@ -34,7 +34,10 @@ export async function loadPlaywright() {
 export function startServer() {
   const server = http.createServer(async (request, response) => {
     const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-    const file = path.join(ROOT, pathname.endsWith('/') ? pathname + 'index.html' : pathname);
+    // The page of the chat kit at each of its addresses, as a server serves it (the checks of its history): /hist/new,
+    // /hist/chat/<id>... An address rewritten by the test itself (route.continue({ url })) is a redirect in Firefox
+    const file = pathname.startsWith('/hist/') ? path.join(ROOT, 'tests/e2e/pages/chat_history.html')
+      : path.join(ROOT, pathname.endsWith('/') ? pathname + 'index.html' : pathname);
     try {
       if (!file.startsWith(ROOT)) {
         throw new Error('outside root');
