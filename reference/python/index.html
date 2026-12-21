@@ -4829,6 +4829,8 @@
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>bi-components
 </code></pre></div>
 <p>It has no dependency, and needs Python 3.10 or later (3.11 for the extras <code>mcp</code> and <code>chat</code>, which FastMCP needs). Each engine and integration has its extra (<code>pip install "bi-components[duckdb]"</code>, <code>[mcp]</code>, <code>[chat]</code>, <code>[sqlglot]</code>...): without it, the import says what to install. The package is typed (<code>py.typed</code>).</p>
+<p>The wheel of each platform carries the renderer of the outputs, so that no Node is needed: Linux x64 and arm64 (glibc 2.28 or later), macOS 11 or later (arm64 and x64), Windows x64 and arm64. Elsewhere pip installs the pure wheel, which renders with the system's Node.js (18 or later).</p>
+<p>On Alpine (musl): the pure wheel is installed; install Node (<code>apk add nodejs</code>) to render outputs.</p>
 <h2 id="hello-world">Hello world<a class="headerlink" href="#hello-world" title="Permanent link">¶</a></h2>
 <p>A file of measures on DuckDB is an engine: it checks a dashboard, and answers its queries with the rights of the viewer.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
