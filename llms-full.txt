@@ -15217,7 +15217,7 @@ The two files below are those of the repository, included as they are, and run b
     from contextlib import asynccontextmanager
     from pathlib import Path
     from typing import Annotated, Any, Callable
-    from urllib.parse import quote, urlsplit
+    from urllib.parse import urlsplit
 
     from fastapi import APIRouter, Body, Depends, FastAPI, Header, HTTPException, Request, Response
     from fastapi.middleware.cors import CORSMiddleware
@@ -15366,24 +15366,6 @@ The two files below are those of the repository, included as they are, and run b
         title: bool = False          # the first question of a conversation the user keeps: a short title is asked too
 
 
-    def legacy_address(query: Any) -> str | None:
-        """The address, under the playground, of what an address of before named in its query (?c=<id>, ?artifact=<id>
-        &version=<n>, ?view=artifacts&output=<kind>, ?view=skills&skill=<id>), or None."""
-        def part(value: str) -> str:
-            return quote(value, safe="")
-
-        if query.get("c"):
-            return f"chat/{part(query['c'])}"
-        if query.get("artifact"):
-            version = query.get("version")
-            return f"artifact/{part(query['artifact'])}" + (f"?version={part(version)}" if version else "")
-        if query.get("view") == "artifacts":
-            return "artifacts" + (f"?tab={part(query['output'])}" if query.get("output") else "")
-        if query.get("view") == "skills":
-            return "skills" + (f"/{part(query['skill'])}" if query.get("skill") else "")
-        return None
-
-
     def by_path(path: str, first: Any, rest: Any) -> Any:
         """An ASGI app that sends the requests of `path` to `first`, and every other to `rest`: the MCP endpoint and the
         app of the chat kit, when the playground is at the root."""
@@ -15499,10 +15481,6 @@ The two files below are those of the repository, included as they are, and run b
 
             @router.get("/", response_class=HTMLResponse)
             def page(request: Request) -> Response:
-                # The addresses of before (?c=, ?artifact=, ?view=), still in links: the address of the same thing now
-                moved = legacy_address(request.query_params)
-                if moved is not None:
-                    return RedirectResponse(f"{request.scope.get('root_path', '').rstrip('/')}{base}/{moved}", status_code=308)
                 return page_response(request)
 
             # The page at each of its addresses: those of the chat kit (a new conversation, a conversation, an artifact,
