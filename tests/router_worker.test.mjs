@@ -66,11 +66,7 @@ test('old addresses are redirected permanently, in one hop, query string include
     ['https://unytics.io/bi-components/examples/copilotkit/live', 'https://unytics.io/bi-components/examples/ai-sdk/live'],
     ['https://unytics.io/bi-components/examples/conversation-artifacts/', 'https://unytics.io/bi-components/examples/playground/'],
     ['https://unytics.io/bi-components/examples/copilotkit/live/?q=1', 'https://unytics.io/bi-components/examples/ai-sdk/live/?q=1'],
-    // two services no longer online: the Streamlit playground leads to the playground, Cube through your backend
-    // (its page and its app) to the page of the Cube example
-    ['https://unytics.io/bi-components/examples/playground-streamlit/', 'https://unytics.io/bi-components/examples/playground/'],
-    ['https://unytics.io/bi-components/examples/playground-streamlit', 'https://unytics.io/bi-components/examples/playground'],
-    ['https://unytics.io/bi-components/examples/playground-streamlit/?c=cube-weekdays', 'https://unytics.io/bi-components/examples/playground/?c=cube-weekdays'],
+    // a service no longer online: Cube through your backend (its page and its app) leads to the page of the Cube example
     ['https://unytics.io/bi-components/examples/cube-backend/', 'https://unytics.io/bi-components/examples/cube/'],
     ['https://unytics.io/bi-components/examples/cube-backend', 'https://unytics.io/bi-components/examples/cube'],
     ['https://unytics.io/bi-components/examples/cube-backend/app/', 'https://unytics.io/bi-components/examples/cube/'],
@@ -161,7 +157,7 @@ test('neighbouring paths are left untouched', async () => {
     'https://unytics.io/bi-components/examples/playground_other',
     'https://unytics.io/bi-components/examples/streamlit-basics',
     'https://unytics.io/bi-components/examples/streamlits/',
-    'https://unytics.io/bi-components/examples/playground-streamlits/x',
+    'https://unytics.io/bi-components/examples/playground-streamlit/',
     'https://unytics.io/bi-components/examples/cube-backends/',
     // the pages of the React, Vue and Svelte apps, and the apps the site runs
     'https://unytics.io/bi-components/examples/react-app/',
