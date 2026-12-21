@@ -5069,7 +5069,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td><code>conversation</code></td>
-<td>The one shown first, <code>{ id, title, messages, history, model? }</code>; a new one by default.</td>
+<td>The one shown first, <code>{ id, title, messages, history, model?, metadata? }</code>; a new one by default. <code>metadata</code> is yours: a JSON object (<code>{}</code> by default, at most 16 KB) saved and opened with the conversation and given in the list (an account, a scope the person chose, to show and restore), never read by the kit. Set <code>chat.conversation.metadata</code>: it is saved with the next answer, or now with <code>chat.save()</code>. The page writes it: what it carries is checked again by <code>caller(request)</code> on the server, never trusted.</td>
 </tr>
 <tr>
 <td><code>visual</code>, <code>dashboard</code>, <code>state(artifact, current)</code></td>
@@ -5193,15 +5193,19 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td><code>conversations.save(id, savedConversation(conversation))</code>, <code>.rename(id, title)</code>, <code>.delete(id)</code></td>
-<td><code>PUT</code>, <code>PATCH</code>, <code>DELETE &lt;api&gt;/conversations/{id}</code></td>
+<td><code>PUT</code>, <code>PATCH</code>, <code>DELETE &lt;api&gt;/conversations/{id}</code>; <code>savedConversation</code> keeps its <code>metadata</code></td>
 </tr>
 <tr>
 <td><code>artifacts.list({ cursor, limit })</code>, <code>artifacts.open(id, version?)</code></td>
-<td><code>GET &lt;api&gt;/artifacts</code>, <code>GET &lt;api&gt;/artifacts/{id}?version=</code></td>
+<td><code>GET &lt;api&gt;/artifacts</code>: each with its <code>outline</code>, <code>outputs</code> and <code>conversation</code>; <code>GET &lt;api&gt;/artifacts/{id}?version=</code>, with <code>versions</code></td>
 </tr>
 <tr>
-<td><code>skills.list()</code>, <code>skills.open(id)</code></td>
-<td><code>GET &lt;api&gt;/skills</code>, <code>GET &lt;api&gt;/skills/{id}</code></td>
+<td><code>skills.list()</code>, <code>skills.open(id)</code>, <code>skills.delete(id)</code></td>
+<td><code>GET &lt;api&gt;/skills</code>, <code>GET</code>, <code>DELETE &lt;api&gt;/skills/{id}</code> (403: read-only)</td>
+</tr>
+<tr>
+<td><code>modelInput()</code></td>
+<td><code>GET &lt;api&gt;/model-input</code>: <code>{ contract, system, tools }</code>, what the model receives with each question of this caller; refused when of another <code>contract</code></td>
 </tr>
 <tr>
 <td><code>settings()</code></td>
@@ -5238,7 +5242,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td><code>artifactCardHtml(artifact, { tags, details, foot, action, texts })</code></td>
-<td>A card, <code>&lt;li class="bic-card"&gt;</code>: the thumbnail (of <code>artifact.outline</code>, or read from <code>artifact.html</code>), the title, <code>tags</code> and <code>details</code> (text), <code>foot</code> (HTML of yours under it). Its button has <code>data-action="open-artifact"</code>, <code>data-id</code> and <code>data-version</code>.</td>
+<td>A card, <code>&lt;li class="bic-card"&gt;</code>: the thumbnail (of <code>artifact.outline</code>, which <code>GET &lt;api&gt;/artifacts</code> gives, or read from <code>artifact.html</code> for one not saved), the title, <code>tags</code> and <code>details</code> (text), <code>foot</code> (HTML of yours under it). Its button has <code>data-action="open-artifact"</code>, <code>data-id</code> and <code>data-version</code>.</td>
 </tr>
 <tr>
 <td><code>skillCardHtml(skill, { details, foot, action })</code></td>

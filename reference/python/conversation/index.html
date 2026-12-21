@@ -5026,6 +5026,7 @@
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">turn</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">messages</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Turn</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">stream</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">messages</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncIterator</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">turn_sync</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">messages</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Turn</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">model_input</span><span class="p">(</span><span class="n">server</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">hidden</span><span class="o">=</span><span class="p">(</span><span class="s2">"run_queries"</span><span class="p">,))</span> <span class="o">-&gt;</span> <span class="nb">dict</span>   <span class="c1"># {contract, system, tools}</span>
 <span class="n">sse</span><span class="p">(</span><span class="n">event</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span>
 <span class="n">STREAM_HEADERS</span><span class="p">:</span> <span class="nb">dict</span>
 <span class="nd">@dataclass</span>
@@ -5087,7 +5088,7 @@
 </table>
 </div>
 <p><strong>What a provider keeps.</strong> <code>provider_data</code> is what your adapter needs again on the next call of the same question (the signed thinking blocks of Claude, the reasoning items of another provider): the loop keeps it on the assistant message and gives it back to the model until the answer, then drops it: <code>turn.history</code> never holds it, and <code>Turn.check_history</code> refuses a history that does. To show the reasoning, stream <code>{"thinking": delta}</code>; with Claude, the adapter asks for summarized thinking (<code>thinking: {"type": "adaptive", "display": "summarized"}</code>): its text is omitted by default. Give the model 16,000 <code>max_tokens</code> or more: <code>save_artifact</code> gets a whole dashboard in its arguments, cut at 4,096.</p>
-<p><code>turn</code> returns a <code>Turn</code>: <code>parts</code>, <code>history</code> and <code>title</code> (that of the first visual or artifact, or the question); <code>to_dict()</code> adds <code>contract</code>. <code>agent.turn_sync(messages)</code> is the same outside an event loop. <code>Turn.check_history(history)</code> checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB), <code>Turn.check_contract(question)</code> the <code>contract</code> of a question (the body of <a href="#routes"><code>api/ask</code></a>): both raise <code>ValueError</code>, with what to send.</p>
+<p><code>turn</code> returns a <code>Turn</code>: <code>parts</code>, <code>history</code> and <code>title</code> (that of the first visual or artifact, or the question); <code>to_dict()</code> adds <code>contract</code>. <code>agent.turn_sync(messages)</code> is the same outside an event loop. <code>await model_input(server)</code> gives what the model receives with each question, <code>{contract, system, tools}</code>: the prompt (with the skills of the caller of <code>_CALLER</code>, as a turn reads them) and the tools without the hidden ones, <code>{name, description, input_schema}</code>, read by the same code as the loop; no model needed (it serves <a href="#routes"><code>api/model-input</code></a>). <code>Turn.check_history(history)</code> checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB), <code>Turn.check_contract(question)</code> the <code>contract</code> of a question (the body of <a href="#routes"><code>api/ask</code></a>): both raise <code>ValueError</code>, with what to send.</p>
 <p><strong>Streaming.</strong> <code>agent.stream(messages)</code> gives the turn as events, as they happen; <code>turn</code> is its last event. With <code>model.stream</code>, the thinking and the text come as the model writes them; without it, its text comes at once. What the model or a tool raises is raised; closing the iterator stops the turn.</p>
 <div class="py-api">
 <table>
@@ -5223,21 +5224,21 @@
 <tr>
 <td><code>GET api/conversations?limit=50&amp;cursor=</code></td>
 <td></td>
-<td><code>{conversations: [ConversationSummary], next_cursor}</code>, the most recent first, as the store pages them (<code>limit</code> 1 to 200)</td>
+<td><code>{conversations: [ConversationSummary], next_cursor}</code>, the most recent first, as the store pages them (<code>limit</code> 1 to 200); each summary has the <code>metadata</code> of the host</td>
 </tr>
 <tr>
 <td><code>GET api/conversations/{id}</code></td>
 <td></td>
-<td><code>{contract, id, title, messages, history, model, created_at, updated_at}</code></td>
+<td><code>{contract, id, title, messages, history, model, metadata, created_at, updated_at}</code></td>
 </tr>
 <tr>
 <td><code>PUT api/conversations/{id}</code></td>
-<td><code>{contract, title, messages, history, model}</code>, as the page holds it, after each answer</td>
+<td><code>{contract, title, messages, history, model, metadata}</code>, as the page holds it, after each answer (<code>metadata</code> optional, <code>{}</code> by default)</td>
 <td><code>{id, title, updated_at}</code>: the same id replaces it, its artifacts linked from their parts</td>
 </tr>
 <tr>
 <td><code>PATCH api/conversations/{id}</code></td>
-<td><code>{title}</code></td>
+<td><code>{title}</code>, <code>{metadata}</code> or both</td>
 <td><code>{id, title, updated_at}</code></td>
 </tr>
 <tr>
@@ -5248,17 +5249,27 @@
 <tr>
 <td><code>GET api/artifacts?limit=&amp;cursor=</code></td>
 <td></td>
-<td><code>{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}</code>: the conversation of the caller that holds it</td>
+<td><code>{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}</code>: each with its <code>outline</code> and <code>outputs</code>, and the conversation of the caller that holds it</td>
 </tr>
 <tr>
 <td><code>GET api/artifacts/{id}?version=</code></td>
 <td></td>
-<td>The artifact, its last version or the one asked</td>
+<td><code>{id, version, title, html, owner, author, created_at, versions}</code>: its last version or the one asked; <code>versions</code>, the numbers of its versions, the first first (<code>[1, 2, 3]</code>), each what <code>?version=</code> takes</td>
 </tr>
 <tr>
 <td><code>GET api/skills</code>, <code>GET api/skills/{id}</code></td>
 <td></td>
 <td><code>{skills: [SkillSummary]}</code>; a skill with its <code>metadata</code>, its <code>actions</code> (what the caller may do with it, as its store says: <code>edit</code>, <code>delete</code>), its <code>markdown</code> and <code>body</code></td>
+</tr>
+<tr>
+<td><code>DELETE api/skills/{id}</code></td>
+<td></td>
+<td><code>{deleted: true}</code>, in the store of the caller: 403 when its layer or store is read-only (<code>Forbidden</code>), 404 when the caller has no such skill</td>
+</tr>
+<tr>
+<td><code>GET api/model-input</code></td>
+<td></td>
+<td><code>{contract, system, tools}</code>: what the model receives with each question of this caller, computed by the code of <code>api/ask</code> (<code>system</code> the prompt, with the skills of the caller; <code>tools</code>, <code>[{name, description, input_schema}]</code>). No model needed.</td>
 </tr>
 <tr>
 <td><code>GET bundle/{file}</code></td>
@@ -5268,6 +5279,8 @@
 </tbody>
 </table>
 </div>
+<p><strong><code>metadata</code> of a conversation</strong> is the host's: a JSON object (<code>{}</code> for none) the page writes, saved as it is (<code>Conversation.metadata</code> of the <a href="../artifacts/#conversationstore">store</a>) and given back in the list and when the conversation is opened, so a page shows and restores what it chose with it (an account, a scope). The kit never reads it. At most 16 KB as compact UTF-8 JSON: a page of the list holds up to 200 summaries, so 3.2 MB at worst; keep ids in it, and what is large in the conversation or a store of yours. Another value, or a larger one, is a 400 that says so. The browser writes it: never a right. What the page chose with it reaches the server in the body of each question and query, and <code>caller(request)</code> checks it there, as any input.</p>
+<p><strong><code>api/model-input</code></strong> shows the system prompt and the tools to whoever may ask a question (a « How it works » page). A host that keeps them to itself declares its own <code>api/model-input</code> (a 404) before it mounts the app, as a shell of its own does for <code>/</code>. <code>model_input(server)</code> of <code>bi_components.agent</code> gives the same outside the app.</p>
 <p>A caller without the store: 404, which says so (the page then hides the artifacts or the skills, and keeps the conversations in the browser). An id that is not one (1 to 128 lowercase letters, digits, <code>.</code>, <code>-</code> and <code>_</code>, never <code>/</code>), a version that is not a number, a body that is not what the table says, or a saved conversation of another <code>contract</code>: 400 with what to send or do. <code>Forbidden</code> of the store: 403; no such object: 404; a conversation over 2 MB: 413.</p>
 <p><strong>A shell of your own.</strong> Declare your page on <code>/</code> before mounting the app of the kit, and keep every other route, <code>bundle/</code> included; replace <code>api/ask</code> the same way, keeping its contract. The page reads <code>api/settings</code> with <a href="../../generative-ai/#createclient"><code>createClient</code></a> and gives them to <code>createChat</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">starlette.applications</span><span class="w"> </span><span class="kn">import</span> <span class="n">Starlette</span>

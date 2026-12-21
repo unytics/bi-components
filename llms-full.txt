@@ -4471,6 +4471,8 @@ const { artifacts } = await client.artifacts.list();
 myPage.innerHTML = `<ul class="bic-cards">${artifacts.map((item) => artifactCardHtml(item)).join('')}</ul>`;
 ```
 
+What your page chooses for a conversation (an account, a scope) goes in `chat.conversation.metadata`, saved and listed with it; your `caller(request)` checks it again. `client.modelInput()` gives what the model receives, for a « How it works » page.
+
 Your own `api/ask` (declared before the mount too) keeps the [contract of the route](../reference/python/conversation.md#routes), `contract` included. Your `caller(request)` reads what the page sends with a question or its queries (`body`) in `request.state.body`. Every setting, method and event: [`createChat`](../reference/generative-ai.md#createchat).
 
 A whole shell built this way: the [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/server) (`server.py`, `static/playground_ui.js`).
@@ -10547,7 +10549,7 @@ All optional.
 | `request(url, { json, headers, ...init })` | Sends every request of the chat (the questions, the queries of the panel, the conversations, the artifacts, the skills) and returns the `fetch` Response: the one place for your headers, a token, a setting of your host. `json` is a body, sent as JSON. By default `defaultRequest`, which yours may call. |
 | `ask(question, { onEvent, signal })`, `resolveQuery(spec)` | Or your own: `question` is `{ contract, question, history, model? }`, `onEvent(event)` gets each event as it streams, `signal` aborts it (the Stop button). `readAnswer(response, onEvent)` reads an answer of either kind. |
 | `body()` | What goes with each question and each query besides them (who is looking, the engine...): an object, or a function that returns one. |
-| `conversation` | The one shown first, `{ id, title, messages, history, model? }`; a new one by default. |
+| `conversation` | The one shown first, `{ id, title, messages, history, model?, metadata? }`; a new one by default. `metadata` is yours: a JSON object (`{}` by default, at most 16 KB) saved and opened with the conversation and given in the list (an account, a scope the person chose, to show and restore), never read by the kit. Set `chat.conversation.metadata`: it is saved with the next answer, or now with `chat.save()`. The page writes it: what it carries is checked again by `caller(request)` on the server, never trusted. |
 | `visual`, `dashboard`, `state(artifact, current)` | The options of `mountVisual` (`resources`, `lang`, `theme`, `components`, `bundle`); those of the `embedDashboard` of the panel; the state a dashboard opens with. `GET <api>/settings` gives `visual` and `dashboard` for the bundle of the app. |
 | `texts` | The words of the interface: the thread, the composer, the panel, the sidebar, the errors and the buttons ([below](#createchat-texts)). |
 | `status`, `note`, `connected` | The line of the composer and the line under it (HTML); the dot of the status in green. |
@@ -10586,9 +10588,10 @@ The routes of [`create_chat_app`](python/conversation.md#routes), for the shell 
 |---|---|
 | `conversations.list({ cursor, limit })` | `GET <api>/conversations`: `{ conversations, next_cursor }`, paged as the server pages them |
 | `conversations.open(id)` | `GET <api>/conversations/{id}`: the conversation, refused when of another `contract` |
-| `conversations.save(id, savedConversation(conversation))`, `.rename(id, title)`, `.delete(id)` | `PUT`, `PATCH`, `DELETE <api>/conversations/{id}` |
-| `artifacts.list({ cursor, limit })`, `artifacts.open(id, version?)` | `GET <api>/artifacts`, `GET <api>/artifacts/{id}?version=` |
-| `skills.list()`, `skills.open(id)` | `GET <api>/skills`, `GET <api>/skills/{id}` |
+| `conversations.save(id, savedConversation(conversation))`, `.rename(id, title)`, `.delete(id)` | `PUT`, `PATCH`, `DELETE <api>/conversations/{id}`; `savedConversation` keeps its `metadata` |
+| `artifacts.list({ cursor, limit })`, `artifacts.open(id, version?)` | `GET <api>/artifacts`: each with its `outline`, `outputs` and `conversation`; `GET <api>/artifacts/{id}?version=`, with `versions` |
+| `skills.list()`, `skills.open(id)`, `skills.delete(id)` | `GET <api>/skills`, `GET`, `DELETE <api>/skills/{id}` (403: read-only) |
+| `modelInput()` | `GET <api>/model-input`: `{ contract, system, tools }`, what the model receives with each question of this caller; refused when of another `contract` |
 | `settings()` | `GET <api>/settings`: `{ title, models, note, visual?, dashboard? }`, to spread in the settings of `createChat`; refused when of another `contract`, or of none |
 | `ask(question, { onEvent, signal, body })` | `POST <api>/ask` with `contract`, read by `readAnswer` |
 | `queries(queries, { artifact, body, signal })` | `POST <api>/queries`: `queries` is `{ id: spec }`, `artifact` the `{ id, version }` of the dashboard they are the figures of, `body` the fields of your page beside them. Resolves with the JSON of the route, `{ answers }` and what your server adds: for a `resolveQuery` of your own (an engine your page asks itself for some queries, a note of the last query). |
@@ -10603,7 +10606,7 @@ The same cards as the pages of the [playground](../examples/code/server.md), for
 |---|---|
 | `artifactOutline(html, { rows, perRow })` | The outline of a dashboard, read from its HTML with no DOM, no query, no frame: its first 4 rows, each the kinds of its components (`kpi`, `line`, `bar`, `pie`, `scatter`, `table`, `text`), as `layout.css` lays them out. |
 | `thumbnailHtml(outline)` | Its thumbnail: a glyph per component (`.bic-thumb`); a bar and a line without one. |
-| `artifactCardHtml(artifact, { tags, details, foot, action, texts })` | A card, `<li class="bic-card">`: the thumbnail (of `artifact.outline`, or read from `artifact.html`), the title, `tags` and `details` (text), `foot` (HTML of yours under it). Its button has `data-action="open-artifact"`, `data-id` and `data-version`. |
+| `artifactCardHtml(artifact, { tags, details, foot, action, texts })` | A card, `<li class="bic-card">`: the thumbnail (of `artifact.outline`, which `GET <api>/artifacts` gives, or read from `artifact.html` for one not saved), the title, `tags` and `details` (text), `foot` (HTML of yours under it). Its button has `data-action="open-artifact"`, `data-id` and `data-version`. |
 | `skillCardHtml(skill, { details, foot, action })` | The card of a skill: its name and its description; `data-action="open-skill"`, `data-id`. |
 
 Put them in `<ul class="bic-cards">`. Their colours are the `--bic-card-*` variables of `chat.css`.
@@ -12321,7 +12324,7 @@ class ArtifactStore:
 |---|---|
 | `save(artifact)` | Saves an `Artifact` (its `html`, `title`, `author`, `metadata`) as a new version of `artifact.id` (its first if it has none), or as a new artifact under a random id when `id` is `None`; returns it saved, with its `id`, `version`, `created_at` and `owner` (that of its first version). Its `metadata` records `library_version`, the version of the library of the package, unless you give one. A primitive may raise `Forbidden`: this person may not write it. |
 | `get(id, version=None)`, `versions(id)`, `delete(id)` | The latest or one version, every version, and deletion. |
-| `list(*, limit=None, cursor=None, owner=None)` | A summary of each artifact (with `owner`: only theirs), the most recently saved first, without its HTML: an `ArtifactSummary` (`id`, `title`, `version` and `author` of its latest version, `owner`, `created_at` of its first version, `updated_at` of its latest, `metadata`, and `actions`: what the person of the store may do with it, `actions(summary)`, `("edit", "delete")` by default). `metadata["label"]`, when you write one ("Certified"), is shown as it is. `get()` reads the HTML. |
+| `list(*, limit=None, cursor=None, owner=None)` | A summary of each artifact (with `owner`: only theirs), the most recently saved first, without its HTML: an `ArtifactSummary` (`id`, `title`, `version` and `author` of its latest version, `owner`, `created_at` of its first version, `updated_at` of its latest, `metadata`, `outline` and `outputs` of its latest version, and `actions`: what the person of the store may do with it, `actions(summary)`, `("edit", "delete")` by default). `outline` draws its layout in a few rows of kinds, `[["kpi", "kpi"], ["line"]]` (at most 4 rows of 4: `kpi`, `line`, `bar`, `pie`, `scatter`, `table`, `text`; the same as [`artifactOutline`](../generative-ai.md#createchat-cards) of the page), computed once when it is saved; `outputs` the outputs it declares (`email`, `teams`, `slack`, `google_chat`, `xlsx`, `png`). A summary saved by an older version is computed again from the file. `metadata["label"]`, when you write one ("Certified"), is shown as it is. `get()` reads the HTML. |
 | `update_metadata(id, version, changes)` | A status, a pull request, a review: merged into the `metadata` of a version (a key set to `None` is removed). Raises `NotFound` when there is no such version. |
 
 </div>
@@ -12332,7 +12335,7 @@ class ArtifactStore:
 # bi_components
 @dataclass
 class Conversation:
-    id: str; title: str; messages: list[dict]; artifacts: list[dict]; metadata: dict
+    id: str; title: str; messages: list[dict]; artifacts: list[dict]; metadata: dict; history: list[dict]; model: str | None
     def add_message(self, message) -> dict
     def add_artifact(self, artifact) -> None           # {"id", "version"}
 class ConversationStore:  # FileSystemConversationStore(root), MemoryConversationStore()
@@ -12343,7 +12346,7 @@ class ConversationStore:  # FileSystemConversationStore(root), MemoryConversatio
     # the extension points: read, write, summaries, remove; now(), for fixed times
 ```
 
-A `Conversation` has `id`, `title`, `messages` (JSON objects with a `role`, in the format of your model), `artifacts` (`{"id", "version"}`), `metadata`, `created_at`, `updated_at`. It is saved with `"contract": 2` (`to_dict()`), and read again only with it: `from_dict()`, and so `get()`, raise `Invalid` for a conversation of another contract, or of none, saved by another version of BI Components, with what to do. `ConversationStore.list()` gives a `ConversationSummary` of each, the most recently saved first, without its messages: `id`, `title`, `created_at`, `updated_at`, `message_count`, `artifacts`.
+A `Conversation` has `id`, `title`, `messages` (JSON objects with a `role`, in the format of your model), `artifacts` (`{"id", "version"}`), `metadata` (a small JSON object of your application, saved as it is and given with it in the list too: the kit keeps there the `metadata` a host gives a conversation, [at most 16 KB](conversation.md#routes)), `history` (what the model reads to go on: the `history` of the last `Turn`), `model` (the name of the model chosen, or `None`), `created_at`, `updated_at`. It is saved with `"contract": 2` (`to_dict()`), and read again only with it: `from_dict()`, and so `get()`, raise `Invalid` for a conversation of another contract, or of none, saved by another version of BI Components, or saved before 1.34 without `history` (its `metadata` held the history and the model), with what to do. `ConversationStore.list()` gives a `ConversationSummary` of each, the most recently saved first, without its messages: `id`, `title`, `created_at`, `updated_at`, `message_count`, `artifacts`, `metadata`.
 
 ### Pages of a list { #page }
 
@@ -12857,6 +12860,7 @@ class Agent:
     async def turn(self, messages) -> Turn
     def stream(self, messages) -> AsyncIterator[dict]
     def turn_sync(self, messages) -> Turn
+async def model_input(server, *, hidden=("run_queries",)) -> dict   # {contract, system, tools}
 sse(event) -> str
 STREAM_HEADERS: dict
 @dataclass
@@ -12899,7 +12903,7 @@ return turn.to_dict()            # {"contract", "parts", "history", "title"}
 
 **What a provider keeps.** `provider_data` is what your adapter needs again on the next call of the same question (the signed thinking blocks of Claude, the reasoning items of another provider): the loop keeps it on the assistant message and gives it back to the model until the answer, then drops it: `turn.history` never holds it, and `Turn.check_history` refuses a history that does. To show the reasoning, stream `{"thinking": delta}`; with Claude, the adapter asks for summarized thinking (`thinking: {"type": "adaptive", "display": "summarized"}`): its text is omitted by default. Give the model 16,000 `max_tokens` or more: `save_artifact` gets a whole dashboard in its arguments, cut at 4,096.
 
-`turn` returns a `Turn`: `parts`, `history` and `title` (that of the first visual or artifact, or the question); `to_dict()` adds `contract`. `agent.turn_sync(messages)` is the same outside an event loop. `Turn.check_history(history)` checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB), `Turn.check_contract(question)` the `contract` of a question (the body of [`api/ask`](#routes)): both raise `ValueError`, with what to send.
+`turn` returns a `Turn`: `parts`, `history` and `title` (that of the first visual or artifact, or the question); `to_dict()` adds `contract`. `agent.turn_sync(messages)` is the same outside an event loop. `await model_input(server)` gives what the model receives with each question, `{contract, system, tools}`: the prompt (with the skills of the caller of `_CALLER`, as a turn reads them) and the tools without the hidden ones, `{name, description, input_schema}`, read by the same code as the loop; no model needed (it serves [`api/model-input`](#routes)). `Turn.check_history(history)` checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB), `Turn.check_contract(question)` the `contract` of a question (the body of [`api/ask`](#routes)): both raise `ValueError`, with what to send.
 
 **Streaming.** `agent.stream(messages)` gives the turn as events, as they happen; `turn` is its last event. With `model.stream`, the thinking and the text come as the model writes them; without it, its text comes at once. What the model or a tool raises is raised; closing the iterator stops the turn.
 
@@ -12992,17 +12996,23 @@ Each route is a contract: a page of yours, or a route of yours in place of one o
 |---|---|---|
 | `GET api/settings` | | `{contract, title, models, note, visual, dashboard}`: what the page of the kit gives `createChat` (`visual` and `dashboard` only with a bundle: `{components, bundle}`, its address and manifest). `createClient().settings()` reads it. |
 | `POST api/queries` | `{queries, artifact}`, as the panel sends them (`artifact`: `{id, version}` of the dashboard it shows, optional) | The answers of the engine, [`answer`](engines.md#answer), read with the `rights` of the caller; 422 with what is wrong. |
-| `GET api/conversations?limit=50&cursor=` | | `{conversations: [ConversationSummary], next_cursor}`, the most recent first, as the store pages them (`limit` 1 to 200) |
-| `GET api/conversations/{id}` | | `{contract, id, title, messages, history, model, created_at, updated_at}` |
-| `PUT api/conversations/{id}` | `{contract, title, messages, history, model}`, as the page holds it, after each answer | `{id, title, updated_at}`: the same id replaces it, its artifacts linked from their parts |
-| `PATCH api/conversations/{id}` | `{title}` | `{id, title, updated_at}` |
+| `GET api/conversations?limit=50&cursor=` | | `{conversations: [ConversationSummary], next_cursor}`, the most recent first, as the store pages them (`limit` 1 to 200); each summary has the `metadata` of the host |
+| `GET api/conversations/{id}` | | `{contract, id, title, messages, history, model, metadata, created_at, updated_at}` |
+| `PUT api/conversations/{id}` | `{contract, title, messages, history, model, metadata}`, as the page holds it, after each answer (`metadata` optional, `{}` by default) | `{id, title, updated_at}`: the same id replaces it, its artifacts linked from their parts |
+| `PATCH api/conversations/{id}` | `{title}`, `{metadata}` or both | `{id, title, updated_at}` |
 | `DELETE api/conversations/{id}` | | `{deleted: true}` |
-| `GET api/artifacts?limit=&cursor=` | | `{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}`: the conversation of the caller that holds it |
-| `GET api/artifacts/{id}?version=` | | The artifact, its last version or the one asked |
+| `GET api/artifacts?limit=&cursor=` | | `{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}`: each with its `outline` and `outputs`, and the conversation of the caller that holds it |
+| `GET api/artifacts/{id}?version=` | | `{id, version, title, html, owner, author, created_at, versions}`: its last version or the one asked; `versions`, the numbers of its versions, the first first (`[1, 2, 3]`), each what `?version=` takes |
 | `GET api/skills`, `GET api/skills/{id}` | | `{skills: [SkillSummary]}`; a skill with its `metadata`, its `actions` (what the caller may do with it, as its store says: `edit`, `delete`), its `markdown` and `body` |
+| `DELETE api/skills/{id}` | | `{deleted: true}`, in the store of the caller: 403 when its layer or store is read-only (`Forbidden`), 404 when the caller has no such skill |
+| `GET api/model-input` | | `{contract, system, tools}`: what the model receives with each question of this caller, computed by the code of `api/ask` (`system` the prompt, with the skills of the caller; `tools`, `[{name, description, input_schema}]`). No model needed. |
 | `GET bundle/{file}` | | The bundle given to `create_chat_app` and the files it loads |
 
 </div>
+
+**`metadata` of a conversation** is the host's: a JSON object (`{}` for none) the page writes, saved as it is (`Conversation.metadata` of the [store](artifacts.md#conversationstore)) and given back in the list and when the conversation is opened, so a page shows and restores what it chose with it (an account, a scope). The kit never reads it. At most 16 KB as compact UTF-8 JSON: a page of the list holds up to 200 summaries, so 3.2 MB at worst; keep ids in it, and what is large in the conversation or a store of yours. Another value, or a larger one, is a 400 that says so. The browser writes it: never a right. What the page chose with it reaches the server in the body of each question and query, and `caller(request)` checks it there, as any input.
+
+**`api/model-input`** shows the system prompt and the tools to whoever may ask a question (a « How it works » page). A host that keeps them to itself declares its own `api/model-input` (a 404) before it mounts the app, as a shell of its own does for `/`. `model_input(server)` of `bi_components.agent` gives the same outside the app.
 
 A caller without the store: 404, which says so (the page then hides the artifacts or the skills, and keeps the conversations in the browser). An id that is not one (1 to 128 lowercase letters, digits, `.`, `-` and `_`, never `/`), a version that is not a number, a body that is not what the table says, or a saved conversation of another `contract`: 400 with what to send or do. `Forbidden` of the store: 403; no such object: 404; a conversation over 2 MB: 413.
 
@@ -15414,12 +15424,14 @@ The two files below are those of the repository, included as they are, and run b
             router = APIRouter(prefix=base)
             # The routes of the chat kit, as any host mounts them, after its own (below): api/settings, api/queries (the
             # dashboards of the panel, on the engine and with the viewer the page sends: PageEngine, Playground.caller),
-            # api/artifacts/{id} and api/skills (the dashboards and the skills it opens), and the library under static/.
-            # The kit's page and its api/ask are replaced by the playground's, and the conversations of a user are kept by
-            # api/me/conversations (account_api.py): theirs hold the engine and the example they went on from
+            # api/conversations (those of a signed-in user, the engine and the example they went on from in their
+            # metadata), api/artifacts (their dashboards, and the one the panel opens), api/skills (the Skills view, the
+            # deletion of one of theirs), api/model-input (« How it works »: what the model of the playground receives,
+            # the kit's server built with the same tools and instructions as agent.py's), and the library under static/.
+            # The kit's page and its api/ask are replaced by the playground's (sign-in, quotas, the engine of the page)
             agent_model = playground.agent.model
             kit = create_chat_app(PageEngine(playground.engines), {playground.agent.name or "Model": agent_model} if agent_model is not None else None,
-                                  caller=playground.caller, title="BI Components playground")
+                                  caller=playground.caller, title="BI Components playground", **playground.agent.server_options())
 
             def cached_file(content: str, media_type: str, version: str | None) -> Response:
                 """Kept for good when asked by its fingerprint; checked again at each visit otherwise."""
@@ -15448,12 +15460,6 @@ The two files below are those of the repository, included as they are, and run b
                 if request.headers.get("if-none-match") == config_etag:
                     return Response(status_code=304, headers=headers)
                 return Response(config_body, media_type="application/json", headers=headers)
-
-            @router.get("/api/model-input")
-            def model_input() -> dict:
-                """What the model is given with each question, as it is sent: the system prompt and the tools with their
-                descriptions (« How it works »)."""
-                return {"system_prompt": playground.agent.system_prompt(), "tools": playground.agent.model_tools()}
 
             sends = RateLimit()
             # How a scheduled run and "Send now" render a dashboard: with the Python package, on this server
