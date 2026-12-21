@@ -1,22 +1,34 @@
-# The wheels of the Python package, built and tested; published by release.yml only. One per platform carries the
-# renderer of bi_components.outputs as a Node single executable application (bi_components/_bin/bic-render, built
-# by scripts/build_renderer.mjs --sea on that platform, with the Node the tests run on) and is tested where no Node
-# is installed: in a container on Linux, with node taken off the PATH on macOS and Windows. The pure wheel carries
-# the bundle and renders with the system's node. A wheel over 95 MB fails: PyPI takes 100 MB per file.
+# The wheels of the Python package, built and tested; published by release.yml only.
 #
-# Called by tests.yml (every pull request: the two Linux wheels and the pure one when python/ or the renderer changes,
-# the pure wheel otherwise, so that no pull request waits for a macOS or Windows runner; the weekly run and a run by
-# hand: the six) and release.yml (always the six, which it publishes, built from the commit of the release before it
-# reaches main: `ref`). The macOS and Windows wheels are built only there: once a week and once per release.
+# Every wheel is built by one Linux job (build), as on a base image we only copy our files onto: the official Node
+# binaries of each platform, at the version pinned with their sha256 in scripts/node_binaries.json (downloaded once,
+# kept in the cache), each with the same bundle of the renderer of bi_components.outputs injected
+# (scripts/build_renderer.mjs --targets: a Node single executable application; the macOS ones signed again, ad hoc,
+# with rcodesign). Then the source distribution, the pure wheel (the bundle, run by the system's node) and one wheel
+# per platform (scripts/build_wheels.py), which fails when a wheel is over 95 MB (PyPI takes 100 MB per file), lacks
+# a built file, or when a platform wheel holds anything but the files of the pure wheel and its executable. No
+# release waits for a macOS or Windows runner.
+#
+# The wheels are tested where no Node is installed: the Linux x64 one in a container, by the job build; each other on
+# a machine of its platform (job machines), with node taken off the PATH.
+#
+# Called by tests.yml: a pull request builds every wheel when python/ or the renderer changes (the pure wheel only
+# otherwise), and tests them in the container only; the weekly run and a run by hand test each on its machine too.
+# Called by release.yml, from the commit of the release before it reaches main (`ref`): built and checked by the job
+# build, the container included; release.yml publishes them.
 name: Wheels
 
 on:
   workflow_call:
     inputs:
-      platforms:
-        description: 'all: the wheel of each platform and the pure wheel; linux: the two Linux wheels and the pure wheel; pure: the pure wheel only'
+      wheels:
+        description: 'all: the source distribution, the pure wheel and the wheel of each platform; pure: the source distribution and the pure wheel only'
         type: string
         default: all
+      machines:
+        description: 'Test each platform wheel on a machine of its platform (macOS, Windows, Linux arm64) too'
+        type: boolean
+        default: false
       ref:
         description: 'The commit to build (release.yml: the commit of the release, on its branch release/<version>); empty: the one of the event'
         type: string
@@ -25,25 +37,14 @@ on:
 permissions:
   contents: read
 
+env:
+  # rcodesign (apple-codesign, crates.io), which signs the macOS executables from Linux: built from its source at
+  # this version, with its own lock file (--locked), and kept in the cache
+  APPLE_CODESIGN: 0.29.0
+
 jobs:
-  wheels:
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(inputs.platforms == 'pure' && '[{"os":"ubuntu-latest","tag":"pure"}]' || inputs.platforms == 'linux' && '[
-            {"os":"ubuntu-latest","tag":"manylinux_2_28_x86_64"},
-            {"os":"ubuntu-24.04-arm","tag":"manylinux_2_28_aarch64"},
-            {"os":"ubuntu-latest","tag":"pure"}]' || '[
-            {"os":"ubuntu-latest","tag":"manylinux_2_28_x86_64"},
-            {"os":"ubuntu-24.04-arm","tag":"manylinux_2_28_aarch64"},
-            {"os":"macos-latest","tag":"macosx_11_0_arm64"},
-            {"os":"macos-15-intel","tag":"macosx_11_0_x86_64"},
-            {"os":"windows-latest","tag":"win_amd64"},
-            {"os":"ubuntu-latest","tag":"pure"}]') }}
-    runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        shell: bash
+  build:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,44 +56,86 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # The archives of the official Node binaries, downloaded once per version: build_renderer.mjs checks their
+      # sha256 against scripts/node_binaries.json at every build, from the cache or not
+      - if: inputs.wheels == 'all'
+        uses: actions/cache@v4
+        with:
+          path: build/node
+          key: node-binaries-${{ hashFiles('scripts/node_binaries.json') }}
+      - if: inputs.wheels == 'all'
+        id: rcodesign
+        uses: actions/cache@v4
+        with:
+          path: ~/rcodesign
+          key: rcodesign-${{ env.APPLE_CODESIGN }}-${{ runner.os }}-${{ runner.arch }}
+      - if: inputs.wheels == 'all' && steps.rcodesign.outputs.cache-hit != 'true'
+        run: cargo install apple-codesign --version "$APPLE_CODESIGN" --locked --root ~/rcodesign
       - name: Build dist/ and the renderer
         run: |
           npm ci && npm run build
-          node scripts/build_renderer.mjs ${{ matrix.tag != 'pure' && '--sea' || '' }}
-      - name: The wheel
-        env:
-          BIC_RENDERER: ${{ matrix.tag == 'pure' && 'js' || 'bin' }}
+          export RCODESIGN="$HOME/rcodesign/bin/rcodesign"
+          node scripts/build_renderer.mjs ${{ inputs.wheels == 'all' && '--targets' || '' }}
+      - name: The wheels, each checked
         run: |
           python -m pip install build wheel
-          python -m build --wheel --outdir wheelhouse python
-          if [ "${{ matrix.tag }}" != pure ]; then python -m wheel tags --remove --platform-tag ${{ matrix.tag }} wheelhouse/*.whl; fi
-          python -c "import glob, os; [print(f, os.path.getsize(f) // 1000000, 'MB') or exit(os.path.getsize(f) > 95_000_000) for f in glob.glob('wheelhouse/*.whl')]"
-          # The library at the version of the package (static_dir(), the Streamlit component), its manifest and reference
-          python -c "import glob, zipfile; names = {n.split('/')[-1] for n in zipfile.ZipFile(glob.glob('wheelhouse/*.whl')[0]).namelist() if '/frontend/' in n}; need = {'bi-components.js', 'bi-components-host.js', 'echarts.js', 'ssf.js', 'bi-components-outputs.js', 'layout.css', 'inter.woff2', 'conversation.css', 'chat.css', 'bi-components-chat.js', 'bi-components.manifest.json', 'components-reference.txt', 'dashboard_component.js'}; print(sorted(names)); exit(not need <= names)"
-      - name: The platform wheel, in a container without Node (Linux)
-        if: runner.os == 'Linux' && matrix.tag != 'pure'
-        run: docker run --rm -v "$PWD:/w:ro" python:3.13-slim sh -c 'command -v node && exit 1; pip install -q /w/wheelhouse/*.whl && cd /tmp && python -I /w/python/tests/wheel_smoke.py /w bin'
-      - name: The platform wheel, with node off the PATH (macOS, Windows)
-        if: runner.os != 'Linux'
+          python scripts/build_wheels.py wheelhouse ${{ inputs.wheels == 'pure' && '--pure' || '' }}
+      - name: The pure wheel, with the system's node
+        run: |
+          root="$(pwd)"
+          python -m venv wheel-venv
+          wheel-venv/bin/python -m pip install -q wheelhouse/*-any.whl
+          cd /tmp && "$root/wheel-venv/bin/python" -I "$root/python/tests/wheel_smoke.py" "$root" js
+      - name: The Linux x64 wheel, in a container without Node
+        if: inputs.wheels == 'all'
+        run: docker run --rm -v "$PWD:/w:ro" python:3.13-slim sh -c 'command -v node && exit 1; pip install -q /w/wheelhouse/*-manylinux_2_28_x86_64.whl && cd /tmp && python -I /w/python/tests/wheel_smoke.py /w bin'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels
+          path: |
+            wheelhouse/*.whl
+            wheelhouse/*.tar.gz
+          retention-days: 7
+
+  # Each platform wheel, built above, on a machine of its platform, with node off the PATH: the weekly run and a run
+  # by hand only (tests.yml); neither a pull request nor a release waits for these runners
+  machines:
+    needs: build
+    if: inputs.machines && inputs.wheels == 'all'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04-arm, tag: manylinux_2_28_aarch64 }
+          - { os: macos-latest, tag: macosx_11_0_arm64 }
+          - { os: macos-15-intel, tag: macosx_11_0_x86_64 }
+          - { os: windows-latest, tag: win_amd64 }
+          - { os: windows-11-arm, tag: win_arm64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # python/tests/wheel_smoke.py and the fixtures it renders
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        with:
+          name: wheels
+          path: wheelhouse
+      - name: The wheel, with node off the PATH
         run: |
           root="$(pwd)"
           python -m venv wheel-venv
           if [ -d wheel-venv/Scripts ]; then python="$root/wheel-venv/Scripts/python"; else python="$root/wheel-venv/bin/python"; fi
-          "$python" -m pip install -q wheelhouse/*.whl
+          # pip refuses a wheel whose tag is not one of this machine's
+          "$python" -m pip install -q wheelhouse/*-${{ matrix.tag }}.whl
           # every folder that holds a node leaves the PATH (on macOS, node is in /opt/homebrew/bin)
           kept=""; IFS=':'; for dir in $PATH; do [ -e "$dir/node" ] || [ -e "$dir/node.exe" ] || kept="$kept${kept:+:}$dir"; done; unset IFS
           export PATH="$kept"
           if command -v node; then echo "node is still on the PATH"; exit 1; fi
           mkdir -p "$root/../elsewhere" && cd "$root/../elsewhere" && "$python" -I "$root/python/tests/wheel_smoke.py" "$root" bin
-      - name: The pure wheel, with the system's node
-        if: matrix.tag == 'pure'
-        run: |
-          root="$(pwd)"
-          python -m venv wheel-venv
-          wheel-venv/bin/python -m pip install -q wheelhouse/*.whl
-          cd /tmp && "$root/wheel-venv/bin/python" -I "$root/python/tests/wheel_smoke.py" "$root" js
-      - uses: actions/upload-artifact@v4
-        with:
-          name: wheel-${{ matrix.tag }}
-          path: wheelhouse/*.whl
-          retention-days: 7

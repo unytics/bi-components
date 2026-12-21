@@ -14,8 +14,9 @@
 
 - The renderer of `bi_components.outputs` (scripts/build_renderer.mjs), when BIC_RENDERER says which one to carry:
   `js` copies build/renderer/bic-render.cjs into src/bi_components/_bin/ (the pure wheel: it runs with the system's
-  node), `bin` copies the single executable build/renderer/bic-render (.exe) there (a platform wheel, retagged by
-  the job wheels of .github/workflows/tests.yml: no Node needed). Unset: none, the package uses the repository's.
+  node), `bin` copies the single executable build/renderer/bic-render (.exe) there (a platform wheel: no Node
+  needed; scripts/build_wheels.py puts the executable of each platform there in turn, and retags each wheel).
+  Unset: none, the package uses the repository's.
 
 `python python/setup.py copy` makes the two copies only (dist/ and schema/ into src/bi_components), for the tests of a
 checkout run with PYTHONPATH=python/src.

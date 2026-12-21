@@ -64,7 +64,7 @@ requests.post(teams_workflow_url, json=result.teams.payload)
 
 </div>
 
-The render runs a small renderer: a wheel of your platform (Linux x64 and arm64, macOS, Windows) carries it as one executable, so there is no Node to install; the pure wheel uses the system's `node` (18 or later), and `BIC_RENDER_BIN` names one of your own. Each call starts it and waits for it to exit. The tags, the verdict of each channel and the limits: [Outputs](../outputs.md). An example host: [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py).
+The render runs a small renderer: a wheel of your platform (Linux x64 and arm64, macOS arm64 and x64, Windows x64 and arm64) carries it as one executable, so there is no Node to install; the pure wheel uses the system's `node` (18 or later), and `BIC_RENDER_BIN` names one of your own. Each call starts it and waits for it to exit. The tags, the verdict of each channel and the limits: [Outputs](../outputs.md). An example host: [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py).
 
 ## Send them: channels { #channels }
 

@@ -2,8 +2,9 @@
 # and the playground), the browser tests in Chromium, Firefox and WebKit (the engine of Safari), and the apps of the
 # examples (React, Vue, SvelteKit, Docusaurus), skipping what the change cannot break (job changes).
 # Each commit is tested once, on its pull request: not again when it lands on main (no `push` trigger). The release
-# (release.yml) tests its own commit before it pushes anything. Everything, macOS and Windows wheels and the live test
-# of the dbt Semantic Layer included, runs every week on main (`schedule`) and by hand (Actions > Tests > Run workflow).
+# (release.yml) tests its own commit before it pushes anything. Everything, the wheels on macOS, Windows and Linux arm64
+# machines and the live test of the dbt Semantic Layer included, runs every week on main (`schedule`) and by hand
+# (Actions > Tests > Run workflow).
 name: Tests
 
 on:
@@ -29,11 +30,12 @@ jobs:
   #   python   the Python package and the Python examples (server, Streamlit, Open WebUI, MetricFlow)
   #   code     anything else: the library, its tests, the scripts, the workflows, the other examples
   # The jobs: unit, python and docs always run. A change of docs only skips the others. A change of python and docs
-  # only skips the JavaScript browser tests (browsers, evals) and supabase. On a pull request, the two Linux wheels and
-  # the pure one are built when python/ or the renderer changes (scripts/build_renderer.mjs, scripts/renderer/,
-  # bin/render.mjs, src/outputs/, the lock file, wheels.yml); otherwise the pure wheel only, which carries the same
-  # bundle and is tested the same way. The macOS and Windows wheels wait for the weekly run and for a release: their
-  # runners can be scarce, and a pull request should not wait for them.
+  # only skips the JavaScript browser tests (browsers, evals) and supabase. On a pull request, every wheel is built (on
+  # one Linux machine) when python/ or the renderer changes (scripts/build_renderer.mjs, build_wheels.py,
+  # node_binaries.json, scripts/renderer/, bin/render.mjs, src/outputs/, the lock file, wheels.yml), and the Linux x64
+  # one tested in a container; otherwise the pure wheel only, which carries the same bundle and is tested the same
+  # way. The test of each wheel on a machine of its platform (macOS, Windows, Linux arm64) waits for the weekly run:
+  # those runners can be scarce, and a pull request should not wait for them.
   # No check is required to merge (main has no branch protection), and a skipped job counts as passed anyway.
   changes:
     runs-on: ubuntu-latest
@@ -50,8 +52,8 @@ jobs:
         env:
           DOCS: '^(docs/(guides|reference|compare|stylesheets|site_theme_overrides)/|docs/assets/(screenshots/)?[^/]*\.(png|jpe?g|webp|gif)$|docs/[^/]+\.md$|[^/]+\.md$|LICENSE$|\.github/ISSUE_TEMPLATE/|\.github/workflows/README\.md$)'
           PYTHON: '^(python/|docs/examples/(server|streamlit|open-webui|metricflow)/)'
-          # The renderer the platform wheels carry, built on each platform (wheels.yml)
-          WHEELS: '^(python/|scripts/build_renderer\.mjs$|scripts/renderer/|bin/render\.mjs$|src/outputs/|package(-lock)?\.json$|\.github/workflows/wheels\.yml$)'
+          # The renderer the platform wheels carry, and how they are built (wheels.yml)
+          WHEELS: '^(python/|scripts/(build_renderer\.mjs|build_wheels\.py|node_binaries\.json)$|scripts/renderer/|bin/render\.mjs$|src/outputs/|package(-lock)?\.json$|\.github/workflows/wheels\.yml$)'
           # The Docusaurus site of the examples (job apps): its folder, the library it bundles (src/, packages/react/,
           # and what builds dist/), how it is built, published and tested
           DOCUSAURUS: '^(docs/examples/docusaurus/|src/|packages/react/|packages/core\.js$|scripts/(build|build_apps)\.mjs$|scripts/(versioned_library|mkdocs_hooks)\.py$|tests/docusaurus\.e2e\.mjs$|package(-lock)?\.json$|\.github/workflows/tests\.yml$)'
@@ -129,14 +131,16 @@ jobs:
         run: python -m unittest docs/examples/open-webui/test_open_webui.py
 
   # The wheels of the Python package, built and tested (.github/workflows/wheels.yml): one per platform with the
-  # renderer of bi_components.outputs inside, tested where no Node is installed, and the pure wheel. The six in the
-  # weekly run and by hand; on a pull request, the Linux ones or the pure one (job changes)
+  # renderer of bi_components.outputs inside, tested where no Node is installed, and the pure wheel, all built on one
+  # Linux machine. On a pull request, all of them or the pure one (job changes), tested on Linux; in the weekly run and
+  # by hand, all of them, each also tested on a machine of its platform
   wheels:
     needs: changes
     if: needs.changes.outputs.code == 'yes' || needs.changes.outputs.python == 'yes'
     uses: ./.github/workflows/wheels.yml
     with:
-      platforms: ${{ github.event_name != 'pull_request' && 'all' || needs.changes.outputs.wheels == 'yes' && 'linux' || 'pure' }}
+      wheels: ${{ (github.event_name != 'pull_request' || needs.changes.outputs.wheels == 'yes') && 'all' || 'pure' }}
+      machines: ${{ github.event_name != 'pull_request' }}
 
   # LiveTest of python/tests/test_dbt_semantic_layer.py, against the dbt Semantic Layer of an account, when the
   # environment live-tests has DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID (and DBT_SL_HOST outside the US); skipped

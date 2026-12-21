@@ -9,6 +9,10 @@ pip install "bi-components[duckdb]"   # the engine of a file of measures on Duck
 
 It has no dependency. Python 3.10 or later (3.11 for the extras `mcp` and `chat`). Typed (`py.typed`). Full guide: <https://unytics.io/bi-components/reference/python/>.
 
+The wheel of each platform carries the renderer of the outputs, so that no Node is needed: Linux x64 and arm64 (glibc 2.28 or later), macOS 11 or later (arm64 and x64), Windows x64 and arm64. Elsewhere pip installs the pure wheel, which renders with the system's Node.js (18 or later).
+
+On Alpine (musl): the pure wheel is installed; install Node (`apk add nodejs`) to render outputs.
+
 ## Hello world
 
 A file of measures on DuckDB is an engine: it checks a dashboard, and answers its queries with the rights of the viewer.

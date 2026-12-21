@@ -2,17 +2,18 @@
 # package on PyPI, the tag and the GitHub release.
 #
 # Actions tab > Release > Run workflow, on main, with the version to publish (for instance 1.26.0). Nothing reaches
-# main, no tag, nothing is published until the commit of the release has passed every check, the wheels of the six
-# platforms included:
+# main, no tag, nothing is published until the commit of the release has passed every check, its wheels included:
 #   prepare  sets the version everywhere (scripts/bump_version.mjs), assembles the fragments of changes/ into its
 #            section of CHANGELOG.md (scripts/assemble_changelog.mjs), commits, runs the tests on that commit, then
 #            pushes it to a branch of its own, release/<version>, not to main
-#   wheels   builds and tests the wheels of the six platforms from that commit (wheels.yml)
+#   wheels   builds every wheel of that commit on one Linux machine (wheels.yml): the source distribution, the pure
+#            wheel and the six platform wheels, each checked to hold the files of the pure wheel and its executable
+#            only; tests the pure one and the Linux x64 one, in a container without Node. No macOS or Windows runner:
+#            the release never waits for one (the weekly run of tests.yml tests each wheel on its platform)
 #   release  fast-forwards main to that commit (it fails, pushing nothing, if main moved meanwhile: run the workflow
 #            again), pushes the tag, publishes on npm and PyPI, creates the GitHub release, starts the deploys, then
 #            deletes release/<version>
-# The commits of main were each tested on their pull request (tests.yml); the commit of the release is tested here,
-# and the macOS and Windows wheels are built here and in the weekly run of tests.yml only.
+# The commits of main were each tested on their pull request (tests.yml); the commit of the release is tested here.
 #
 # Rerunnable, with the same version:
 #   - the tag exists (published, or half published): nothing is bumped, the run takes the commit of the tag and
@@ -21,8 +22,9 @@
 #     published;
 #   - otherwise, even when release/<version> exists (a run that failed in its tests, its wheels, or before main moved
 #     to it): bumped again from the head of main, and release/<version> overwritten. A fix merged on main meanwhile is
-#     in the release, and the commit is always one step ahead of main. A flaky wheel can instead be rerun with
-#     "Re-run failed jobs": the same commit, still on release/<version>.
+#     in the release, and the commit is always one step ahead of main. A job that failed by chance (a download of the
+#     wheels, a publication) can instead be rerun with "Re-run failed jobs": the same commit, still on
+#     release/<version>, and the wheels the job wheels built for it.
 #
 # npm: Trusted Publishing, no token. The package `bi-components` trusts this workflow (npmjs.com >
 # bi-components > Settings > Trusted Publisher: GitHub Actions, unytics/bi-components, release.yml):
@@ -141,13 +143,15 @@ jobs:
           echo "Release $VERSION: $sha"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
-  # The wheels of every platform, each with the renderer of bi_components.outputs inside, built and tested, from the
-  # commit of the release (on release/<version>, or already on main for a rerun)
+  # The wheels, each platform one with the renderer of bi_components.outputs inside, built on Linux and checked, from
+  # the commit of the release (on release/<version>, or already on main for a rerun). What the job release publishes
   wheels:
     needs: prepare
     uses: ./.github/workflows/wheels.yml
     with:
       ref: ${{ needs.prepare.outputs.sha }}
+      wheels: all
+      machines: false
 
   # Everything passed: main, the tag, then the publications
   release:
@@ -220,39 +224,29 @@ jobs:
             grep -q "Cannot publish over previously" publish.log || exit 1
             echo "Already published on npm (not yet visible to npm view): skipped"
           fi
-      # The Python package (python/), on PyPI, built and published with uv. Trusted Publishing, no token: PyPI trusts
+      # The Python package (python/), on PyPI, published with uv: the source distribution and the wheels the job
+      # wheels built from this commit and checked (wheels.yml), as they are. Trusted Publishing, no token: PyPI trusts
       # this workflow (pypi.org > the project > Settings > Publishing: GitHub Actions, unytics/bi-components,
       # release.yml, no environment). `id-token: write`, above, is what it needs.
-      # uv is the frontend; the backend stays setuptools, because setup.py takes the version of package.json and
-      # copies the built files of dist/, built above, into the package.
+      # The pure wheel carries the renderer of bi_components.outputs as one script, run by the system's node; the
+      # wheel of each platform carries its own executable and needs no Node.
       - uses: astral-sh/setup-uv@v6
-      # The pure wheel carries the renderer of bi_components.outputs as one script, run by the system's node
-      # (scripts/build_renderer.mjs, BIC_RENDERER=js); the wheels of each platform, built and tested by the job
-      # wheels, carry their own executable and need no Node: they are published with it. The tests of the package
-      # ran in the job prepare, on this commit.
-      - name: Build the Python package
-        env:
-          BIC_RENDERER: js
-        run: |
-          node scripts/build_renderer.mjs
-          uv build python --out-dir python/dist
-          test -f "python/dist/bi_components-$VERSION-py3-none-any.whl" || { echo "The wheel is not at $VERSION"; exit 1; }
       - uses: actions/download-artifact@v4
         with:
-          pattern: wheel-*
-          path: wheels
-          merge-multiple: true
-      - name: The wheels of each platform, next to the pure one
+          name: wheels
+          path: python/dist
+      - name: The source distribution and the seven wheels, at the version
         run: |
-          for tag in manylinux_2_28_x86_64 manylinux_2_28_aarch64 macosx_11_0_arm64 macosx_11_0_x86_64 win_amd64; do
-            wheel="wheels/bi_components-$VERSION-py3-none-$tag.whl"
-            test -f "$wheel" || { echo "No wheel $tag at $VERSION"; exit 1; }
-            cp "$wheel" python/dist/
+          for file in "bi_components-$VERSION.tar.gz" "bi_components-$VERSION-py3-none-any.whl" \
+              $(for tag in manylinux_2_28_x86_64 manylinux_2_28_aarch64 macosx_11_0_arm64 macosx_11_0_x86_64 win_amd64 win_arm64; do echo "bi_components-$VERSION-py3-none-$tag.whl"; done); do
+            test -f "python/dist/$file" || { echo "No $file"; exit 1; }
           done
+          test "$(ls python/dist | wc -l)" = 8 || { echo "python/dist holds more than the source distribution and the seven wheels"; exit 1; }
           ls -l python/dist
       - name: Publish on PyPI
         # A version already on PyPI is skipped (a rerun after a later step failed). --check-url alone is not enough:
-        # a wheel built again differs from the one published (the dates in the archive), and uv refuses it.
+        # a wheel built again (Re-run all jobs) differs from the one published (the dates in the archive), and uv
+        # refuses it.
         run: |
           if curl -sf "https://pypi.org/pypi/bi-components/$VERSION/json" > /dev/null; then
             echo "Already published on PyPI: skipped"
