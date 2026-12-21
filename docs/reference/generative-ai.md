@@ -161,27 +161,98 @@ With the `query` events of the dashboard that shows the answer, an `answer` is w
 
 ## The chat kit: `createChat` { #createchat }
 
-`bi-components/chat` (`dist/bi-components-chat.js`, next to `bi-components-host.js`, with `chat.css`) is a starting point for a conversational app, to copy and adapt: a thread, a composer, the calls of the model folded under each answer, its visuals each in a sealed frame ([`mountVisual`](embed-dashboard.md#mountvisualelement-part-options)), and a panel for the dashboards it saves ([`mountArtifactPanel`](embed-dashboard.md#mountartifactpanelelement-settings)). It renders the [parts](python/conversation.md#agent) of `bi_components.agent`, as they stream. Their text is read as Markdown (paragraphs, lists, headings, bold, italic, `code` and tables with their alignments), all of it escaped: no HTML of the model reaches the page. The guide: [A conversational app](../guides/chat-kit.md).
+`bi-components/chat` (`dist/bi-components-chat.js`, next to `bi-components-host.js`, with `chat.css`) holds the bricks of a conversational app: a thread, a composer, the calls of the model folded under each answer, its visuals each in a sealed frame ([`mountVisual`](embed-dashboard.md#mountvisualelement-part-options)), a panel for the dashboards it saves ([`mountArtifactPanel`](embed-dashboard.md#mountartifactpanelelement-settings)), a client of the routes of [`create_chat_app`](python/conversation.md#chat), and the cards of a page of artifacts or of skills. It renders the [parts](python/conversation.md#agent) of `bi_components.agent`, as they stream. Their text is read as Markdown (paragraphs, lists, headings, bold, italic, `code` and tables with their alignments), all of it escaped: no HTML of the model reaches the page. The guide: [A conversational app](../guides/chat-kit.md).
+
+The thread and the panel are the hard part, and the kit's: the stream, the calls, the frozen visuals, the frames at the version of the page, the bundle, the state. The shell around them (a sidebar, pages, an account menu, the language) is the host's: `createChat` with `sidebar: false`, and the client for the lists. The bricks below are public: from 2.0.0, a change that breaks them is a major version.
 
 ``` js
-import { createChat } from 'bi-components/chat';
+import { createChat, createClient } from 'bi-components/chat';
 
 const chat = createChat(document.getElementById('chat'), { api: '/api', sidebar: true });
 ```
 
+### Settings { #createchat-settings }
+
+All optional.
+
 | Setting | |
 |---|---|
-| `api` | The address of the endpoints: `POST <api>/ask` (`{ question, history }`, and `model` with `models`, answered with the events of `Agent.stream` or JSON) and `POST <api>/queries`, one per query of the panel. `python -m bi_components chat` serves both. |
-| `ask(request, { onEvent, signal })`, `resolveQuery(spec)` | Or your own: `onEvent(event)` for each event as it streams, `signal` aborts it (the Stop button). `readAnswer(response, onEvent)` reads an answer of either kind. |
-| `body()` | What goes with each question and each query (who is looking, the engine...). |
-| `conversation` | The one shown first, `{ id, title, messages, history }`; a new one by default. |
-| `visual`, `dashboard`, `state(artifact, current)` | The options of `mountVisual`; those of the `embedDashboard` of the panel; the state a dashboard opens with. |
-| `texts`, `status`, `note`, `connected` | The words of the interface; the line of the composer and the line under it (HTML); the dot of the status in green. |
-| `sidebar` | `true` for a sidebar before the thread: **New chat**, the person's conversations (open, rename, delete; saved after each answer with `PUT <api>/conversations/{id}`), their artifacts (opened in the panel, in their conversation when the server says which) and their skills (read in a dialog), from `<api>/conversations`, `<api>/artifacts` and `<api>/skills`, which [`create_chat_app`](python/conversation.md#chat) serves. `{ api, storageKey }`: another address; the `localStorage` key of the conversations kept in the browser, when the server keeps none (404), with `contract`. On a narrow screen it is collapsed: the header has **Open the sidebar** and **New chat**. Without it, no sidebar: a page with its own list starts a conversation with `chat.newChat()`. `newChatButton` is gone: `createChat` refuses it. |
-| `models` | The names of the models a person chooses from, the first by default: with two or more, a selector in place of the status. The choice stays with its conversation (`conversation.model`) and goes with each question, `{ question, history, model }`. `create_chat_app` sets it from the names of `model={...}`. |
-| `onSubmit(question)`, `onNewChat()`, `onRetry(message)`, `onAnswer(conversation)`, `onWide(wide)`, `onOpen(conversation)` | Your hooks; `onSubmit` returns `false` to keep the question. |
+| `api` | The address of the [routes](python/conversation.md#routes): `POST <api>/ask` and `POST <api>/queries`, one request per query of the panel, and `<api>/conversations`, `<api>/artifacts`, `<api>/skills`. `python -m bi_components chat` and `create_chat_app` serve them. |
+| `request(url, { json, headers, ...init })` | Sends every request of the chat (the questions, the queries of the panel, the conversations, the artifacts, the skills) and returns the `fetch` Response: the one place for your headers, a token, a setting of your host. `json` is a body, sent as JSON. By default `defaultRequest`, which yours may call. |
+| `ask(question, { onEvent, signal })`, `resolveQuery(spec)` | Or your own: `question` is `{ contract, question, history, model? }`, `onEvent(event)` gets each event as it streams, `signal` aborts it (the Stop button). `readAnswer(response, onEvent)` reads an answer of either kind. |
+| `body()` | What goes with each question and each query besides them (who is looking, the engine...): an object, or a function that returns one. |
+| `conversation` | The one shown first, `{ id, title, messages, history, model? }`; a new one by default. |
+| `visual`, `dashboard`, `state(artifact, current)` | The options of `mountVisual` (`resources`, `lang`, `theme`, `components`, `bundle`); those of the `embedDashboard` of the panel; the state a dashboard opens with. `GET <api>/settings` gives `visual` and `dashboard` for the bundle of the app. |
+| `texts` | The words of the interface: the thread, the composer, the panel, the sidebar, the errors and the buttons ([below](#createchat-texts)). |
+| `status`, `note`, `connected` | The line of the composer and the line under it (HTML); the dot of the status in green. |
+| `models` | The names of the models of the server, the first by default: with two or more, a selector in place of the status, whose choice stays with its conversation (`conversation.model`) and goes with each question (`model`); with one, its name as the status, connected; with none, `texts.offline`. `GET <api>/settings` gives them. |
+| `sidebar` | `true` for a sidebar before the thread: **New chat**, the person's conversations (open, rename, delete), their artifacts (opened in the panel, in their conversation when the server says which) and their skills (read in a dialog). `{ api, storageKey }`: the address of these routes (the `api` of the chat by default); the `localStorage` key of the conversations kept in the browser, when the server keeps none (404), with `contract`. Collapsed on a narrow screen: the header has **Open the sidebar** and **New chat**. `false` (the default): no sidebar, the shell is yours. `newChatButton` is gone: `createChat` refuses it. |
+| `save` | Whether each conversation is saved after each answer (`PUT <api>/conversations/{id}`; in the browser when the server keeps none): with the sidebar by default. |
+| `narrow` | The media query of a narrow screen, `(max-width: 920px)` by default. |
+| `onSubmit(question)` | Before a question is sent: `false` keeps it in the composer (a dialog of yours, a sign-in). |
+| `onAnswer(conversation, message)`, `onSave(conversation)` | An answer came (or an error, or Stop); the conversation was saved (on the server or in the browser): your list shows it. |
+| `onOpen(conversation)`, `onNewChat()` | A conversation is shown; **New chat** was asked (given, it replaces the new chat of the kit: yours calls `chat.open`). |
+| `onRetry(message)`, `onWide(wide)`, `onView(id)` | A **Retry** button under each answer, and its click; the dashboard alone, or not; the view of the panel (`preview`, `code`). |
 
-It returns the chat: `root`, `main`, `header`, `title`, `thread`, `composer`, `panel`, `sidebar` (the `<nav>`, or null), `conversation`, and `open(conversation)`, `newChat()`, `setSidebar(open)`, `send(question)`, `showArtifact(id, version)`, `setTheme(mode)`, `toast(text)`, `render()`, `destroy()`. Its other exports (`icon`, `escapeHtml`, `textHtml`...) may change.
+`labels` is gone: `createChat` refuses it, with where its words go (`texts`).
+
+### The chat it returns { #createchat-chat }
+
+| | |
+|---|---|
+| `root`, `main`, `header`, `title`, `thread`, `composer`, `panel`, `sidebar` | Its elements (`panel`: that of `mountArtifactPanel`; `sidebar`: the `<nav>`, or null). Write your buttons in `header` or `title`. |
+| `client` | The client of the routes (`createClient`) on `api`, through `request`; null without `api`. |
+| `conversations` | The store of the conversations in use: `client.conversations`, or the browser's when the server keeps none. |
+| `conversation`, `asking` | The conversation on screen; whether an answer is coming. |
+| `open(conversation)` | Shows a conversation the page holds. |
+| `openConversation(id)` | Reads it (`GET <api>/conversations/{id}`, or the browser) and shows it; resolves with it. |
+| `newChat()` | A new conversation (or `onNewChat`). |
+| `send(question)`, `save(conversation?)` | Asks a question as the composer does; saves a conversation now, then `onSave`. |
+| `showArtifact(id, version?)` | Shows an artifact in the panel: its version in the conversation on screen, else read from `GET <api>/artifacts/{id}?version=` and shown alone (the latest without `version`). Resolves with it. |
+| `setSidebar(open)`, `setPanel(open)`, `setWide(wide)`, `setTheme(mode)` | The sidebar, the panel, the dashboard alone, the theme of every frame (no reload). |
+| `toast(text)`, `copy(text)`, `render()`, `destroy()` | A short message; a copy, said by a toast; drawn again; removed, its frames too. |
+
+### `createClient({ api, request, texts })` { #createclient }
+
+The routes of [`create_chat_app`](python/conversation.md#routes), for the shell of a host, through the same `request` function as `createChat` (`defaultRequest` by default): your headers are added in one place. Each method resolves with the JSON of the route, or throws an `Error` with the `detail` of the server and its `status` (404: the caller has no such store, or no such object).
+
+| Method | Route |
+|---|---|
+| `conversations.list({ cursor, limit })` | `GET <api>/conversations`: `{ conversations, next_cursor }`, paged as the server pages them |
+| `conversations.open(id)` | `GET <api>/conversations/{id}`: the conversation, refused when of another `contract` |
+| `conversations.save(id, savedConversation(conversation))`, `.rename(id, title)`, `.delete(id)` | `PUT`, `PATCH`, `DELETE <api>/conversations/{id}` |
+| `artifacts.list({ cursor, limit })`, `artifacts.open(id, version?)` | `GET <api>/artifacts`, `GET <api>/artifacts/{id}?version=` |
+| `skills.list()`, `skills.open(id)` | `GET <api>/skills`, `GET <api>/skills/{id}` |
+| `settings()` | `GET <api>/settings`: `{ title, models, note, visual?, dashboard? }`, to spread in the settings of `createChat`; refused when of another `contract`, or of none |
+| `ask(question, { onEvent, signal, body })` | `POST <api>/ask` with `contract`, read by `readAnswer` |
+
+`browserConversations(localStorage, key)` has the same methods as `conversations`, on the browser. `readAnswer(response, onEvent, texts)` reads the answer of `api/ask`, Server-Sent Events or JSON, and refuses an event or an answer without `contract`, or with another, with a message that names both.
+
+### Cards and thumbnails { #createchat-cards }
+
+The same cards as the pages of the [playground](../examples/code/server.md), for a page of yours, in `chat.css`:
+
+| Function | |
+|---|---|
+| `artifactOutline(html, { rows, perRow })` | The outline of a dashboard, read from its HTML with no DOM, no query, no frame: its first 4 rows, each the kinds of its components (`kpi`, `line`, `bar`, `pie`, `scatter`, `table`, `text`), as `layout.css` lays them out. |
+| `thumbnailHtml(outline)` | Its thumbnail: a glyph per component (`.bic-thumb`); a bar and a line without one. |
+| `artifactCardHtml(artifact, { tags, details, foot, action, texts })` | A card, `<li class="bic-card">`: the thumbnail (of `artifact.outline`, or read from `artifact.html`), the title, `tags` and `details` (text), `foot` (HTML of yours under it). Its button has `data-action="open-artifact"`, `data-id` and `data-version`. |
+| `skillCardHtml(skill, { details, foot, action })` | The card of a skill: its name and its description; `data-action="open-skill"`, `data-id`. |
+
+Put them in `<ul class="bic-cards">`. Their colours are the `--bic-card-*` variables of `chat.css`.
+
+### The words { #createchat-texts }
+
+`texts` takes any of these keys (`TEXTS`, exported, holds them in English); `{status}` and `{count}` are filled in.
+
+| Where | Keys |
+|---|---|
+| The thread and the composer | `title` (a new conversation), `placeholder`, `send`, `stop`, `stopped`, `copy`, `copied`, `noCopy`, `retry`, `answering`, `thinking`, `thought`, `call`, `calls`, `refused`, `visual` (the title of a frame), `card`, `open`, `version`, `model`, `status`, `note`, `offline` |
+| The errors | `noAnswer`, `failed`, `cutShort`, `noModel`, `serverError`, `notSaved`, `loadFailed`, `missing` |
+| The panel | `dashboard`, `view`, `preview`, `code`, `previous`, `next`, `empty`, `emptyText`, `codeText`, `of`, `back`, `backTitle`, `expand`, `expandTitle`, `shrink`, `shrinkTitle`, `close` |
+| The sidebar | `newChat`, `sidebar`, `openSidebar`, `closeSidebar`, `conversations`, `noConversation`, `artifacts`, `skills`, `more`, `rename`, `delete`, `cancel`, `confirmDelete`, `untitled`, `closeSkill` |
+
+A message of a server (the `detail` of a refusal) and a refusal of `contract` stay as the server or the kit writes them. The other exports (`icon`, `escapeHtml`, `textHtml`...) may change.
 
 ## Former sections of this page { #moved }
 

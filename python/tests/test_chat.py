@@ -89,7 +89,7 @@ class ChatAppTest(unittest.TestCase):
             self.assertEqual(status, 200, body)
             self.assertEqual({row["country"] for row in json.loads(body)["answers"]["q1"]["rows"]}, {country})
             model = recorded_model([{"calls": [{"name": "query_data", "arguments": {"measures": ["revenue"], "by": ["country"]}}]}, {"text": "Read."}])
-            status, _, body = call(self.app(model, rights), "POST", "/api/ask", {"question": "By country?"}, headers=[(b"x-country", country.encode())])
+            status, _, body = call(self.app(model, rights), "POST", "/api/ask", {"contract": 2, "question": "By country?"}, headers=[(b"x-country", country.encode())])
             self.assertEqual(status, 200, body)
             read = json.dumps(json.loads(body)["history"])
             self.assertIn(country, read)
@@ -109,7 +109,7 @@ class ChatAppTest(unittest.TestCase):
             {"text": "Done."},
         ])
         app = create_chat_app(self.engine, model, caller=caller)
-        status, _, body = call(app, "POST", "/api/ask", {"question": "By country?"})
+        status, _, body = call(app, "POST", "/api/ask", {"contract": 2, "question": "By country?"})
         self.assertEqual(status, 200, body)
         self.assertEqual(made, ["/api/ask"])   # three tools, one caller
         saved = [part for part in json.loads(body)["parts"] if part["type"] == "artifact"][0]
@@ -123,10 +123,15 @@ class ChatAppTest(unittest.TestCase):
         page = body.decode()
         self.assertEqual(status, 200)
         self.assertIn('href="static/chat.css"', page)
-        self.assertIn('from "./static/bi-components-chat.js"', page)
-        self.assertIn('"connected": false', page)
-        self.assertIn('"sidebar": true', page)  # New chat, the conversations, the artifacts and the skills of the caller
+        self.assertIn('import { createChat, createClient } from "./static/bi-components-chat.js"', page)
+        # Its settings are those of api/settings, read by the page as the page of a host reads them
+        self.assertIn('await createClient({ api: "api" }).settings()', page)
+        self.assertIn('createChat(root, { api: "api", sidebar: true, ...settings })', page)  # New chat, the conversations, the artifacts and the skills of the caller
         self.assertNotIn("newChatButton", page)  # gone: no + in the composer
+        status, headers, body = call(self.app(None), "GET", "/api/settings")
+        self.assertEqual((status, headers["cache-control"]), (200, "no-cache"))
+        self.assertEqual(json.loads(body), {"contract": 2, "title": "BI Components chat", "models": [],
+                                            "note": "The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel."})
         status, headers, _ = call(self.app(None), "GET", "/static/bi-components-chat.js")
         self.assertEqual(status, 200)
         self.assertEqual(headers.get("access-control-allow-origin"), "*")
@@ -138,7 +143,7 @@ class ChatAppTest(unittest.TestCase):
             {"calls": [{"name": "save_artifact", "arguments": {"title": "Countries", "html": LIVE}}]},
             {"text": "France leads."},
         ])
-        status, _, body = call(self.app(model), "POST", "/api/ask", {"question": "Revenue by country?", "history": []})
+        status, _, body = call(self.app(model), "POST", "/api/ask", {"contract": 2, "question": "Revenue by country?", "history": []})
         self.assertEqual(status, 200, body)
         answer = json.loads(body)
         self.assertEqual([part["type"] for part in answer["parts"]], ["tool", "tool", "visual", "tool", "artifact", "text"])
@@ -167,7 +172,7 @@ class ChatAppTest(unittest.TestCase):
                 return [tool.name for tool in await client.list_tools()]
 
         self.assertEqual(asyncio.run(names()), ["describe_data", "bi_components_reference", "query_data", "show_dashboard", "save_artifact"])
-        status, _, body = call(app, "POST", "/api/ask", {"question": "A dashboard by country?"})
+        status, _, body = call(app, "POST", "/api/ask", {"contract": 2, "question": "A dashboard by country?"})
         self.assertEqual(status, 200, body)
         self.assertIn("No artifact is kept here for this person", json.dumps(json.loads(body)["history"]))
         self.assertNotIn("artifact", [part["type"] for part in json.loads(body)["parts"]])
@@ -204,7 +209,7 @@ class ChatAppTest(unittest.TestCase):
             {"text": "Reading.", "calls": [{"name": "query_data", "arguments": {"measures": ["revenue"], "by": ["country"]}}]},
             {"text": "France leads."},
         ])
-        status, headers, body = call(self.app(model), "POST", "/api/ask", {"question": "Revenue by country?"}, headers=[(b"accept", b"text/event-stream")])
+        status, headers, body = call(self.app(model), "POST", "/api/ask", {"contract": 2, "question": "Revenue by country?"}, headers=[(b"accept", b"text/event-stream")])
         self.assertEqual(status, 200, body)
         self.assertTrue(headers["content-type"].startswith("text/event-stream"))
         self.assertEqual((headers["cache-control"], headers["x-accel-buffering"]), ("no-cache", "no"))
@@ -214,11 +219,11 @@ class ChatAppTest(unittest.TestCase):
         # An error once the answer has started: an event, never the error itself
         def broken(**_):
             raise RuntimeError("secret detail")
-        status, _, body = call(self.app(broken), "POST", "/api/ask", {"question": "Hi"}, headers=[(b"accept", b"text/event-stream")])
+        status, _, body = call(self.app(broken), "POST", "/api/ask", {"contract": 2, "question": "Hi"}, headers=[(b"accept", b"text/event-stream")])
         self.assertEqual(status, 200)
-        self.assertEqual(json.loads(body.decode()[len("data: "):]), {"type": "error", "message": "The model could not answer. Try again in a moment."})
+        self.assertEqual(json.loads(body.decode()[len("data: "):]), {"contract": 2, "type": "error", "message": "The model could not answer. Try again in a moment."})
         # Refusals before the stream stay plain answers
-        self.assertEqual(call(self.app(model), "POST", "/api/ask", {"question": ""}, headers=[(b"accept", b"text/event-stream")])[0], 422)
+        self.assertEqual(call(self.app(model), "POST", "/api/ask", {"contract": 2, "question": ""}, headers=[(b"accept", b"text/event-stream")])[0], 422)
 
     def test_the_choice_of_the_model(self):
         def named(name):
@@ -232,26 +237,23 @@ class ChatAppTest(unittest.TestCase):
 
         fast, deep = named("Fast"), named("Deep")
         app = create_chat_app(self.engine, {"Fast": fast, "Deep": deep}, caller=lambda request: Caller(rights=None))
-        # The page offers the names, the first one by default, in place of the name of the model
-        page = call(app, "GET", "/")[2].decode()
-        self.assertIn('"models": ["Fast", "Deep"]', page)
-        self.assertIn('"connected": true', page)
+        # The page offers the names, the first one by default, in place of the name of the model (api/settings)
+        self.assertEqual(json.loads(call(app, "GET", "/api/settings")[2])["models"], ["Fast", "Deep"])
         # api/ask: the model named, the first without a name
-        for body, expected in (({"question": "Hi"}, "Fast answers."), ({"question": "Hi", "model": "Deep"}, "Deep answers."),
-                               ({"question": "Hi", "model": "Fast"}, "Fast answers.")):
+        for body, expected in (({"contract": 2, "question": "Hi"}, "Fast answers."), ({"contract": 2, "question": "Hi", "model": "Deep"}, "Deep answers."),
+                               ({"contract": 2, "question": "Hi", "model": "Fast"}, "Fast answers.")):
             status, _, answer = call(app, "POST", "/api/ask", body)
             self.assertEqual(status, 200, answer)
             self.assertEqual(json.loads(answer)["parts"], [{"type": "text", "text": expected}])
         self.assertEqual((len(fast.seen), len(deep.seen)), (2, 1))
         for wrong in ("Slow", 3, None):
-            status, _, answer = call(app, "POST", "/api/ask", {"question": "Hi", "model": wrong})
+            status, _, answer = call(app, "POST", "/api/ask", {"contract": 2, "question": "Hi", "model": wrong})
             self.assertEqual(status, 400, wrong)
             self.assertIn("send one of Fast, Deep, or none for Fast", json.loads(answer)["detail"])
-        # One function: its name in the status, no choice; the name of the dict as it is
-        alone = call(create_chat_app(self.engine, fast, caller=lambda request: Caller(rights=None)), "GET", "/")[2].decode()
-        self.assertIn(r'"status": "\u003ci>\u003c/i>ask"', alone)
-        self.assertNotIn('"models"', alone)
-        self.assertIn(r"\u003c/i>Recorded", call(self.app(fast), "GET", "/")[2].decode())
+        # One function: its name, shown as the status; the name of the dict as it is
+        alone = call(create_chat_app(self.engine, fast, caller=lambda request: Caller(rights=None)), "GET", "/api/settings")[2]
+        self.assertEqual(json.loads(alone)["models"], ["ask"])
+        self.assertEqual(json.loads(call(self.app(fast), "GET", "/api/settings")[2])["models"], ["Recorded"])
         for model, error in (({}, TypeError), ({"": fast}, ValueError), ({"Fast": "not a model"}, TypeError), ("ask", TypeError)):
             with self.subTest(model=model), self.assertRaises(error):
                 create_chat_app(self.engine, model, caller=lambda request: Caller(rights=None))
@@ -271,7 +273,7 @@ class ChatAppTest(unittest.TestCase):
             return "Done."
 
         app = create_chat_app(self.engine, model, caller=caller, instructions="The orders of the shop, since 2025.")
-        self.assertEqual(call(app, "POST", "/api/ask", {"question": "Hi"})[0], 200)
+        self.assertEqual(call(app, "POST", "/api/ask", {"contract": 2, "question": "Hi"})[0], 200)
         self.assertEqual(seen, [app.state.mcp.instructions])
         self.assertTrue(seen[0].startswith("Call describe_data first"), seen[0])
         # There is no Claude artifact in this page: a live dashboard is saved, and opens in the panel
@@ -283,12 +285,57 @@ class ChatAppTest(unittest.TestCase):
                 create_chat_app(self.engine, None, caller=caller, tools=["describe_data", name])
         self.assertTrue(seen[0].endswith("\n\nThe orders of the shop, since 2025."), seen[0])
 
+    def test_a_question_of_another_contract_or_of_none_is_refused(self):
+        # The question of a page of another version: 400, which names both contracts and what to load, before the model
+        seen = []
+
+        def model(**request):
+            seen.append(request)
+            return "Done."
+
+        for body, said in (({"question": "Hi"}, 'This question has no contract: this server reads contract 2. Load the page of the version of BI Components of the server, or send "contract": 2'),
+                           ({"contract": 1, "question": "Hi"}, "This question is of contract 1: this server reads contract 2. Load the page"),
+                           ({"contract": "2", "question": "Hi"}, 'This question is of contract "2"'), ([1], "This question has no contract")):
+            for accept in ((), ((b"accept", b"text/event-stream"),)):
+                with self.subTest(body=body, accept=accept):
+                    status, _, answer = call(self.app(model), "POST", "/api/ask", body, headers=accept)
+                    self.assertEqual(status, 400, answer)
+                    self.assertIn(said, json.loads(answer)["detail"])
+        self.assertEqual(seen, [])
+        # The answer carries it: the JSON, and every event of the stream
+        status, _, answer = call(self.app(model), "POST", "/api/ask", {"contract": 2, "question": "Hi"})
+        self.assertEqual((status, json.loads(answer)["contract"]), (200, 2))
+        _, _, answer = call(self.app(model), "POST", "/api/ask", {"contract": 2, "question": "Hi"}, headers=[(b"accept", b"text/event-stream")])
+        events = [json.loads(line[len("data: "):]) for line in answer.decode().split("\n\n") if line]
+        self.assertEqual([(event["contract"], event["type"]) for event in events], [(2, "text"), (2, "done")])
+
+    def test_a_host_keeps_every_route_with_a_page_of_its_own(self):
+        # A host declares its own / before it mounts the app of the kit: every other route is the kit's, bundle/ too
+        from starlette.applications import Starlette
+        from starlette.responses import HTMLResponse
+        from starlette.routing import Mount, Route
+
+        kit = self.app(recorded_model([{"text": "Hi"}]))
+        host = Starlette(routes=[Route("/", lambda request: HTMLResponse("<p>The shell of the host</p>")), Mount("/", app=kit)])
+        self.assertEqual(call(host, "GET", "/")[2], b"<p>The shell of the host</p>")
+        self.assertEqual(json.loads(call(host, "GET", "/api/settings")[2])["contract"], 2)
+        self.assertEqual(call(host, "POST", "/api/ask", {"contract": 2, "question": "Hi"})[0], 200)
+        self.assertEqual(call(host, "GET", "/static/bi-components-chat.js")[0], 200)
+        # A version of an artifact: ?version=, the latest without it
+        first = self.store.save(Artifact(html=LIVE, title="Countries"))
+        self.store.save(Artifact(html=FROZEN, title="Countries", id=first.id))
+        self.assertEqual(json.loads(call(host, "GET", f"/api/artifacts/{first.id}?version=1")[2])["html"], LIVE)
+        self.assertEqual(json.loads(call(host, "GET", f"/api/artifacts/{first.id}")[2])["version"], 2)
+        for wrong in ("0", "x", "-1"):
+            self.assertEqual(call(host, "GET", f"/api/artifacts/{first.id}?version={wrong}")[0], 400)
+        self.assertEqual(call(host, "GET", f"/api/artifacts/{first.id}?version=9")[0], 404)
+
     def test_refusals(self):
-        self.assertEqual(call(self.app(None), "POST", "/api/ask", {"question": "Hello"})[0], 404)
+        self.assertEqual(call(self.app(None), "POST", "/api/ask", {"contract": 2, "question": "Hello"})[0], 404)
         model = recorded_model([{"text": "Hi"}])
-        self.assertEqual(call(self.app(model), "POST", "/api/ask", {"question": ""})[0], 422)
-        self.assertEqual(call(self.app(model), "POST", "/api/ask", {"question": "x" * 2001})[0], 422)
-        self.assertEqual(call(self.app(model), "POST", "/api/ask", {"question": "Hi", "history": [{"role": "nobody"}]})[0], 422)
+        self.assertEqual(call(self.app(model), "POST", "/api/ask", {"contract": 2, "question": ""})[0], 422)
+        self.assertEqual(call(self.app(model), "POST", "/api/ask", {"contract": 2, "question": "x" * 2001})[0], 422)
+        self.assertEqual(call(self.app(model), "POST", "/api/ask", {"contract": 2, "question": "Hi", "history": [{"role": "nobody"}]})[0], 422)
         self.assertEqual(call(self.app(model), "GET", "/api/artifacts/missing")[0], 404)
         self.assertEqual(call(self.app(model), "GET", "/api/artifacts/..%2Fsecret")[0], 400)   # not an id
         self.assertEqual(call(self.app(model), "POST", "/api/queries", {"queries": "no"})[0], 422)
@@ -484,17 +531,19 @@ class ChatBundleTest(unittest.TestCase):
         return create_chat_app(self.engine, {"Recorded": model} if model else None, caller=lambda request: Caller(rights=None, artifacts=store), **options)
 
     def test_the_page_gives_the_bundle_and_its_manifest_to_the_visuals_and_the_panel(self):
-        status, _, body = call(self.app(bundle=self.bundle), "GET", "/")
+        # api/settings: what the page gives createChat, `visual` and `dashboard`, the page of a host too
+        status, _, body = call(self.app(bundle=self.bundle), "GET", "/api/settings")
         self.assertEqual(status, 200)
-        page = body.decode()
-        drawn = json.loads(re.search(r"const drawn = (.*);\n", page).group(1))
+        settings = json.loads(body)
+        drawn = settings["visual"]
+        self.assertEqual(settings["dashboard"], drawn)
         self.assertEqual(drawn["components"], "bundle/bi-components-acme.js")
         self.assertEqual(drawn["bundle"]["builtins"], ["score-card", "data-table"])
         self.assertIn("my-target-bars", drawn["bundle"]["tags"])
-        self.assertIn("visual: drawn, dashboard: drawn", page)
         # Without a bundle: the library next to bi-components-chat.js, and no bundle/
-        plain = call(self.app(), "GET", "/")[2].decode()
-        self.assertNotIn("drawn", plain)
+        plain = json.loads(call(self.app(), "GET", "/api/settings")[2])
+        self.assertNotIn("visual", plain)
+        self.assertNotIn("dashboard", plain)
         self.assertEqual(call(self.app(), "GET", "/bundle/bi-components-acme.js")[0], 404)
 
     def test_the_app_serves_the_bundle_and_the_files_it_loads_and_nothing_else(self):
@@ -515,7 +564,7 @@ class ChatBundleTest(unittest.TestCase):
             {"calls": [{"name": "show_dashboard", "arguments": {"html": FROZEN}}]},
             {"text": "Done."},
         ])
-        status, _, body = call(self.app(model, bundle=self.bundle), "POST", "/api/ask", {"question": "Against the targets?", "history": []})
+        status, _, body = call(self.app(model, bundle=self.bundle), "POST", "/api/ask", {"contract": 2, "question": "Against the targets?", "history": []})
         self.assertEqual(status, 200, body)
         parts = json.loads(body)["parts"]
         self.assertEqual([part["type"] for part in parts], ["tool", "tool", "visual", "tool", "text"])

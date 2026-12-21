@@ -57,9 +57,10 @@ deltas of one kind make one part; the texts are stripped at the end and the empt
     {"type": "part", "part": Part}                                              # a call ended: its tool part, then its visual or artifact
     {"type": "done", "parts", "history", "title"}                               # the turn, as Agent.turn returns it
 
-`sse(event)` writes one event as Server-Sent Events, to answer with `STREAM_HEADERS`: the endpoint of the kit answers
-them when asked `Accept: text/event-stream` (an error during the turn: `{"type": "error", "message"}`, written by the
-endpoint).
+`sse(event)` writes one event as Server-Sent Events, with `contract`, to answer with `STREAM_HEADERS`: the endpoint of
+the kit answers them when asked `Accept: text/event-stream` (an error during the turn: `{"type": "error", "message"}`,
+written by the endpoint); `Turn.to_dict()` is the JSON answer, with `contract` too. `Turn.check_contract(body)` checks
+the `contract` of the question a page sends (createChat sends it): an endpoint of yours checks it first, with a 400.
 
 A `visual` is shown with `mountVisual` of `bi-components-host.js` (a sandboxed frame that asks nothing), an
 `artifact` with `mountArtifactPanel` (its queries go to your server, with the rights of whoever looks at it).
@@ -82,6 +83,7 @@ if TYPE_CHECKING:
     from fastmcp import Client
 
 from ._state import _without_state
+from .contract import CONTRACT, _is_contract, _show_contract
 
 __all__ = [
     "Agent", "Turn", "sse", "STREAM_HEADERS",
@@ -153,8 +155,22 @@ class Turn:
     title: str = ""
 
     def to_dict(self) -> dict:
-        """`{"parts", "history", "title"}`: the JSON an endpoint answers."""
-        return {"parts": self.parts, "history": self.history, "title": self.title}
+        """`{"contract", "parts", "history", "title"}`: the JSON an endpoint answers (`readAnswer` of the chat kit
+        refuses an answer without `contract`, or with another)."""
+        return {"contract": CONTRACT, "parts": self.parts, "history": self.history, "title": self.title}
+
+    @staticmethod
+    def check_contract(question: Any) -> None:
+        """The body of a question sent to an endpoint (`{"contract", "question", "history", ...}`, as `createChat`
+        sends it), checked first: raises ValueError, naming both contracts and what to load, when its `contract` is
+        another or none (a page of another version of BI Components). Answer it with a 400."""
+        value = question.get("contract") if isinstance(question, dict) else None
+        if value is None:
+            raise ValueError(f'This question has no contract: this server reads contract {CONTRACT}. Load the page of the version of BI Components of '
+                             f'the server, or send "contract": {CONTRACT} with the question (createChat does).')
+        if not _is_contract(value):
+            raise ValueError(f"This question is of contract {_show_contract(value)[:50]}: this server reads contract {CONTRACT}. Load the page of "
+                             "the version of BI Components of the server.")
 
     @staticmethod
     def check_history(history: Any, *, max_messages: int = MAX_HISTORY, max_bytes: int = MAX_HISTORY_BYTES) -> list[dict]:
@@ -390,5 +406,6 @@ async def _events(model: _Ask, messages: list[dict], client: Client, system: str
 
 
 def sse(event: dict) -> str:
-    """One event of `Agent.stream` (or `{"type": "error", "message"}`) as Server-Sent Events: `data: <json>`."""
-    return f"data: {json.dumps(event, ensure_ascii=False, separators=(',', ':'))}\n\n"
+    """One event of `Agent.stream` (or `{"type": "error", "message"}`) as Server-Sent Events: `data: <json>`, with
+    `contract` (the chat kit refuses an event without it, or with another)."""
+    return f"data: {json.dumps({'contract': CONTRACT, **event}, ensure_ascii=False, separators=(',', ':'))}\n\n"

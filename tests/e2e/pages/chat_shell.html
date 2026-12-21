@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The chat kit in the shell of a host</title>
+  <link rel="stylesheet" href="../../../dist/chat.css">
+  <style>
+    html, body { height: 100%; margin: 0; }
+    #shell { position: fixed; inset: 0; display: flex; }
+    #shell aside { flex: none; width: 280px; overflow: auto; padding: 8px; font: 14px system-ui; }
+    #chat { flex: 1 1 0; min-width: 0; }
+  </style>
+</head>
+<body>
+  <div id="shell">
+    <aside>
+      <button type="button" id="new">Nouvelle conversation</button>
+      <ul id="conversations"></ul>
+      <ul class="bic-cards" id="artifacts"></ul>
+    </aside>
+    <div id="chat"></div>
+  </div>
+  <script type="module">
+    // A host with a shell of its own (its list of conversations, its page of artifacts, its words), built with the
+    // public bricks of the kit: createChat without its sidebar, createClient, artifactCardHtml, and one request
+    // function that adds the header of the host to every request. The routes of bi_components.chat are answered here
+    // in memory. window.requests: [method, path, the header of the host]; window.saved: the ids onSave was told.
+    import { artifactCardHtml, createChat, createClient, defaultRequest } from '../../../dist/bi-components-chat.js';
+
+    const LIVE = '<bar-chart measure="revenue" by="country"></bar-chart>';
+    const conversations = new Map([
+      ['c-old', { contract: 2, id: 'c-old', title: 'Commandes', created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-01T00:00:00Z', model: null, history: [],
+        messages: [{ role: 'user', text: 'Les commandes ?' }, { role: 'assistant', parts: [{ type: 'text', text: 'Elles montent.' }] }] }],
+    ]);
+    const artifacts = [{ id: 'a-alone', title: 'Ventes', version: 2, conversation: null }];
+    window.requests = [];
+    window.saved = [];
+    const reply = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+    const realFetch = window.fetch;
+    window.fetch = async (url, options = {}) => {
+      const address = new URL(String(url), location.href);
+      if (!address.pathname.startsWith('/fake-api/')) { return realFetch(url, options); }
+      const path = address.pathname.slice('/fake-api'.length);
+      const method = options.method || 'GET';
+      const body = options.body ? JSON.parse(options.body) : undefined;
+      window.requests.push([method, `${path}${address.search}`, options.headers?.['x-tenant'] ?? null, body]);
+      if (path === '/settings') { return reply({ contract: 2, title: 'Chat', models: ['Recorded'], note: 'Une note' }); }
+      if (path === '/ask') {
+        const events = [
+          { contract: 2, type: 'tool_call', id: 't1', name: 'query_data', input: '{}' },
+          { contract: 2, type: 'part', part: { type: 'tool', name: 'query_data', input: '{}', output: 'ok', error: false } },
+          { contract: 2, type: 'text', text: 'Les marges montent.' },
+          { contract: 2, type: 'done', title: 'Marges', history: [...body.history, { role: 'user', content: body.question }, { role: 'assistant', content: 'Les marges montent.' }],
+            parts: [{ type: 'tool', name: 'query_data', input: '{}', output: 'ok', error: false }, { type: 'text', text: 'Les marges montent.' }] },
+        ];
+        return new Response(events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
+      }
+      if (path === '/queries') {
+        const answers = Object.fromEntries(Object.keys(body.queries).map((id) => [id, { contract: 2, columns: [{ name: 'country' }, { name: 'revenue' }], rows: [{ country: 'France', revenue: 10 }], meta: {} }]));
+        return reply({ answers });
+      }
+      if (path === '/artifacts') { return reply({ artifacts, next_cursor: null }); }
+      if (path === '/artifacts/a-alone') { return reply({ id: 'a-alone', version: Number(address.searchParams.get('version') || 2), title: 'Ventes', html: LIVE, owner: null, author: null }); }
+      if (path === '/conversations') {
+        return reply({ conversations: [...conversations.values()].map(({ id, title, created_at, updated_at, messages }) => ({ id, title, created_at, updated_at, message_count: messages.length, artifacts: [] })), next_cursor: null });
+      }
+      const id = decodeURIComponent(path.split('/')[2]);
+      if (method === 'PUT') {
+        conversations.set(id, { ...body, id, created_at: '2026-12-18T00:00:00Z', updated_at: '2026-12-18T00:00:01Z' });
+        return reply({ id, title: body.title, updated_at: '2026-12-18T00:00:01Z' });
+      }
+      return conversations.has(id) ? reply(conversations.get(id)) : reply({ detail: 'No such conversation' }, 404);
+    };
+
+    // The one function every request of the kit goes through: the header of the host, added once
+    const request = (url, init = {}) => defaultRequest(url, { ...init, headers: { ...init.headers, 'x-tenant': 'north' } });
+    const client = createClient({ api: '/fake-api', request });
+    const { title, ...settings } = await client.settings();
+    const list = document.getElementById('conversations');
+    const cards = document.getElementById('artifacts');
+    async function renderList() {
+      const { conversations: items } = await client.conversations.list();
+      list.innerHTML = items.map((item) => `<li><button type="button" data-open="${item.id}">${item.title}</button></li>`).join('');
+    }
+    async function renderCards() {
+      const { artifacts: items } = await client.artifacts.list();
+      cards.innerHTML = items.map((item) => artifactCardHtml(item, { details: [`version ${item.version}`] })).join('');
+    }
+    window.chat = createChat(document.getElementById('chat'), {
+      api: '/fake-api', request, ...settings, sidebar: false, save: true,
+      texts: { empty: 'Aucun tableau', placeholder: 'Votre question…', call: 'appel', calls: 'appels', dashboard: 'Tableau' },
+      onSave: (conversation) => { window.saved.push(conversation.id); renderList(); },
+    });
+    list.addEventListener('click', (event) => { const id = event.target.closest('[data-open]')?.dataset.open; if (id) { window.chat.openConversation(id); } });
+    cards.addEventListener('click', (event) => { const card = event.target.closest('[data-action="open-artifact"]'); if (card) { window.chat.showArtifact(card.dataset.id, Number(card.dataset.version)); } });
+    document.getElementById('new').addEventListener('click', () => window.chat.newChat());
+    await Promise.all([renderList(), renderCards()]);
+    window.ready = true;
+  </script>
+</body>
+</html>

@@ -41,7 +41,7 @@
       const body = options.body ? JSON.parse(options.body) : undefined;
       window.requests.push([method, `${path}${address.search}`, body]);
       if (path === '/ask') {
-        const done = { type: 'done', title: 'Margins', history: [...body.history, { role: 'user', content: body.question }, { role: 'assistant', content: 'Margins are up.' }],
+        const done = { contract: 2, type: 'done', title: 'Margins', history: [...body.history, { role: 'user', content: body.question }, { role: 'assistant', content: 'Margins are up.' }],
           parts: [{ type: 'text', text: 'Margins are up.' }] };
         return new Response(`data: ${JSON.stringify(done)}\n\n`, { headers: { 'content-type': 'text/event-stream' } });
       }

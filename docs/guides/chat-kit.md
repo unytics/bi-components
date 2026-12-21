@@ -20,33 +20,57 @@ The playground is the kit, with a sidebar, viewer profiles and recorded conversa
 
 ## Start in 5 minutes
 
-### 1. Write the call to your model
+### 1. Write the call to your model, and the app
 
-One function, any provider: the system prompt, the messages and the tools in; a text and tool calls out.
+One function, any provider: the system prompt, the messages and the tools in; a text and tool calls out. Then an engine, a model and a caller: the app is ready, with its page.
 
 ``` python
-# my_models.py
+# app.py: uvicorn app:app
+import duckdb
+from bi_components import Caller, FileSystemArtifactStore, MeasuresEngine
+from bi_components.chat import create_chat_app
+
 def ask(*, system, messages, tools):
     reply = my_client.complete(system=system, messages=messages, tools=tools)   # your SDK
     return {"text": reply.text, "tool_calls": [{"id": c.id, "name": c.name, "arguments": c.input} for c in reply.calls]}
+
+store = FileSystemArtifactStore("artifacts")
+app = create_chat_app(MeasuresEngine("measures.yaml", duckdb.connect("orders.duckdb")), ask,
+                      caller=lambda request: Caller(rights=None, artifacts=store))
 ```
 
-The shapes of `messages` and `tools` are in the [reference](../reference/python/conversation.md#agent). Adapt them to your provider in this function: the package has no SDK of its own.
+The shapes of `messages` and `tools` are in the [reference](../reference/python/conversation.md#agent): adapt them to your provider in this function.
 
-### 2. Serve the kit
+### 2. Or serve it from the command line
 
 ``` bash
 pip install "bi-components[chat]"
 python -m bi_components chat --model my_models:ask --measures measures.yaml --data orders.csv
 ```
 
-To stream the answer, give `ask` a `stream` of the same call, which yields `{"thinking": delta}`, `{"text": delta}`, then `{"tool_calls": [...]}`: the page shows the thinking in a block that folds once the answer starts, the text as it is written, each call as it starts and ends, with a Stop button. Without it, the answer comes whole. The answers render Markdown tables.
+Open <http://127.0.0.1:8000/>. Without `--measures`, the measures are guessed from the columns. To stream the answer, give `ask` a `stream` of the same call, which yields `{"thinking": delta}`, `{"text": delta}`, then `{"tool_calls": [...]}`: the page shows the thinking, the text as it is written and each call, with a Stop button.
 
-Open <http://127.0.0.1:8000/>. Without `--measures`, the measures are guessed from the columns. `--engine module:attribute` takes an engine of yours.
+### 3. Make the shell yours
 
-### 3. Copy it, then adapt
+The page of the kit has a thread, a panel and a simple sidebar. `model={"Fast": ask_fast, "Deep": ask_deep}` lets the person choose the model; `Caller(..., conversations=FileSystemConversationStore(f"data/{user.id}"))` saves each conversation, else the browser keeps them.
 
-The app is [`bi_components/chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py), a page and a few endpoints. Copy it to add a sign-in, the rights of each viewer, a store for the dashboards and your instructions (`instructions=`): all but the instructions go in one function, `caller(request)` ([below](#who-is-asking-the-caller)). `model={"Fast": ask_fast, "Deep": ask_deep}` lets the person choose the model. The page is `createChat` of `bi-components/chat`, with `chat.css`: replace its texts, its colours (`--bic-chat-*`) or its parts. Its sidebar has **New chat**, the person's conversations, artifacts and skills. `Caller(..., conversations=FileSystemConversationStore(f"data/{user.id}"))` saves each conversation after each answer; without it, the browser keeps them ([routes](../reference/python/conversation.md#chat)).
+Your own sidebar, pages and account menu are your page: declare `/` before you mount the app, `Starlette(routes=[Route("/", my_page), Mount("/", app=create_chat_app(...))])`, and keep every other route, `bundle/` included. Your page uses the public bricks of `bi-components/chat`:
+
+``` js
+import { artifactCardHtml, createChat, createClient, defaultRequest } from 'bi-components/chat';
+
+// Every request of the kit goes through one function: your headers, your token
+const request = (url, init = {}) => defaultRequest(url, { ...init, headers: { ...init.headers, 'x-tenant': tenant } });
+const client = createClient({ api: 'api', request });
+const { title, ...settings } = await client.settings();   // the models, the bundle of the app
+const chat = createChat(element, { api: 'api', request, ...settings, sidebar: false, save: true,
+  texts: { placeholder: 'Votre question…', empty: 'Aucun tableau' },   // every word, the panel's too
+  onSave: () => renderMyList() });                                  // chat.openConversation(id), chat.newChat()
+const { artifacts } = await client.artifacts.list();
+myPage.innerHTML = `<ul class="bic-cards">${artifacts.map((item) => artifactCardHtml(item)).join('')}</ul>`;
+```
+
+Your own `api/ask` (declared before the mount too) keeps the [contract of the route](../reference/python/conversation.md#routes), `contract` included. Every setting, method and event: [`createChat`](../reference/generative-ai.md#createchat).
 
 ## Bring your own chat
 
@@ -63,16 +87,7 @@ turn = await Agent(ask, server).turn([*history, {"role": "user", "content": ques
 # turn.parts: what to show; turn.history: what to send back with the next question
 ```
 
-`Agent(ask, server).stream(messages)` gives the same turn as events, as they happen: the thinking and the text as the model writes them, each call as it starts and ends, then the turn ([streaming](../reference/python/conversation.md#agent)). Each part is a `text`, a `thinking`, a `tool` (a call, shortened), a `visual` or an `artifact`: the [parts format](../reference/python/conversation.md#agent) is the contract any interface renders. Show a visual and an artifact in sealed frames:
-
-``` js
-import { mountVisual, mountArtifactPanel, httpResolver } from 'bi-components';   // dist/bi-components-host.js
-
-mountVisual(element, part);   // frozen figures: the frame asks nothing
-const panel = mountArtifactPanel(side, { artifact: part, resolveQuery: httpResolver('/api/queries') });
-```
-
-A visual holds its figures, read by `query_data` with the rights of who asked. An artifact holds none: its queries go to your server with the rights of who looks at it.
+`Agent(ask, server).stream(messages)` gives the same turn as events, as they happen ([streaming](../reference/python/conversation.md#agent)). Each part is a `text`, a `thinking`, a `tool`, a `visual` or an `artifact`: the [parts format](../reference/python/conversation.md#agent) is the contract any interface renders. Show a visual with `mountVisual(element, part)` (frozen figures: the frame asks nothing) and an artifact with `mountArtifactPanel(side, { artifact: part, resolveQuery: httpResolver('/api/queries') })`, from `bi-components`: its queries go to your server with the rights of who looks at it.
 
 ## Who is asking: the caller
 

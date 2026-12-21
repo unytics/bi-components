@@ -83,7 +83,7 @@ class TurnTest(unittest.TestCase):
         # The history: the question, the calls and their results; the messages given are not changed
         self.assertEqual([message["role"] for message in turn.history], ["user", "assistant", "tool", "assistant", "tool", "assistant", "tool", "assistant"])
         self.assertEqual(checked_history(json.loads(json.dumps(turn.history))), turn.history)
-        self.assertEqual(set(turn.to_dict()), {"parts", "history", "title"})
+        self.assertEqual(set(turn.to_dict()), {"contract", "parts", "history", "title"})
 
     def test_a_refusal_goes_back_to_the_model(self):
         turn = self.turn(recorded_model([
@@ -253,7 +253,7 @@ class StreamTest(unittest.TestCase):
     def test_the_turn_is_the_last_event(self):
         turn = Agent(self.streaming(self.STEPS), self.server).turn_sync(self.question)
         events = collected(Agent(self.streaming(self.STEPS), self.server).stream(self.question))
-        self.assertEqual(turn.to_dict(), {key: value for key, value in events[-1].items() if key != "type"})
+        self.assertEqual(turn.to_dict(), {"contract": 2, **{key: value for key, value in events[-1].items() if key != "type"}})
 
     def test_a_model_without_stream_gives_its_text_at_once(self):
         model = recorded_model([
@@ -303,8 +303,15 @@ class StreamTest(unittest.TestCase):
         self.assertEqual(len(asked), 1)
 
     def test_sse(self):
-        self.assertEqual(sse({"type": "text", "text": "Été\n"}), 'data: {"type":"text","text":"Été\\n"}\n\n')
+        self.assertEqual(sse({"type": "text", "text": "Été\n"}), 'data: {"contract":2,"type":"text","text":"Été\\n"}\n\n')
         self.assertEqual(STREAM_HEADERS, {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    def test_the_contract_of_a_question(self):
+        # What an endpoint of yours checks first: createChat sends the contract with each question
+        Turn.check_contract({"contract": 2, "question": "Hi"})
+        for body, said in (({"question": "Hi"}, "has no contract"), ({"contract": 3}, "is of contract 3"), ({"contract": True}, "is of contract true"), (None, "has no contract")):
+            with self.subTest(body=body), self.assertRaisesRegex(ValueError, f"This question {said}: this server reads contract 2"):
+                Turn.check_contract(body)
 
 
 if __name__ == "__main__":

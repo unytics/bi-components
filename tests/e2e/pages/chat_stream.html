@@ -11,7 +11,7 @@
   <div id="chat"></div>
   <script type="module">
     // POST <api>/ask answered here, as a server of Server-Sent Events would: each event is sent when the check says
-    // (window.answer.send(event)), so that it sees what the page shows before the turn ends
+    // (window.answer.send(event)), with contract, so that it sees what the page shows before the turn ends
     import { createChat } from '../../../dist/bi-components-chat.js';
 
     const encoder = new TextEncoder();
@@ -34,7 +34,7 @@
       options.signal?.addEventListener('abort', () => { request.aborted = true; controller.error(new DOMException('Aborted', 'AbortError')); });
       window.answer = {
         // split in two writes, as a network may: the reader joins them
-        send(event) { const text = `data: ${JSON.stringify(event)}\n\n`; controller.enqueue(encoder.encode(text.slice(0, 7))); controller.enqueue(encoder.encode(text.slice(7))); },
+        send(event) { const text = `data: ${JSON.stringify({ contract: 2, ...event })}\n\n`; controller.enqueue(encoder.encode(text.slice(0, 7))); controller.enqueue(encoder.encode(text.slice(7))); },
         end() { controller.close(); },
       };
       return new Response(body, { headers: { 'content-type': 'text/event-stream' } });

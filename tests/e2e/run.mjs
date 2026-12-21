@@ -3249,7 +3249,7 @@ await check('chat kit: an answer that streams shows its thinking, its text and i
   await input.fill('Revenue by country?');
   await input.press('Enter');
   await page.waitForFunction(() => window.answer);
-  assert.deepEqual(await page.evaluate(() => [window.asked[0].body.question, window.asked[0].accept]), ['Revenue by country?', 'text/event-stream']);
+  assert.deepEqual(await page.evaluate(() => [window.asked[0].body.question, window.asked[0].body.contract, window.asked[0].accept]), ['Revenue by country?', 2, 'text/event-stream']);
   const answer = page.locator('bi-message[from="assistant"]');
   assert.equal(await answer.getAttribute('pending'), '');
   assert.equal(await page.locator('.bic-chat-stop').isVisible(), true);
@@ -3314,6 +3314,58 @@ await check('chat kit: an answer that streams shows its thinking, its text and i
   });
   await page.waitForFunction(() => window.queried.length > 0, null, { timeout: 30000 });
   assert.deepEqual(await page.evaluate(() => window.queried[0].artifact), { id: 'a1b2', version: 4 });
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// The chat kit in the shell of a host (tests/e2e/pages/chat_shell.html): createChat without its sidebar, the settings of
+// api/settings read with the client, the list of the host opened with chat.openConversation, its card of an artifact
+// opened with chat.showArtifact (read from the server: in no conversation), each conversation saved after each answer
+// and onSave told, every word in `texts` (labels refused), and every request through the one function of the host.
+await check('chat kit: in the shell of a host: no sidebar, its settings, its list and its cards, onSave, its texts, one request function', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chat_shell.html`);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForFunction(() => window.ready && document.querySelectorAll('#artifacts .bic-card').length === 1);
+  assert.equal(await page.locator('.bic-chat-sidebar').count(), 0);
+  // The settings of the server: the name of its one model as the status, its note
+  assert.deepEqual([await page.locator('.bic-chat-status').textContent(), await page.locator('.bic-chat-status[data-connected]').count(), await page.locator('.bic-chat-note').textContent()], ['Recorded', 1, 'Une note']);
+  // The words of the host, the panel's included; labels is refused, with where they go
+  assert.equal(await page.locator('bi-artifact-panel bi-panel-title').textContent(), 'Aucun tableau');
+  assert.equal(await page.locator('bi-artifact-panel').getAttribute('aria-label'), 'Tableau');
+  assert.equal(await page.locator('.bic-chat-composer textarea').getAttribute('placeholder'), 'Votre question…');
+  const refused = await page.evaluate(async () => {
+    const { createChat } = await import(new URL('../../../dist/bi-components-chat.js', location.href).href);
+    try { createChat(document.createElement('div'), { labels: { empty: 'x' } }); return null; }
+    catch (error) { return error.message; }
+  });
+  assert.match(refused, /labels is gone: put the words of the panel in texts, with those of the thread/);
+  // A question: the calls in the words of the host; then saved, and onSave tells the host, whose list shows it
+  const input = page.locator('.bic-chat-composer textarea');
+  await input.fill('Les marges ?');
+  await input.press('Enter');
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Les marges montent.' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('bi-tool-calls summary').textContent(), '1 appel: query_data');
+  await page.waitForFunction(() => window.saved.length === 1 && document.querySelectorAll('#conversations li').length === 2);
+  const asked = await page.evaluate(() => window.requests.find(([method, path]) => path === '/ask')[3]);
+  assert.deepEqual([asked.contract, asked.question], [2, 'Les marges ?']);
+  const put = await page.evaluate(() => window.requests.find(([method]) => method === 'PUT'));
+  assert.deepEqual([put[1], put[3].contract, put[3].title], [`/conversations/${await page.evaluate(() => window.saved[0])}`, 2, 'Marges']);
+  // A conversation of the list of the host, opened by its id
+  await page.locator('#conversations [data-open="c-old"]').click();
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Elles montent.' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('[data-slot="title"]').textContent(), 'Commandes');
+  // A card of the host: the artifact, in no conversation, read from the server at its version, alone in the panel
+  assert.equal(await page.locator('#artifacts .bic-glyph').count(), 2);   // no outline in the list: a bar and a line
+  await page.locator('#artifacts .bic-card-open').click();
+  await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'Ventes' }).waitFor({ timeout: 5000 });
+  const frame = await dashboardFrame(page);
+  await frame.waitForFunction(() => document.querySelector('bar-chart')?.dataset.state === 'ready', null, { timeout: 30000 });
+  // Every request of the kit and of the host went through the one function: its header on each
+  const requests = await page.evaluate(() => window.requests.map(([method, path, tenant]) => [`${method} ${path}`, tenant]));
+  for (const wanted of ['GET /settings', 'POST /ask', 'GET /conversations', 'GET /conversations/c-old', 'GET /artifacts', 'GET /artifacts/a-alone?version=2', 'POST /queries']) {
+    assert.ok(requests.some(([sent]) => sent === wanted), wanted);
+  }
+  assert.deepEqual(requests.filter(([, tenant]) => tenant !== 'north'), []);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

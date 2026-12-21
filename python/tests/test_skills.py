@@ -423,7 +423,7 @@ class McpTest(unittest.TestCase):
             headers = [(b"content-type", b"application/json"), (b"x-user", user.encode())]
             if stream:
                 headers.append((b"accept", b"text/event-stream"))
-            body = json.dumps({"question": "Hello"}).encode()
+            body = json.dumps({"contract": 2, "question": "Hello"}).encode()
             scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST", "scheme": "http",
                      "path": "/api/ask", "raw_path": b"/api/ask", "query_string": b"", "root_path": "", "server": ("test", 80),
                      "client": ("test", 1), "headers": headers}

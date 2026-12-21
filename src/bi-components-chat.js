@@ -1,23 +1,32 @@
-// The chat kit of BI Components: an optional starting point for a conversational app, to copy and adapt. A thread of
-// messages, a composer, the calls of the model folded under each answer, its frozen visuals each in a sandboxed
-// frame (mountVisual), and a panel for the live dashboards it saves (mountArtifactPanel). Its look is chat.css.
+// The chat kit of BI Components: the bricks of a conversational app, and a page made of them. A thread of messages,
+// a composer, the calls of the model folded under each answer, its frozen visuals each in a sandboxed frame
+// (mountVisual), and a panel for the live dashboards it saves (mountArtifactPanel). Its look is chat.css.
 //
-//   import { createChat } from 'bi-components/chat';            // dist/bi-components-chat.js, next to bi-components-host.js
+//   import { createChat, createClient } from 'bi-components/chat';   // dist/bi-components-chat.js, next to bi-components-host.js
 //   const chat = createChat(document.getElementById('chat'), { api: '/api' });
 //
-// It renders the parts of bi_components.agent (`Agent`): { type: 'text' | 'thinking' | 'tool' | 'visual' | 'artifact', ... },
-// as they come: with `api`, it asks POST <api>/ask { question, history, model? } with `Accept: text/event-stream`, and shows
-// the events of `Agent.stream` as the server sends them (the thinking in a block that folds once the answer starts,
-// the text as it is written, each call as it starts and ends, each visual and dashboard when it is ready); the last
-// one is { parts, history, title }. A server that answers JSON is read as before. The panel asks POST <api>/queries,
-// one request per query; `python -m bi_components chat` serves both. Or give `ask(request, { onEvent, signal })` and
-// `resolveQuery(spec)` of your own (`readAnswer(response, onEvent)` reads either answer). Not in bi-components.js nor in the host module: a page that brings its own chat
-// (Open WebUI, the AI SDK, an MCP App) never loads it.
+// The bricks, public and stable (their breaks follow the major version, from 2.0.0):
+// - createChat(root, settings): the thread and the panel, the hard part (the stream, the calls of the model, the
+//   frozen visuals, the frames, the bundle, the state). With `sidebar: true`, a simple sidebar too (New chat, the
+//   conversations, the artifacts, the skills); without, the shell is the host's: it opens a conversation
+//   (chat.open, chat.openConversation), starts one (chat.newChat), opens an artifact (chat.showArtifact) and hears
+//   when one is saved (onSave);
+// - createClient({ api, request }): the routes of bi_components.chat (create_chat_app), for the shell of a host: the
+//   conversations, the artifacts, the skills, the settings of the kit's page, and ask. createChat uses it
+//   (chat.client); every request of both goes through `request(url, { json, headers, ...init })`, one place for the
+//   headers of a host;
+// - readAnswer(response, onEvent): the answer of api/ask, Server-Sent Events or JSON, with `contract`;
+// - artifactOutline(html), thumbnailHtml(outline), artifactCardHtml(artifact), skillCardHtml(skill): the cards of
+//   a page of artifacts or of skills, in chat.css (.bic-cards, .bic-card).
 //
-// With `sidebar: true`, a sidebar before the thread: New chat, the conversations of the person (open, rename, delete),
-// their artifacts (opened in the panel) and their skills (read), from <api>/conversations, <api>/artifacts and
-// <api>/skills (bi_components.chat serves them, on the stores of `Caller`). A server without a store of
-// conversations (404): they are kept in the browser (localStorage), with `contract`.
+// It renders the parts of bi_components.agent (`Agent`): { type: 'text' | 'thinking' | 'tool' | 'visual' | 'artifact', ... },
+// as they come: with `api`, it asks POST <api>/ask { contract, question, history, model? } with `Accept:
+// text/event-stream`, and shows the events of `Agent.stream` as the server sends them (the thinking in a block that
+// folds once the answer starts, the text as it is written, each call as it starts and ends, each visual and dashboard
+// when it is ready); the last one is { contract, type: 'done', parts, history, title }. The panel asks POST
+// <api>/queries, one request per query. The contract of every route: docs/reference/python/conversation.md#routes.
+// Not in bi-components.js nor in the host module: a page that brings its own chat (Open WebUI, the AI SDK, an MCP
+// App) never loads it.
 import { mountVisual, mountArtifactPanel, httpResolver } from './bi-components-host.js';
 import { CONTRACT, showContract } from './capabilities.js';
 
@@ -142,11 +151,25 @@ export function blockHtml(block, { open = false } = {}) {
 const blocksOf = (text) => text.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n+/).filter((block) => block.trim());
 export const textHtml = (text) => blocksOf(String(text)).map((block) => blockHtml(block)).join('');
 
+// A text of `texts` with its {names} filled: fill('The server answered {status}', { status: 500 })
+const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (all, name) => (name in values ? String(values[name]) : all));
+
+// An answer or an event of api/ask, refused when it is of another contract (or of none): a server of another version
+function answered(data) {
+  if (data?.contract !== CONTRACT) {
+    throw new Error(`The server answered with contract ${showContract(data?.contract).slice(0, 50)}: this page reads contract ${CONTRACT}. Run the server and the page on the same version of BI Components; a server of your own writes "contract": ${CONTRACT} in each event and answer of api/ask (sse() and Turn.to_dict() of bi_components.agent do).`);
+  }
+  return data;
+}
+
 // The answer of POST <api>/ask: Server-Sent Events (each event given to `onEvent`, the last one, `done`, is the
-// answer) or JSON. An `error` event is thrown, as an Error with its message.
-export async function readAnswer(response, onEvent = () => {}) {
+// answer) or JSON, each with `contract` (refused without it, or with another). An `error` event is thrown, as an
+// Error with its message. Returns { parts, history, title }. `texts`: failed, cutShort (TEXTS).
+export async function readAnswer(response, onEvent = () => {}, texts = {}) {
+  const words = { ...TEXTS, ...texts };
   if (!(response.headers.get('content-type') || '').includes('text/event-stream') || !response.body) {
-    return response.json();
+    const answer = answered(await response.json());
+    return { parts: answer.parts, history: answer.history, title: answer.title };
   }
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -160,26 +183,40 @@ export async function readAnswer(response, onEvent = () => {}) {
       buffer = buffer.slice(end).replace(/^\r?\n\r?\n/, '');
       const data = lines.filter((line) => line.startsWith('data:')).map((line) => line.slice(5).replace(/^ /, '')).join('\n');
       if (!data) { continue; }
-      const event = JSON.parse(data);
-      if (event.type === 'error') { throw new Error(event.message || 'The model could not answer.'); }
+      let event;
+      try {
+        event = answered(JSON.parse(data));
+      }
+      catch (error) {
+        reader.cancel().catch(() => {});
+        throw error;
+      }
+      if (event.type === 'error') {
+        reader.cancel().catch(() => {});
+        throw new Error(event.message || words.failed);
+      }
       if (event.type === 'done') {
         reader.cancel().catch(() => {});
         return { parts: event.parts, history: event.history, title: event.title };
       }
       onEvent(event);
     }
-    if (done) { throw new Error('The answer was cut short.'); }
+    if (done) { throw new Error(words.cutShort); }
   }
 }
 
-const TEXTS = {
+// The words of the interface: the thread, the composer, the panel, the sidebar, the errors and the buttons. Give
+// yours in `texts` (a page entirely in the language of its people). {status}, {count}: filled in.
+export const TEXTS = Object.freeze({
   title: 'New chat',
   placeholder: 'Reply...',
   newChat: 'New chat',
   send: 'Send',
   status: '',
   note: '',
+  offline: 'No model connected',
   dashboard: 'Dashboard',
+  visual: 'Visual',
   back: 'Chat',
   backTitle: 'Back to the conversation',
   expand: 'Expand',
@@ -194,15 +231,31 @@ const TEXTS = {
   answering: 'The model is answering',
   thinking: 'Thinking',
   thought: 'Thoughts',
+  call: 'call',
+  calls: 'calls',
+  refused: '{count} refused',
   stop: 'Stop',
   stopped: 'Stopped.',
   noAnswer: 'The model gave no answer.',
   failed: 'The model could not answer. Try again in a moment.',
+  cutShort: 'The answer was cut short.',
   noModel: 'No model is connected.',
+  serverError: 'The server answered {status}',
   model: 'Model',
   card: 'Dashboard',
   open: 'Open',
   version: 'Version',
+  // The panel (mountArtifactPanel)
+  view: 'View',
+  preview: 'Preview',
+  code: 'Code',
+  previous: 'Previous version',
+  next: 'Next version',
+  empty: 'No dashboard yet',
+  emptyText: 'No dashboard yet.',
+  codeText: 'The HTML of the dashboard, as the model wrote it.',
+  of: 'of',
+  // The sidebar
   sidebar: 'Chats',
   openSidebar: 'Open the sidebar',
   closeSidebar: 'Close the sidebar',
@@ -219,9 +272,12 @@ const TEXTS = {
   closeSkill: 'Close the skill',
   loadFailed: 'Could not load the list.',
   notSaved: 'The conversation could not be saved.',
-};
+  missing: 'No such conversation',
+});
+// The words of the panel, given to mountArtifactPanel as its labels
+const PANEL_TEXTS = ['view', 'preview', 'code', 'copy', 'previous', 'next', 'empty', 'emptyText', 'codeText', 'version', 'of'];
 
-// --- the conversations of the sidebar ---
+// --- the conversations ---
 
 // A new id: 16 hexadecimal digits, as the stores of bi_components give (an id of their rules: 1 to 128 lowercase
 // letters, digits, ".", "-" and "_", never "/")
@@ -255,8 +311,9 @@ export function openedConversation(data, where = 'The server') {
 // The conversations kept in the browser, when the server keeps none: one item of `storage` (localStorage),
 // { contract, conversations: [{ id, title, created_at, updated_at, messages, history, model }] }, the most recent
 // first. An item of another contract is left as it is, and refused: `refused` says so, and nothing is written over it
-// until `clear()`.
-export function browserConversations(storage, key = 'bic-chat-conversations', { max = 50 } = {}) {
+// until `clear()`. The same methods as `client.conversations`: list, open, save, rename, delete.
+export function browserConversations(storage, key = 'bic-chat-conversations', { max = 50, texts = {} } = {}) {
+  const words = { ...TEXTS, ...texts };
   const read = () => {
     const text = storage.getItem(key);
     if (text === null) { return { contract: CONTRACT, conversations: [] }; }
@@ -270,14 +327,15 @@ export function browserConversations(storage, key = 'bic-chat-conversations', { 
   };
   const write = (data) => storage.setItem(key, JSON.stringify(data));
   const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  const missing = () => Object.assign(new Error(words.missing), { status: 404 });
   return {
     where: 'browser',
     async list() {
       return { conversations: read().conversations.map(({ id, title, created_at, updated_at, messages }) => ({ id, title, created_at, updated_at, message_count: messages.length })), next_cursor: null };
     },
-    async get(id) {
+    async open(id) {
       const found = read().conversations.find((item) => item.id === id);
-      if (!found) { throw new Error('No such conversation'); }
+      if (!found) { throw missing(); }
       return openedConversation({ contract: CONTRACT, ...found }, 'This browser');
     },
     async save(id, body) {
@@ -291,11 +349,11 @@ export function browserConversations(storage, key = 'bic-chat-conversations', { 
     async rename(id, title) {
       const data = read();
       const found = data.conversations.find((item) => item.id === id);
-      if (!found) { throw new Error('No such conversation'); }
+      if (!found) { throw missing(); }
       found.title = title;
       write(data);
     },
-    async remove(id) {
+    async delete(id) {
       const data = read();
       write({ ...data, conversations: data.conversations.filter((item) => item.id !== id) });
     },
@@ -303,25 +361,183 @@ export function browserConversations(storage, key = 'bic-chat-conversations', { 
   };
 }
 
-// The conversations of the server: <api>/conversations, through `request(path, init)` (the one place that sends
-// what every request of the page carries). 404 on the list: the server keeps none.
-export function serverConversations(request) {
+// --- the client of the routes ---
+
+// The request every call of the kit sends, unless a page gives its own (`request` of createChat and createClient,
+// same signature: it may add headers, a token, a base address, and call this one): `json` is a body, sent as JSON.
+// Returns the fetch Response.
+export function defaultRequest(url, { json, headers, ...init } = {}) {
+  return fetch(url, {
+    credentials: 'same-origin',
+    ...init,
+    headers: { ...(json !== undefined ? { 'content-type': 'application/json' } : {}), ...headers },
+    ...(json !== undefined ? { body: JSON.stringify(json) } : {}),
+  });
+}
+
+// The routes of bi_components.chat (create_chat_app), for the page of the kit and the shell of a host, through one
+// function, `request(url, { json, headers, ...init })` (defaultRequest by default). `api`: their address ('api',
+// '/chat/api'...). Each method resolves with the JSON of the route, or throws an Error with the `detail` of the
+// server and its `status` (404: the caller has no such store, or no such object). The contract of each route:
+// docs/reference/python/conversation.md#routes.
+//   conversations: list({ cursor, limit }), open(id), save(id, savedConversation(conversation)), rename(id, title), delete(id)
+//   artifacts: list({ cursor, limit }), open(id, version?)       skills: list(), open(id)
+//   settings(): what the page of the kit gives createChat (title, models, note, visual, dashboard), contract checked
+//   ask(question, { onEvent, signal, body }): POST ask, with `contract`, read by readAnswer
+export function createClient({ api = 'api', request = defaultRequest, texts = {} } = {}) {
+  if (typeof request !== 'function') {
+    throw new TypeError('createClient: request is a function request(url, { json, headers, ...init }) that returns a Response (defaultRequest by default)');
+  }
+  const words = { ...TEXTS, ...texts };
+  const base = String(api).replace(/\/$/, '');
+  const call = (path, init) => request(`${base}${path}`, init);
   const json = async (response) => {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : `The server answered ${response.status}`), { status: response.status });
+      throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : fill(words.serverError, { status: response.status })), { status: response.status });
     }
     return data;
   };
-  const path = (id) => `/conversations/${encodeURIComponent(id)}`;
-  return {
-    where: 'server',
-    list: (cursor) => request(`/conversations${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`).then(json),
-    get: (id) => request(path(id)).then(json).then((data) => openedConversation(data)),
-    save: (id, body) => request(path(id), { method: 'PUT', json: body }).then(json),
-    rename: (id, title) => request(path(id), { method: 'PATCH', json: { title } }).then(json),
-    remove: (id) => request(path(id), { method: 'DELETE' }).then(json),
+  const query = (params = {}) => {
+    const kept = Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== '');
+    return kept.length ? `?${new URLSearchParams(kept.map(([name, value]) => [name, String(value)]))}` : '';
   };
+  const one = (kind, id, params) => `/${kind}/${encodeURIComponent(id)}${query(params)}`;
+  return {
+    api: base,
+    request,
+    conversations: {
+      where: 'server',
+      list: ({ cursor, limit } = {}) => call(`/conversations${query({ limit, cursor })}`).then(json),
+      open: (id) => call(one('conversations', id)).then(json).then((data) => openedConversation(data)),
+      save: (id, body) => call(one('conversations', id), { method: 'PUT', json: body }).then(json),
+      rename: (id, title) => call(one('conversations', id), { method: 'PATCH', json: { title } }).then(json),
+      delete: (id) => call(one('conversations', id), { method: 'DELETE' }).then(json),
+    },
+    artifacts: {
+      list: ({ cursor, limit } = {}) => call(`/artifacts${query({ limit, cursor })}`).then(json),
+      open: (id, version) => call(one('artifacts', id, { version })).then(json),
+    },
+    skills: {
+      list: () => call('/skills').then(json),
+      open: (id) => call(one('skills', id)).then(json),
+    },
+    async settings() {
+      const data = await call('/settings').then(json);
+      if (data?.contract !== CONTRACT) {
+        throw new Error(`The server gave settings of contract ${showContract(data?.contract).slice(0, 50)}: this page reads contract ${CONTRACT}. Run the server and the page on the same version of BI Components.`);
+      }
+      const { contract, ...settings } = data;
+      return settings;
+    },
+    async ask(question, { onEvent, signal, body = {} } = {}) {
+      const response = await call('/ask', { method: 'POST', signal, headers: { accept: 'text/event-stream' }, json: { ...body, ...question, contract: CONTRACT } });
+      if (!response.ok) {
+        const detail = response.status === 404 ? null : await response.json().then((data) => data?.detail, () => null);
+        throw Object.assign(new Error(response.status === 404 ? words.noModel : response.status < 500 && typeof detail === 'string' ? detail : words.failed), { status: response.status });
+      }
+      return readAnswer(response, onEvent, words);
+    },
+  };
+}
+
+// --- the cards of a page of artifacts or of skills ---
+
+// The components an outline draws, by the kind of their glyph; the others (filters, sources, outputs) are not drawn
+const OUTLINE_KINDS = {
+  'score-card': 'kpi', 'line-chart': 'line', 'area-chart': 'line', 'bar-chart': 'bar', 'bar-chart-grid': 'bar',
+  'histogram-chart': 'bar', 'waterfall-chart': 'bar', 'funnel-chart': 'bar', 'pie-chart': 'pie', 'doughnut-chart': 'pie',
+  'scatter-chart': 'scatter', 'data-table': 'table', 'heatmap-chart': 'table', 'measures-explorer': 'table', 'bi-markdown': 'text',
+};
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+const TAG = /<(\/?)([a-zA-Z][^\s/>]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
+
+// The outline of a dashboard, drawn on its card: its first `rows` rows, each the kinds of its components (kpi, line,
+// bar, pie, scatter, table, text), as layout.css lays them out (a <bi-row>, consecutive score cards on one row; the
+// first panel of a <tab-group>). Read from its HTML, with no DOM: no query, no frame, in a browser or Node.
+export function artifactOutline(html, { rows = 4, perRow = 4 } = {}) {
+  const text = String(html || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+  const found = [];
+  const stack = [];
+  let run = null;   // consecutive score cards share a row: { depth, row }
+  const start = (tag) => {
+    const parent = stack.at(-1);
+    let hidden = Boolean(parent?.hidden);
+    if (parent?.tag === 'tab-group') {   // a tab group shows its first panel: what the others hold is not drawn
+      parent.panels += 1;
+      hidden = hidden || parent.panels > 1;
+    }
+    const row = stack.findLast((entry) => entry.row !== null)?.row;
+    const kind = OUTLINE_KINDS[tag];
+    const running = run !== null && run.depth === stack.length ? run : null;
+    run = null;
+    if (kind && !hidden) {
+      if (row) { row.push(kind); }
+      else if (running && kind === 'kpi') { running.row.push(kind); run = running; }
+      else {
+        found.push([kind]);
+        run = kind === 'kpi' ? { depth: stack.length, row: found.at(-1) } : null;
+      }
+    }
+    if (VOID.has(tag)) { return; }
+    const entry = { tag, hidden, panels: 0, row: null };
+    if (tag === 'bi-row' && !hidden) {
+      entry.row = [];
+      found.push(entry.row);
+    }
+    stack.push(entry);
+  };
+  for (const [, closing, name, attributes] of text.matchAll(TAG)) {
+    const tag = name.toLowerCase();
+    if (closing) {
+      if (stack.some((entry) => entry.tag === tag)) {
+        while (stack.pop().tag !== tag) { /* closed with it */ }
+      }
+      continue;
+    }
+    start(tag);
+    if (/\/\s*$/.test(attributes) && !VOID.has(tag) && stack.at(-1)?.tag === tag) {
+      stack.pop();
+    }
+  }
+  return found.filter((row) => row.length).map((row) => row.slice(0, perRow)).slice(0, rows);
+}
+
+const GLYPHS = {
+  kpi: '<i><b></b><s></s></i>',
+  line: '<svg viewBox="0 0 40 20" preserveAspectRatio="none"><path d="M1 16 9 11l7 3 8-8 7 4 8-7"/></svg>',
+  bar: '<svg viewBox="0 0 40 20" preserveAspectRatio="none"><rect x="2" y="9" width="6" height="11"/><rect x="11" y="4" width="6" height="16"/><rect x="20" y="11" width="6" height="9"/><rect x="29" y="6" width="6" height="14"/></svg>',
+  pie: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 2a8 8 0 0 1 7.6 10.5L10 10z"/></svg>',
+  scatter: '<svg viewBox="0 0 40 20"><circle cx="6" cy="14" r="1.8"/><circle cx="14" cy="9" r="1.8"/><circle cx="21" cy="12" r="1.8"/><circle cx="28" cy="6" r="1.8"/><circle cx="34" cy="8" r="1.8"/></svg>',
+  table: '<i><s></s><s></s><s></s></i>',
+  text: '<i><s></s><s></s></i>',
+};
+
+// The thumbnail of a dashboard: its outline (artifactOutline), a glyph per component, in .bic-thumb; a bar and a
+// line when it has none
+export const thumbnailHtml = (outline) => `<span class="bic-thumb" aria-hidden="true">${(outline?.length ? outline : [['bar'], ['line']]).map((row) =>
+  `<span class="bic-thumb-row"${row.every((kind) => kind === 'kpi') ? ' data-kpis' : ''}>${row.map((kind) => `<span class="bic-glyph" data-kind="${escapeHtml(GLYPHS[kind] ? kind : 'bar')}">${GLYPHS[kind] || GLYPHS.bar}</span>`).join('')}</span>`).join('')}</span>`;
+
+const smallsHtml = (details) => (details || []).filter(Boolean).map((detail) => `<small>${escapeHtml(detail)}</small>`).join('');
+
+// The card of an artifact, for a grid of them (<ul class="bic-cards">): a <li class="bic-card"> whose button
+// (data-action="open-artifact", data-id, data-version) holds its thumbnail, its title, its `tags` (the kinds of its
+// outputs...) and its `details` (where it comes from, its date...), all text; `foot`: HTML of yours under it (a
+// button of its own). `artifact`: { id, version, title, outline } (or its `html`, read by artifactOutline).
+export function artifactCardHtml(artifact, { action = 'open-artifact', tags = [], details = [], foot = '', texts = {} } = {}) {
+  const words = { ...TEXTS, ...texts };
+  const outline = artifact.outline ?? (typeof artifact.html === 'string' ? artifactOutline(artifact.html) : null);
+  return `<li class="bic-card"><button type="button" class="bic-card-open" data-action="${escapeHtml(action)}" data-id="${escapeHtml(artifact.id)}"${artifact.version != null ? ` data-version="${escapeHtml(artifact.version)}"` : ''}>
+    ${thumbnailHtml(outline)}<span class="bic-card-text"><b>${escapeHtml(artifact.title || words.card)}</b>${tags.length ? `<span class="bic-card-tags">${tags.map((tag) => `<span class="bic-card-tag">${escapeHtml(tag)}</span>`).join('')}</span>` : ''}${smallsHtml(details)}</span>
+  </button>${foot ? `<div class="bic-card-foot">${foot}</div>` : ''}</li>`;
+}
+
+// The card of a skill: its name, its description, its `details` (text); `foot` as for an artifact. The button:
+// .bic-card-skill, data-action="open-skill", data-id.
+export function skillCardHtml(skill, { action = 'open-skill', details = [], foot = '' } = {}) {
+  return `<li class="bic-card"><button type="button" class="bic-card-open bic-card-skill" data-action="${escapeHtml(action)}" data-id="${escapeHtml(skill.id)}">
+    <b>${escapeHtml(skill.name)}</b><span class="bic-card-description">${escapeHtml(skill.description || '')}</span>${smallsHtml(details)}
+  </button>${foot ? `<div class="bic-card-foot">${foot}</div>` : ''}</li>`;
 }
 
 // The dashboards of a conversation: each artifact (id), with its versions in the order they were saved
@@ -338,10 +554,11 @@ export function artifactsOf(conversation) {
 }
 
 // The calls of the model, one line each: what it sent (never the HTML, shown by the visual or the panel) and what came back
-export function toolCallsHtml(calls) {
+export function toolCallsHtml(calls, texts = {}) {
+  const words = { ...TEXTS, ...texts };
   const names = Array.from(new Set(calls.map((call) => call.name))).join(', ');
   const refused = calls.filter((call) => call.error).length;
-  return `<bi-tool-calls><details><summary>${calls.length} ${calls.length === 1 ? 'call' : 'calls'}: ${escapeHtml(names)}${refused ? ` (${refused} refused)` : ''}</summary><ol>${calls.map((call) =>
+  return `<bi-tool-calls><details><summary>${calls.length} ${escapeHtml(calls.length === 1 ? words.call : words.calls)}: ${escapeHtml(names)}${refused ? ` (${escapeHtml(fill(words.refused, { count: refused }))})` : ''}</summary><ol>${calls.map((call) =>
     `<li${call.error ? ' data-error' : ''}><b>${escapeHtml(call.name)}</b>${call.input ? `<code>${escapeHtml(call.input)}</code>` : ''}<code>${escapeHtml(call.output)}</code></li>`).join('')}</ol></details></bi-tool-calls>`;
 }
 
@@ -349,52 +566,63 @@ export function toolCallsHtml(calls) {
 const thinkingHtml = (text, label) =>
   `<bi-thinking><details><summary>${escapeHtml(label)}</summary><div class="bic-thinking-text">${textHtml(text)}</div></details></bi-thinking>`;
 
-// `settings`:
-//   - api: the address of the endpoints (`<api>/ask`, `<api>/queries`); or ask(request, { onEvent, signal }) and
-//     resolveQuery(spec): `onEvent(event)` for each event of the answer as it streams (optional), `signal` aborts it
-//     (the Stop button);
+// `settings` (all optional; the full list, with the routes: docs/reference/generative-ai.md#createchat):
+//   - api: the address of the routes of bi_components.chat (`<api>/ask`, `<api>/queries`, `<api>/conversations`...);
+//     or ask(question, { onEvent, signal }) and resolveQuery(spec) of your own: `question` is { contract, question,
+//     history, model? }, `onEvent(event)` gets each event of the answer as it streams, `signal` aborts it (Stop);
+//   - request(url, { json, headers, ...init }): sends every request of the chat (ask, the queries of the panel, the
+//     conversations, the artifacts, the skills), and returns the fetch Response: the one place for the headers, a
+//     token, the settings of a host (defaultRequest by default);
 //   - body(): what goes with each question and each query besides them (who is looking, the engine...);
 //   - conversation: the one shown first, { id, title, messages, history }; a new one by default;
-//   - visual: the options of mountVisual (resources, lang, theme); dashboard: those of the panel's embedDashboard;
-//   - state(artifact, current): the state a live dashboard opens with;
-//   - texts: the words of the interface (TEXTS); status, note: the line of the composer, the line under it (HTML);
-//     connected: the dot of the status in green;
-//   - models: the names of the models a person chooses from, the first by default: a selector in place of the status,
-//     whose choice stays with the conversation (`conversation.model`) and goes with each question (`model`);
+//   - visual: the options of mountVisual (resources, lang, theme, components, bundle); dashboard: those of the
+//     panel's embedDashboard; state(artifact, current): the state a live dashboard opens with;
+//   - texts: the words of the interface, the panel's included (TEXTS); status, note: the line of the composer, the
+//     line under it (HTML); connected: the dot of the status in green;
+//   - models: the names of the models of the server, the first by default: with several, a selector in place of the
+//     status, whose choice stays with the conversation (`conversation.model`) and goes with each question (`model`);
+//     with one, its name as the status; with none, texts.offline;
 //   - sidebar: true for a sidebar before the thread: New chat, the conversations of the person (open, rename,
-//     delete; saved after each answer), their artifacts and their skills, from <api> (or { api } for another
-//     address); the conversations in the browser when the server keeps none. Collapsed on a narrow screen: a button
-//     of the header opens it, another starts a new chat. Without it, no sidebar: a page with its own list of
-//     conversations starts one with chat.newChat() and opens one with chat.open(conversation);
-//   - onSubmit(question): false to keep the question (a dialog of your own); onNewChat(), onRetry(message),
-//     onAnswer(conversation), onWide(wide), onOpen(conversation): your hooks.
-// Returns the chat: { root, main, header, title, thread, composer, panel, sidebar, conversation, open, newChat, send,
-// showArtifact, setTheme, toast, render, destroy }.
+//     delete), their artifacts and their skills, from <api> (or { api, storageKey }: another address, the key of
+//     the conversations kept in the browser when the server keeps none). Collapsed on a narrow screen: a button of
+//     the header opens it, another starts a new chat. Without it, the shell is yours: chat.newChat(),
+//     chat.open(conversation), chat.openConversation(id), chat.showArtifact(id, version), chat.client;
+//   - save: whether each conversation is saved after each answer (the server, or the browser when it keeps none):
+//     with the sidebar by default;
+//   - onSubmit(question): false to keep the question (a dialog of your own); onNewChat() (in place of a new chat),
+//     onRetry(message) (a Retry button under each answer), onAnswer(conversation, message),
+//     onSave(conversation) (it is saved), onOpen(conversation), onWide(wide), onView(id) (the view of the panel).
+// Returns the chat: { root, main, header, title, thread, composer, panel, sidebar, client, conversations (the store
+// in use), conversation, asking, open,
+// openConversation, newChat, send, save, showArtifact, setSidebar, setPanel, setWide, setTheme, toast, copy, render,
+// destroy }.
 export function createChat(root, settings = {}) {
   if ('newChatButton' in settings) {
     throw new TypeError('createChat: newChatButton is gone, and so is the + of the composer (it read as attaching a file). New chat is at the top of the sidebar: sidebar: true. A page with its own list of conversations starts one with chat.newChat().');
+  }
+  if ('labels' in settings) {
+    throw new TypeError('createChat: labels is gone: put the words of the panel in texts, with those of the thread (texts: { empty, emptyText, codeText, preview, code... }, see TEXTS).');
   }
   const texts = { ...TEXTS, ...settings.texts };
   const view = root.ownerDocument.defaultView;
   const narrowQuery = view.matchMedia(settings.narrow || '(max-width: 920px)');
   const narrow = () => narrowQuery.matches;
   const body = () => (typeof settings.body === 'function' ? settings.body() : settings.body || {});
-  const api = settings.api === undefined ? null : String(settings.api).replace(/\/$/, '');
+  const clean = (address) => String(address).replace(/\/$/, '');
+  const api = settings.api === undefined ? null : clean(settings.api);
   // Every request of the page to its server goes through here: what each must carry (headers, fields of the
-  // body) is added in this one place. `json`: a body, sent as JSON.
-  const request = (url, { json, headers, ...init } = {}) => fetch(url, {
-    credentials: 'same-origin',
-    ...init,
-    headers: { ...(json !== undefined ? { 'content-type': 'application/json' } : {}), ...headers },
-    ...(json !== undefined ? { body: JSON.stringify(json) } : {}),
-  });
-  const ask = settings.ask || (api !== null && (async (question, { onEvent, signal } = {}) => {
-    const response = await request(`${api}/ask`, { method: 'POST', signal, headers: { accept: 'text/event-stream' }, json: { ...body(), ...question } });
-    if (!response.ok) {
-      throw new Error(response.status === 404 ? texts.noModel : texts.failed);
-    }
-    return readAnswer(response, onEvent);
-  }));
+  // body) is added in this one place
+  const request = settings.request ?? defaultRequest;
+  if (typeof request !== 'function') {
+    throw new TypeError('createChat: request is a function request(url, { json, headers, ...init }) that returns a Response (defaultRequest by default)');
+  }
+  // The client of the routes: the conversations, the artifacts and the skills at the address of the sidebar (that of
+  // the chat by default); ask at that of the chat
+  const sidebarOn = Boolean(settings.sidebar);
+  const clientApi = settings.sidebar?.api !== undefined ? clean(settings.sidebar.api) : api;
+  const client = clientApi !== null ? createClient({ api: clientApi, request, texts }) : null;
+  const asking = api === null ? null : api === clientApi ? client : createClient({ api, request, texts });
+  const ask = settings.ask || (asking && ((question, options = {}) => asking.ask(question, { ...options, body: body() })));
   // The queries of the panel say which saved artifact they are the figures of (`artifact`: {id, version}), for the
   // measures of the server (query_origin() in Python), never for access
   const resolveQuery = settings.resolveQuery || (api !== null ? (spec, { artifact } = {}) => httpResolver(`${api}/queries`, {
@@ -402,15 +630,27 @@ export function createChat(root, settings = {}) {
     fetch: (url, init) => request(url, init),
   })(spec) : null);
   const fresh = () => ({ id: newId(), title: texts.title, messages: [], history: [], live: true });
-  // The sidebar: its address (that of the chat by default), or none (the conversations in the browser only)
-  const sidebarOn = Boolean(settings.sidebar);
-  const sidebarApi = !sidebarOn ? null : settings.sidebar.api !== undefined ? String(settings.sidebar.api).replace(/\/$/, '') : api;
-  // The models to choose from: a selector, when there are several
-  const models = Array.isArray(settings.models) && settings.models.length > 1 ? settings.models.map(String) : null;
+  // Where the conversations are saved: the server, or the browser when it keeps none (404) or there is no server
+  const saving = settings.save ?? sidebarOn;
+  const browser = () => browserConversations(view.localStorage, settings.sidebar?.storageKey || 'bic-chat-conversations', { texts });
+  let store = client ? client.conversations : browser();
+  const toBrowser = (error) => {
+    if (error?.status === 404 && store.where === 'server') {
+      store = browser();
+      return true;
+    }
+    return false;
+  };
+  // The models of the server: a selector when there are several, the name of the one as the status
+  const named = Array.isArray(settings.models) ? settings.models.map(String) : null;
+  const models = named && named.length > 1 ? named : null;
   const modelOf = (conversation) => (models?.includes(conversation.model) ? conversation.model : models?.[0]);
+  const connected = settings.connected ?? Boolean(named?.length);
   const statusHtml = models
     ? `<i></i><select class="bic-chat-model" aria-label="${escapeHtml(texts.model)}">${models.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('')}</select>`
-    : settings.status ?? escapeHtml(texts.status);
+    : named ? `<i></i>${escapeHtml(named[0] ?? texts.offline)}`
+      : settings.status ?? escapeHtml(texts.status);
+
 
   root.classList.add('bic-chat');
   root.dataset.panel = 'closed';
@@ -451,9 +691,9 @@ export function createChat(root, settings = {}) {
   <div class="bic-chat-scroll"><bi-conversation class="bic-chat-thread"></bi-conversation></div>
   <div class="bic-chat-composer-wrap">
     <form class="bic-chat-composer">
-      <textarea rows="1" placeholder="${escapeHtml(texts.placeholder)}" aria-label="${escapeHtml(texts.placeholder.replace(/\.+$/, ''))}"></textarea>
+      <textarea rows="1" placeholder="${escapeHtml(texts.placeholder)}" aria-label="${escapeHtml(texts.placeholder.replace(/[.…]+$/, ''))}"></textarea>
       <div class="bic-chat-composer-bar">
-        <span class="bic-chat-status"${settings.connected ? ' data-connected' : ''}>${statusHtml}</span>
+        <span class="bic-chat-status"${connected ? ' data-connected' : ''}>${statusHtml}</span>
         <button type="submit" class="bic-chat-send" title="${escapeHtml(texts.send)}" aria-label="${escapeHtml(texts.send)}" disabled>${icon('send', 18, 2.25)}</button>
         <button type="button" class="bic-chat-send bic-chat-stop" data-action="stop" title="${escapeHtml(texts.stop)}" aria-label="${escapeHtml(texts.stop)}" hidden>${icon('stop', 18)}</button>
       </div>
@@ -472,8 +712,10 @@ export function createChat(root, settings = {}) {
 
   const chat = {
     root, main: $('.bic-chat-main'), header: $('.bic-chat-header'), title: $('.bic-chat-title'), thread, composer: form,
-    sidebar: $('.bic-chat-sidebar'), conversation: settings.conversation || fresh(), asking: false, visuals: [], theme: settings.visual?.theme || 'light',
+    sidebar: $('.bic-chat-sidebar'), client, conversation: settings.conversation || fresh(), asking: false, visuals: [], theme: settings.visual?.theme || 'light',
   };
+  // A frozen visual: its frame titled, in the theme of the chat
+  const visualOptions = (part) => ({ ...settings.visual, title: part.title || texts.visual, theme: chat.theme });
   // conversation id -> { id, index } of the dashboard in the panel (its last one by default), or { alone }: an
   // artifact opened from the sidebar that is in no conversation
   const selected = new Map();
@@ -483,7 +725,7 @@ export function createChat(root, settings = {}) {
     resolveQuery: resolveQuery || undefined,
     options: settings.dashboard,
     state: settings.state,
-    labels: settings.labels,
+    labels: Object.fromEntries(PANEL_TEXTS.map((name) => [name, texts[name]])),
     onCopy: copy,
     onVersion(artifact, index) {
       selected.set(chat.conversation.id, { id: artifact.id, index });
@@ -536,24 +778,21 @@ export function createChat(root, settings = {}) {
         while (parts[index + 1]?.type === 'tool') {
           calls.push(parts[++index]);
         }
-        html.push(toolCallsHtml(calls));
+        html.push(toolCallsHtml(calls, texts));
       }
       else if (part.type === 'visual') {
         html.push(`<bi-visual>${part.title ? `<figcaption>${escapeHtml(part.title)}</figcaption>` : ''}<div data-visual="${visuals.length}"></div></bi-visual>`);
         visuals.push(part);
       }
       else if (part.type === 'artifact') {
-        html.push(`<bi-artifact-card><button type="button" data-action="show-artifact" data-id="${escapeHtml(part.id)}" data-version="${escapeHtml(part.version)}">
-          <span class="bic-artifact-card-icon">${icon('dashboard', 20, 1.5)}</span>
-          <span class="bic-artifact-card-text"><b>${escapeHtml(part.title)}</b><small>${escapeHtml(texts.card)} · ${escapeHtml(texts.version)} ${escapeHtml(part.version)}</small></span>
-          <span class="bic-artifact-card-open">${escapeHtml(texts.open)}</span></button></bi-artifact-card>`);
+        html.push(cardHtml(part));
       }
     }
     html.push(actionsHtml(number));
     element.innerHTML = html.join('');
     // Mounted once the element is in the page (embedDashboard writes its frame there)
     element.mountVisuals = () => visuals.forEach((part, index) => {
-      chat.visuals.push(mountVisual(element.querySelector(`[data-visual="${index}"]`), part, { ...settings.visual, theme: chat.theme }));
+      chat.visuals.push(mountVisual(element.querySelector(`[data-visual="${index}"]`), part, visualOptions(part)));
     });
     return element;
   }
@@ -657,7 +896,7 @@ export function createChat(root, settings = {}) {
       if (last?.kind === 'tool' && last.live) {
         last.live = false;
         const line = root.ownerDocument.createElement('div');
-        line.innerHTML = toolCallsHtml(last.calls);
+        line.innerHTML = toolCallsHtml(last.calls, texts);
         last.node.replaceWith(last.node = line.firstElementChild);
       }
       if (!kind) {
@@ -678,7 +917,7 @@ export function createChat(root, settings = {}) {
       }
       else if (kind === 'visual') {
         const node = add(`<bi-visual>${part.title ? `<figcaption>${escapeHtml(part.title)}</figcaption>` : ''}<div></div></bi-visual>`);
-        chat.visuals.push(mountVisual(node.lastElementChild, part, { ...settings.visual, theme: chat.theme }));
+        chat.visuals.push(mountVisual(node.lastElementChild, part, visualOptions(part)));
         segment = { kind, node, part };
       }
       else {
@@ -902,7 +1141,7 @@ export function createChat(root, settings = {}) {
       if (!ask) {
         throw new Error(texts.noModel);
       }
-      const asked = { question, history: conversation.history || [], ...(models ? { model: (conversation.model = modelOf(conversation)) } : {}) };
+      const asked = { contract: CONTRACT, question, history: conversation.history || [], ...(models ? { model: (conversation.model = modelOf(conversation)) } : {}) };
       const answer = await ask(asked, { onEvent: pending.live.event, signal: controller.signal });
       conversation.history = answer.history;
       if (conversation.title === texts.title && answer.title) {
@@ -949,25 +1188,77 @@ export function createChat(root, settings = {}) {
       }
     }
     settings.onAnswer?.(conversation, message);
-    sidebar?.save(conversation);
+    if (saving) {
+      save(conversation);
+    }
     return message;
   }
 
-  // --- the sidebar: New chat, the conversations, the artifacts, the skills ---
+  // --- the conversations: opened by their id, saved after each answer ---
+
+  // The conversation `id`, from the server (or the browser, when it keeps none), opened in the thread
+  async function openConversation(id) {
+    if (chat.conversation.id === id) {
+      return chat.conversation;
+    }
+    let conversation;
+    try {
+      conversation = await store.open(id);
+    }
+    catch (error) {
+      if (!toBrowser(error)) { throw error; }
+      conversation = await store.open(id);
+    }
+    open(conversation);
+    return conversation;
+  }
+
+  // Saved as the page holds it (savedConversation), then onSave(conversation): true, or false when it could not be
+  // (a toast says why)
+  async function save(conversation = chat.conversation) {
+    if (!conversation.messages.length) { return false; }
+    const kept = savedConversation(conversation);
+    try {
+      await store.save(conversation.id, kept);
+    }
+    catch (error) {
+      if (!toBrowser(error)) {
+        toast(error.message || texts.notSaved);
+        return false;
+      }
+      return save(conversation);
+    }
+    sidebar?.saved(conversation);
+    settings.onSave?.(conversation);
+    return true;
+  }
+
+  // A saved artifact in the panel: its version in the conversation on screen, else read from the server
+  // (client.artifacts.open) and shown alone
+  async function showArtifact(id, version) {
+    const versions = artifactsOf(chat.conversation).get(id);
+    const found = version === undefined || version === null ? versions?.at(-1) : versions?.find((one) => one.version === Number(version));
+    if (found) {
+      actions['show-artifact']({ dataset: { id, version: String(found.version) } });
+      return found;
+    }
+    if (!client) {
+      throw new Error(`createChat: the artifact ${id} is not in the conversation, and there is no api to read it from`);
+    }
+    const saved = await client.artifacts.open(id, version);
+    const alone = { type: 'artifact', id: saved.id, version: saved.version, title: saved.title, html: saved.html };
+    selected.set(chat.conversation.id, { alone });
+    root.dataset.panel = 'open';
+    if (panel.view !== 'preview') { panel.setView('preview'); }
+    renderPanel();
+    return alone;
+  }
+
+  // --- the sidebar: New chat, the conversations, the artifacts, the skills (createClient) ---
 
   function mountSidebar() {
     const nav = $('.bic-chat-sidebar');
     const dialog = $('.bic-chat-skill');
-    const call = (path, init) => request(`${sidebarApi}${path}`, init);
-    const json = async (response) => {
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : `The server answered ${response.status}`), { status: response.status });
-      }
-      return data;
-    };
-    const browser = () => browserConversations(view.localStorage, settings.sidebar.storageKey || 'bic-chat-conversations');
-    let store = sidebarApi !== null ? serverConversations(call) : browser();
     const lists = { conversations: { items: [], cursor: null }, artifacts: { items: [], cursor: null }, skills: { items: [], cursor: null } };
     let editing = null;      // the id of the conversation being renamed
     let confirming = null;   // the id of the conversation whose deletion is asked
@@ -1013,20 +1304,19 @@ export function createChat(root, settings = {}) {
     // artifacts or the skills are not shown)
     async function load(name, more = false) {
       const list = lists[name];
+      const cursor = more ? list.cursor : null;
       try {
-        const page = name === 'conversations' ? await store.list(more ? list.cursor : null)
-          : await call(`/${name}${more && list.cursor ? `?cursor=${encodeURIComponent(list.cursor)}` : ''}`).then(json);
+        const page = name === 'conversations' ? await store.list({ cursor }) : await client[name].list(name === 'artifacts' ? { cursor } : undefined);
         list.items = more ? [...list.items, ...page[name]] : page[name];
         list.cursor = page.next_cursor || null;
         part(`[data-section="${name}"]`).hidden = false;
         note(name, '');
       }
       catch (error) {
-        if (error.status === 404 && name === 'conversations' && store.where === 'server') {
-          store = browser();
+        if (name === 'conversations' && toBrowser(error)) {
           return load(name);
         }
-        if (error.status === 404 || name !== 'conversations' && sidebarApi === null) {
+        if (error.status === 404) {
           part(`[data-section="${name}"]`).hidden = true;
           return null;
         }
@@ -1050,14 +1340,6 @@ export function createChat(root, settings = {}) {
     }
     const closeOnNarrow = () => { if (narrow()) { setSidebar(false, { focus: false }); } };
 
-    async function openConversation(id) {
-      if (chat.conversation.id !== id) {
-        const conversation = await store.get(id);
-        open(conversation);
-      }
-      closeOnNarrow();
-    }
-
     function startEditing(id) {
       editing = id;
       confirming = null;
@@ -1073,7 +1355,7 @@ export function createChat(root, settings = {}) {
         const title = field.value.replace(/\s+/g, ' ').trim().slice(0, 200);
         const item = lists.conversations.items.find((one) => one.id === id);
         if (keep && title && item && title !== item.title) {
-          const renamed = await attempt(() => store.rename(id, title));
+          const renamed = await attempt(() => store.rename(id, title).then(() => true));
           if (renamed !== null) {
             item.title = title;
             if (chat.conversation.id === id) {
@@ -1092,8 +1374,11 @@ export function createChat(root, settings = {}) {
       field.addEventListener('blur', () => finish(true));
     }
 
-    const actions = {
-      'open-conversation': (target) => attempt(() => openConversation(target.dataset.id)),
+    const sidebarActions = {
+      'open-conversation': (target) => attempt(async () => {
+        await openConversation(target.dataset.id);
+        closeOnNarrow();
+      }),
       'rename-conversation': (target) => startEditing(target.dataset.id),
       'delete-conversation': (target) => {
         confirming = target.dataset.id;
@@ -1108,7 +1393,7 @@ export function createChat(root, settings = {}) {
       'confirm-delete': async (target) => {
         const id = target.dataset.id;
         confirming = null;
-        const removed = await attempt(() => store.remove(id).then(() => true));
+        const removed = await attempt(() => store.delete(id).then(() => true));
         if (removed) {
           lists.conversations.items = lists.conversations.items.filter((item) => item.id !== id);
           if (chat.conversation.id === id) {
@@ -1126,26 +1411,22 @@ export function createChat(root, settings = {}) {
       more: (target) => load(target.dataset.more, true),
       // An artifact: in its conversation when the server says which one holds it, else alone in the panel
       'open-saved-artifact': (target) => attempt(async () => {
-        const { id, conversation } = target.dataset;
+        const { id, conversation, version } = target.dataset;
         if (conversation) {
           await openConversation(conversation);
           const versions = artifactsOf(chat.conversation).get(id);
           if (versions?.length) {
-            chat.showArtifact(id, (versions.find((one) => String(one.version) === target.dataset.version) || versions.at(-1)).version);
+            await showArtifact(id, (versions.find((one) => String(one.version) === version) || versions.at(-1)).version);
             closeOnNarrow();
             return;
           }
         }
-        const saved = await call(`/artifacts/${encodeURIComponent(id)}`).then(json);
-        selected.set(chat.conversation.id, { alone: { type: 'artifact', id: saved.id, version: saved.version, title: saved.title, html: saved.html } });
-        root.dataset.panel = 'open';
-        if (panel.view !== 'preview') { panel.setView('preview'); }
-        renderPanel();
+        await showArtifact(id);
         closeOnNarrow();
       }),
       // A skill: its name, its description and its instructions, to read
       'open-skill': (target) => attempt(async () => {
-        const skill = await call(`/skills/${encodeURIComponent(target.dataset.id)}`).then(json);
+        const skill = await client.skills.open(target.dataset.id);
         dialog.querySelector('h2').textContent = skill.name;
         dialog.querySelector('.bic-chat-skill-description').textContent = skill.description || '';
         dialog.querySelector('.bic-chat-skill-body').innerHTML = textHtml(skill.body || '');
@@ -1156,12 +1437,16 @@ export function createChat(root, settings = {}) {
     };
 
     return {
-      actions,
+      actions: sidebarActions,
       load() {
         load('conversations');
-        if (sidebarApi !== null) {
+        if (client) {
           load('artifacts');
           load('skills');
+        }
+        else {
+          part('[data-section="artifacts"]').hidden = true;
+          part('[data-section="skills"]').hidden = true;
         }
       },
       // The conversation on screen, highlighted
@@ -1170,16 +1455,13 @@ export function createChat(root, settings = {}) {
           button.setAttribute('aria-current', button.dataset.id === chat.conversation.id ? 'page' : 'false');
         }
       },
-      // After each answer: saved, first in the list; the artifacts again, when it saved one
-      async save(conversation) {
-        if (!conversation.messages.length) { return; }
-        const kept = await attempt(() => store.save(conversation.id, savedConversation(conversation)).then(() => true));
-        if (!kept) { return; }
+      // A conversation saved: first in the list; the artifacts again, when it saved one
+      saved(conversation) {
         const items = lists.conversations.items.filter((item) => item.id !== conversation.id);
         lists.conversations.items = [{ id: conversation.id, title: conversation.title }, ...items];
         note('conversations', '');
         render('conversations');
-        if (sidebarApi !== null && !part('[data-section="artifacts"]').hidden && artifactsOf(conversation).size) {
+        if (client && store.where === 'server' && !part('[data-section="artifacts"]').hidden && artifactsOf(conversation).size) {
           load('artifacts');
         }
       },
@@ -1268,9 +1550,9 @@ export function createChat(root, settings = {}) {
     setWide,
     render: () => { renderThread(); renderPanel(); },
     renderPanel,
-    showArtifact(id, version) {
-      actions['show-artifact']({ dataset: { id, version: String(version) } });
-    },
+    openConversation,
+    save,
+    showArtifact,
     // Pushed to the running dashboards: no reload, no flicker, no query
     setTheme(mode) {
       chat.theme = mode;
@@ -1287,6 +1569,8 @@ export function createChat(root, settings = {}) {
       root.replaceChildren();
     },
   });
+  // The store of the conversations in use: client.conversations, or the browser when the server keeps none
+  Object.defineProperty(chat, 'conversations', { get: () => store, enumerable: true });
   open(chat.conversation);
   sidebar?.load();
   return chat;

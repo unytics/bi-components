@@ -460,7 +460,7 @@ if (API_URL && !SITE) {
     await page.route('**/api/ask', (route) => {
       const body = JSON.parse(route.request().postData());
       asked.push(body);
-      return route.fulfill({ json: { parts: [{ type: 'text', text: `Answer ${asked.length}.` }], history: [...body.history, { role: 'user', content: body.question }], title: body.title ? 'Revenue by country' : body.question } });
+      return route.fulfill({ json: { contract: 2, parts: [{ type: 'text', text: `Answer ${asked.length}.` }], history: [...body.history, { role: 'user', content: body.question }], title: body.title ? 'Revenue by country' : body.question } });
     });
     await page.route('**/api/me/conversations/*', (route) => {
       const method = route.request().method();
@@ -481,7 +481,7 @@ if (API_URL && !SITE) {
     await page.waitForFunction(() => document.querySelectorAll('[data-slot="mine"] .pg-recent').length === 1);
     await page.waitForTimeout(300);
     assert.equal(asked.length, 1);
-    assert.equal(asked[0].title, true);
+    assert.deepEqual([asked[0].title, asked[0].contract], [true, 2]);
     assert.equal(kept.length, 1);
     assert.deepEqual([kept[0].title, kept[0].source], ['Revenue by country', 'Sales overview']);
     const mine = page.locator('[data-slot="mine"] .pg-recent');
@@ -542,7 +542,7 @@ if (API_URL && !SITE) {
     assert.equal(await page.locator('.pg-chat').isHidden(), true);
     assert.equal(await page.locator('[data-action="artifacts"]').getAttribute('aria-current'), 'page');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'pg-library-title');
-    const cards = view.locator('.pg-art-card');
+    const cards = view.locator('.bic-card-open');
     assert.equal(await cards.count(), config.artifacts.length);
     assert.equal(await view.locator('#pg-art-mine').count(), 0);   // signed out: the examples only
     // The examples: a few certified, the others shared demos, each with « Request certification » (a note, no backend)
@@ -550,10 +550,10 @@ if (API_URL && !SITE) {
     assert.ok(certifiedCards.length >= 3 && certifiedCards.length < config.artifacts.length / 2);
     const certifiedSection = view.locator('[aria-labelledby="pg-art-certified"]');
     const demoSection = view.locator('[aria-labelledby="pg-art-demos"]');
-    assert.deepEqual(await certifiedSection.locator('.pg-art-text > b').allTextContents(), certifiedCards.map((card) => card.title));
+    assert.deepEqual(await certifiedSection.locator('.bic-card-text > b').allTextContents(), certifiedCards.map((card) => card.title));
     assert.equal(await certifiedSection.locator('.pg-certified').count(), certifiedCards.length);
     assert.equal(await certifiedSection.locator('[data-action="request-certification"]').count(), 0);
-    assert.equal(await demoSection.locator('.pg-art-card').count(), config.artifacts.length - certifiedCards.length);
+    assert.equal(await demoSection.locator('.bic-card-open').count(), config.artifacts.length - certifiedCards.length);
     assert.equal(await demoSection.locator('[data-action="request-certification"]').count(), config.artifacts.length - certifiedCards.length);
     await demoSection.locator('[data-action="request-certification"]').first().click();
     const note = page.locator('.pg-certify-dialog');
@@ -564,7 +564,7 @@ if (API_URL && !SITE) {
     assert.equal(new URL(page.url()).search, '?view=artifacts');
     const first = config.artifacts[0];
     assert.match(await cards.first().textContent(), new RegExp(`${first.title}\\s*from ${first.conversation.title}`));
-    assert.ok(await cards.first().locator('.pg-g').count() > 0);
+    assert.ok(await cards.first().locator('.bic-glyph').count() > 0);
     // The search: the titles that match, accents and case aside; none, said so; Escape clears it
     const search = view.locator('[data-slot="library-search"]');
     await search.fill('MONTHLY');
@@ -593,8 +593,8 @@ if (API_URL && !SITE) {
     assert.equal(await cards.count(), of('email').length);
     for (const text of await cards.locator('.pg-art-outputs').allTextContents()) { assert.ok(text.includes('Email'), text); }
     // The chips filter across the sections: certified and demo cards of that output, each in its section
-    assert.equal(await certifiedSection.locator('.pg-art-card').count(), of('email', certifiedCards).length);
-    assert.equal(await demoSection.locator('.pg-art-card').count(), of('email').length - of('email', certifiedCards).length);
+    assert.equal(await certifiedSection.locator('.bic-card-open').count(), of('email', certifiedCards).length);
+    assert.equal(await demoSection.locator('.bic-card-open').count(), of('email').length - of('email', certifiedCards).length);
     assert.ok(of('email', certifiedCards).length > 0 && of('email').length > of('email', certifiedCards).length);
     assert.equal(await view.locator('[data-slot="library-count"]').textContent(), `${of('email').length} of ${config.artifacts.length} artifacts`);
     // With the search: both, and the counts of the chips are those of the titles that match
@@ -629,8 +629,8 @@ if (API_URL && !SITE) {
     assert.equal(await cards.count(), config.artifacts.length);
     // By the keyboard: a card opens its conversation, the dashboard in the panel (past the chips)
     await search.fill('slack');
-    for (let step = 0; step < 10 && !await page.evaluate(() => document.activeElement.classList.contains('pg-art-card')); step++) { await page.keyboard.press('Tab'); }
-    assert.equal(await page.evaluate(() => document.activeElement.classList.contains('pg-art-card')), true);
+    for (let step = 0; step < 10 && !await page.evaluate(() => document.activeElement.classList.contains('bic-card-open')); step++) { await page.keyboard.press('Tab'); }
+    assert.equal(await page.evaluate(() => document.activeElement.classList.contains('bic-card-open')), true);
     await page.keyboard.press('Enter');
     const slack = config.artifacts.find((card) => card.title.toLowerCase().includes('slack'));
     await page.waitForFunction((id) => new URLSearchParams(location.search).get('c') === id, slack.conversation.id, { timeout: 10000 });
@@ -670,11 +670,11 @@ if (API_URL && !SITE) {
     await signed.route('**/api/me/conversations/c-ana', (route) => route.fulfill({ json: { id: 'c-ana', title: 'Revenue by country', messages: [
       { role: 'user', text: 'Revenue by country?' }, { role: 'assistant', parts: [{ type: 'text', text: 'Here it is.' }, draft, mine] }], history: [], engine: null, mine: true } }));
     await signed.goto(`${API_URL}/?view=artifacts`);
-    const yours = signed.locator('[aria-labelledby="pg-art-mine"] .pg-art-card');
+    const yours = signed.locator('[aria-labelledby="pg-art-mine"] .bic-card-open');
     await yours.first().waitFor({ timeout: 15000 });
     assert.deepEqual(tokens, ['Bearer fake-token']);
     assert.match(await yours.first().textContent(), /My revenue\s*Email\s*Excel\s*from Revenue by country\s*2 Dec 2026 · version 2/);
-    assert.equal(await signed.locator('[aria-labelledby="pg-art-certified"] .pg-art-card, [aria-labelledby="pg-art-demos"] .pg-art-card').count(), config.artifacts.length);
+    assert.equal(await signed.locator('[aria-labelledby="pg-art-certified"] .bic-card-open, [aria-labelledby="pg-art-demos"] .bic-card-open').count(), config.artifacts.length);
     assert.equal(await yours.first().locator('xpath=..').locator('[data-action="request-certification"]').count(), 1);
     await yours.first().click();
     await signed.locator('bi-artifact-panel', { hasText: 'My revenue' }).first().waitFor({ timeout: 15000 });
@@ -682,12 +682,12 @@ if (API_URL && !SITE) {
     assert.equal(await signed.locator('[data-slot="mine"] .pg-recent[aria-current="true"] span').textContent(), 'Revenue by country');
     // Back in the view: the draft of that conversation is a card too, its outputs read from its HTML; Slack keeps it
     await signed.locator('.pg-nav [data-action="artifacts"]').click();
-    const local = signed.locator('[aria-labelledby="pg-art-mine"] .pg-art-card', { hasText: 'My draft' });
+    const local = signed.locator('[aria-labelledby="pg-art-mine"] .bic-card-open', { hasText: 'My draft' });
     assert.match(await local.textContent(), /My draft\s*Email\s*Slack\s*from Revenue by country\s*(version \d+ · )?not saved yet/);
     await signed.locator('[data-slot="library-filter"] [data-output="slack"]').click();
-    assert.deepEqual(await yours.locator('.pg-art-text > b').allTextContents(), ['My draft']);
+    assert.deepEqual(await yours.locator('.bic-card-text > b').allTextContents(), ['My draft']);
     await signed.locator('[data-slot="library-filter"] [data-output="xlsx"]').click();
-    assert.deepEqual(await yours.locator('.pg-art-text > b').allTextContents(), ['My revenue']);
+    assert.deepEqual(await yours.locator('.bic-card-text > b').allTextContents(), ['My revenue']);
     assert.deepEqual([...page.problems, ...signed.problems], []);
     await signed.close();
   });
@@ -704,7 +704,7 @@ if (API_URL && !SITE) {
     await page.goto(`${API_URL}/?c=sales-overview`);
     await page.locator('.pg-nav [data-action="skills"]').click();
     const view = page.locator('[data-slot="skills"]');
-    await view.locator('.pg-skill-card').first().waitFor({ timeout: 10000 });
+    await view.locator('.bic-card-skill').first().waitFor({ timeout: 10000 });
     assert.equal(await page.locator('.pg-chat').isHidden(), true);
     assert.equal(await page.locator('[data-action="skills"]').getAttribute('aria-current'), 'page');
     assert.equal(new URL(page.url()).search, '?view=skills');
@@ -714,23 +714,23 @@ if (API_URL && !SITE) {
     assert.ok(demoIds.every((id) => id.startsWith('demo.')));
     assert.deepEqual(certified, ['pareto-analysis']);
     assert.ok(demos.length >= 1);
-    assert.deepEqual(await view.locator('[aria-labelledby="pg-skills-certified"] .pg-skill-card > b').allTextContents(), certified);
-    assert.deepEqual(await view.locator('[aria-labelledby="pg-skills-demos"] .pg-skill-card > b').allTextContents(), demos);
+    assert.deepEqual(await view.locator('[aria-labelledby="pg-skills-certified"] .bic-card-skill > b').allTextContents(), certified);
+    assert.deepEqual(await view.locator('[aria-labelledby="pg-skills-demos"] .bic-card-skill > b').allTextContents(), demos);
     assert.equal(await view.locator('#pg-skills-mine').count(), 0);
     assert.equal(await view.locator('[aria-labelledby="pg-skills-demos"] [data-action="request-certification"]').count(), demos.length);
     assert.equal(await view.locator('[aria-labelledby="pg-skills-certified"] [data-action="request-certification"]').count(), 0);
-    assert.match(await view.locator('.pg-skill-card').first().textContent(), /pareto-analysis\s*Find the few items[\s\S]*Updated \d+ \w+ \d{4}/);
+    assert.match(await view.locator('.bic-card-skill').first().textContent(), /pareto-analysis\s*Find the few items[\s\S]*Updated \d+ \w+ \d{4}/);
     // The search: names and descriptions; none, said so; Escape clears it
     const search = view.locator('[data-slot="skills-search"]');
     await search.fill('BLACK FRIDAY');
-    assert.deepEqual(await view.locator('.pg-skill-card > b').allTextContents(), ['promotion-impact']);
+    assert.deepEqual(await view.locator('.bic-card-skill > b').allTextContents(), ['promotion-impact']);
     assert.equal(await view.locator('[data-slot="skills-count"]').textContent(), `1 of ${config.skills.length} skills`);
     await search.fill('zzz');
     await view.locator('.pg-art-none', { hasText: 'No skill matches “zzz”.' }).waitFor({ timeout: 5000 });
     await search.press('Escape');
-    assert.equal(await view.locator('.pg-skill-card').count(), config.skills.length);
+    assert.equal(await view.locator('.bic-card-skill').count(), config.skills.length);
     // A certified skill: its markdown rendered (headings, lists, bold, code), no front matter, no Request certification
-    await view.locator('.pg-skill-card', { hasText: 'pareto-analysis' }).click();
+    await view.locator('.bic-card-skill', { hasText: 'pareto-analysis' }).click();
     const skillPage = view.locator('[data-slot="skill-page"]');
     await skillPage.locator('.pg-skill-body').waitFor({ timeout: 10000 });
     assert.equal(new URL(page.url()).search, '?view=skills&skill=pareto-analysis');
@@ -750,7 +750,7 @@ if (API_URL && !SITE) {
     // Back to the list; an unknown skill says so
     await skillPage.locator('[data-action="skills"]').click();
     assert.equal(new URL(page.url()).search, '?view=skills');
-    await view.locator('.pg-skill-card').first().waitFor({ timeout: 5000 });
+    await view.locator('.bic-card-skill').first().waitFor({ timeout: 5000 });
     await page.goto(`${API_URL}/?view=skills&skill=nothing-here`);
     await skillPage.locator('.pg-art-empty', { hasText: 'No skill has the id “nothing-here”' }).waitFor({ timeout: 10000 });
     assert.deepEqual(page.problems, []);
@@ -792,7 +792,7 @@ if (API_URL && !SITE) {
     assert.equal(await signed.locator('[data-slot="skills"]').isHidden(), true);
     // Theirs, in Yours, with Request certification; its page renders its markdown as text
     await signed.locator('.pg-nav [data-action="skills"]').click();
-    const yours = signed.locator('[aria-labelledby="pg-skills-mine"] .pg-skill-card');
+    const yours = signed.locator('[aria-labelledby="pg-skills-mine"] .bic-card-skill');
     await yours.first().waitFor({ timeout: 10000 });
     assert.equal(await yours.locator('b').textContent(), 'weekly-review');
     assert.match(await yours.textContent(), /Review the week <b>bold<\/b>\./);

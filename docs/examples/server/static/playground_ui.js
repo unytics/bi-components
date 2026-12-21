@@ -26,7 +26,7 @@
 // One engine is not on the server: Cube. With it, this page answers the queries of the panel itself, as a Host with
 // DuckDB-WASM does: each query of the frame, checked by embedDashboard, goes to Cube with the token of the viewer
 // (createCubeEngine of bi-components/cube). The frame keeps no network access and never sees a token.
-import { artifactsOf, createChat, escapeHtml, readAnswer, textHtml } from "__BI_COMPONENTS_CHAT__";
+import { artifactCardHtml, artifactOutline, artifactsOf, createChat, escapeHtml, readAnswer, skillCardHtml, textHtml } from "__BI_COMPONENTS_CHAT__";
 
 // The Cube engine of BI Components (src/connectors/cube.js), loaded when Cube is first chosen
 const CUBE_MODULE = "__BI_COMPONENTS_CUBE__";
@@ -294,7 +294,8 @@ function create(root, data, { api = "api" }) {
     note: model
       ? `The model calls the tools of the MCP server: ${escapeHtml((data.tools || []).join(", "))}. Queries are served by ${escapeHtml(data.server)}.`
       : `Recorded demo, no model connected. The tools, the visuals and the queries are real, served by ${escapeHtml(data.server)}.`,
-    labels: {
+    // The words of the panel are texts of the kit too
+    texts: {
       empty: "No dashboard yet",
       emptyText: "No dashboard yet. Ask for one to filter, explore or keep: the model saves it with save_artifact, and it opens here.",
       codeText: "The HTML the model gave save_artifact: the same as a Claude artifact.",
@@ -851,17 +852,6 @@ function create(root, data, { api = "api" }) {
   }
   const outputsIn = (card, filter) => !filter || (filter === "web" ? !card.outputs?.length : Boolean(card.outputs?.includes(filter)));
   const libraryAddress = () => `?view=artifacts${libraryOutput ? `&output=${encodeURIComponent(libraryOutput)}` : ""}`;
-  const GLYPHS = {
-    kpi: '<i class="pg-g-kpi"><b></b><s></s></i>',
-    line: '<svg viewBox="0 0 40 20" preserveAspectRatio="none"><path d="M1 16 9 11l7 3 8-8 7 4 8-7"/></svg>',
-    bar: '<svg viewBox="0 0 40 20" preserveAspectRatio="none"><rect x="2" y="9" width="6" height="11"/><rect x="11" y="4" width="6" height="16"/><rect x="20" y="11" width="6" height="9"/><rect x="29" y="6" width="6" height="14"/></svg>',
-    pie: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 2a8 8 0 0 1 7.6 10.5L10 10z"/></svg>',
-    scatter: '<svg viewBox="0 0 40 20"><circle cx="6" cy="14" r="1.8"/><circle cx="14" cy="9" r="1.8"/><circle cx="21" cy="12" r="1.8"/><circle cx="28" cy="6" r="1.8"/><circle cx="34" cy="8" r="1.8"/></svg>',
-    table: '<i class="pg-g-lines"><s></s><s></s><s></s></i>',
-    text: '<i class="pg-g-lines pg-g-text"><s></s><s></s></i>',
-  };
-  const thumbnail = (outline) => `<span class="pg-art-thumb" aria-hidden="true">${(outline?.length ? outline : [["bar"], ["line"]]).map((row) =>
-    `<span class="pg-art-row${row.every((kind) => kind === "kpi") ? " pg-art-kpis" : ""}">${row.map((kind) => `<span class="pg-g pg-g-${escapeHtml(kind)}">${GLYPHS[kind] || GLYPHS.bar}</span>`).join("")}</span>`).join("")}</span>`;
   const day = (when) => {
     const date = when ? new Date(when) : null;
     return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -879,7 +869,7 @@ function create(root, data, { api = "api" }) {
         const last = versions.at(-1);
         if (known.has(id)) { continue; }
         known.add(id);
-        cards.push({ id, title: last.title || "Dashboard", version: last.version, conversation: { id: conversation.id, title: conversation.title }, outline: null, outputs: outputsOf(last), local: true });
+        cards.push({ id, title: last.title || "Dashboard", version: last.version, conversation: { id: conversation.id, title: conversation.title }, outline: artifactOutline(last.html), outputs: outputsOf(last), local: true });
       }
     }
     return cards;
@@ -912,16 +902,15 @@ function create(root, data, { api = "api" }) {
     const card = (item) => {
       const from = item.conversation?.title ? `from ${item.conversation.title}` : item.local ? "" : "Opened on its own";
       const meta = [day(item.updated_at || item.created_at), item.version > 1 ? `version ${item.version}` : "", item.local ? "not saved yet" : ""].filter(Boolean).join(" · ");
-      return `<li class="pg-art-item"><button type="button" class="pg-art-card" data-action="open-artifact" data-id="${escapeHtml(item.id)}">
-        ${thumbnail(item.outline)}
-        <span class="pg-art-text"><b>${escapeHtml(item.title || "Dashboard")}</b>${item.outputs?.length ? `<span class="pg-art-outputs">${item.outputs.map((kind) => `<span class="pg-art-output">${escapeHtml(OUTPUT_LABELS[kind] || kind)}</span>`).join("")}</span>` : ""}${from ? `<small class="pg-art-from">${escapeHtml(from)}</small>` : ""}${meta ? `<small class="pg-art-meta">${escapeHtml(meta)}</small>` : ""}</span>
-      </button><div class="pg-art-foot">${item.certified ? certifiedMark : certifyButton("artifact", item.id, item.title || "Dashboard")}</div></li>`;
+      // The card of the kit (artifactCardHtml of bi-components/chat): its outline, its title, the kinds of its outputs
+      return artifactCardHtml(item, { tags: (item.outputs || []).map((kind) => OUTPUT_LABELS[kind] || kind), details: [from, meta],
+                                      foot: item.certified ? certifiedMark : certifyButton("artifact", item.id, item.title || "Dashboard") });
     };
     const section = (id, label, items, empty) => {
       const shown = items.filter(match);
       if (!shown.length && !empty) { return ""; }
       return `<section class="pg-art-section" aria-labelledby="pg-art-${id}"><h2 class="pg-art-label" id="pg-art-${id}">${label}</h2>
-        ${shown.length ? `<ul class="pg-art-grid" role="list">${shown.map(card).join("")}</ul>` : `<p class="pg-art-empty">${empty}</p>`}</section>`;
+        ${shown.length ? `<ul class="bic-cards" role="list">${shown.map(card).join("")}</ul>` : `<p class="pg-art-empty">${empty}</p>`}</section>`;
     };
     const signedIn = Boolean(account.state.user);
     const mineEmpty = !signedIn ? "" : mineCards === null && !mineError ? "Loading your artifacts…" : mineError || (query || libraryOutput ? "" : "None yet: ask the model for a dashboard to keep, it lands here.");
@@ -1055,14 +1044,13 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     slot("skills-search-box").hidden = all.length < SKILLS_SEARCH && !search.value;
     const query = folded(search.value.trim());
     const match = (skill) => !query || folded(`${skill.name} ${skill.description}`).includes(query);
-    const card = (skill) => `<li class="pg-art-item pg-skill-item"><button type="button" class="pg-skill-card" data-action="open-skill" data-id="${escapeHtml(skill.id)}">
-        <b>${escapeHtml(skill.name)}</b><span class="pg-skill-desc">${escapeHtml(skill.description)}</span>${skill.updated_at ? `<small class="pg-art-meta">Updated ${escapeHtml(day(skill.updated_at))}</small>` : ""}
-      </button><div class="pg-art-foot">${skill.kind === "certified" ? certifiedMark : certifyButton("skill", skill.id, skill.name)}</div></li>`;
+    const card = (skill) => skillCardHtml(skill, { details: [skill.updated_at ? `Updated ${day(skill.updated_at)}` : ""],
+                                                   foot: skill.kind === "certified" ? certifiedMark : certifyButton("skill", skill.id, skill.name) });
     const section = (id, label, items, empty) => {
       const shown = items.filter(match);
       if (!shown.length && !empty) { return ""; }
       return `<section class="pg-art-section" aria-labelledby="pg-skills-${id}"><h2 class="pg-art-label" id="pg-skills-${id}">${label}</h2>
-        ${shown.length ? `<ul class="pg-art-grid pg-skill-grid" role="list">${shown.map(card).join("")}</ul>` : `<p class="pg-art-empty">${empty}</p>`}</section>`;
+        ${shown.length ? `<ul class="bic-cards pg-skill-grid" role="list">${shown.map(card).join("")}</ul>` : `<p class="pg-art-empty">${empty}</p>`}</section>`;
     };
     const signedIn = Boolean(account.state.user);
     const mineEmpty = !signedIn ? "" : mySkills === null && !mySkillsError ? "Loading your skills…" : mySkillsError || (query ? "" : "None yet: ask the model to keep a way of analysing as a skill, or write one with New skill.");

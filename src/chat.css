@@ -411,3 +411,63 @@ bi-code-view [data-token="comment"] { font-style: italic; color: var(--bic-muted
 @media (max-width: 370px) {
   .bic-chat-back-label { display: none; }  /* very small phones: the arrow alone */
 }
+
+/* ---------------------------------------------------------------- 3. the cards of a page of artifacts or of skills
+   artifactCardHtml, skillCardHtml and thumbnailHtml of bi-components-chat.js, for the pages of the shell of a Host:
+   <ul class="bic-cards"> holds a <li class="bic-card"> each, whose button .bic-card-open (.bic-card-skill for a
+   skill) holds the thumbnail .bic-thumb (a .bic-thumb-row of .bic-glyph[data-kind] per row of the dashboard), then
+   .bic-card-text (<b> title, .bic-card-tags, <small> details); .bic-card-foot under it, the Host's. Outside .bic-chat:
+   its colours, all optional, are the --bic-card-* below. */
+.bic-cards, .bic-card {
+  --bic-card-ground: var(--bic-ground, light-dark(#f3f1ea, #10141c));
+  --bic-card-surface: var(--bic-bg, light-dark(#ffffff, #11162a));
+  --bic-card-ink: var(--bic-fg, light-dark(#141413, #e9ecf5));
+  --bic-card-ink-2: light-dark(#3d3d3a, #c9cfdd);
+  --bic-card-muted: var(--bic-muted, light-dark(#73726c, #a2aac0));
+  --bic-card-faint: light-dark(#a3a199, #7f89a3);
+  --bic-card-line: light-dark(rgba(31, 30, 29, .12), rgba(233, 236, 245, .14));
+  --bic-card-line-strong: light-dark(rgba(31, 30, 29, .22), rgba(233, 236, 245, .26));
+  --bic-card-tag: var(--bic-bubble, light-dark(#f0eee6, #1c2232));
+  --bic-card-accent: var(--bic-conversation-accent, light-dark(#c96442, #e08a6b));
+  --bic-card-series: #4a7dc9;
+}
+.bic-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 12px; }
+.bic-card { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--bic-card-line); border-radius: 14px; background: var(--bic-card-surface); color: var(--bic-card-ink); transition: border-color .12s, box-shadow .12s; }
+.bic-card:hover { border-color: var(--bic-card-line-strong); box-shadow: 0 6px 18px rgba(20, 20, 19, .08); }
+.bic-card-open { box-sizing: border-box; flex: 1 1 auto; display: flex; flex-direction: column; width: 100%; min-width: 0; margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 13px 13px 0 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bic-card-open:focus-visible { outline: 2px solid var(--bic-card-accent); outline-offset: -2px; }
+.bic-card-text { display: grid; gap: 3px; padding: 10px 14px 12px; min-width: 0; }
+.bic-card-text b { font-size: 14.5px; font-weight: 500; color: var(--bic-card-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bic-card-open small { font-size: 13px; color: var(--bic-card-muted); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bic-card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 1px; }
+.bic-card-tag { padding: 1px 7px; border-radius: 999px; background: var(--bic-card-tag); font-size: 11.5px; line-height: 18px; color: var(--bic-card-ink-2); white-space: nowrap; }
+.bic-card-foot { display: flex; align-items: center; min-height: 34px; padding: 0 14px 10px; font-size: 12.5px; color: var(--bic-card-muted); }
+.bic-card-skill { gap: 6px; padding: 14px 14px 8px; }
+.bic-card-skill b { font: 500 14.5px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--bic-card-ink); overflow-wrap: anywhere; }
+.bic-card-description { font-size: 13.5px; line-height: 1.45; color: var(--bic-card-ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* The thumbnail: the rows of the dashboard, a glyph per component, in the colours of the default theme, muted */
+.bic-thumb { box-sizing: border-box; display: flex; flex-direction: column; gap: 5px; height: 112px; padding: 12px 14px; overflow: hidden; background: var(--bic-card-ground); border-bottom: 1px solid var(--bic-card-line); }
+.bic-thumb-row { flex: 2 1 0; min-height: 0; display: flex; gap: 5px; }
+.bic-thumb-row[data-kpis] { flex: 1 1 0; max-height: 22px; }
+.bic-glyph { flex: 1 1 0; min-width: 0; display: flex; align-items: stretch; padding: 4px 5px; border-radius: 4px; background: var(--bic-card-surface); box-shadow: 0 0 0 1px var(--bic-card-line); }
+.bic-glyph svg { width: 100%; height: 100%; }
+.bic-glyph path { fill: var(--bic-card-series); }
+.bic-glyph[data-kind="line"] path { fill: none; stroke: var(--bic-card-series); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.bic-glyph rect { fill: var(--bic-card-series); opacity: .8; }
+.bic-glyph circle { fill: var(--bic-card-series); }
+.bic-glyph[data-kind="pie"] circle { fill: color-mix(in srgb, var(--bic-card-series) 25%, var(--bic-card-surface)); }
+.bic-glyph i { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.bic-glyph b { display: block; width: 55%; height: 5px; border-radius: 2px; background: var(--bic-card-ink-2); opacity: .75; }
+.bic-glyph s { display: block; height: 3px; border-radius: 2px; background: var(--bic-card-faint); opacity: .7; }
+.bic-glyph s:nth-child(2) { width: 85%; }
+.bic-glyph s:nth-child(3) { width: 70%; }
+.bic-glyph[data-kind="kpi"] s { width: 35%; opacity: 1; }
+.bic-glyph[data-kind="text"] s { background: var(--bic-card-muted); opacity: .45; }
+@media (max-width: 520px) {
+  .bic-cards { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .bic-thumb { height: 84px; padding: 8px 10px; gap: 4px; }
+  .bic-card-text { padding: 8px 10px 10px; }
+  .bic-card-text b { font-size: 14px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .bic-card-foot { padding: 0 10px 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .bic-card { transition: none; } }

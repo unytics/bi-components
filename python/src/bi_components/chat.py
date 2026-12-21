@@ -10,19 +10,24 @@ Or in Python, an ASGI app (Starlette, which FastMCP brings):
     app = create_chat_app(engine, ask, caller=lambda request: Caller(rights=rights_of(request.user)))   # uvicorn my_app:app
     # Caller(rights=None) reads every row with the engines of this package
 
-One page and a few endpoints, all small: the page of the kit (`createChat` of bi-components-chat.js, chat.css), the
-library at the version of this package (`static_dir()`, under static/), and
+A page and the routes of the kit: the page (`createChat` of bi-components-chat.js, chat.css, with the settings of
+api/settings), the library at the version of this package (`static_dir()`, under static/), and the routes below.
+Their contract, each in detail, `api/ask` first: docs/reference/python/conversation.md#routes.
 
-- POST api/ask {question, history, model?} -> {parts, history, title}: `Agent.turn` of `bi_components.agent`, the
-  model calling the tools of `create_chat_server(engine)`: those of `create_mcp_server`, but no run_queries and always
-  save_artifact, since there is no Claude artifact here (a saved dashboard opens in the panel); `model`: the name of one of the
-  models of the app (the first by default). Asked with `Accept: text/event-stream` (the page does), the events of
-  `Agent.stream` as Server-Sent Events, the last one `done` with the same JSON;
+- GET api/settings -> {contract, title, models, note, visual?, dashboard?}: the settings of `createChat` the page of
+  the kit reads (the names of the models; with a bundle, `visual` and `dashboard`: the address the app serves it at
+  and its manifest), for the page of a host too;
+- POST api/ask {contract, question, history, model?} -> {contract, parts, history, title}: `Agent.turn` of
+  `bi_components.agent`, the model calling the tools of `create_chat_server(engine)`: those of `create_mcp_server`,
+  but no run_queries and always save_artifact, since there is no Claude artifact here (a saved dashboard opens in the
+  panel); `model`: the name of one of the models of the app (the first by default). A question of another contract,
+  or of none: 400. Asked with `Accept: text/event-stream` (the page does), the events of `Agent.stream` as
+  Server-Sent Events, each with `contract`, the last one `done` with the same JSON;
 - POST api/queries {queries, artifact?} -> {answers}: the queries of a saved dashboard, in the panel (`engine.answer`;
   `artifact`: {id, version} of the dashboard, read by `query_origin()`);
-- GET api/artifacts/{id}: a saved dashboard of the store of whoever asks, as JSON (`Caller.artifacts`);
-- the sidebar of the page, each on the store of whoever asks (404 when the caller has none: the page then keeps the
-  conversations in the browser, and hides the artifacts or the skills):
+- GET api/artifacts/{id}?version=: a saved dashboard of the store of whoever asks, as JSON (`Caller.artifacts`);
+- the conversations, the artifacts and the skills of whoever asks, each on their store (404 when the caller has none:
+  the page then keeps the conversations in the browser, and hides the artifacts or the skills):
   GET api/conversations?limit=&cursor= -> {conversations: [summaries], next_cursor}, GET api/conversations/{id} ->
   {contract, id, title, messages, history, model, created_at, updated_at}, PUT api/conversations/{id} {contract,
   title, messages, history, model} (the page saves the conversation after each answer), PATCH api/conversations/{id}
@@ -31,11 +36,15 @@ library at the version of this package (`static_dir()`, under static/), and
   api/skills -> {skills: [summaries]}, GET api/skills/{id} -> the skill with its markdown (`Caller.skills`);
 - GET bundle/{file}, with `bundle=` (a bundle of your own): the bundle and the files it loads from its folder.
 
-What it leaves to you: who is looking (`caller(request)`, required: a `Caller` with their rights, whatever your
-engine reads, opaque here, and the stores of what they see; with a sign-in middleware of yours, from `request.user`
-or `request.state`), the tools (`tools=`: those of the data, get_skill, save_skill, and yours, `HostTool`), what the
-model must know of the data and the page (`instructions`), the models the page offers, and a sign-in. An example to copy, not a stable API. The playground of the documentation is this kit with
-all of these: https://github.com/unytics/bi-components/tree/main/docs/examples/server
+A host with a shell of its own (its sidebar, its pages, its account menu) declares its own `/` (and, if it wants,
+its own `api/ask`, which keeps the contract of the route) before it mounts this app, and keeps every other route,
+bundle/ included: its page is made of the bricks of `bi-components/chat` (`createChat` with `sidebar: false`,
+`createClient`). What it leaves to you: who is looking (`caller(request)`, required: a `Caller` with their rights,
+whatever your engine reads, opaque here, and the stores of what they see; with a sign-in middleware of yours, from
+`request.user` or `request.state`), the tools (`tools=`: those of the data, get_skill, save_skill, and yours,
+`HostTool`), what the model must know of the data and the page (`instructions`), the models, and a sign-in. The
+playground of the documentation is a host with a page of its own:
+https://github.com/unytics/bi-components/tree/main/docs/examples/server
 """
 
 from __future__ import annotations
@@ -93,17 +102,9 @@ async def _json_body(request: Request) -> Any:
         return JSONResponse({"detail": "The body is not JSON: send a JSON object, encoded in UTF-8."}, status_code=400)
 
 
-def _page_html(title: str = "BI Components chat", *, status: str = "", note: str = "", connected: bool = False,
-               models: list[str] | None = None, bundle: tuple[str, dict] | None = None) -> str:
-    """The page of the kit: chat.css, and createChat on the endpoints next to it. `models`: the names of the models a
-    person chooses from (a selector in place of the status), when there are several. `bundle`: (its address, its
-    manifest), a bundle of your own the frames of the visuals and of the panel load in place of bi-components.js."""
-    settings = {"api": "api", "status": status, "note": note, "connected": connected, "sidebar": True, **({"models": models} if models else {})}
-    settings = json.dumps(settings).replace("<", "\\u003c")
-    # The options of embedDashboard for the visuals of the thread and the panel: the manifest written once
-    drawn = json.dumps({"components": bundle[0], "bundle": bundle[1]}).replace("<", "\\u003c") if bundle else None
-    start = (f"const drawn = {drawn};\n    createChat(document.getElementById(\"chat\"), {{ ...{settings}, visual: drawn, dashboard: drawn }});" if drawn
-             else f'createChat(document.getElementById("chat"), {settings});')
+def _page_html(title: str = "BI Components chat") -> str:
+    """The page of the kit: chat.css, and createChat on the routes next to it, with the settings of GET api/settings
+    (read by the page, as the page of a host reads them): the page is the first reader of that route."""
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -116,12 +117,29 @@ def _page_html(title: str = "BI Components chat", *, status: str = "", note: str
 <body>
   <div id="chat"></div>
   <script type="module">
-    import {{ createChat }} from "./static/bi-components-chat.js";
-    {start}
+    import {{ createChat, createClient }} from "./static/bi-components-chat.js";
+    const root = document.getElementById("chat");
+    try {{
+      const {{ title, ...settings }} = await createClient({{ api: "api" }}).settings();
+      createChat(root, {{ api: "api", sidebar: true, ...settings }});
+    }} catch (error) {{
+      root.textContent = error.message;
+    }}
   </script>
 </body>
 </html>
 """
+
+
+def _settings(title: str, names: list[str], served: Any) -> dict:
+    """What GET api/settings answers: the settings of `createChat` the page of the kit computes, for it and for the
+    page of a host. `models`: the names of the models (a selector with several, the name of the one as the status);
+    `visual` and `dashboard`: the options of the frames, `{components, bundle}` (the address of the bundle the app
+    serves, relative to the page, and its manifest), with a bundle only."""
+    drawn = {"components": f"bundle/{served.path.name}", "bundle": served.manifest} if served is not None else None
+    return {"contract": CONTRACT, "title": title, "models": names,
+            "note": "The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel.",
+            **({"visual": drawn, "dashboard": drawn} if drawn else {})}
 
 
 def _models(model: Any) -> dict[str, Callable[..., Any]]:
@@ -226,13 +244,14 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
     server = create_chat_server(engine, caller=tool_caller, tools=tools, instructions=instructions, **server_options)
     agents = {name: Agent(ask, server, max_steps=max_steps) for name, ask in models.items()}
     names = list(models)
-    status = f"<i></i>{html.escape(names[0])}" if len(names) == 1 else "<i></i>No model connected" if not names else ""
-    page = _page_html(title, status=status, connected=bool(names), models=names if len(names) > 1 else None,
-                      note="The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel.",
-                      bundle=(f"bundle/{served.path.name}", served.manifest) if served else None)
+    page = _page_html(title)
+    settings = _settings(title, names, served)
 
     async def index(request: Request) -> HTMLResponse:
         return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
+
+    async def settings_endpoint(request: Request) -> JSONResponse:
+        return JSONResponse(settings, headers={"Cache-Control": "no-cache"})
 
     async def ask(request: Request) -> Response:
         if not agents:
@@ -240,6 +259,10 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         body = await _json_body(request)
         if isinstance(body, Response):
             return body
+        try:
+            Turn.check_contract(body)
+        except ValueError as error:
+            return JSONResponse({"detail": str(error)}, status_code=400)
         chosen_model = body.get("model", names[0]) if isinstance(body, dict) else names[0]
         if chosen_model not in agents:
             shown = json.dumps(chosen_model, ensure_ascii=False, default=str)[:100]
@@ -262,7 +285,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
                     async for event in agent.stream(messages):
                         yield sse(event)
                 except Exception:  # noqa: BLE001 - the answer has started: the page is told in the stream
-                    yield sse({"type": "error", "message": "The model could not answer. Try again in a moment."})
+                    yield sse({"type": "error", "message": "The model could not answer. Try again in a moment."})   # with contract
             return StreamingResponse(events(), media_type="text/event-stream", headers=STREAM_HEADERS)
         turn = await agent.turn(messages)
         return JSONResponse(turn.to_dict())
@@ -313,7 +336,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
 
     async def artifact(request: Request) -> Response:
         def read(store: Any, _who: Caller) -> dict:
-            saved = found(store.get(_check_id(request.path_params["artifact"])), "artifact")
+            saved = found(store.get(_check_id(request.path_params["artifact"]), _version_of(request)), "artifact")
             return {"id": saved.id, "version": saved.version, "title": saved.title, "html": saved.html, "owner": saved.owner, "author": saved.author}
 
         return await on_store(request, "artifacts", read)
@@ -396,6 +419,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
 
     app = Starlette(routes=[
         Route("/", index),
+        Route("/api/settings", settings_endpoint),
         Route("/api/ask", ask, methods=["POST"]),
         Route("/api/queries", queries_endpoint, methods=["POST"]),
         Route("/api/artifacts", artifacts),
@@ -454,6 +478,16 @@ def _page_of(request: Request) -> dict:
     if limit is not None and (not limit.isdigit() or not 1 <= int(limit) <= MAX_PAGE):
         raise ValueError(f"limit is a number of summaries, from 1 to {MAX_PAGE}")
     return {"limit": int(limit) if limit is not None else PAGE_SIZE, "cursor": cursor or None}
+
+
+def _version_of(request: Request) -> int | None:
+    """`?version=` of GET api/artifacts/{id}: a number from 1, or None (the latest). Raises ValueError."""
+    version = request.query_params.get("version")
+    if version is None:
+        return None
+    if not version.isdigit() or int(version) < 1:
+        raise ValueError("version is the number of a version of the artifact, from 1")
+    return int(version)
 
 
 def _json_of(raw: bytes) -> Any:

@@ -103,7 +103,7 @@ class InterfaceTest(unittest.TestCase):
         return playground.build_interface_js(**options)
 
     def test_the_page_imports_the_library_of_the_package_from_this_server(self):
-        self.assertIn(f'import {{ artifactsOf, createChat, escapeHtml, readAnswer, textHtml }} from "{CHAT}";', self.build())
+        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, escapeHtml, readAnswer, skillCardHtml, textHtml }} from "{CHAT}";', self.build())
         # Served under the page: the files of bi_components.static_dir(), at the version of the package
         for path in ("bi/bi-components-chat.js", "bi/bi-components-host.js", "bi/bi-components.js", "bi/echarts.js", "bi/layout.css", "bi/chat.css", "src/connectors/cube.js"):
             response = CLIENT.get(f"/{path}")
@@ -138,7 +138,7 @@ class InterfaceTest(unittest.TestCase):
         self.assertNotIn("export default", js)  # served as a file, by this server only
         for left in ("__BI_COMPONENTS_CHAT__", "__BI_COMPONENTS_CUBE__", "__RESOURCES__"):
             self.assertNotIn(left, js)
-        self.assertIn(f'import {{ artifactsOf, createChat, escapeHtml, readAnswer, textHtml }} from "{CHAT}";', js)
+        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, escapeHtml, readAnswer, skillCardHtml, textHtml }} from "{CHAT}";', js)
         self.assertIn("const RESOURCES = [];", js)
         # The rules of the integration: the kit of the library creates the sandboxed frames (mountVisual, the panel)
         self.assertIn('const chat = createChat(root.querySelector(".pg-chat"), {', js)
@@ -1050,7 +1050,7 @@ class ModelTest(unittest.TestCase):
 
     def test_the_api_asks_the_model(self):
         # Without sign-in on the server: asking says so (503), the page says it in the thread
-        self.assertEqual(CLIENT.post("/api/ask", json={"question": "Revenue"}).json(), {"detail": "Sign-in is not configured on this server"})
+        self.assertEqual(CLIENT.post("/api/ask", json={"contract": 2, "question": "Revenue"}).json(), {"detail": "Sign-in is not configured on this server"})
         # With sign-in (a fake verifier): the user's questions, counted, their dashboards in their own store
         from accounts import Spaces
         from auth import Auth
@@ -1065,23 +1065,29 @@ class ModelTest(unittest.TestCase):
             client = TestClient(server.create_app(engine=server.engine, results=server.results, artifacts=server.artifacts, identity=server.identity,
                                                   playground=server.playground, playground_path=""))
             ana = {"Authorization": "Bearer ana"}
-            self.assertEqual(client.post("/api/ask", json={"question": "Revenue"}).status_code, 401)
+            self.assertEqual(client.post("/api/ask", json={"contract": 2, "question": "Revenue"}).status_code, 401)
+            # A question of a page of another version: 400, which says what to load, before the model and the quota
+            for body, said in (({"question": "Revenue"}, "This question has no contract: this server reads contract 2"),
+                               ({"contract": 1, "question": "Revenue"}, "This question is of contract 1: this server reads contract 2")):
+                refused = client.post("/api/ask", headers=ana, json=body)
+                self.assertEqual(refused.status_code, 400)
+                self.assertIn(said, refused.json()["detail"])
             with mock.patch.dict(os.environ, {"BIC_MODEL": ""}):
                 self.assertIsNone(server.agent.model)  # no model on the server of the tests
-                self.assertEqual(client.post("/api/ask", headers=ana, json={"question": "Revenue"}).status_code, 404)
+                self.assertEqual(client.post("/api/ask", headers=ana, json={"contract": 2, "question": "Revenue"}).status_code, 404)
             answer = {"parts": [{"type": "text", "text": "Here."}], "history": [], "title": "Revenue"}
 
             def ask(question, history, **options):
                 asyncio.run(options["model"](messages=[], tools=[]))   # one call of the model, counted
                 return answer
             with mock.patch.object(server.agent, "model", lambda **_: ""), mock.patch.object(server.agent, "ask", side_effect=ask) as asked:
-                response = client.post("/api/ask", headers=ana, json={"question": "Revenue", "history": [{"role": "user", "content": "Hi"}], "profile": "western_europe"})
+                response = client.post("/api/ask", headers=ana, json={"contract": 2, "question": "Revenue", "history": [{"role": "user", "content": "Hi"}], "profile": "western_europe"})
                 self.assertEqual((response.status_code, response.json()), (200, answer))
                 [call] = asked.call_args_list
                 self.assertEqual((call.args, call.kwargs["engine_id"], call.kwargs["profile"]), (("Revenue", [{"role": "user", "content": "Hi"}]), None, "western_europe"))
                 self.assertEqual(call.kwargs["artifacts"].root.parent.parent, spaces.root)   # the store of the user
-                client.post("/api/ask", headers=ana, json={"question": "Revenue", "engine": "cube"})
-                quota = client.post("/api/ask", headers=ana, json={"question": "Revenue"})
+                client.post("/api/ask", headers=ana, json={"contract": 2, "question": "Revenue", "engine": "cube"})
+                quota = client.post("/api/ask", headers=ana, json={"contract": 2, "question": "Revenue"})
                 self.assertEqual(quota.status_code, 429)
                 self.assertEqual(asked.call_count, 2)
             self.assertEqual([item["calls"] for item in usage.report()["questions"]], [1, 1])
@@ -1106,17 +1112,17 @@ class ModelTest(unittest.TestCase):
                 return '"Revenue by country, 2026."\nA second line'
             answer = lambda *_, **__: {"parts": [{"type": "text", "text": "France leads."}], "history": [], "title": "How much revenue did each country bring this year"}  # noqa: E731
             with mock.patch.object(server.agent, "model", model), mock.patch.object(server.agent, "ask", side_effect=answer):
-                titled = client.post("/api/ask", headers=ana, json={"question": "How much revenue did each country bring this year?", "title": True}).json()
+                titled = client.post("/api/ask", headers=ana, json={"contract": 2, "question": "How much revenue did each country bring this year?", "title": True}).json()
                 self.assertEqual(titled["title"], "Revenue by country, 2026")
                 self.assertEqual((seen[0]["tools"], seen[0]["system"]), ([], agent_module.TITLE_PROMPT))
                 self.assertIn("France leads.", seen[0]["messages"][0]["content"])
                 # Not asked again for the next questions
-                self.assertEqual(client.post("/api/ask", headers=ana, json={"question": "And orders?"}).json()["title"], "How much revenue did each country bring this year")
+                self.assertEqual(client.post("/api/ask", headers=ana, json={"contract": 2, "question": "And orders?"}).json()["title"], "How much revenue did each country bring this year")
                 self.assertEqual(len(seen), 1)
             # The call is counted in the spend of the user; a model that fails gives the question cut short
             self.assertEqual([item["calls"] for item in usage.report()["questions"]], [1])   # the title's call (the answer is a stand-in)
             with mock.patch.object(server.agent, "model", mock.Mock(side_effect=RuntimeError("down"))), mock.patch.object(server.agent, "ask", side_effect=answer):
-                cut = client.post("/api/ask", headers=ana, json={"question": "How much revenue did each country bring this year?", "title": True}).json()
+                cut = client.post("/api/ask", headers=ana, json={"contract": 2, "question": "How much revenue did each country bring this year?", "title": True}).json()
                 self.assertEqual(cut["title"], "How much revenue did each country bring…")
 
     def test_the_api_streams_the_answer_when_the_page_asks_for_it(self):
@@ -1143,7 +1149,7 @@ class ModelTest(unittest.TestCase):
                 mock.patch.object(server.agent, "model", model):
             client = TestClient(server.create_app(engine=server.engine, results=server.results, artifacts=server.artifacts, identity=server.identity,
                                                   playground=server.playground, playground_path=""))
-            response = client.post("/api/ask", headers=stream_headers, json={"question": "Revenue?", "title": True})
+            response = client.post("/api/ask", headers=stream_headers, json={"contract": 2, "question": "Revenue?", "title": True})
             self.assertEqual(response.status_code, 200)
             self.assertTrue(response.headers["content-type"].startswith("text/event-stream"))
             self.assertEqual((response.headers["cache-control"], response.headers["x-accel-buffering"]), ("no-cache", "no"))
@@ -1151,7 +1157,7 @@ class ModelTest(unittest.TestCase):
             events = [json.loads(chunk[len("data: "):]) for chunk in response.text.split("\n\n") if chunk]
             self.assertEqual([(event["type"], event.get("text")) for event in events[:-1]], [("thinking", "Which measure? "), ("text", "Revenue "), ("text", "is up.")])
             done = events[-1]
-            self.assertEqual(done["type"], "done")
+            self.assertEqual((done["type"], {event["contract"] for event in events}), ("done", {2}))
             self.assertEqual(done["parts"], [{"type": "thinking", "text": "Which measure?"}, {"type": "text", "text": "Revenue is up."}])
             self.assertEqual(done["title"], "Orders by country")
             self.assertEqual(done["history"][-1], {"role": "assistant", "content": "Revenue is up."})
@@ -1160,8 +1166,8 @@ class ModelTest(unittest.TestCase):
             self.assertEqual((logged["calls"], logged["ok"]), (2, True))
             self.assertEqual(logged["cost_usd"], 0.25)
             # Refusals before the stream: plain answers
-            self.assertEqual(client.post("/api/ask", headers=stream_headers, json={"question": ""}).status_code, 422)
-            self.assertEqual(client.post("/api/ask", headers={"Accept": "text/event-stream"}, json={"question": "Revenue?"}).status_code, 401)
+            self.assertEqual(client.post("/api/ask", headers=stream_headers, json={"contract": 2, "question": ""}).status_code, 422)
+            self.assertEqual(client.post("/api/ask", headers={"Accept": "text/event-stream"}, json={"contract": 2, "question": "Revenue?"}).status_code, 401)
 
             # An error once it has started: an event; the words of a model that is off, never those of a bug
             class ModelUnavailable(LookupError):
@@ -1173,10 +1179,10 @@ class ModelTest(unittest.TestCase):
                     yield {"text": "Half"}
                     raise raised
                 model.stream = failing
-                events = [json.loads(chunk[len("data: "):]) for chunk in client.post("/api/ask", headers=stream_headers, json={"question": "Revenue?"}).text.split("\n\n") if chunk]
-                self.assertEqual(events, [{"type": "text", "text": "Half"}, {"type": "error", "message": said}])
+                events = [json.loads(chunk[len("data: "):]) for chunk in client.post("/api/ask", headers=stream_headers, json={"contract": 2, "question": "Revenue?"}).text.split("\n\n") if chunk]
+                self.assertEqual(events, [{"contract": 2, "type": "text", "text": "Half"}, {"contract": 2, "type": "error", "message": said}])
             self.assertEqual([entry["ok"] for entry in usage.report()["questions"]], [False, False, True])
-            quota = client.post("/api/ask", headers=stream_headers, json={"question": "Revenue?"})
+            quota = client.post("/api/ask", headers=stream_headers, json={"contract": 2, "question": "Revenue?"})
             self.assertEqual((quota.status_code, quota.headers["content-type"]), (429, "application/json"))
 
     def test_a_stream_closed_early_stops_the_turn(self):

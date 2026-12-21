@@ -32,7 +32,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from bi_components import Artifact, MemoryResultStore, static_dir
-from bi_components.agent import STREAM_HEADERS, sse
+from bi_components.agent import STREAM_HEADERS, Turn, sse
 
 from agent import Agent, model_from_env
 from artifact_page import HEADERS as ARTIFACT_HEADERS
@@ -170,6 +170,7 @@ class SendNowRequest(BaseModel):
 
 
 class Question(BaseModel):
+    contract: Any = None         # the contract of the page: checked first (Turn.check_contract), a 400 for another or none
     question: str
     history: list[Any] = []      # the messages /api/ask gave back: the questions, the calls of the model, their results
     engine: str | None = None    # the engine of the tools: "cube" checks against what Cube declares; "explore" reads views
@@ -436,6 +437,10 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             plain answers; an error once it has started is an event `error`. Nothing buffers it: GZipMiddleware leaves
             text/event-stream alone, Cloud Run streams HTTP/1.1, the Worker passes the body on as it comes."""
             user, space = account
+            try:
+                Turn.check_contract(body.model_dump())
+            except ValueError as error:
+                raise HTTPException(status_code=400, detail=str(error)) from None
             if playground.agent.model is None:
                 raise HTTPException(status_code=404, detail="No model is connected to this playground")
             try:

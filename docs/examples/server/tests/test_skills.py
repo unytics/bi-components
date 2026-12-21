@@ -187,7 +187,7 @@ class SkillsApiTest(unittest.TestCase):
                 {"calls": [{"name": "save_skill", "arguments": {"id": "pareto-analysis", "name": "pareto-analysis", "description": "Mine.", "markdown": body}}]},
                 {"calls": [{"name": "save_skill", "arguments": {"name": "weekly-review", "description": "Review the week.", "markdown": body}}]},
                 {"text": "Saved: weekly-review."})):
-            answer = self.client.post("/api/ask", headers=ANA, json={"question": "Keep this as a skill: weekly-review."}).json()
+            answer = self.client.post("/api/ask", headers=ANA, json={"contract": 2, "question": "Keep this as a skill: weekly-review."}).json()
         tools = [part for part in answer["parts"] if part["type"] == "tool"]
         self.assertEqual([(part["name"], part["error"]) for part in tools], [("save_skill", True), ("save_skill", False)])
         self.assertIn("read-only", tools[0]["output"])
@@ -200,7 +200,7 @@ class SkillsApiTest(unittest.TestCase):
         # The next question: her skill is in the prompt; Bob's prompt has the certified and demo ones only
         for headers in (ANA, BOB):
             with mock.patch.object(server.agent, "model", model({"text": "Hello."})):
-                self.client.post("/api/ask", headers=headers, json={"question": "Hi"})
+                self.client.post("/api/ask", headers=headers, json={"contract": 2, "question": "Hi"})
         self.assertRegex(systems[-2][0], r"- weekly-review \(id: [0-9a-f]{16}\): Review the week\.")
         self.assertNotIn("weekly-review", systems[-1][0])
         self.assertIn("- pareto-analysis (id: pareto-analysis", systems[-1][0])

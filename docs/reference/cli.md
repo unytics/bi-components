@@ -233,7 +233,7 @@ python -m bi_components render page.html --answers answers.json --out outputs/
 python -m bi_components chat [--model module:function] [--measures file.yaml] [--data file.csv] [options]
 ```
 
-Serves the [chat kit](../guides/chat-kit.md) on your data, with Starlette: the page, the library, `POST /api/ask`, `POST /api/queries` and `GET /api/artifacts/{id}`. A starting point, to copy and adapt ([`create_chat_app`](python/conversation.md#chat)). It serves one person, on their own machine: every row (`caller=lambda request: Caller(rights=None, artifacts=store)`), and the default tools with `save_artifact`. It needs `pip install "bi-components[chat]"`.
+Serves the [chat kit](../guides/chat-kit.md) on your data, with Starlette: the page, the library and [the routes](python/conversation.md#routes) (`GET /api/settings`, `POST /api/ask`, `POST /api/queries`, the conversations, artifacts and skills). A starting point, to copy and adapt ([`create_chat_app`](python/conversation.md#chat)). It serves one person, on their own machine: every row (`caller=lambda request: Caller(rights=None, artifacts=store)`), and the default tools with `save_artifact`. It needs `pip install "bi-components[chat]"`.
 
 | Option | |
 |---|---|

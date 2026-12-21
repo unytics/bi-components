@@ -143,7 +143,9 @@ STREAM_HEADERS: dict
 @dataclass
 class Turn:
     parts: list; history: list[dict]; title: str
-    def to_dict(self) -> dict
+    def to_dict(self) -> dict                  # {"contract", "parts", "history", "title"}
+    @staticmethod
+    def check_contract(question) -> None
     @staticmethod
     def check_history(history, *, max_messages=200, max_bytes=2_000_000) -> list[dict]
 # The parts, typed dicts: what turn.parts holds
@@ -160,7 +162,7 @@ server = create_mcp_server(engine, caller=lambda request: Caller(rights=None, ar
                            artifact_url=lambda saved: f"/artifacts/{saved.id}")
 agent = Agent(ask, server)
 turn = await agent.turn([*Turn.check_history(history), {"role": "user", "content": question}])
-return turn.to_dict()            # {"parts", "history", "title"}
+return turn.to_dict()            # {"contract", "parts", "history", "title"}
 ```
 
 <div class="py-api" markdown>
@@ -178,7 +180,7 @@ return turn.to_dict()            # {"parts", "history", "title"}
 
 **What a provider keeps.** `provider_data` is what your adapter needs again on the next call of the same question (the signed thinking blocks of Claude, the reasoning items of another provider): the loop keeps it on the assistant message and gives it back to the model until the answer, then drops it: `turn.history` never holds it, and `Turn.check_history` refuses a history that does. To show the reasoning, stream `{"thinking": delta}`; with Claude, the adapter asks for summarized thinking (`thinking: {"type": "adaptive", "display": "summarized"}`): its text is omitted by default. Give the model 16,000 `max_tokens` or more: `save_artifact` gets a whole dashboard in its arguments, cut at 4,096.
 
-`turn` returns a `Turn`: `parts`, `history` and `title` (that of the first visual or artifact, or the question). `agent.turn_sync(messages)` is the same outside an event loop. `Turn.check_history(history)` checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB): it raises `ValueError`.
+`turn` returns a `Turn`: `parts`, `history` and `title` (that of the first visual or artifact, or the question); `to_dict()` adds `contract`. `agent.turn_sync(messages)` is the same outside an event loop. `Turn.check_history(history)` checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB), `Turn.check_contract(question)` the `contract` of a question (the body of [`api/ask`](#routes)): both raise `ValueError`, with what to send.
 
 **Streaming.** `agent.stream(messages)` gives the turn as events, as they happen; `turn` is its last event. With `model.stream`, the thinking and the text come as the model writes them; without it, its text comes at once. What the model or a tool raises is raised; closing the iterator stops the turn.
 
@@ -193,13 +195,14 @@ return turn.to_dict()            # {"parts", "history", "title"}
 
 </div>
 
-`sse(event)` writes one event as Server-Sent Events (`data: <json>`). The endpoint of the kit streams them when asked with `Accept: text/event-stream`, with `STREAM_HEADERS` (`Cache-Control: no-cache` and `X-Accel-Buffering: no`), and answers JSON otherwise; an error once the answer has started is an event `{"type": "error", "message"}`. Check the question and the quotas before the stream starts, so that a refusal stays a plain answer.
+`sse(event)` writes one event as Server-Sent Events (`data: <json>`), with `contract`. The endpoint of the kit streams them when asked with `Accept: text/event-stream`, with `STREAM_HEADERS` (`Cache-Control: no-cache` and `X-Accel-Buffering: no`), and answers JSON otherwise; an error once the answer has started is an event `{"type": "error", "message"}`. Check the question and the quotas before the stream starts, so that a refusal stays a plain answer.
 
 ```python
 from starlette.responses import StreamingResponse
 from bi_components.agent import STREAM_HEADERS, Agent, Turn, sse
 
-messages = [*Turn.check_history(history), {"role": "user", "content": question}]   # question: a text
+Turn.check_contract(body)                                    # body: the question of the page
+messages = [*Turn.check_history(body["history"]), {"role": "user", "content": body["question"]}]
 
 async def events():
     async for event in Agent(ask, server).stream(messages):
@@ -254,23 +257,44 @@ app = create_chat_app(MeasuresEngine("measures.yaml", connection), {"Fast": ask_
                       instructions="The orders of the shop, one row per order.")
 ```
 
-`create_chat_app` is the ASGI app: `GET /`, the library under `static/` (`static_dir()`), `POST api/ask`, `POST api/queries` and `GET api/artifacts/{id}`. `caller(request)` (required) gives the [`Caller`](#caller) of whoever sent the Starlette `request`, by its session or token, once per request: `api/ask` hands it to every tool the model calls for that question, `api/queries` reads with its `rights` (with the engines of the package `Caller(rights=None)` reads every row; the engine runs in a thread, never in the event loop), and `api/artifacts/{id}` reads its `artifacts` (404 without a store or such an artifact, 403 when the store raises `Forbidden`). `tools` and `instructions` are those of `create_mcp_server`, the four tools that read data by default: add `SKILL_TOOLS` (`tools=TOOLS`; [Skills](skills.md): the prompt of each question lists the skills of whoever sent it) and your `HostTool`s. There is no Claude artifact in this page: its server never has `run_queries` (the panel asks `api/queries`) and always has `save_artifact`, after the tools of `tools` (its `artifact_url` is `api/artifacts/{id}` by default), with which a dashboard to filter, explore or keep is saved, then opened in the panel; the instructions the package writes and the description of `save_artifact` say so. Naming either in `tools` is a `ValueError`. `model` is a model (`ask`, as `Agent` takes it), or a dict of them by name, `{"Fast": ask_fast, "Deep": ask_deep}`: the page shows a choice of models, the first by default; the choice stays with its conversation and goes in each question (`"model": "Deep"` in the body of `api/ask`; another name is a 400 that names those of the app). `bundle` is the path of a [bundle of your own](../bundle.md#in-a-conversation), `bi-components-acme.js` as `bi-components bundle` writes it: the app serves it and the files it loads under `bundle/` (nothing else of its folder), the visuals of the thread and the panel load it in place of `bi-components.js`, and the server reads its manifest, `bi-components-acme.manifest.json` beside it. `components=` too is a `TypeError`; `components=` the manifest of a bundle without `bundle` is a `ValueError`: its components would be accepted and never drawn. `server_options` go to `create_chat_server` (`limits`...). `context=`, `system=` and `name=` are gone: `TypeError`, which says what to write.
+`create_chat_app` is the ASGI app: `GET /` (a page: the thread, the panel and a list of conversations), `GET api/settings`, `POST api/ask`, `POST api/queries`, the conversations, artifacts and skills, the library under `static/` (`static_dir()`) and the bundle under `bundle/`: [the routes](#routes). `caller(request)` (required) gives the [`Caller`](#caller) of whoever sent the Starlette `request`, by its session or token, once per request: `api/ask` hands it to every tool the model calls for that question, `api/queries` reads with its `rights` (with the engines of the package `Caller(rights=None)` reads every row; the engine runs in a thread, never in the event loop), and `api/artifacts/{id}` reads its `artifacts` (404 without a store or such an artifact, 403 when the store raises `Forbidden`). `tools` and `instructions` are those of `create_mcp_server`, the four tools that read data by default: add `SKILL_TOOLS` (`tools=TOOLS`; [Skills](skills.md): the prompt of each question lists the skills of whoever sent it) and your `HostTool`s. There is no Claude artifact in this page: its server never has `run_queries` (the panel asks `api/queries`) and always has `save_artifact`, after the tools of `tools` (its `artifact_url` is `api/artifacts/{id}` by default), with which a dashboard to filter, explore or keep is saved, then opened in the panel; the instructions the package writes and the description of `save_artifact` say so. Naming either in `tools` is a `ValueError`. `model` is a model (`ask`, as `Agent` takes it), or a dict of them by name, `{"Fast": ask_fast, "Deep": ask_deep}`: the page shows a choice of models, the first by default; the choice stays with its conversation and goes in each question (`"model": "Deep"` in the body of `api/ask`; another name is a 400 that names those of the app). `bundle` is the path of a [bundle of your own](../bundle.md#in-a-conversation), `bi-components-acme.js` as `bi-components bundle` writes it: the app serves it and the files it loads under `bundle/` (nothing else of its folder), the visuals of the thread and the panel load it in place of `bi-components.js`, and the server reads its manifest, `bi-components-acme.manifest.json` beside it. `components=` too is a `TypeError`; `components=` the manifest of a bundle without `bundle` is a `ValueError`: its components would be accepted and never drawn. `server_options` go to `create_chat_server` (`limits`...). `context=`, `system=` and `name=` are gone: `TypeError`, which says what to write.
 
 `create_chat_server` is that server alone, for a chat page of yours that opens the saved dashboards in its own panel (with [`Agent`](#agent)): the options of `create_mcp_server`, `artifact_url(saved)` required (the address your panel opens), no `run_queries`, always `save_artifact`, and instructions that say there is no Claude artifact in the page. With a bundle, your page gives it to `mountVisual` and `mountArtifactPanel` (`visual` and `dashboard` of `createChat`), and the server takes its manifest in `components`: `show_dashboard` then checks a visual with its components. No `bundle_url`: `TypeError`.
 
-The sidebar of the page (`createChat` with [`sidebar: true`](../generative-ai.md#createchat)) reads these routes, each on a store of the caller, read once per request. Who owns what is the store's: give each person theirs in `caller(request)`.
+### The routes { #routes }
+
+Each route is a contract: a page of yours, or a route of yours in place of one of them, keeps it, and the thread works with either. `caller(request)` runs once per request; the stores are those of its `Caller`, so who owns what is the store's.
+
+**`POST api/ask`**, a question. The body is `{contract, question, history, model}` (`model` optional: a name of the app, its first by default), with the fields of `body()` of `createChat`. `question` is a text of at most 2,000 characters, `history` the `history` of the previous answer (`[]` first). With `Accept: text/event-stream` the answer streams the [events of `Agent.stream`](#agent), each with `contract`: `thinking` and `text` deltas, `tool_call`, `part`, then `done` with `parts`, `history` and `title`, or `{"type": "error", "message"}` once the answer has started. Otherwise it is JSON, `{contract, parts, history, title}`. Refused before the stream starts, as JSON `{detail}`: 404 without a model; 400 for a body that is not JSON, another `contract` or none (`Turn.check_contract`), or a `model` the app does not have; 422 for a question or a history that is not one (`Turn.check_history`). The page refuses an answer or an event of another `contract`, or of none. A route of your own in place of this one checks the question with `Turn.check_contract` and `Turn.check_history`, and writes its answer with `sse` or `Turn.to_dict`.
+
+<div class="py-api" markdown>
 
 | Route | Body | Answer |
 |---|---|---|
+| `GET api/settings` | | `{contract, title, models, note, visual, dashboard}`: what the page of the kit gives `createChat` (`visual` and `dashboard` only with a bundle: `{components, bundle}`, its address and manifest). `createClient().settings()` reads it. |
+| `POST api/queries` | `{queries, artifact}`, as the panel sends them (`artifact`: `{id, version}` of the dashboard it shows, optional) | The answers of the engine, [`answer`](engines.md#answer), read with the `rights` of the caller; 422 with what is wrong. |
 | `GET api/conversations?limit=50&cursor=` | | `{conversations: [ConversationSummary], next_cursor}`, the most recent first, as the store pages them (`limit` 1 to 200) |
 | `GET api/conversations/{id}` | | `{contract, id, title, messages, history, model, created_at, updated_at}` |
 | `PUT api/conversations/{id}` | `{contract, title, messages, history, model}`, as the page holds it, after each answer | `{id, title, updated_at}`: the same id replaces it, its artifacts linked from their parts |
 | `PATCH api/conversations/{id}` | `{title}` | `{id, title, updated_at}` |
 | `DELETE api/conversations/{id}` | | `{deleted: true}` |
 | `GET api/artifacts?limit=&cursor=` | | `{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}`: the conversation of the caller that holds it |
+| `GET api/artifacts/{id}?version=` | | The artifact, its last version or the one asked |
 | `GET api/skills`, `GET api/skills/{id}` | | `{skills: [SkillSummary]}`; a skill with its `markdown` and `body` |
+| `GET bundle/{file}` | | The bundle given to `create_chat_app` and the files it loads |
 
-A caller without the store: 404, which says so (the page then hides the artifacts or the skills, and keeps the conversations in the browser). An id that is not one (1 to 128 lowercase letters, digits, `.`, `-` and `_`, never `/`), a body that is not what the table says, or a saved conversation of another `contract`: 400 with what to send or do. `Forbidden` of the store: 403; no such object: 404; a conversation over 2 MB: 413.
+</div>
+
+A caller without the store: 404, which says so (the page then hides the artifacts or the skills, and keeps the conversations in the browser). An id that is not one (1 to 128 lowercase letters, digits, `.`, `-` and `_`, never `/`), a version that is not a number, a body that is not what the table says, or a saved conversation of another `contract`: 400 with what to send or do. `Forbidden` of the store: 403; no such object: 404; a conversation over 2 MB: 413.
+
+**A shell of your own.** Declare your page on `/` before mounting the app of the kit, and keep every other route, `bundle/` included; replace `api/ask` the same way, keeping its contract. The page reads `api/settings` with [`createClient`](../generative-ai.md#createclient) and gives them to `createChat`:
+
+```python
+from starlette.applications import Starlette
+from starlette.routing import Mount, Route
+
+app = Starlette(routes=[Route("/", my_page), Mount("/", create_chat_app(engine, ask, caller=caller_of))])
+```
 
 [`python -m bi_components chat`](../cli.md#python-chat) serves the kit on your data, with Starlette: `pip install "bi-components[chat]"` (FastMCP, DuckDB, PyYAML). A starting point, to copy and adapt ([`chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py)).
 

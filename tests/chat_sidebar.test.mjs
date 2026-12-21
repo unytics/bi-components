@@ -3,7 +3,7 @@
 // server through the one function that sends every request of the page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { browserConversations, newId, openedConversation, savedConversation, serverConversations } from '../src/bi-components-chat.js';
+import { browserConversations, createClient, newId, openedConversation, savedConversation } from '../src/bi-components-chat.js';
 
 const storage = (items = {}) => ({
   items,
@@ -53,12 +53,12 @@ test('the browser keeps them, with contract: saved, listed the most recent first
   await store.save('c1', savedConversation({ ...conversation, title: 'Revenue by country' }));
   const again = JSON.parse(kept.items.key).conversations;
   assert.deepEqual([again.length, again[0].id, again[0].title, again[0].created_at], [2, 'c1', 'Revenue by country', created]);
-  assert.deepEqual(await store.get('c1'), { id: 'c1', title: 'Revenue by country', messages: conversation.messages.slice(0, 2), history: conversation.history, model: 'Fast' });
+  assert.deepEqual(await store.open('c1'), { id: 'c1', title: 'Revenue by country', messages: conversation.messages.slice(0, 2), history: conversation.history, model: 'Fast' });
   await store.rename('c2', 'Orders by month');
-  assert.equal((await store.get('c2')).title, 'Orders by month');
-  await store.remove('c2');
+  assert.equal((await store.open('c2')).title, 'Orders by month');
+  await store.delete('c2');
   assert.deepEqual((await store.list()).conversations.map((item) => item.id), ['c1']);
-  await assert.rejects(store.get('c2'), /No such conversation/);
+  await assert.rejects(store.open('c2'), /No such conversation/);
 });
 
 test('the browser keeps the most recent ones only', async () => {
@@ -85,29 +85,29 @@ test('conversations kept by another version are refused and left as they are, un
 test('the routes of the server, through the one function that sends every request', async () => {
   const sent = [];
   const answers = {
-    'GET /conversations': { conversations: [{ id: 'c1' }], next_cursor: '7' },
-    'GET /conversations?cursor=7': { conversations: [], next_cursor: null },
-    'GET /conversations/c1': { contract: 2, id: 'c1', title: 'Revenue', messages: [], history: [] },
-    'GET /conversations/old': { id: 'old', title: 'Old' },
-    'PUT /conversations/git.weekly-review': { id: 'git.weekly-review', updated_at: 'now' },
-    'PATCH /conversations/c1': { id: 'c1', title: 'Sales' },
-    'DELETE /conversations/c1': { deleted: true },
+    'GET api/conversations': { conversations: [{ id: 'c1' }], next_cursor: '7' },
+    'GET api/conversations?limit=20&cursor=7': { conversations: [], next_cursor: null },
+    'GET api/conversations/c1': { contract: 2, id: 'c1', title: 'Revenue', messages: [], history: [] },
+    'GET api/conversations/old': { id: 'old', title: 'Old' },
+    'PUT api/conversations/git.weekly-review': { id: 'git.weekly-review', updated_at: 'now' },
+    'PATCH api/conversations/c1': { id: 'c1', title: 'Sales' },
+    'DELETE api/conversations/c1': { deleted: true },
   };
-  const request = async (path, init = {}) => {
-    sent.push([init.method || 'GET', path, init.json]);
-    const found = answers[`${init.method || 'GET'} ${path}`];
+  const request = async (url, init = {}) => {
+    sent.push([init.method || 'GET', url, init.json]);
+    const found = answers[`${init.method || 'GET'} ${url}`];
     return new Response(JSON.stringify(found || { detail: 'No such conversation' }), { status: found ? 200 : 404 });
   };
-  const store = serverConversations(request);
+  const store = createClient({ api: 'api/', request }).conversations;
   assert.equal((await store.list()).next_cursor, '7');
-  assert.deepEqual((await store.list('7')).conversations, []);
-  assert.equal((await store.get('c1')).title, 'Revenue');
-  await assert.rejects(store.get('old'), /contract none/);
+  assert.deepEqual((await store.list({ cursor: '7', limit: 20 })).conversations, []);
+  assert.equal((await store.open('c1')).title, 'Revenue');
+  await assert.rejects(store.open('old'), /contract none/);
   await store.save('git.weekly-review', savedConversation(conversation));
   await store.rename('c1', 'Sales');
-  await store.remove('c1');
-  const missing = await store.get('nobody').catch((error) => error);
+  await store.delete('c1');
+  const missing = await store.open('nobody').catch((error) => error);
   assert.deepEqual([missing.message, missing.status], ['No such conversation', 404]);
   assert.deepEqual(sent.slice(4).map(([method, path, body]) => [method, path, body?.contract ?? body?.title]),
-    [['PUT', '/conversations/git.weekly-review', 2], ['PATCH', '/conversations/c1', 'Sales'], ['DELETE', '/conversations/c1', undefined], ['GET', '/conversations/nobody', undefined]]);
+    [['PUT', 'api/conversations/git.weekly-review', 2], ['PATCH', 'api/conversations/c1', 'Sales'], ['DELETE', 'api/conversations/c1', undefined], ['GET', 'api/conversations/nobody', undefined]]);
 });
