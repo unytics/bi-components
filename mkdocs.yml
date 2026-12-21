@@ -282,6 +282,8 @@ hooks:
 # The sources of the applications among the examples: not pages. Their README is rendered by a page of
 # docs/examples/code/, with pymdownx.snippets, from the repository.
 exclude_docs: |
+  # PROTOTYPE: a note for a decision, not a page of the site
+  /proto/
   # The cards of the examples: included in the gallery and the guides by pymdownx.snippets
   /examples/_cards/
   # The READMEs of the examples: rendered by docs/examples/code/<example>.md (a README.md would be the index of its folder)

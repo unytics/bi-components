@@ -15,6 +15,7 @@ import { describeChart } from '../describe.js';
 import { localeOf } from '../i18n.js';
 import { echartsOption, formatIn, optionContext, registerMaps } from '../definition_context.js';
 import { queryOf, setTypeClass, takesSeveral } from '../registry.js';
+import { DEFINITION, EChartsElement, adoptParent } from '../component_class.js';
 
 
 // ---------------------------------------------------------------------------
@@ -469,54 +470,58 @@ export class EChart extends ChartElement {
 // The class of a definition of type echarts (src/registry.js): the chart of the library, with the option render
 // returns. render may be async (ctx.query: the answer of another query); click(params, ctx), when written, is called
 // by a click on a mark in place of the filter on a value of by.
-export function chartElement(definition) {
-  // A tag that draws the values of by cannot draw without it
-  const needsBy = (definition.manifest.requires || []).some((group) => group.length === 1 && group[0] === 'by');
+// PROTOTYPE: one class for every definition, which reads its definition on the class of the element (DEFINITION,
+// src/component_class.js): the parent of BIComponents.EChartsElement, so that a class of a company extends it.
+class DefinedChart extends EChart {
 
-  return class DefinedChart extends EChart {
+    get [DEFINITION]() {
+      return this.constructor[DEFINITION];
+    }
 
     get multi_measures() {
-      return takesSeveral(definition);
+      return takesSeveral(this[DEFINITION]);
     }
 
     get default_sort() {
-      return definition.query?.sort?.(this.attributes_object) || {};
+      return this[DEFINITION].query?.sort?.(this.attributes_object) || {};
     }
 
     // repeat-by="region": one small chart per value (src/components/panels.js), for a definition that has it
     // (Babel in loose mode reads a getter of super on the prototype, where `this` is not the element: not used)
     get repeat_by() {
-      return definition.manifest.attributes['repeat-by'] ? (this.getAttribute('repeat-by') || '').trim() || null : null;
+      return this[DEFINITION].manifest.attributes['repeat-by'] ? (this.getAttribute('repeat-by') || '').trim() || null : null;
     }
 
     // The query of the definition, after the checks of the page: an error is shown in the component, before any query.
     // A drawing of the library may check more (its check, src/registry.js); otherwise the checks every chart makes.
     build_spec() {
       const attrs = this.attributes_object;
-      if (definition.pageCheck) {
-        const spec = queryOf(definition, attrs, this.query_state());
-        definition.pageCheck(spec, attrs);
+      if (this[DEFINITION].pageCheck) {
+        const spec = queryOf(this[DEFINITION], attrs, this.query_state());
+        this[DEFINITION].pageCheck(spec, attrs);
         return spec;
       }
+      // A tag that draws the values of by cannot draw without it
+      const needsBy = (this[DEFINITION].manifest.requires || []).some((group) => group.length === 1 && group[0] === 'by');
       if (needsBy && !this.by) {
         throw new Error(`<${this.localName}> needs a "by" attribute.`);
       }
       if (!this.multi_measures) {
         checkSeriesOptions({ measures: splitList(this.attr('measure')), single: true, tag: this.localName });
       }
-      const spec = queryOf(definition, attrs, this.query_state());
+      const spec = queryOf(this[DEFINITION], attrs, this.query_state());
       checkSeriesOptions({ measures: spec.measures, named: parseFormat(this.getAttribute('format')).entries.map((entry) => entry.column) });
       return spec;
     }
 
     // query.answer(spec, attrs, query): an answer that takes several queries (the bounds of a histogram, then its bins)
     ask_answer(spec) {
-      return definition.query?.answer ? definition.query.answer(spec, this.attributes_object, (one) => this.dashboard.query(one, { key: this.uid })) : super.ask_answer(spec);
+      return this[DEFINITION].query?.answer ? this[DEFINITION].query.answer(spec, this.attributes_object, (one) => this.dashboard.query(one, { key: this.uid })) : super.ask_answer(spec);
     }
 
     on_mark_click(params) {
-      if (definition.click) {
-        definition.click(params, this.click_context);
+      if (this[DEFINITION].click) {
+        this[DEFINITION].click(params, this.click_context);
       }
       else {
         super.on_mark_click(params);
@@ -559,8 +564,8 @@ export function chartElement(definition) {
       this.label_index = undefined;
       this.legend_values = undefined;
       this.legend_dimension = undefined;
-      registerMaps(echarts, definition);
-      return echartsOption(definition, result, this.option_context(result, spec), this.attributes_object);
+      registerMaps(echarts, this[DEFINITION]);
+      return echartsOption(this[DEFINITION], result, this.option_context(result, spec), this.attributes_object);
     }
 
     // The `ctx` of the option (src/definition_context.js): the colours of the theme, read when the option asks
@@ -641,7 +646,7 @@ export function chartElement(definition) {
       }
       const first = dimensions[0];
       const time = Boolean(first) && isDateColumn(rows.map((row) => row[first]));
-      const measures = definition.describe?.measures?.(spec, this.attributes_object) ?? spec.measures ?? [];
+      const measures = this[DEFINITION].describe?.measures?.(spec, this.attributes_object) ?? spec.measures ?? [];
       return describeChart({
         tag: this.localName,
         title: this.getAttribute('title'),
@@ -655,8 +660,14 @@ export function chartElement(definition) {
       });
     }
 
+}
+
+export function chartElement(definition) {
+  return class extends DefinedChart {
+    static [DEFINITION] = definition;
   };
 }
+adoptParent(EChartsElement, DefinedChart);
 
 setTypeClass('echarts', chartElement);
 

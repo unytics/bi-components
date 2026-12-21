@@ -10,6 +10,19 @@ import { pathToFileURL } from 'node:url';
 import { define } from '../src/registry.js';
 // (each definition checked: what is wrong is said with what to write)
 import '../src/definition_check.js';
+import { BASES } from '../src/component_class.js';
+
+// PROTOTYPE: a module of classes evaluates `class X extends BIComponents.EChartsElement` when it loads, as in a page.
+// Node has no BIComponents nor HTMLElement: the bases are empty classes here (src/component_class.js), given as the
+// global a page has, for the time the modules load. No HTMLElement is installed: modules of the library test for it
+// to know whether they run in a page.
+function installGlobal() {
+  const before = globalThis.BIComponents;
+  globalThis.BIComponents = { ...(before || {}), define, ...BASES };
+  return () => {
+    globalThis.BIComponents = before;
+  };
+}
 
 // The module of a file. import() first; a Node single executable application (bic-render of the Python package)
 // cannot import a file of the disk, it can require one: require() of an ES module, Node 22.12 and later.
@@ -35,15 +48,19 @@ async function importFile(file) {
 export async function loadComponents(files, Fail = Error) {
   for (const file of files) {
     let module;
+    const restore = installGlobal();
     try {
       module = await importFile(file);
     }
     catch (error) {
       throw new Fail(`--components ${file}: cannot load it: ${error.message}`);
     }
+    finally {
+      restore();
+    }
     if (typeof module.default !== 'function') {
       throw new Fail(`--components ${file}: its default export is a function ({ define }) that defines the components, such as export default ({ define }) => define({ tag: 'acme-gauge', type: 'echarts', ... })`);
     }
-    await module.default({ define });
+    await module.default({ define, ...BASES });
   }
 }

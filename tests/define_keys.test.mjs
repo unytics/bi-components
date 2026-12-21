@@ -38,7 +38,8 @@ test('define keys: each bundle keeps what it runs of <histogram-chart>', () => {
 });
 
 test('define keys: <score-card> and <bar-chart> without what draws in the Host', () => {
-  assert.deepEqual(Object.keys(definitionIn(stripDefinitionKeys(source('score-card'), 'host'))), ['tag', 'type', 'kind', 'summary', 'example', 'attributes', 'outputs']);
+  // (PROTOTYPE: <score-card> is a class, the Host gets its object, its type first: the base says it)
+  assert.deepEqual(Object.keys(definitionIn(stripDefinitionKeys(source('score-card'), 'host'))), ['type', 'tag', 'kind', 'summary', 'example', 'attributes', 'outputs']);
   const bar = definitionIn(stripDefinitionKeys(source('bar-chart'), 'host'));
   assert.deepEqual(Object.keys(bar), ['tag', 'type', 'summary', 'example', 'attributes', 'describe', 'query', 'outputs']);
   assert.deepEqual(Object.keys(bar.outputs), ['verdicts', 'shape']);

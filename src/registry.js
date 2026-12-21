@@ -203,8 +203,16 @@ function add(definition, { builtin }) {
 }
 
 // A component of a page, an application or a test: BIComponents.define({ tag, type, summary, attributes, render })
+// PROTOTYPE: or a class that extends BIComponents.EChartsElement, Element or ValueElement, read by
+// src/component_class.js once it is loaded (it gives readClassesWith): a bundle without classes (the Host, the
+// outputs: the build turns a class of the library into its object, bin/define_keys.mjs) never loads it.
+let classes = { read: (given) => given, element: () => null };
+export const readClassesWith = (reader) => {
+  classes = reader;
+};
+
 export function define(definition) {
-  return add(definition, { builtin: false });
+  return add(classes.read(definition), { builtin: false });
 }
 
 // A component of the library: src/components/<tag>/index.js, export default defineBuiltin({ ... }), the object define
@@ -212,7 +220,8 @@ export function define(definition) {
 // cannot draw, checked by the page before the query). Each bundle gets the keys it runs (bin/define_keys.mjs). Defined
 // once per realm; a second module of the same tag that brings more (what draws it, outputs.block: the modules of src/
 // next to a stripped build of the package, dist/lib/) completes the entry, in its place.
-export function defineBuiltin(definition) {
+export function defineBuiltin(given) {
+  const definition = classes.read(given);
   const declared = DEFINITIONS.get(definition?.tag);
   if (!declared?.builtin) {
     return add(definition, { builtin: true });
@@ -257,6 +266,14 @@ const isDrawn = (definition) => !definition.builtin || Boolean(definition.drawn)
 // library that gives a class is that class.
 function defineElement(definition) {
   if (!isDrawn(definition) || typeof customElements === 'undefined' || customElements.get(definition.tag)) {
+    return;
+  }
+  // PROTOTYPE: a class is its own element; it learns its entry here (src/component_class.js)
+  const written = classes.element(definition);
+  if (written) {
+    if (makers[definition.type]) {
+      customElements.define(definition.tag, written);
+    }
     return;
   }
   const make = definition.element ? () => definition.element : makers[definition.type];

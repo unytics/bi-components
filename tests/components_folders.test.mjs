@@ -38,7 +38,8 @@ test('components: each imports shared modules only, never another component nor 
       assert.ok(!/^\.\.\/[a-z]+-[a-z-]+\//.test(specifier), `${own} imports ${specifier}, another component`);
       assert.ok(!/^\.\.\/(echarts|element|defined)\.js$/.test(specifier), `${own} imports ${specifier}: the classes of the types are in src/core.js`);
     }
-    assert.match(read(own), /^export default defineBuiltin\(\{$/m, `${own}: export default defineBuiltin({ ... })`);
+    // (PROTOTYPE: or a class of a base, docs/proto/classes-vs-objects.md)
+    assert.match(read(own), /^export default defineBuiltin\((\{|class \w+ extends (EChartsElement|Element|ValueElement) \{)$/m, `${own}: export default defineBuiltin({ ... })`);
   }
 });
 
@@ -51,8 +52,10 @@ test('components: the words of the texts name the data of a definition only, nev
     const text = read(`src/components/${tag}/index.js`);
     const tree = parse(text, { ecmaVersion: 'latest', sourceType: 'module' });
     const definition = tree.body.find((node) => node.type === 'ExportDefaultDeclaration').declaration.arguments[0];
+    // (PROTOTYPE: the static fields of a class are its keys)
+    const keys = definition.type === 'ClassExpression' ? definition.body.body.filter((member) => member.static) : definition.properties;
     const data = [
-      ...definition.properties.filter((property) => !DRAWING_KEYS.includes(property.key.name)),
+      ...keys.filter((property) => !DRAWING_KEYS.includes(property.key.name)),
       ...tree.body.filter((node) => node.type === 'VariableDeclaration' && node.declarations.every((one) => !/Function/.test(one.init?.type))),
     ].map((node) => [node.start, node.end]);
     for (const match of text.matchAll(WORDS)) {

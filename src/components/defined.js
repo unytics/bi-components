@@ -9,6 +9,7 @@
 // This module imports those classes only, never a component: the components of the library are src/components/index.js.
 import { TYPES, checkShapesWith, define, definitions, onDefine } from '../registry.js';
 import { DATA_KEYS, oldShape } from '../definition_shape.js';
+import { BASES, definitionOfClass, isComponentClass } from '../component_class.js';
 import './echarts.js';
 import './element.js';
 
@@ -36,14 +37,18 @@ function blockOf(tag) {
 
 // BIComponents.define in a page: a definition whose tag has a block of JSON is that block (its data) and what define()
 // gives (what draws it, the functions of query)
-function defineInPage(definition) {
+function defineInPage(given) {
+  // PROTOTYPE: a class (src/component_class.js) is read into the same definition, its class kept
+  const definition = isComponentClass(given) ? definitionOfClass(given) : given;
+  const classForm = definition !== given;
   const block = definition && typeof definition === 'object' ? blockOf(definition.tag) : null;
   if (!block) {
     return define(definition);
   }
   const code = definition.query || {};
   const twice = [
-    ...DATA_KEYS.filter((key) => !['tag', 'query'].includes(key) && definition[key] !== undefined && block[key] !== undefined),
+    // (the type of a class is its base: the block may say it again, the same)
+    ...DATA_KEYS.filter((key) => !['tag', 'query', ...(classForm && block.type === definition.type ? ['type'] : [])].includes(key) && definition[key] !== undefined && block[key] !== undefined),
     ...(block.query && typeof block.query === 'object' ? Object.keys(block.query).filter((key) => key in code).map((key) => `query.${key}`) : []),
   ];
   if (twice.length) {
@@ -64,6 +69,8 @@ const REMOVED = {
 
 window.BIComponents = Object.assign(window.BIComponents || {}, {
   define: defineInPage,
+  // PROTOTYPE: the bases of a component written as a class (src/component_class.js)
+  ...BASES,
   // The components the page defined (BIComponents.define, a bundle of its own), as written, and a listener of those
   // defined later: the tabs of the outputs (bi-components-outputs.js, a bundle of its own) define them again
   definitions: () => definitions().filter((definition) => !definition.builtin).map(written),

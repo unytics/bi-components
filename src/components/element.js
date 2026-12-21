@@ -45,6 +45,7 @@ import { compositionHelpers } from './composition.js';
 import { optionContext, renderData } from '../definition_context.js';
 import { localeOf } from '../i18n.js';
 import { missingParts, queryOf, setTypeClass } from '../registry.js';
+import { DEFINITION, Element, ValueElement, adoptParent, classOf } from '../component_class.js';
 import { SCOPE, ownView, scopeElements, scopedName, viewReference } from '../view.js';
 import { layoutAttributes, serialize } from '../print.js';
 import * as selection from '../selection.js';
@@ -195,13 +196,26 @@ const inlineClass = (Base) => class InlineElement extends Base {
 
 };
 
-export function elementClass(definition) {
-  const asks = !definition.query?.none;
-  // One measure: a key figure, its comparison and its trend asked and computed (KeyFigure, score_cards.js)
-  const figure = asks && definition.manifest.kind === 'value';
-  const Base = definition.inline ? inlineClass(figure ? KeyFigure : ChartElement) : figure ? KeyFigure : ChartElement;
+// PROTOTYPE: one class per parent (a card, a key figure, inline), which reads its definition on the class of the
+// element (DEFINITION, src/component_class.js): the parents of BIComponents.Element and ValueElement, so that a class
+// of a company extends them. figure: a key figure (one measure, its comparison and its trend asked and computed).
+const ASKS = Symbol('asks');
+const DEFINED = new Map();
+function definedElement(Base, figure) {
+  const key = `${Base.name}|${figure}`;
+  if (DEFINED.has(key)) {
+    return DEFINED.get(key);
+  }
+  const Defined = class DefinedElement extends Base {
 
-  return class DefinedElement extends Base {
+    get [DEFINITION]() {
+      return this.constructor[DEFINITION];
+    }
+
+    // Does it ask a query of its own
+    get [ASKS]() {
+      return !this[DEFINITION].query?.none;
+    }
 
     connectedCallback() {
       const first = !this.shadowRoot;
@@ -214,7 +228,7 @@ export function elementClass(definition) {
         this.shadowRoot.addEventListener('change', within((event) => this.on_input(event)));
         this.shadowRoot.addEventListener('input', within((event) => this.on_input(event)));
         // An event of that name sent by a tag of its HTML calls an action
-        for (const name of Object.keys(definition.actions || {})) {
+        for (const name of Object.keys(this[DEFINITION].actions || {})) {
           this.shadowRoot.addEventListener(name, (event) => event instanceof CustomEvent && this.act(name, { data: event.detail, event }));
         }
       }
@@ -231,12 +245,13 @@ export function elementClass(definition) {
         this.contentElement = Object.assign(document.createElement(element.localName), { className: element.className });
         this.contentElement.setAttribute('part', 'content');
         element.replaceWith(this.contentElement);
-        updating.catch(() => {}).then(() => definition.unmount?.(element));
+        const definition = this[DEFINITION];
+        updating.catch(() => {}).then(() => (classOf(definition) ? definition.unmount?.call(this, element) : definition.unmount?.(element)));
       }
     }
 
     get css() {
-      return `${RULES}\n${figure ? RULE_CSS : ''}\n${definition.css || ''}`;
+      return `${RULES}\n${figure ? RULE_CSS : ''}\n${this[DEFINITION].css || ''}`;
     }
 
     // Its HTML says the selection (checked, excluded) and reads the view: drawn again when they change (a key figure
@@ -248,41 +263,41 @@ export function elementClass(definition) {
     // title: false for a definition that writes its title itself (a leaderboard, in the head of its table); a key
     // figure writes it in its card
     get show_title() {
-      return !figure && !definition.inline && definition.title !== false;
+      return !figure && !this[DEFINITION].inline && this[DEFINITION].title !== false;
     }
 
     // Without a query of its own, it never waits for a required filter: its parts do
     get waits_for_filters() {
-      return asks;
+      return this[ASKS];
     }
 
     get multi_measures() {
-      return Boolean(definition.query?.multi);
+      return Boolean(this[DEFINITION].query?.multi);
     }
 
     build_spec() {
-      if (!asks) {
+      if (!this[ASKS]) {
         return { none: true };
       }
-      const spec = queryOf(definition, this.attributes_map, this.query_state());
+      const spec = queryOf(this[DEFINITION], this.attributes_map, this.query_state());
       // (a value is one row)
       return figure && spec.mode === 'table' ? { ...spec, limit: 1 } : spec;
     }
 
     is_empty(result) {
-      return asks && definition.empty !== false ? super.is_empty(result) : false;
+      return this[ASKS] && this[DEFINITION].empty !== false ? super.is_empty(result) : false;
     }
 
     async get_data(spec) {
-      if (!asks) {
+      if (!this[ASKS]) {
         return { columns: [], rows: [], meta: {} };
       }
-      const extras = definition.query?.extras?.(spec, this.attributes_map, this.extras_state()) || {};
+      const extras = this[DEFINITION].query?.extras?.(spec, this.attributes_map, this.extras_state()) || {};
       this.asked_extras = JSON.stringify(extras);
       const named = Object.entries(extras).filter(([, one]) => one);
       // Sent together, each with its own key (a connector drops the previous query of a key): one request with <source-api>
       const [answer, ...others] = await Promise.all([
-        definition.query?.answer ? definition.query.answer(spec, this.attributes_map, (one) => this.dashboard.query(one, { key: this.uid })) : super.get_data(spec),
+        this[DEFINITION].query?.answer ? this[DEFINITION].query.answer(spec, this.attributes_map, (one) => this.dashboard.query(one, { key: this.uid })) : super.get_data(spec),
         ...named.map(([name, one]) => this.dashboard.query(one, { key: `${this.uid}:${name}` }).catch((error) => (error?.name === 'AbortError' ? Promise.reject(error) : null))),
       ]);
       return { ...answer, extras: Object.fromEntries(named.map(([name], index) => [name, others[index]])) };
@@ -296,10 +311,10 @@ export function elementClass(definition) {
     // The extra queries may depend on what the query leaves out (the filter on its own dimension: the values selected
     // outside the first rows): when they change alone, the last answer is forgotten
     on_change(change) {
-      if (asks && definition.query?.extras && this.last_result && ['filters', 'view', 'options'].includes(change.type)) {
+      if (this[ASKS] && this[DEFINITION].query?.extras && this.last_result && ['filters', 'view', 'options'].includes(change.type)) {
         try {
           const spec = this.build_spec();
-          if (JSON.stringify(definition.query.extras(spec, this.attributes_map, this.extras_state()) || {}) !== this.asked_extras) {
+          if (JSON.stringify(this[DEFINITION].query.extras(spec, this.attributes_map, this.extras_state()) || {}) !== this.asked_extras) {
             this.last_spec_json = undefined;
           }
         }
@@ -314,7 +329,7 @@ export function elementClass(definition) {
 
     // The scope of its view values: its id, else its tag and its rank; null with a query, or scope: 'page'
     get scope() {
-      if (asks || definition.scope === 'page') {
+      if (this[ASKS] || this[DEFINITION].scope === 'page') {
         return null;
       }
       const id = this.id;
@@ -384,7 +399,7 @@ export function elementClass(definition) {
     }
 
     async data_of(result, spec, ctx) {
-      const data = renderData(result, ctx, definition.manifest.attributes, this.attributes_map);
+      const data = renderData(result, ctx, this[DEFINITION].manifest.attributes, this.attributes_map);
       if (!figure) {
         return data;
       }
@@ -395,12 +410,12 @@ export function elementClass(definition) {
     // The tags it writes (uses) must be defined by the page: a module loaded after this one has a moment to define
     // them, then the element says which are missing
     async parts_defined() {
-      if (!missingParts(definition).length) {
+      if (!missingParts(this[DEFINITION]).length) {
         return;
       }
-      const defined = Promise.all(missingParts(definition).map((tag) => customElements.whenDefined(tag)));
+      const defined = Promise.all(missingParts(this[DEFINITION]).map((tag) => customElements.whenDefined(tag)));
       await Promise.race([defined, new Promise((resolve) => setTimeout(resolve, 1000))]);
-      const missing = missingParts(definition);
+      const missing = missingParts(this[DEFINITION]);
       if (missing.length) {
         throw new Error(`<${this.localName}> is made of ${missing.map((tag) => `<${tag}>`).join(', ')}, which this page does not define: load bi-components.js, or the module of each (src/components/index.js lists them).`);
       }
@@ -417,15 +432,15 @@ export function elementClass(definition) {
       if (token !== this.draw_token) {
         return;
       }
-      if (definition.update) {
+      if (this[DEFINITION].update) {
         // One update after the other, on the same el; one a newer drawing replaced is skipped
         const element = this.contentElement;
-        this.updating = Promise.resolve(this.updating).catch(() => {}).then(() => token === this.draw_token && definition.update(element, data, ctx));
+        this.updating = Promise.resolve(this.updating).catch(() => {}).then(() => token === this.draw_token && (classOf(this[DEFINITION]) ? this[DEFINITION].update.call(this, element, data, ctx) : this[DEFINITION].update(element, data, ctx)));
         await this.updating;
       }
       else {
         this.used_answers = new Set();
-        const html = await definition.render(data, ctx);
+        const html = await this[DEFINITION].render(data, ctx);
         this.forget_answers();
         if (token !== this.draw_token) {
           return;
@@ -474,7 +489,7 @@ export function elementClass(definition) {
       if (!this.dashboard) {
         return;
       }
-      Promise.resolve(definition.actions?.[name]?.(payload, this.page)).catch((error) => console.warn(`<${this.localName}>: ${error?.message || error}`));
+      Promise.resolve(this[DEFINITION].actions?.[name]?.(payload, this.page)).catch((error) => console.warn(`<${this.localName}>: ${error?.message || error}`));
     }
 
     on_click(event) {
@@ -521,11 +536,11 @@ export function elementClass(definition) {
 
     // escape(attrs, view) of the definition: the view values Escape writes
     on_escape(event) {
-      if (!definition.escape || event.target.closest('select') || !this.dashboard) {
+      if (!this[DEFINITION].escape || event.target.closest('select') || !this.dashboard) {
         return;
       }
       const scope = this.scope;
-      const values = definition.escape(this.attributes_map, ownView(this.dashboard.filters.getView(), scope)) || {};
+      const values = this[DEFINITION].escape(this.attributes_map, ownView(this.dashboard.filters.getView(), scope)) || {};
       if (Object.keys(values).length) {
         event.preventDefault();
         for (const [name, value] of Object.entries(values)) {
@@ -553,7 +568,21 @@ export function elementClass(definition) {
     }
 
   };
+  DEFINED.set(key, Defined);
+  return Defined;
 }
+
+export function elementClass(definition) {
+  const asks = !definition.query?.none;
+  // One measure: a key figure, its comparison and its trend asked and computed (KeyFigure, score_cards.js)
+  const figure = asks && definition.manifest.kind === 'value';
+  const Base = definition.inline ? inlineClass(figure ? KeyFigure : ChartElement) : figure ? KeyFigure : ChartElement;
+  return class extends definedElement(Base, figure) {
+    static [DEFINITION] = definition;
+  };
+}
+adoptParent(Element, definedElement(ChartElement, false));
+adoptParent(ValueElement, definedElement(KeyFigure, true));
 
 // A selector that finds the same mark after a new drawing: a row by its value, a control by what it writes
 function focusKey(element) {

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A component a model writes, as a class (prototype) · BI Components</title>
+  <link rel="stylesheet" href="../../../dist/layout.css">
+</head>
+<body>
+  <!-- PROTOTYPE (docs/proto/classes-vs-objects.md): a dashboard as a model writes it, with a component of its own.
+       Its data in a block of JSON, which the validators read without running anything; what draws it in a script,
+       here a class. The block and the class are joined by the tag. -->
+  <h1>Revenue against its target</h1>
+
+  <source-table name="orders" url="../data/orders.csv" date-column="date" measures-file="../data/measures.json"></source-table>
+  <period-filter max="2026-11-30" presets="all, 90d, ytd" default="all"></period-filter>
+
+  <acme-target-gauge id="gauge" title="Revenue against its target" measure="revenue" target="2000000"></acme-target-gauge>
+
+  <script type="application/json" data-bi-definition>
+  {
+    "tag": "acme-target-gauge",
+    "type": "echarts",
+    "summary": "A measure against a target, as a gauge whose band turns green past the target.",
+    "attributes": {
+      "measure": { "required": true },
+      "target": { "type": "number", "required": true, "description": "The value to reach: target=\"2000000\"." }
+    }
+  }
+  </script>
+
+  <script src="../../../dist/bi-components.js"></script>
+  <script>
+    // What draws it: a class of the library's base, its data in the block above (written here, it would be refused)
+    class AcmeTargetGauge extends BIComponents.EChartsElement {
+      static tag = 'acme-target-gauge';
+
+      static render({ value, attrs }, { format, colors }) {
+        const max = Math.max(attrs.target * 1.25, value || 0);
+        const reached = value >= attrs.target;
+        return {
+          series: [{
+            type: 'gauge', min: 0, max, data: [{ value }], progress: { show: true, itemStyle: { color: reached ? colors.success : colors.primary } },
+            axisLabel: { formatter: (number) => format(number, { compact: true }) },
+            detail: { formatter: (number) => `${format(number)}\n${reached ? '✓' : format(number / attrs.target, 'pct')}` },
+          }],
+        };
+      }
+    }
+    BIComponents.define(AcmeTargetGauge);
+  </script>
+</body>
+</html>

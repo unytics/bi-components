@@ -43,6 +43,8 @@ const NOT_DASHBOARDS = {
   // Components written outside the library: they name their tags (and <output-png>) in the texts of their verdicts.
   // Their pages are checked, with the components defined (below).
   ...Object.fromEntries(['beeswarm_plot', 'bubble_map', 'choropleth_map', 'target_bars', 'tile_map'].map((name) => [`docs/examples/custom-components/components/${name}.js`, true])),
+  // (PROTOTYPE: their class form, docs/proto/classes-vs-objects.md)
+  ...Object.fromEntries(['choropleth_map', 'tile_map'].map((name) => [`docs/examples/custom-components/classes/${name}.js`, true])),
   'docs/examples/custom-components/README.md': 'blocks',
   // A text about the components, where tags are named without their attributes. Its HTML blocks are checked.
   'docs/examples/server/system_prompt.md': 'blocks',

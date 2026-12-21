@@ -6439,6 +6439,134 @@ await check('custom components · in a sandboxed frame: the components as a reso
   await page.close();
 });
 
+// ---- PROTOTYPE: components written as classes (docs/examples/custom-components/classes, docs/proto/classes-vs-objects.md) ----
+// The class is the element of the page; it draws as its object form does, and a class that writes over an internal
+// member of its base is refused when it is defined.
+await check('proto classes · the class form: ready, its own element, a click filters, the tile map kept and rebuilt, PNG', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(message.text()));
+  await tiles(page);
+  await page.goto(`${url}/docs/examples/custom-components/classes.html`);
+  await settle(page);
+  const shown = await states(page);
+  for (const tag of ['score-card', 'my-choropleth-map', 'my-gauge', 'my-tile-map', 'bar-chart']) {
+    assert.ok(shown.includes(`${tag}:ready`), `${tag}: ${shown.join(' ')}`);
+  }
+  // The class is the element: what customElements holds, an instance of the base of the library
+  assert.deepEqual(await page.evaluate(() => ['my-gauge', 'my-choropleth-map', 'my-tile-map', 'score-card'].map((tag) => {
+    const element = document.querySelector(tag);
+    const Class = customElements.get(tag);
+    const base = tag === 'my-tile-map' ? BIComponents.Element : tag === 'score-card' ? BIComponents.ValueElement : BIComponents.EChartsElement;
+    // (the name of a class of the library is the minifier's)
+    return [tag === 'score-card' ? 'ScoreCard' : Class.name, element instanceof Class, element instanceof base];
+  })), [['MyGauge', true, true], ['MyChoroplethMap', true, true], ['MyTileMap', true, true], ['ScoreCard', true, true]]);
+  assert.match(await scoreText(page), /€190,466/);
+
+  step('a click on Spain, on the map of the class');
+  await clickCountry(page, 'my-choropleth-map', [-3.7, 40.2]);
+  await settle(page);
+  assert.equal(await page.evaluate(() => JSON.stringify(window.dashboard.filters.getAll())), '{"country":"Spain"}');
+  assert.match(await scoreText(page), /€30,021/);
+  assert.deepEqual(await faded(page), ['Belgium', 'France', 'Germany', 'Italy']);
+
+  step('a click on Italy, on the tile map of the class (update, its state in a #private field)');
+  await page.locator('my-tile-map').locator('path[data-value="\\"Italy\\""]').click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => JSON.stringify(window.dashboard.filters.getAll())), '{"country":["Spain","Italy"]}');
+  // Its state is out of reach of the page: no property of the element holds the map
+  assert.equal(await page.evaluate(() => Object.keys(document.querySelector('my-tile-map')).some((key) => /map|box/i.test(key))), false);
+
+  step('the tile map leaves the page and comes back: unmount, then a new map');
+  await page.evaluate(() => {
+    const map = document.querySelector('my-tile-map');
+    window.leftMap = map.shadowRoot.querySelector('.leaflet-container');
+    const parent = map.parentNode;
+    const next = map.nextSibling;
+    map.remove();
+    parent.insertBefore(map, next);
+  });
+  await settle(page);
+  assert.equal(await page.evaluate(() => {
+    const now = document.querySelector('my-tile-map').shadowRoot.querySelector('.leaflet-container');
+    return Boolean(now) && now !== window.leftMap && document.querySelector('my-tile-map').shadowRoot.querySelectorAll('.leaflet-container').length === 1;
+  }), true);
+  await page.evaluate(() => window.dashboard.filters.set('country', null));
+  await settle(page);
+
+  step('what the base runs is not written over: refused when it is defined, with what to write');
+  const refused = await page.evaluate(() => {
+    const messages = [];
+    for (const Class of [
+      class extends BIComponents.EChartsElement { static tag = 'acme-one'; static summary = 's'; static render() { return {}; } build_spec() { return {}; } },
+      class extends BIComponents.Element { static tag = 'acme-two'; static summary = 's'; static render() { return ''; } get chart() { return null; } },
+      class extends BIComponents.Element { static tag = 'acme-three'; static summary = 's'; static render() { return ''; } connectedCallback() {} },
+    ]) {
+      try {
+        BIComponents.define(Class);
+        messages.push('defined');
+      }
+      catch (error) {
+        messages.push(error.message);
+      }
+    }
+    // customElements.define alone: the library does not know it, the element says what to call
+    customElements.define('acme-four', class extends BIComponents.EChartsElement {});
+    try {
+      // (new: document.createElement reports the error and makes an unknown element instead)
+      new (customElements.get('acme-four'))();
+      messages.push('made');
+    }
+    catch (error) {
+      messages.push(error.message);
+    }
+    return messages;
+  });
+  assert.match(refused[0], /<acme-one>: build_spec is a member of the base class/);
+  // The hole: chart is a property the base sets on each element as it runs (this.chart = ...), on no prototype: the
+  // check cannot see it, and a getter of that name breaks the chart when it draws (docs/proto/classes-vs-objects.md)
+  assert.equal(refused[1], 'defined');
+  assert.match(refused[2], /<acme-three>: connectedCallback is a member of the base class/);
+  assert.match(refused[3], /registered with BIComponents\.define/);
+
+  step('the tabs of the outputs draw the classes');
+  await page.getByRole('tab', { name: 'PNG' }).click();
+  await page.getByText('Download map.png').waitFor({ timeout: 20000 });
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('proto classes · a model writes its data in a block of JSON and its drawing as a class: ready, measured', async () => {
+  const page = await open(context, `${url}/docs/examples/custom-components/inline-class.html`);
+  await settle(page);
+  assert.deepEqual(await states(page), ['acme-target-gauge:ready']);
+  const seen = await page.evaluate(() => {
+    const element = document.querySelector('acme-target-gauge');
+    // The public members an element of each base inherits from the library (up to HTMLElement): what a subclass sees
+    const surface = (Base) => {
+      const names = new Set();
+      for (let proto = Base.prototype; proto && proto !== HTMLElement.prototype; proto = Object.getPrototypeOf(proto)) {
+        Object.getOwnPropertyNames(proto).filter((name) => name !== 'constructor').forEach((name) => names.add(name));
+      }
+      return names.size;
+    };
+    return {
+      summary: BIComponents.definitions().find((one) => one.tag === 'acme-target-gauge').summary,
+      instance: element instanceof BIComponents.EChartsElement,
+      option: element.chart.getOption().series[0].type,
+      surface: { EChartsElement: surface(BIComponents.EChartsElement), Element: surface(BIComponents.Element), ValueElement: surface(BIComponents.ValueElement) },
+    };
+  });
+  assert.equal(seen.summary, 'A measure against a target, as a gauge whose band turns green past the target.');
+  assert.equal(seen.instance, true);
+  assert.equal(seen.option, 'gauge');
+  console.log(`  public members inherited: ${JSON.stringify(seen.surface)}`);
+  assert.ok(seen.surface.EChartsElement > 50, JSON.stringify(seen.surface));
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 // ---- Elements (type element) defined in the page from a block of JSON ----
 await check('elements · a key figure and bars in HTML: the value and its change computed, a click filters, the rows kept', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/elements_page.html`);

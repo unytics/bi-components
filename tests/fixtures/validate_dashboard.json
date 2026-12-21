@@ -8193,6 +8193,47 @@
    ]
   },
   {
+   "file": "docs/examples/custom-components/classes.html",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-refused",
+     "line": 27,
+     "tag": "output-png",
+     "attribute": "include",
+     "message": "<output-png> draws charts, and its selection has none: include a chart (include=\"#countries\").",
+     "output": "png"
+    }
+   ],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 18,
+     "tag": "score-card",
+     "message": "<score-card id=\"revenue\"> loses its sparkline in the email.",
+     "output": "email"
+    },
+    {
+     "code": "unknown-tag",
+     "line": 20,
+     "tag": "my-choropleth-map",
+     "message": "<my-choropleth-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 21,
+     "tag": "my-gauge",
+     "message": "<my-gauge> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 23,
+     "tag": "my-tile-map",
+     "message": "<my-tile-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+    }
+   ]
+  },
+  {
    "file": "docs/examples/custom-components/embed-dashboard.html",
    "options": {},
    "errors": [],
@@ -8287,6 +8328,12 @@
      "message": "<my-target-bars> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
+  },
+  {
+   "file": "docs/examples/custom-components/inline-class.html",
+   "options": {},
+   "errors": [],
+   "warnings": []
   },
   {
    "file": "docs/examples/data/dashboard.html",

@@ -7,6 +7,7 @@
 //         comparison: null | { value, text, tone (good, bad, neutral), label, spoken, note },
 //         trend: null | { lines (the points of each <polyline>), previous (those of the period compared, dashed), width, height, title } }
 import { defineBuiltin } from '../../registry.js';
+import { ValueElement } from '../../component_class.js';
 import { previousQuery } from '../previous_query.js';
 
 // Left-aligned, as a column of figures: the label, the figure (tabular, never cut), its change and its trend
@@ -94,13 +95,15 @@ function target(value, ctx) {
     `;
 }
 
-export default defineBuiltin({
-  tag: 'score-card',
-  type: 'element',
-  kind: 'value',
-  summary: 'A key figure with its title and, on demand, its variation, its trend and its progress to a target.',
-  example: '<score-card measure="revenue" compare="year" compare-label="vs last year" sparkline="month" target="1200000:Budget"></score-card>',
-  attributes: {
+// PROTOTYPE (docs/proto/classes-vs-objects.md): written as a class of the base ValueElement (src/component_class.js),
+// the object form is on main. Its statics are the keys of the object; the build leaves out of each bundle the statics
+// it does not run (bin/define_keys.mjs reads a class as it reads an object).
+export default defineBuiltin(class ScoreCard extends ValueElement {
+  static tag = 'score-card';
+  static kind = 'value';
+  static summary = 'A key figure with its title and, on demand, its variation, its trend and its progress to a target.';
+  static example = '<score-card measure="revenue" compare="year" compare-label="vs last year" sparkline="month" target="1200000:Budget"></score-card>';
+  static attributes = {
     table: {},
     measure: { required: true },
     by: {},
@@ -116,9 +119,9 @@ export default defineBuiltin({
     delta: {},
     sets: { type: 'text', description: 'A view value a click writes with the measure of the card: sets="measure", read elsewhere as measure="$measure". The card is tinted while it is the one chosen.' },
     selected: { type: 'boolean', description: 'With sets: the card is the one chosen, whatever the view says (a template writes it on its default).' },
-  },
+  };
 
-  outputs: {
+  static outputs = {
     verdicts: {
       '*': { simplified: [{ if: 'sparkline', reason: 'loses its sparkline in {channel}' }] },
       xlsx: 'pass',
@@ -126,11 +129,12 @@ export default defineBuiltin({
     },
     // With table and compare, the same query on the period compared
     queries: previousQuery,
-  },
+  };
 
   // What draws it, in the page only
-  css: CSS,
-  render(data, ctx) {
+  static css = CSS;
+
+  static render(data, ctx) {
     const { escape } = ctx;
     return `
       <div class="container" part="card" role="group" aria-labelledby="bic-card-title">
@@ -141,5 +145,5 @@ export default defineBuiltin({
         ${target(data.value, ctx)}
       </div>
     `;
-  },
+  }
 });
