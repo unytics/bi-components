@@ -4790,7 +4790,7 @@
 <li>The model of the playground calls the <strong>tools of a chat page</strong> (no <code>run_queries</code>): <code>describe_data</code>, <code>bi_components_reference</code>, <code>query_data</code>, <code>show_dashboard</code>, <code>save_artifact</code>. <code>agent.py</code> calls the MCP server of <code>tools.py</code> through the in-memory client of FastMCP. No model runs online: the server reads recorded conversations.</li>
 <li>A <strong>visual</strong> of the thread holds frozen figures (<code>table="q_..."</code>), in a sandboxed frame that asks nothing. A <strong>live dashboard</strong> is an artifact, opened in the panel: <code>embedDashboard</code> checks each query and sends it alone to <code>POST api/queries</code>, with the profile and the engine.</li>
 <li>The MCP tools and the API are two doors to one function, <code>answer</code> of the engine (<code>bi_components.Engine</code>): the same caps, the same errors. Every query is rebuilt from known names and read with the rights of the viewer.</li>
-<li>The demo is open. Asking the model, <strong>Send now</strong> and <strong>Schedule</strong> need an account (Firebase Auth: an email link, Google, GitHub): the server checks the ID token, and a user sends only to themselves, their address or their own webhooks, within the quotas of <code>settings.yaml</code>.</li>
+<li>The demo is open. Asking the model, <strong>Send now</strong> and <strong>Schedule</strong> need an account (Firebase Auth): the server checks the ID token, and a user sends only to themselves, their address or their own webhooks, within the quotas of <code>settings.yaml</code>.</li>
 </ol>
 <h2 id="run-it-locally">Run it locally<a class="headerlink" href="#run-it-locally" title="Permanent link">¶</a></h2>
 <p>From the root of the repository:</p>
@@ -4832,7 +4832,7 @@ uvicorn<span class="w"> </span>server:app<span class="w"> </span>--app-dir<span 
 <tbody>
 <tr>
 <td><code>server.py</code></td>
-<td>The wiring: the block "Configuration", one line per part; <code>create_app()</code>; the routes</td>
+<td>The wiring: the block "Configuration", one line per part; <code>create_app()</code>; its routes, then <code>create_chat_app</code></td>
 </tr>
 <tr>
 <td><code>tools.py</code></td>
@@ -4868,7 +4868,7 @@ uvicorn<span class="w"> </span>server:app<span class="w"> </span>--app-dir<span 
 </tr>
 <tr>
 <td><code>playground.py</code>, <code>static/playground_ui.*</code></td>
-<td>The page of the playground: the chat kit, with its sidebar and menu</td>
+<td>The page of the playground, a <a href="https://unytics.io/bi-components/guides/chat-kit/#3-make-the-shell-yours">host of the chat kit</a>: its shell around <code>createChat</code> and <code>createClient</code></td>
 </tr>
 <tr>
 <td><code>artifact_page.py</code>, <code>static/artifact.js</code></td>

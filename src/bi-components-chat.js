@@ -17,7 +17,9 @@
 //   headers of a host;
 // - readAnswer(response, onEvent): the answer of api/ask, Server-Sent Events or JSON, with `contract`;
 // - artifactOutline(html), thumbnailHtml(outline), artifactCardHtml(artifact), skillCardHtml(skill): the cards of
-//   a page of artifacts or of skills, in chat.css (.bic-cards, .bic-card).
+//   a page of artifacts or of skills, in chat.css (.bic-cards, .bic-card);
+// - textHtml(markdown) (the text of an answer or of a skill, escaped), artifactsOf(conversation) (its dashboards and
+//   their versions), escapeHtml(text): for the pages of a shell.
 //
 // It renders the parts of bi_components.agent (`Agent`): { type: 'text' | 'thinking' | 'tool' | 'visual' | 'artifact', ... },
 // as they come: with `api`, it asks POST <api>/ask { contract, question, history, model? } with `Accept:
@@ -384,6 +386,7 @@ export function defaultRequest(url, { json, headers, ...init } = {}) {
 //   artifacts: list({ cursor, limit }), open(id, version?)       skills: list(), open(id)
 //   settings(): what the page of the kit gives createChat (title, models, note, visual, dashboard), contract checked
 //   ask(question, { onEvent, signal, body }): POST ask, with `contract`, read by readAnswer
+//   queries(queries, { artifact, body, signal }): POST queries, the answers of the engine (a panel that asks its own way)
 export function createClient({ api = 'api', request = defaultRequest, texts = {} } = {}) {
   if (typeof request !== 'function') {
     throw new TypeError('createClient: request is a function request(url, { json, headers, ...init }) that returns a Response (defaultRequest by default)');
@@ -438,6 +441,11 @@ export function createClient({ api = 'api', request = defaultRequest, texts = {}
       }
       return readAnswer(response, onEvent, words);
     },
+    // The queries of a dashboard ({ id: spec }), with `artifact` ({ id, version }: the dashboard they are the figures
+    // of, for the measures of the server) and the fields of `body` beside them: the JSON of the route, { answers, ... }
+    queries: (queries, { artifact, body = {}, signal } = {}) => call('/queries', {
+      method: 'POST', signal, json: { ...body, queries, ...(artifact?.id ? { artifact: { id: artifact.id, version: artifact.version ?? null } } : {}) },
+    }).then(json),
   };
 }
 

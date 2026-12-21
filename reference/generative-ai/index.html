@@ -5211,6 +5211,10 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 <td><code>ask(question, { onEvent, signal, body })</code></td>
 <td><code>POST &lt;api&gt;/ask</code> with <code>contract</code>, read by <code>readAnswer</code></td>
 </tr>
+<tr>
+<td><code>queries(queries, { artifact, body, signal })</code></td>
+<td><code>POST &lt;api&gt;/queries</code>: <code>queries</code> is <code>{ id: spec }</code>, <code>artifact</code> the <code>{ id, version }</code> of the dashboard they are the figures of, <code>body</code> the fields of your page beside them. Resolves with the JSON of the route, <code>{ answers }</code> and what your server adds: for a <code>resolveQuery</code> of your own (an engine your page asks itself for some queries, a note of the last query).</td>
+</tr>
 </tbody>
 </table>
 <p><code>browserConversations(localStorage, key)</code> has the same methods as <code>conversations</code>, on the browser. <code>readAnswer(response, onEvent, texts)</code> reads the answer of <code>api/ask</code>, Server-Sent Events or JSON, and refuses an event or an answer without <code>contract</code>, or with another, with a message that names both.</p>
@@ -5243,6 +5247,29 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tbody>
 </table>
 <p>Put them in <code>&lt;ul class="bic-cards"&gt;</code>. Their colours are the <code>--bic-card-*</code> variables of <code>chat.css</code>.</p>
+<p>The other pages of a shell read the same texts and conversations as the thread:</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>textHtml(markdown)</code></td>
+<td>The HTML of a text as the thread shows an answer: paragraphs, lists, headings, bold, italic, <code>code</code> and tables, everything escaped first (no HTML of the text reaches the page). For the instructions of a skill, on a page of its own.</td>
+</tr>
+<tr>
+<td><code>artifactsOf(conversation)</code></td>
+<td>The dashboards of a conversation, from its <code>artifact</code> parts: a <code>Map</code> of each id to its versions, in the order they were saved.</td>
+</tr>
+<tr>
+<td><code>escapeHtml(text)</code></td>
+<td>The text, with <code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code> and <code>"</code> escaped: for the HTML of your shell.</td>
+</tr>
+</tbody>
+</table>
 <h3 id="createchat-texts">The words<a class="headerlink" href="#createchat-texts" title="Permanent link">¶</a></h3>
 <p><code>texts</code> takes any of these keys (<code>TEXTS</code>, exported, holds them in English); <code>{status}</code> and <code>{count}</code> are filled in.</p>
 <table>
@@ -5271,7 +5298,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 </tbody>
 </table>
-<p>A message of a server (the <code>detail</code> of a refusal) and a refusal of <code>contract</code> stay as the server or the kit writes them. The other exports (<code>icon</code>, <code>escapeHtml</code>, <code>textHtml</code>...) may change.</p>
+<p>A message of a server (the <code>detail</code> of a refusal) and a refusal of <code>contract</code> stay as the server or the kit writes them. The other exports (<code>icon</code>, <code>blockHtml</code>, <code>toolCallsHtml</code>...) may change.</p>
 <h2 id="moved">Former sections of this page<a class="headerlink" href="#moved" title="Permanent link">¶</a></h2>
 <p><a class="moved" href="../python/conversation/#agent" id="in-python">In Python</a>, <a class="moved" href="../python/streamlit/#visual" id="in-streamlit">In Streamlit</a>, <a class="moved" href="../mcp-server/" id="in-a-chat-you-do-not-build">In a chat you do not build</a>, <a class="moved" href="../validate/#validatedashboardhtml-options" id="check-before-you-show">Check before you show</a>, <a class="moved" href="../validate/#json-instead-of-html" id="json-instead-of-html">JSON instead of HTML</a>, <a class="moved" href="../../compare/build-it-yourself/#why-tags-suit-a-model" id="why-this-format-suits-a-model">Why this format suits a model</a>, <a class="moved" href="../../guides/measures-and-sql/#which-one-when" id="named-measures-or-sql-expressions">Named measures, or SQL expressions</a>, <a class="moved" href="../../examples/code/server/#swap-a-piece" id="want-this-on-your-data">Want this on your data?</a>.</p><script>(function(){var a=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(a&&a.tagName==="A"&&a.classList.contains("moved"))location.replace(a.href)})()</script>
 
