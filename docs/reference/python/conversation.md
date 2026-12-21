@@ -138,6 +138,7 @@ class Agent:
     async def turn(self, messages) -> Turn
     def stream(self, messages) -> AsyncIterator[dict]
     def turn_sync(self, messages) -> Turn
+async def model_input(server, *, hidden=("run_queries",)) -> dict   # {contract, system, tools}
 sse(event) -> str
 STREAM_HEADERS: dict
 @dataclass
@@ -180,7 +181,7 @@ return turn.to_dict()            # {"contract", "parts", "history", "title"}
 
 **What a provider keeps.** `provider_data` is what your adapter needs again on the next call of the same question (the signed thinking blocks of Claude, the reasoning items of another provider): the loop keeps it on the assistant message and gives it back to the model until the answer, then drops it: `turn.history` never holds it, and `Turn.check_history` refuses a history that does. To show the reasoning, stream `{"thinking": delta}`; with Claude, the adapter asks for summarized thinking (`thinking: {"type": "adaptive", "display": "summarized"}`): its text is omitted by default. Give the model 16,000 `max_tokens` or more: `save_artifact` gets a whole dashboard in its arguments, cut at 4,096.
 
-`turn` returns a `Turn`: `parts`, `history` and `title` (that of the first visual or artifact, or the question); `to_dict()` adds `contract`. `agent.turn_sync(messages)` is the same outside an event loop. `Turn.check_history(history)` checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB), `Turn.check_contract(question)` the `contract` of a question (the body of [`api/ask`](#routes)): both raise `ValueError`, with what to send.
+`turn` returns a `Turn`: `parts`, `history` and `title` (that of the first visual or artifact, or the question); `to_dict()` adds `contract`. `agent.turn_sync(messages)` is the same outside an event loop. `await model_input(server)` gives what the model receives with each question, `{contract, system, tools}`: the prompt (with the skills of the caller of `_CALLER`, as a turn reads them) and the tools without the hidden ones, `{name, description, input_schema}`, read by the same code as the loop; no model needed (it serves [`api/model-input`](#routes)). `Turn.check_history(history)` checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB), `Turn.check_contract(question)` the `contract` of a question (the body of [`api/ask`](#routes)): both raise `ValueError`, with what to send.
 
 **Streaming.** `agent.stream(messages)` gives the turn as events, as they happen; `turn` is its last event. With `model.stream`, the thinking and the text come as the model writes them; without it, its text comes at once. What the model or a tool raises is raised; closing the iterator stops the turn.
 
@@ -273,17 +274,23 @@ Each route is a contract: a page of yours, or a route of yours in place of one o
 |---|---|---|
 | `GET api/settings` | | `{contract, title, models, note, visual, dashboard}`: what the page of the kit gives `createChat` (`visual` and `dashboard` only with a bundle: `{components, bundle}`, its address and manifest). `createClient().settings()` reads it. |
 | `POST api/queries` | `{queries, artifact}`, as the panel sends them (`artifact`: `{id, version}` of the dashboard it shows, optional) | The answers of the engine, [`answer`](engines.md#answer), read with the `rights` of the caller; 422 with what is wrong. |
-| `GET api/conversations?limit=50&cursor=` | | `{conversations: [ConversationSummary], next_cursor}`, the most recent first, as the store pages them (`limit` 1 to 200) |
-| `GET api/conversations/{id}` | | `{contract, id, title, messages, history, model, created_at, updated_at}` |
-| `PUT api/conversations/{id}` | `{contract, title, messages, history, model}`, as the page holds it, after each answer | `{id, title, updated_at}`: the same id replaces it, its artifacts linked from their parts |
-| `PATCH api/conversations/{id}` | `{title}` | `{id, title, updated_at}` |
+| `GET api/conversations?limit=50&cursor=` | | `{conversations: [ConversationSummary], next_cursor}`, the most recent first, as the store pages them (`limit` 1 to 200); each summary has the `metadata` of the host |
+| `GET api/conversations/{id}` | | `{contract, id, title, messages, history, model, metadata, created_at, updated_at}` |
+| `PUT api/conversations/{id}` | `{contract, title, messages, history, model, metadata}`, as the page holds it, after each answer (`metadata` optional, `{}` by default) | `{id, title, updated_at}`: the same id replaces it, its artifacts linked from their parts |
+| `PATCH api/conversations/{id}` | `{title}`, `{metadata}` or both | `{id, title, updated_at}` |
 | `DELETE api/conversations/{id}` | | `{deleted: true}` |
-| `GET api/artifacts?limit=&cursor=` | | `{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}`: the conversation of the caller that holds it |
-| `GET api/artifacts/{id}?version=` | | The artifact, its last version or the one asked |
+| `GET api/artifacts?limit=&cursor=` | | `{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}`: each with its `outline` and `outputs`, and the conversation of the caller that holds it |
+| `GET api/artifacts/{id}?version=` | | `{id, version, title, html, owner, author, created_at, versions}`: its last version or the one asked; `versions`, the numbers of its versions, the first first (`[1, 2, 3]`), each what `?version=` takes |
 | `GET api/skills`, `GET api/skills/{id}` | | `{skills: [SkillSummary]}`; a skill with its `metadata`, its `actions` (what the caller may do with it, as its store says: `edit`, `delete`), its `markdown` and `body` |
+| `DELETE api/skills/{id}` | | `{deleted: true}`, in the store of the caller: 403 when its layer or store is read-only (`Forbidden`), 404 when the caller has no such skill |
+| `GET api/model-input` | | `{contract, system, tools}`: what the model receives with each question of this caller, computed by the code of `api/ask` (`system` the prompt, with the skills of the caller; `tools`, `[{name, description, input_schema}]`). No model needed. |
 | `GET bundle/{file}` | | The bundle given to `create_chat_app` and the files it loads |
 
 </div>
+
+**`metadata` of a conversation** is the host's: a JSON object (`{}` for none) the page writes, saved as it is and given back in the list and when the conversation is opened, so a page shows and restores what it chose with it (an account, a scope). The kit never reads it. At most 16 KB as compact UTF-8 JSON: a page of the list holds up to 200 summaries, so 3.2 MB at worst; keep ids in it, and what is large in the conversation or a store of yours. Another value, or a larger one, is a 400 that says so. The browser writes it: never a right. What the page chose with it reaches the server in the body of each question and query, and `caller(request)` checks it there, as any input.
+
+**`api/model-input`** shows the system prompt and the tools to whoever may ask a question (a « How it works » page). A host that keeps them to itself declares its own `api/model-input` (a 404) before it mounts the app, as a shell of its own does for `/`. `model_input(server)` of `bi_components.agent` gives the same outside the app.
 
 A caller without the store: 404, which says so (the page then hides the artifacts or the skills, and keeps the conversations in the browser). An id that is not one (1 to 128 lowercase letters, digits, `.`, `-` and `_`, never `/`), a version that is not a number, a body that is not what the table says, or a saved conversation of another `contract`: 400 with what to send or do. `Forbidden` of the store: 403; no such object: 404; a conversation over 2 MB: 413.
 

@@ -3,9 +3,11 @@ conversations (the files of data/, which record.py writes), and what it is told 
 the chat kit, as any application would be: server.py mounts the routes of `create_chat_app` (bi_components.chat)
 under the page, with the engines of the page and its `caller(request)` (`Playground.caller`, below), and declares
 before them its own page on `/`, its own POST api/ask (agent.py: sign-in, quotas, the engine and the viewer of the
-page), and its routes that are not the kit's (the account, Schedule and Send now, "How it works"). The queries of
-the dashboards of its panel go to POST api/queries of the kit, the dashboards and the skills it opens to GET
-api/artifacts/{id} and api/skills of the kit.
+page, a title asked of the model), and its routes that are not the kit's (the account, Schedule and Send now). Every
+other route is the kit's: the queries of the dashboards of its panel (api/queries), the conversations of a signed-in
+user (api/conversations, the engine and the example they went on from in their `metadata`), their dashboards and
+the one the panel opens (api/artifacts), the skills (api/skills), and what the model receives (api/model-input, « How
+it works »).
 
 As in Claude: the messages stay in the page, and each visual of an answer (show_dashboard) is a sandboxed frame of
 its own, under the text, with its figures frozen. A live dashboard (save_artifact) is shown in the panel, as on the
@@ -44,7 +46,7 @@ from accounts import Spaces, Vault
 from auth import Auth
 from engines import Viewing
 
-from stores import SharedArtifacts, artifact_cards, outline, output_kinds, seeded_conversation_store, shown_skills, usage_log, user_spaces
+from stores import SharedArtifacts, seeded_conversation_store, shown_skills, usage_log, user_spaces
 from usage import Usage
 
 HERE = Path(__file__).resolve().parent
@@ -231,16 +233,19 @@ class Playground:
 
         - `rights`: `Viewing(engine, rights of the viewer)`, which the engine of the page reads (engines/__init__.py);
           an unknown or missing viewer sees nothing (identity.py);
-        - `artifacts`: theirs, then the recorded ones (`SharedArtifacts`): GET api/artifacts/{id};
-        - `skills`: the certified and demo ones, and theirs signed in: GET api/skills, api/skills/{id};
-        - no `conversations`: theirs keep the engine and the example they went on from, which the conversations of
-          the kit do not hold (api/me/conversations, account_api.py)."""
+        - `artifacts`: theirs, then the recorded ones (`SharedArtifacts`): GET api/artifacts (theirs, signed in: the
+          Artifacts view), api/artifacts/{id};
+        - `skills`: the certified and demo ones, and theirs signed in: GET api/skills, api/skills/{id}, DELETE
+          api/skills/{id} (theirs only: the others are read-only, 403), and the prompt of api/model-input;
+        - `conversations`: theirs, signed in (GET, PUT, PATCH, DELETE api/conversations), the engine and the example
+          each went on from in its `metadata`; none signed out: the page keeps them."""
         body = getattr(request.state, "body", None)
         body = body if isinstance(body, dict) else {}
         user = self.auth.optional_user(request.headers.get("authorization"))
         space = self.spaces.of(user) if user is not None else None
         engine_id = self.engines.get(body.get("engine"))[0]
         return Caller(rights=Viewing(engine_id, self.identity.rights(body.get("profile"))), user=user.email if user is not None else None,
+                      conversations=space.conversations if space is not None else None,
                       artifacts=SharedArtifacts(space.artifacts if space is not None else None, self.artifacts),
                       skills=shown_skills(self.certified_skills, self.demo_skills, space.skills if space is not None else None))
 
@@ -260,19 +265,18 @@ class Playground:
 
     @cached_property
     def recorded_artifacts(self) -> list[dict]:
-        """The dashboards of the recorded conversations, for the Artifacts view: a card each (stores.artifact_card),
-        the most recent first, with the conversation it comes from, its outline and its outputs, read once from its HTML,
-        and whether it is certified."""
-        cards = artifact_cards(self.artifacts, self.conversations, only_linked=True)
+        """The dashboards of the recorded conversations, for the Artifacts view, the most recent first: each as the
+        list of the kit gives it (GET api/artifacts: its summary, with its outline and its outputs, read by the store
+        when it was saved), the conversation it comes from, and whether it is certified."""
         # Certified: an example whose recording says so (record.py, "certified": True), reviewed and kept in the
         # repository for everyone. The others are demos: personal dashboards, shared to show what any user keeps
         certified = {conversation["id"] for conversation in self.recorded_conversations if conversation.get("certified")}
-        for card in cards:
-            card["certified"] = bool(card["conversation"] and card["conversation"]["id"] in certified)
-            saved = self.artifacts.get(card["id"])
-            card["outline"] = card["outline"] or (outline(saved.html) if saved is not None else [])
-            card["outputs"] = card["outputs"] or (output_kinds(saved.html) if saved is not None else [])
-        return cards
+        holders: dict[str, dict] = {}
+        for summary in self.conversations.list():
+            for link in summary.artifacts:
+                holders.setdefault(link["id"], {"id": summary.id, "title": summary.title})
+        return [{**item.to_dict(), "conversation": holders[item.id], "certified": holders[item.id]["id"] in certified}
+                for item in self.artifacts.list() if item.id in holders]
 
     def config(self) -> dict:
         """What the interface shows and never changes during a visit (GET /api/config), besides what the routes of the

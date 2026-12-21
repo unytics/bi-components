@@ -22,10 +22,8 @@ folder (a new instance), their index is copied too: the server reads none of the
 from __future__ import annotations
 
 import os
-import re
 import shutil
 import tempfile
-from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -166,132 +164,6 @@ def find_artifact(store: Any, artifact: str, version: int | None = None) -> Any:
 def artifact_json(saved: Any) -> dict:
     """What the page of an artifact and the API give of a saved version: its id, version, title, HTML, author, date."""
     return {"id": saved.id, "version": saved.version, "title": saved.title, "html": saved.html, "author": saved.author, "created_at": saved.created_at}
-
-
-# --- the Artifacts view of the playground: a card per dashboard, the conversation it comes from, its outline and its
-# outputs ---
-
-# The components a card draws, by the kind of their glyph; the others (filters, sources, outputs) are not drawn
-OUTLINE_KINDS = {
-    "score-card": "kpi", "line-chart": "line", "area-chart": "line", "bar-chart": "bar", "bar-chart-grid": "bar",
-    "histogram-chart": "bar", "waterfall-chart": "bar", "funnel-chart": "bar", "pie-chart": "pie", "doughnut-chart": "pie",
-    "scatter-chart": "scatter", "data-table": "table", "heatmap-chart": "table", "measures-explorer": "table", "bi-markdown": "text",
-}
-VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
-ARTIFACT_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
-
-
-class _Outline(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self.rows: list[list[str]] = []
-        self.stack: list[dict] = []
-        self.run: tuple[int, list] | None = None   # consecutive score-cards share a row (layout.css): (depth, row)
-
-    def handle_starttag(self, tag: str, attrs: Any) -> None:
-        parent = self.stack[-1] if self.stack else None
-        # A tab group shows its first panel: what the others hold is not drawn
-        hidden = bool(parent and parent["hidden"])
-        if parent and parent["tag"] == "tab-group":
-            parent["panels"] += 1
-            hidden = hidden or parent["panels"] > 1
-        row = next((entry["row"] for entry in reversed(self.stack) if entry["row"] is not None), None)
-        kind = OUTLINE_KINDS.get(tag)
-        run = self.run if self.run is not None and self.run[0] == len(self.stack) else None
-        self.run = None
-        if kind and not hidden:
-            if row is not None:
-                row.append(kind)
-            elif run is not None and kind == "kpi":
-                run[1].append(kind)
-                self.run = run
-            else:
-                self.rows.append([kind])
-                self.run = (len(self.stack), self.rows[-1]) if kind == "kpi" else None
-        if tag in VOID:
-            return
-        entry = {"tag": tag, "hidden": hidden, "panels": 0, "row": None}
-        if tag == "bi-row" and not hidden:
-            entry["row"] = []
-            self.rows.append(entry["row"])
-        self.stack.append(entry)
-
-    def handle_startendtag(self, tag: str, attrs: Any) -> None:
-        self.handle_starttag(tag, attrs)
-        if tag not in VOID and self.stack and self.stack[-1]["tag"] == tag:
-            self.stack.pop()
-
-    def handle_endtag(self, tag: str) -> None:
-        if any(entry["tag"] == tag for entry in self.stack):
-            while self.stack.pop()["tag"] != tag:
-                pass
-
-
-def outline(html: str, *, rows: int = 4, per_row: int = 4) -> list[list[str]]:
-    """The outline of a dashboard, drawn on its card in the Artifacts view: its first `rows` rows, each the kinds of
-    its components (kpi, line, bar, pie, scatter, table, text). Read from the HTML: no query, no frame."""
-    parser = _Outline()
-    try:
-        parser.feed(html or "")
-        parser.close()
-    except Exception:  # noqa: BLE001 - an outline is a nicety: a dashboard it cannot read has none
-        return []
-    return [row[:per_row] for row in parser.rows if row][:rows]
-
-
-# The kinds of the outputs, in the order of the filter of the Artifacts view (that of the tabs of the outputs)
-OUTPUT_KINDS = ("email", "teams", "slack", "google_chat", "xlsx", "png")
-
-
-def output_kinds(html: str) -> list[str]:
-    """The kinds of the outputs a dashboard declares (`Artifact.outputs`), once each, in the order of OUTPUT_KINDS:
-    the filter of the Artifacts view. None: a dashboard for the web only."""
-    try:
-        declared = {output["kind"] for output in Artifact(html=html or "").outputs}
-    except Exception:  # noqa: BLE001 - like the outline: a dashboard it cannot read declares nothing
-        return []
-    return [kind for kind in OUTPUT_KINDS if kind in declared]
-
-
-def artifact_links(messages: Any) -> list[dict]:
-    """The dashboards of a conversation of the page, from its `artifact` parts: `{"id", "version", "outline", "outputs"}`, the
-    latest version of each, in the order they first appear. Kept with the conversation (Conversation.artifacts), so
-    that the Artifacts view reads the list of the conversations only."""
-    found: dict[str, dict] = {}
-    for message in messages if isinstance(messages, list) else []:
-        for part in message.get("parts") or [] if isinstance(message, dict) else []:
-            if not isinstance(part, dict) or part.get("type") != "artifact" or not isinstance(part.get("id"), str) or not ARTIFACT_ID.fullmatch(part["id"]):
-                continue
-            version = part.get("version") if isinstance(part.get("version"), int) and not isinstance(part.get("version"), bool) else 1
-            if version >= found.get(part["id"], {}).get("version", 0):
-                html = str(part.get("html") or "")
-                found[part["id"]] = {"id": part["id"], "version": version, "outline": outline(html), "outputs": output_kinds(html)}
-    return list(found.values())
-
-
-def artifact_card(summary: Any, conversation: Any = None, shape: list | None = None, outputs: list | None = None) -> dict:
-    """A card of the Artifacts view: an artifact (an ArtifactSummary), the conversation it comes from (a
-    ConversationSummary, or None), its outline and the kinds of its outputs (output_kinds)."""
-    return {"id": summary.id, "title": summary.title, "version": summary.version, "created_at": summary.created_at,
-            "updated_at": summary.updated_at, "conversation": {"id": conversation.id, "title": conversation.title} if conversation is not None else None,
-            "outline": shape or [], "outputs": [kind for kind in OUTPUT_KINDS if kind in (outputs or [])]}
-
-
-def artifact_cards(artifacts: Any, conversations: Any, *, limit: int | None = None, only_linked: bool = False) -> list[dict]:
-    """The cards of the artifacts of a store (`ArtifactStore`), the most recent first, each with the most recent
-    conversation of `conversations` (`ConversationStore`) that holds it: the list of each store, nothing else read.
-    `only_linked`: those of a conversation only. The outline and the outputs are those kept with the conversation."""
-    links: dict[str, tuple] = {}
-    for summary in conversations.list(limit=limit):
-        for link in summary.artifacts:
-            if isinstance(link, dict) and isinstance(link.get("id"), str):
-                links.setdefault(link["id"], (summary, link))
-    cards = []
-    for item in artifacts.list(limit=limit):
-        conversation, link = links.get(item.id, (None, {}))
-        if conversation is not None or not only_linked:
-            cards.append(artifact_card(item, conversation, link.get("outline"), link.get("outputs")))
-    return cards
 
 
 # --- the skills of the playground (bi_components.skills): certified, demo, and each user's own ---

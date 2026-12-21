@@ -52,6 +52,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Iterable, Mapping
 
+from ._outline import outline, output_kinds
 from ._rights import Rights
 from .contract import CONTRACT, _is_contract, _show_contract
 from .errors import Invalid, NotFound
@@ -131,12 +132,17 @@ def _paged(entries: list[tuple[int, Any]], limit: int | None, cursor: str | None
     return Page((summary for _, summary in entries[:limit]), str(entries[limit - 1][0]))
 
 
+# The format of the index of a folder (FileSystemArtifactStore, FileSystemConversationStore): an index of another
+# format is a cache of another version, rebuilt from the files (2: the summaries carry `outline`, `outputs` and `listed`)
+INDEX_FORMAT = 2
+
+
 def _read_index(path: Path, key: str) -> dict | None:
     try:
         index = json.loads(path.read_text(encoding="utf-8"))
     except (FileNotFoundError, ValueError):
         return None
-    if not isinstance(index, dict) or index.get("format") != 1 or not isinstance(index.get(key), dict):
+    if not isinstance(index, dict) or index.get("format") != INDEX_FORMAT or not isinstance(index.get(key), dict):
         return None
     return index
 
@@ -281,6 +287,9 @@ class ArtifactSummary:
     and `metadata` of its latest version, its `owner`, `created_at` (its first version) and `updated_at` (its
     latest), and `actions`: what the person who reads the list may do with it (`edit`, `delete`), as the store gives
     them (`ArtifactStore.actions`). `metadata["label"]`, when the host writes one ("Certified"), is shown as it is.
+    The card of a page of artifacts: `outline`, the rows of the components of its latest version, each the kinds of
+    their glyphs (`[["kpi", "kpi"], ["line", "bar"]]`, at most 4 rows of 4), and `outputs`, the kinds of the outputs it
+    declares (email, teams, slack, google_chat, xlsx, png), both read from its HTML once, when the version is saved.
     Extension points: none (a value)."""
 
     id: str
@@ -292,18 +301,20 @@ class ArtifactSummary:
     metadata: dict = field(default_factory=dict)
     owner: str | None = None
     actions: tuple = ()
+    outline: list = field(default_factory=list)
+    outputs: list = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {"id": self.id, "title": self.title, "version": self.version, "author": self.author, "owner": self.owner,
                 "created_at": self.created_at, "updated_at": self.updated_at, "metadata": self.metadata,
-                "actions": list(self.actions)}
+                "actions": list(self.actions), "outline": self.outline, "outputs": self.outputs}
 
     @classmethod
     def from_dict(cls, data: dict) -> ArtifactSummary:
         return cls(id=_check_id(data["id"]), title=str(data.get("title") or ""), version=int(data["version"]),
                    author=data.get("author"), owner=data.get("owner"), created_at=str(data.get("created_at") or ""),
                    updated_at=str(data.get("updated_at") or ""), metadata=dict(data.get("metadata") or {}),
-                   actions=tuple(data.get("actions") or ()))
+                   actions=tuple(data.get("actions") or ()), outline=list(data.get("outline") or []), outputs=list(data.get("outputs") or []))
 
 
 def _with_library_version(metadata: dict) -> dict:
@@ -466,7 +477,8 @@ class ArtifactStore(ABC):
             return None
         first = self.read_version(artifact_id, numbers[0]) if numbers[0] != latest.version else latest
         return ArtifactSummary(latest.id, latest.title, latest.version, latest.author,
-                               (first or latest).created_at, latest.created_at, dict(latest.metadata), owner=(first or latest).owner)
+                               (first or latest).created_at, latest.created_at, dict(latest.metadata), owner=(first or latest).owner,
+                               outline=outline(latest.html), outputs=output_kinds(latest.html))
 
 
 class MemoryArtifactStore(ArtifactStore):
@@ -599,7 +611,7 @@ class FileSystemArtifactStore(ArtifactStore):
                 if summary is not None:
                     found.append(summary)
         found.sort(key=lambda summary: (summary.updated_at, summary.id))
-        index = {"format": 1, "seq": len(found), "artifacts": {summary.id: {**summary.to_dict(), "seq": seq}
+        index = {"format": INDEX_FORMAT, "seq": len(found), "artifacts": {summary.id: {**summary.to_dict(), "seq": seq}
                                                                 for seq, summary in enumerate(found, start=1)}}
         _write(self.root / INDEX, index)
         return index
@@ -626,7 +638,10 @@ class FileSystemArtifactStore(ArtifactStore):
 class Conversation:
     """A conversation: its messages, JSON objects with a `role` (`user`, `assistant`, `tool`... in the format of your
     model), and the artifacts saved in it, `{"id", "version"}`, in order. `metadata`: what else the application keeps
-    (an engine, a profile...).
+    and reads when it opens the conversation (the chat kit: the history of the model, the model chosen). `listed`: a
+    small JSON object of the application given with the conversation in the list too (`ConversationSummary.listed`),
+    what a list shows or restores without opening it (the chat kit: the `metadata` of the host). Keep it small: every
+    summary of a list carries it.
     Extension points: none (a value)."""
 
     id: str = field(default_factory=_new_id)
@@ -636,6 +651,7 @@ class Conversation:
     metadata: dict = field(default_factory=dict)
     created_at: str = field(default_factory=_now)
     updated_at: str = ""
+    listed: dict = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         _check_id(self.id)
@@ -660,7 +676,7 @@ class Conversation:
     def to_dict(self) -> dict:
         """The conversation as it is saved: with `contract`, read again by `from_dict`."""
         return {"contract": CONTRACT, "id": self.id, "title": self.title, "created_at": self.created_at, "updated_at": self.updated_at,
-                "metadata": self.metadata, "artifacts": self.artifacts, "messages": self.messages}
+                "metadata": self.metadata, "listed": self.listed, "artifacts": self.artifacts, "messages": self.messages}
 
     @classmethod
     def from_dict(cls, data: dict) -> Conversation:
@@ -673,14 +689,14 @@ class Conversation:
                           f"version of BI Components reads contract {CONTRACT}. Save it again with this version (\"contract\": {CONTRACT} "
                           "at the top of the file when nothing else changed), or read it with the version that saved it.")
         return cls(id=data["id"], title=str(data.get("title") or ""), messages=list(data.get("messages") or []),
-                   artifacts=list(data.get("artifacts") or []), metadata=dict(data.get("metadata") or {}),
+                   artifacts=list(data.get("artifacts") or []), metadata=dict(data.get("metadata") or {}), listed=dict(data.get("listed") or {}),
                    created_at=str(data.get("created_at") or _now()), updated_at=str(data.get("updated_at") or ""))
 
 
 @dataclass(frozen=True)
 class ConversationSummary:
     """What `ConversationStore.list()` gives of a conversation, without its messages: its `id`, `title`, `created_at`,
-    `updated_at`, `message_count`, and the artifacts saved in it (`{"id", "version"}`).
+    `updated_at`, `message_count`, the artifacts saved in it (`{"id", "version"}`) and its `listed`.
     Extension points: none (a value)."""
 
     id: str
@@ -689,21 +705,22 @@ class ConversationSummary:
     updated_at: str = ""
     message_count: int = 0
     artifacts: list = field(default_factory=list)
+    listed: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return {"id": self.id, "title": self.title, "created_at": self.created_at, "updated_at": self.updated_at,
-                "message_count": self.message_count, "artifacts": self.artifacts}
+                "message_count": self.message_count, "artifacts": self.artifacts, "listed": self.listed}
 
     @classmethod
     def from_dict(cls, data: dict) -> ConversationSummary:
         return cls(id=_check_id(data["id"]), title=str(data.get("title") or ""), created_at=str(data.get("created_at") or ""),
                    updated_at=str(data.get("updated_at") or ""), message_count=int(data.get("message_count") or 0),
-                   artifacts=list(data.get("artifacts") or []))
+                   artifacts=list(data.get("artifacts") or []), listed=dict(data.get("listed") or {}))
 
     @classmethod
     def of(cls, conversation: Conversation) -> ConversationSummary:
         return cls(conversation.id, conversation.title, conversation.created_at, conversation.updated_at,
-                   len(conversation.messages), [dict(link) for link in conversation.artifacts])
+                   len(conversation.messages), [dict(link) for link in conversation.artifacts], copy.deepcopy(conversation.listed))
 
 
 class ConversationStore(ABC):
@@ -844,7 +861,7 @@ class FileSystemConversationStore(ConversationStore):
     def _rebuilt(self) -> dict:
         found = [self._readable(path.stem) for path in self.root.glob("*.json") if ID.fullmatch(path.stem)]
         ordered = sorted((ConversationSummary.of(c) for c in found if c is not None), key=lambda c: (c.updated_at, c.id))
-        index = {"format": 1, "seq": len(ordered), "conversations": {summary.id: {**summary.to_dict(), "seq": seq}
+        index = {"format": INDEX_FORMAT, "seq": len(ordered), "conversations": {summary.id: {**summary.to_dict(), "seq": seq}
                                                                      for seq, summary in enumerate(ordered, start=1)}}
         _write(self.root / INDEX, index)
         return index

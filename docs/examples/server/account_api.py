@@ -1,48 +1,31 @@
-"""The API of a signed-in user (server.py mounts it under the page): who they are, their destinations, their
-conversations, and the Admin view. Every route reads the user from the ID token of the request (auth.py): 503 when
-sign-in is not configured, 401 without a valid token.
+"""The API of a signed-in user (server.py mounts it under the page): who they are, their destinations, and the Admin
+view. Every route reads the user from the ID token of the request (auth.py): 503 when sign-in is not configured, 401
+without a valid token.
 
     GET    api/me                           their address, whether they are an admin, their quotas left, their destinations
     POST   api/me/destinations              {name, kind, url}: a webhook of theirs, encrypted (accounts.py)
     DELETE api/me/destinations/{id}
     POST   api/me/destinations/{id}/test    a sample card, sent to it
-    GET    api/me/conversations             their conversations (summaries)
-    GET    api/me/conversations/{id}
-    PUT    api/me/conversations/{id}        {title, messages, history, engine, source}: kept after each answer, under
-                                            the id the page chose (the same id again replaces it: never a copy)
-    PATCH  api/me/conversations/{id}        {title}: renamed
-    DELETE api/me/conversations/{id}
-    GET    api/me/artifacts                 their dashboards (summaries, no HTML), each with the conversation it comes
-                                            from, its outline and its outputs: the Artifacts view
-    DELETE api/me/skills/{id}               one of their personal skills, those save_skill keeps
     GET    api/admin                        the sends and the questions to the model (the admins of settings.yaml)
 
-Their skills are listed and read by the routes of the chat kit (GET api/skills, api/skills/{id}: server.py), with
-the certified and demo ones. The kit lists, opens and saves conversations too, but those of the playground keep
-the engine and the example they went on from, which a conversation of the kit does not hold: they are here. The
-same for their dashboards: each card of the Artifacts view has the outline and the outputs of the dashboard, kept
-with its conversation, which GET api/artifacts of the kit does not give.
+Their conversations, their dashboards and their skills are the routes of the chat kit (api/conversations,
+api/artifacts, api/skills: server.py), on the stores of their space (`Playground.caller`): the engine and the example
+a conversation went on from are in its `metadata`, the outline and the outputs of a dashboard in the list of the kit.
 """
 
 from __future__ import annotations
 
-import json
 from typing import Annotated, Any, Callable
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
-from bi_components import Conversation
-from bi_components.errors import Invalid, SkillError
-from bi_components.store import _check_id as check_id
 from bi_components.channels import CardOutput
 
 from accounts import DestinationError, Space, Spaces
 from auth import Auth, AuthError, User
-from stores import artifact_cards, artifact_links
 from usage import QuotaError, Usage
 
-MAX_CONVERSATION = 2 * 1024 * 1024   # bytes of a conversation kept for a user
 MY_EMAIL = "email"                   # the id of their own address among their destinations
 
 
@@ -67,18 +50,6 @@ class NewDestination(BaseModel):
     url: str
 
 
-class SavedConversation(BaseModel):
-    title: str = ""
-    messages: list[Any] = []
-    history: list[Any] = []
-    engine: str | None = None
-    source: str | None = None    # the title of the recorded example it went on from, if any
-
-
-class NewTitle(BaseModel):
-    title: str
-
-
 def http_error(error: Exception) -> HTTPException:
     if isinstance(error, AuthError):
         return HTTPException(status_code=error.status, detail=str(error))
@@ -98,19 +69,6 @@ def user_dependency(auth: Auth, spaces: Spaces) -> Callable[..., tuple[User, Spa
         return user, spaces.of(user)
 
     return signed_in
-
-
-def stored_conversation(space: Space, conversation: str) -> Conversation | None:
-    """A conversation of the user: None when there is none, or when `conversation` is not an id. One saved by another
-    version of BI Components (another contract) is refused with what the store says: 409, never read as missing."""
-    try:
-        check_id(conversation)
-    except ValueError:
-        return None
-    try:
-        return space.conversations.get(conversation)
-    except Invalid as error:
-        raise HTTPException(status_code=409, detail=str(error)) from None
 
 
 EMAIL_OFF = "Email is off on this server: SENDGRID_API_KEY and SENDGRID_FROM are not set"
@@ -166,91 +124,6 @@ def account_router(*, auth: Auth, spaces: Spaces, usage: Usage, identity: Any, e
         usage.log_send(uid=user.uid, user=user.email or user.uid, artifact=None, title="Test", output=channel.kind, destination=channel.name,
                        kind=channel.kind, ok=result.ok, message=result.message)
         return result.to_dict()
-
-    # --- their conversations ---
-
-    @router.get("/api/me/conversations")
-    def conversations(account: tuple = Depends(signed_in)) -> dict:
-        _, space = account
-        sources = space.sources()
-        return {"conversations": [{**summary.to_dict(), "source": sources.get(summary.id)} for summary in space.conversations.list(limit=100)]}
-
-    @router.get("/api/me/conversations/{conversation}")
-    def conversation(conversation: str, account: tuple = Depends(signed_in)) -> dict:
-        _, space = account
-        found = stored_conversation(space, conversation)
-        if found is None:
-            raise HTTPException(status_code=404, detail="No such conversation")
-        return {"id": found.id, "title": found.title, "messages": found.messages, "history": found.metadata.get("history", []),
-                "engine": found.metadata.get("engine"), "source": space.sources().get(found.id), "mine": True}
-
-    @router.put("/api/me/conversations/{conversation}")
-    def save_conversation(conversation: str, body: SavedConversation, account: tuple = Depends(signed_in)) -> dict:
-        _, space = account
-        if len(json.dumps(body.model_dump()).encode()) > MAX_CONVERSATION:
-            raise HTTPException(status_code=413, detail="This conversation is too long to be kept: start a new one")
-        try:
-            previous = space.conversations.get(conversation)
-            messages = [message for message in body.messages if isinstance(message, dict)]
-            # Its dashboards, linked to it (their outline and outputs too): the Artifacts view lists them without reading it
-            kept = Conversation(id=conversation, title=body.title.strip()[:200], messages=messages, artifacts=artifact_links(messages),
-                                metadata={"history": body.history, "engine": body.engine},
-                                **({"created_at": previous.created_at} if previous else {}))
-        except ValueError as error:
-            raise HTTPException(status_code=422, detail=str(error)) from None
-        space.conversations.save(kept)
-        if previous is None and body.source:
-            space.set_source(kept.id, body.source.strip()[:200])
-        return {"id": kept.id, "updated_at": kept.updated_at}
-
-    @router.patch("/api/me/conversations/{conversation}")
-    def rename_conversation(conversation: str, body: NewTitle, account: tuple = Depends(signed_in)) -> dict:
-        _, space = account
-        title = " ".join(body.title.split())[:200]
-        if not title:
-            raise HTTPException(status_code=422, detail="A title cannot be empty")
-        found = stored_conversation(space, conversation)
-        if found is None:
-            raise HTTPException(status_code=404, detail="No such conversation")
-        found.title = title
-        space.conversations.save(found)
-        return {"id": found.id, "title": title}
-
-    @router.delete("/api/me/conversations/{conversation}")
-    def delete_conversation(conversation: str, account: tuple = Depends(signed_in)) -> dict:
-        _, space = account
-        try:
-            deleted = space.conversations.delete(conversation)
-        except ValueError:
-            deleted = False
-        if not deleted:
-            raise HTTPException(status_code=404, detail="No such conversation")
-        space.set_source(conversation, None)
-        return {"deleted": True}
-
-    # --- their dashboards: the Artifacts view ---
-
-    @router.get("/api/me/artifacts")
-    def artifacts(account: tuple = Depends(signed_in)) -> dict:
-        """The dashboards of the user, the most recent first, each with the conversation of theirs it comes from (or
-        None: a schedule set on a recorded one, a conversation deleted), its outline and its outputs. The lists of their two stores
-        only: no HTML, nothing of anyone else."""
-        _, space = account
-        return {"artifacts": artifact_cards(space.artifacts, space.conversations, limit=100)}
-
-    # --- their personal skills (save_skill writes them, from any of their conversations): the kit reads them, the
-    # playground deletes them, as the routes of the kit do not ---
-
-    @router.delete("/api/me/skills/{skill_id}")
-    def delete_skill(skill_id: str, account: tuple = Depends(signed_in)) -> dict:
-        _, space = account
-        try:
-            deleted = space.skills.delete(skill_id)
-        except SkillError:
-            deleted = False
-        if not deleted:
-            raise HTTPException(status_code=404, detail="No such skill of yours")
-        return {"deleted": True}
 
     # --- the Admin view ---
 

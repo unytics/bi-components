@@ -7,7 +7,8 @@ page that has no Claude artifact: a live dashboard is saved, then opened in the 
 This file adds what is the playground's own: each engine of the page gets its own server of tools (`tools`, on that
 engine, with the rights of the viewer the page names), the instructions of the page (system_prompt.md) and of its data,
 which the server adds after those of its tools (the model reads them as its system prompt, as a client of the MCP
-endpoint reads its instructions), and the list of the tools the model is given, shown in « How it works ».
+endpoint reads its instructions). The app of the chat kit is built with the same (`server_options`): its GET
+api/model-input shows « How it works » what the model receives.
 
 - query_data reads figures, with the rights of the viewer;
 - show_dashboard draws them in the conversation, frozen: a `visual` part, shown in a sandboxed frame of its own;
@@ -38,10 +39,10 @@ import threading
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from bi_components import Caller, MemoryResultStore, MemorySkillStore
+from bi_components import Caller, MemoryResultStore
 from bi_components.agent import MAX_STEPS, Turn
 from bi_components.agent import Agent as Loop  # the loop of the package; Agent, below, is the playground's
-from bi_components.mcp import TOOLS, caller_instructions
+from bi_components.mcp import TOOLS
 
 from engines.cube import CubeForTheTools
 from stores import skills_of
@@ -156,39 +157,17 @@ class Agent:
             engine = self.engines.running[engine_id]
         results = self.results.setdefault(engine_id, MemoryResultStore())
         who = self.caller(profile, artifacts, skills)   # one question: one caller, for every tool it calls
-        has_skills = self.certified_skills is not None or self.demo_skills is not None or skills is not None
         # The server of a chat page: save_artifact opens a dashboard in the panel, no run_queries; the skills with a store
-        return mcp_server(engine=engine, results=results, caller=lambda request: who, public_url=self.public_url, instructions=self.instructions,
-                          artifact_url=self.artifact_url, result_secret=self.result_secret, clock=self.clock,
-                          tools=TOOLS if has_skills else None, chat=True)
+        return mcp_server(engine=engine, results=results, caller=lambda request: who, public_url=self.public_url,
+                          result_secret=self.result_secret, clock=self.clock, chat=True, **self.server_options(skills))
 
-    def system_prompt(self, tools: Any = None) -> str:
-        """What a model is told before the conversation: the instructions of the MCP server (those of its tools, then
-        the page and its data), as the loop reads them. Given the `tools` of a question, with the skills of whoever
-        asks, read now (`caller_instructions`): the certified ones and theirs. Without, as « How it works » shows it:
-        what a signed-in user's model is told, before any skill of their own."""
-        if tools is not None:
-            return caller_instructions(tools) or ""
-        if not hasattr(self, "_prompt"):
-            self._prompt = self.shown_tools().instructions or ""
-        return self._prompt
-
-    def shown_tools(self):
-        """The tools of a signed-in user who keeps no skill yet: what « How it works » shows (save_skill included)."""
-        return self.tools(skills=MemorySkillStore() if self.certified_skills is not None or self.demo_skills is not None else None)
-
-    def model_tools(self) -> list[dict]:
-        """The tools the model is given with each question, as Agent lists them (tools/list of the MCP server): their
-        names and descriptions. Shown in « How it works »."""
-        if not hasattr(self, "_model_tools"):
-            # The client of FastMCP: imported when « How it works » first asks, not when the server starts (most of a second)
-            from fastmcp import Client
-
-            async def read() -> list[dict]:
-                async with Client(self.shown_tools()) as client:
-                    return [{"name": tool.name, "description": tool.description or ""} for tool in await client.list_tools()]
-            self._model_tools = asyncio.run(read())
-        return self._model_tools
+    def server_options(self, skills: Any = None) -> dict:
+        """The options of the server of tools that decide what the model is given (`create_chat_server`): the tools,
+        those of the skills when there are skills (certified, demo, or `skills`, the store of whoever asks), and the
+        instructions of the page. The server of each question has them, and so has the app of the chat kit (server.py),
+        whose GET api/model-input shows « How it works » what the model receives."""
+        has_skills = self.certified_skills is not None or self.demo_skills is not None or skills is not None
+        return {"tools": TOOLS if has_skills else None, "instructions": self.instructions, "artifact_url": self.artifact_url}
 
     # --- the loop ---
 

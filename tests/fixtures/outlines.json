@@ -1,0 +1,110 @@
+{
+  "kpis": [
+    "<score-card measure=\"a\"></score-card><score-card measure=\"b\"/><score-card measure=\"c\"></score-card><bar-chart></bar-chart>",
+    [
+      [
+        "kpi",
+        "kpi",
+        "kpi"
+      ],
+      [
+        "bar"
+      ]
+    ]
+  ],
+  "row": [
+    "<bi-row><line-chart></line-chart><pie-chart></pie-chart><data-table></data-table></bi-row><bi-markdown>t</bi-markdown>",
+    [
+      [
+        "line",
+        "pie",
+        "table"
+      ],
+      [
+        "text"
+      ]
+    ]
+  ],
+  "tabs": [
+    "<tab-group><section><bar-chart></bar-chart></section><section><scatter-chart></scatter-chart></section></tab-group><scatter-chart></scatter-chart>",
+    [
+      [
+        "bar"
+      ],
+      [
+        "scatter"
+      ]
+    ]
+  ],
+  "script": [
+    "<script>const x = \"<bar-chart>\";</script><!-- <pie-chart> --><area-chart></area-chart><img src=x><date-range></date-range><heatmap-chart></heatmap-chart>",
+    [
+      [
+        "line"
+      ],
+      [
+        "table"
+      ]
+    ]
+  ],
+  "many": [
+    "<bar-chart></bar-chart><bar-chart></bar-chart><bar-chart></bar-chart><bar-chart></bar-chart><bar-chart></bar-chart><bar-chart></bar-chart>",
+    [
+      [
+        "bar"
+      ],
+      [
+        "bar"
+      ],
+      [
+        "bar"
+      ],
+      [
+        "bar"
+      ]
+    ]
+  ],
+  "wide": [
+    "<bi-row><score-card></score-card><score-card></score-card><score-card></score-card><score-card></score-card><score-card></score-card><score-card></score-card></bi-row>",
+    [
+      [
+        "kpi",
+        "kpi",
+        "kpi",
+        "kpi"
+      ]
+    ]
+  ],
+  "kpis-then-paragraph": [
+    "<score-card></score-card><score-card></score-card><score-card></score-card><bar-chart></bar-chart><bi-row><line-chart></line-chart><data-table></data-table></bi-row>",
+    [
+      [
+        "kpi",
+        "kpi",
+        "kpi"
+      ],
+      [
+        "bar"
+      ],
+      [
+        "line",
+        "table"
+      ]
+    ]
+  ],
+  "kpi-paragraph-kpi": [
+    "<score-card></score-card><p>x</p><score-card></score-card>",
+    [
+      [
+        "kpi"
+      ],
+      [
+        "kpi"
+      ]
+    ]
+  ],
+  "empty": [
+    "<p>nothing</p>",
+    []
+  ]
+}

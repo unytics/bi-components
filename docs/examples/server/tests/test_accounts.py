@@ -181,8 +181,8 @@ class UsageTest(unittest.TestCase):
 
 
 class AccountRouteTest(unittest.TestCase):
-    """The routes of account_api.py on a small app: who they are, their destinations (never an address back), their
-    conversations, the Admin view."""
+    """The routes of account_api.py on a small app: who they are, their destinations (never an address back), the
+    Admin view."""
 
     def setUp(self):
         from fastapi import FastAPI
@@ -227,57 +227,78 @@ class AccountRouteTest(unittest.TestCase):
         self.assertNotIn("a1", [item.get("uid") for item in report["sends"]])
         self.assertEqual(self.client.delete(f"/api/me/destinations/{destination}", headers=alice).json()["destinations"][-1]["id"], "email")
 
+class KitRoutesOfAUserTest(unittest.TestCase):
+    """The conversations and the dashboards of a signed-in user, through the routes of the chat kit (server.py mounts
+    them; Playground.caller gives the stores of their space): the engine and the example a conversation went on from in
+    its metadata; each dashboard with its outline, its outputs and the conversation it comes from."""
+
+    def setUp(self):
+        from fastapi.testclient import TestClient
+
+        import server
+
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.spaces = Spaces(Path(folder.name) / "users", Vault(Fernet.generate_key()))
+        for name, value in (("auth", Auth("fake-project", "fake-key", verify=fake_verify)), ("spaces", self.spaces)):
+            patcher = mock.patch.object(server.playground, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.client = TestClient(server.create_app(engine=server.engine, results=server.results, artifacts=server.artifacts,
+                                                   identity=server.identity, playground=server.playground, playground_path=""))
+
+    def kept(self, title="Revenue", messages=None, **metadata):
+        return {"contract": 2, "title": title, "messages": messages or [{"role": "user", "text": "Revenue?"}], "history": [{"role": "user", "content": "Revenue?"}],
+                "model": None, "metadata": {"engine": "measures", "source": None, **metadata}}
+
     def test_my_conversations(self):
         alice, bob = {"Authorization": "Bearer ok:a1:alice@example.com"}, {"Authorization": "Bearer ok:b1:bob@example.com"}
-        kept = {"title": "Revenue", "messages": [{"role": "user", "text": "Revenue?"}], "history": [{"role": "user", "content": "Revenue?"}], "engine": "measures"}
-        self.assertEqual(self.client.put("/api/me/conversations/c-1", headers=alice, json=kept).status_code, 200)
-        self.assertEqual([item["id"] for item in self.client.get("/api/me/conversations", headers=alice).json()["conversations"]], ["c-1"])
-        self.assertEqual(self.client.get("/api/me/conversations", headers=bob).json()["conversations"], [])
-        opened = self.client.get("/api/me/conversations/c-1", headers=alice).json()
-        self.assertEqual((opened["title"], opened["messages"], opened["history"], opened["engine"]), ("Revenue", kept["messages"], kept["history"], "measures"))
-        self.assertEqual(self.client.get("/api/me/conversations/c-1", headers=bob).status_code, 404)
+        self.assertEqual(self.client.put("/api/conversations/c-1", headers=alice, json=self.kept()).status_code, 200)
+        self.assertEqual([item["id"] for item in self.client.get("/api/conversations", headers=alice).json()["conversations"]], ["c-1"])
+        self.assertEqual(self.client.get("/api/conversations", headers=bob).json()["conversations"], [])
+        # Signed out, no store: the page keeps them
+        self.assertEqual(self.client.get("/api/conversations").status_code, 404)
+        opened = self.client.get("/api/conversations/c-1", headers=alice).json()
+        self.assertEqual((opened["title"], opened["messages"], opened["history"], opened["metadata"]["engine"]),
+                         ("Revenue", self.kept()["messages"], self.kept()["history"], "measures"))
+        self.assertEqual(self.client.get("/api/conversations/c-1", headers=bob).status_code, 404)
         # One saved by another version of BI Components (no contract): refused with what to do, never read as missing
         path = self.spaces.by_key(User(uid="a1", email="alice@example.com", email_verified=True).key).conversations.root / "c-1.json"
         saved = json.loads(path.read_text())
         path.write_text(json.dumps({key: value for key, value in saved.items() if key != "contract"}))
-        refused = self.client.get("/api/me/conversations/c-1", headers=alice)
-        self.assertEqual(refused.status_code, 409)
+        refused = self.client.get("/api/conversations/c-1", headers=alice)
+        self.assertEqual(refused.status_code, 400)
         self.assertIn("saved with contract none: this version of BI Components reads contract 2", refused.json()["detail"])
         path.write_text(json.dumps(saved))
-        self.assertEqual(self.client.put("/api/me/conversations/..x", headers=alice, json=kept).status_code, 422)
-        self.assertEqual(self.client.put("/api/me/conversations/c-2", headers=alice, json={**kept, "history": ["x" * 3_000_000]}).status_code, 413)
-        self.assertEqual(self.client.delete("/api/me/conversations/c-1", headers=alice).json(), {"deleted": True})
-        self.assertEqual(self.client.delete("/api/me/conversations/c-1", headers=alice).status_code, 404)
+        self.assertEqual(self.client.put("/api/conversations/..x", headers=alice, json=self.kept()).status_code, 400)
+        self.assertEqual(self.client.delete("/api/conversations/c-1", headers=alice).json(), {"deleted": True})
+        self.assertEqual(self.client.delete("/api/conversations/c-1", headers=alice).status_code, 404)
 
     def test_a_conversation_is_kept_once_under_its_id_renamed_and_deleted(self):
         alice, bob = {"Authorization": "Bearer ok:a1:alice@example.com"}, {"Authorization": "Bearer ok:b1:bob@example.com"}
-        first = {"title": "Revenue by country", "messages": [{"role": "user", "text": "Revenue?"}], "history": [], "source": "Sales overview"}
-        self.assertEqual(self.client.put("/api/me/conversations/c-9", headers=alice, json=first).status_code, 200)
+        first = self.kept("Revenue by country", source="Sales overview")
+        self.assertEqual(self.client.put("/api/conversations/c-9", headers=alice, json=first).status_code, 200)
         # The next answers, a retry, the one resumed after signing in: the same id again replaces it, never a copy
-        later = {**first, "messages": [*first["messages"], {"role": "user", "text": "And orders?"}], "source": "Another"}
-        self.assertEqual(self.client.put("/api/me/conversations/c-9", headers=alice, json=later).status_code, 200)
-        listed = self.client.get("/api/me/conversations", headers=alice).json()["conversations"]
-        self.assertEqual([(item["id"], item["title"], item["source"], item["message_count"]) for item in listed], [("c-9", "Revenue by country", "Sales overview", 2)])
-        self.assertEqual(self.client.get("/api/me/conversations/c-9", headers=alice).json()["source"], "Sales overview")
-        # Renamed: the title only, the messages stay
-        renamed = self.client.patch("/api/me/conversations/c-9", headers=alice, json={"title": "  Orders   by month "})
-        self.assertEqual(renamed.json(), {"id": "c-9", "title": "Orders by month"})
-        opened = self.client.get("/api/me/conversations/c-9", headers=alice).json()
-        self.assertEqual((opened["title"], len(opened["messages"])), ("Orders by month", 2))
-        self.assertEqual(self.client.patch("/api/me/conversations/c-9", headers=alice, json={"title": "  "}).status_code, 422)
-        self.assertEqual(self.client.patch("/api/me/conversations/c-9", headers=bob, json={"title": "Mine"}).status_code, 404)
-        self.assertEqual(self.client.patch("/api/me/conversations/c-9", json={"title": "Mine"}).status_code, 401)
-        # Deleted: its example is forgotten too
-        self.assertEqual(self.client.delete("/api/me/conversations/c-9", headers=alice).json(), {"deleted": True})
-        self.assertEqual(self.client.get("/api/me/conversations", headers=alice).json()["conversations"], [])
-        self.assertEqual(self.client.put("/api/me/conversations/c-9", headers=alice, json={**first, "source": None}).status_code, 200)
-        self.assertIsNone(self.client.get("/api/me/conversations", headers=alice).json()["conversations"][0]["source"])
+        later = {**first, "messages": [*first["messages"], {"role": "user", "text": "And orders?"}]}
+        self.assertEqual(self.client.put("/api/conversations/c-9", headers=alice, json=later).status_code, 200)
+        listed = self.client.get("/api/conversations", headers=alice).json()["conversations"]
+        self.assertEqual([(item["id"], item["title"], item["metadata"]["source"], item["message_count"]) for item in listed],
+                         [("c-9", "Revenue by country", "Sales overview", 2)])
+        # Renamed: the title only, the messages and the metadata stay
+        renamed = self.client.patch("/api/conversations/c-9", headers=alice, json={"title": "  Orders   by month "})
+        self.assertEqual(renamed.json()["title"], "Orders by month")
+        opened = self.client.get("/api/conversations/c-9", headers=alice).json()
+        self.assertEqual((opened["title"], len(opened["messages"]), opened["metadata"]["source"]), ("Orders by month", 2, "Sales overview"))
+        self.assertEqual(self.client.patch("/api/conversations/c-9", headers=alice, json={"title": "  "}).status_code, 400)
+        self.assertEqual(self.client.patch("/api/conversations/c-9", headers=bob, json={"title": "Mine"}).status_code, 404)
+        self.assertEqual(self.client.patch("/api/conversations/c-9", json={"title": "Mine"}).status_code, 404)
+        self.assertEqual(self.client.delete("/api/conversations/c-9", headers=alice).json(), {"deleted": True})
+        self.assertEqual(self.client.get("/api/conversations", headers=alice).json()["conversations"], [])
 
     def test_my_artifacts_with_the_conversation_each_comes_from(self):
-        """GET api/me/artifacts: the dashboards of the user, each with the conversation of theirs it comes from and its
-        outline, read from the lists of their two stores; nothing of anyone else."""
+        """GET api/artifacts: the dashboards of the user, each with the conversation of theirs it comes from, its outline
+        and its outputs, read from the lists of their two stores; nothing of anyone else."""
         alice, bob = {"Authorization": "Bearer ok:a1:alice@example.com"}, {"Authorization": "Bearer ok:b1:bob@example.com"}
-        self.assertEqual(self.client.get("/api/me/artifacts").status_code, 401)
         space = self.spaces.by_key(auth.User(uid="a1", email="alice@example.com", email_verified=True, name="", provider="password").key)
         html = '<score-card measure="revenue"></score-card><score-card measure="orders"></score-card><bi-row><line-chart measure="revenue" time="month"></line-chart><bar-chart measure="revenue" by="country"></bar-chart></bi-row>'
         output = lambda kind: f"<output-{kind}></output-{kind}>"   # written so: this file is no dashboard (validate_examples)
@@ -285,10 +306,9 @@ class AccountRouteTest(unittest.TestCase):
         second = space.artifacts.save(Artifact(html=html + '<data-table by="country" measure="revenue"></data-table>' + output("xlsx") + output("email"), title="Revenue", id=first.id, author="alice@example.com"))
         alone = space.artifacts.save(Artifact(html="<bar-chart measure=\"orders\" by=\"channel\"></bar-chart>", title="Orders", author="alice@example.com"))
         part = lambda saved: {"type": "artifact", "id": saved.id, "version": saved.version, "title": saved.title, "html": saved.html}
-        kept = {"title": "Revenue by country", "messages": [{"role": "user", "text": "Revenue?"}, {"role": "assistant", "parts": [{"type": "text", "text": "Here."}, part(first)]},
-                                                           {"role": "assistant", "parts": [part(second)]}], "history": []}
-        self.assertEqual(self.client.put("/api/me/conversations/c-1", headers=alice, json=kept).status_code, 200)
-        listed = self.client.get("/api/me/artifacts", headers=alice).json()["artifacts"]
+        messages = [{"role": "user", "text": "Revenue?"}, {"role": "assistant", "parts": [{"type": "text", "text": "Here."}, part(first)]}, {"role": "assistant", "parts": [part(second)]}]
+        self.assertEqual(self.client.put("/api/conversations/c-1", headers=alice, json=self.kept("Revenue by country", messages)).status_code, 200)
+        listed = self.client.get("/api/artifacts", headers=alice).json()["artifacts"]
         self.assertEqual([(item["id"], item["title"], item["version"], item["conversation"]) for item in listed],
                          [(alone.id, "Orders", 1, None), (first.id, "Revenue", 2, {"id": "c-1", "title": "Revenue by country"})])
         self.assertEqual(listed[1]["outline"], [["kpi", "kpi"], ["line", "bar"], ["table"]])
@@ -296,35 +316,12 @@ class AccountRouteTest(unittest.TestCase):
         self.assertEqual(listed[1]["outputs"], ["email", "xlsx"])
         self.assertEqual(listed[0]["outputs"], [])
         self.assertNotIn("html", listed[0])
+        # Its versions, in one request
+        self.assertEqual(self.client.get(f"/api/artifacts/{first.id}?version=1", headers=alice).json()["versions"], [1, 2])
         # Renamed, the conversation keeps its dashboards; Bob sees none of them
-        self.client.patch("/api/me/conversations/c-1", headers=alice, json={"title": "Countries"})
-        self.assertEqual(self.client.get("/api/me/artifacts", headers=alice).json()["artifacts"][1]["conversation"]["title"], "Countries")
-        self.assertEqual(self.client.get("/api/me/artifacts", headers=bob).json(), {"artifacts": []})
-
-
-class OutlineTest(unittest.TestCase):
-    def test_the_rows_of_a_dashboard(self):
-        from stores import outline
-
-        kpi = '<score-card measure="revenue"></score-card>'
-        html = f"""<period-filter></period-filter>{kpi}{kpi}{kpi}
-        <tab-group id="detail"><section><h2>A</h2><bar-chart measure="revenue" by="country"></bar-chart></section><section><h2>B</h2><pie-chart measure="revenue" by="channel"></pie-chart></section></tab-group>
-        <bi-row><line-chart measure="revenue" time="month"></line-chart><data-table by="country" measure="revenue"></data-table></bi-row>"""
-        self.assertEqual(outline(html), [["kpi", "kpi", "kpi"], ["bar"], ["line", "table"]])
-        self.assertEqual(outline(f"{kpi}<p>x</p>{kpi}"), [["kpi"], ["kpi"]])
-        self.assertEqual(outline("no tags <"), [])
-        self.assertEqual(len(outline('<bar-chart measure="revenue" by="country"></bar-chart>' * 9)), 4)
-
-    def test_the_kinds_of_the_outputs_of_a_dashboard(self):
-        """The filter of the Artifacts view: each kind once, in the order of the tabs, whatever the order of the page."""
-        from stores import output_kinds
-
-        chart = '<bar-chart measure="revenue" by="country"></bar-chart>'
-        output = lambda tag, attrs="": "<output-" + tag + attrs + "></output-" + tag + ">"   # written so: this file is no dashboard (validate_examples)
-        self.assertEqual(output_kinds(chart + output("png", ' id="a"') + output("google-chat") + output("png", ' id="b"') + output("email")),
-                         ["email", "google_chat", "png"])
-        self.assertEqual(output_kinds(chart), [])
-        self.assertEqual(output_kinds(""), [])
+        self.client.patch("/api/conversations/c-1", headers=alice, json={"title": "Countries"})
+        self.assertEqual(self.client.get("/api/artifacts", headers=alice).json()["artifacts"][1]["conversation"]["title"], "Countries")
+        self.assertNotIn(first.id, [item["id"] for item in self.client.get("/api/artifacts", headers=bob).json()["artifacts"]])
 
 
 class SettingsTest(unittest.TestCase):

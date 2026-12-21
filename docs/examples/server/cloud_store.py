@@ -101,6 +101,10 @@ def _seq() -> int:
 
 # ==================================================================================================== Artifacts
 
+# The fields of an ArtifactSummary kept as JSON (Datastore holds no dict of any shape, nor a list of lists), and their
+# empty value
+JSON_SUMMARY = {"metadata": "{}", "outline": "[]", "outputs": "[]"}
+
 class DatastoreArtifactStore(ArtifactStore):
     """The artifacts of one user, with their versions: same behaviour as FileSystemArtifactStore. The base class of
     the package does the work (new ids, version numbers, dates, the order of `list`, its pages, `limit`); this one
@@ -134,8 +138,19 @@ class DatastoreArtifactStore(ArtifactStore):
             return True
 
     def summaries(self) -> list[tuple[int, ArtifactSummary]]:
-        return [(int(values.get("seq") or 0), ArtifactSummary.from_dict({**values, "id": name, "metadata": json.loads(values.get("metadata") or "{}")}))
-                for name, values in self.db.children(self.parent, "Artifact")]
+        found = []
+        for name, values in self.db.children(self.parent, "Artifact"):
+            if "outline" not in values:
+                # Written before the summaries carried the outline and the outputs of the dashboard: computed once
+                # from its latest version, and kept
+                summary = self._summary(name)
+                if summary is not None:
+                    self.set_summary(name, summary, keep_order=True)
+                    found.append((int(values.get("seq") or 0), summary))
+                continue
+            found.append((int(values.get("seq") or 0), ArtifactSummary.from_dict({**values, "id": name, **{key: json.loads(values.get(key) or empty)
+                                                                                                         for key, empty in JSON_SUMMARY.items()}})))
+        return found
 
     def set_summary(self, artifact_id: str, summary: ArtifactSummary | None, *, keep_order: bool = False) -> None:
         if summary is None:
@@ -143,8 +158,10 @@ class DatastoreArtifactStore(ArtifactStore):
             return
         current = self.db.get(self._artifact(artifact_id)) if keep_order else None
         seq = int(current.get("seq") or 0) if current else _seq()
-        self.db.put(self._artifact(artifact_id), {**summary.to_dict(), "metadata": json.dumps(summary.metadata), "seq": seq},
-                    unindexed=("metadata", "title"))
+        # Datastore holds no list of lists (the outline): what is not a plain value is kept as JSON
+        stored = summary.to_dict()
+        self.db.put(self._artifact(artifact_id), {**stored, **{key: json.dumps(stored[key]) for key in JSON_SUMMARY}, "seq": seq},
+                    unindexed=("metadata", "title", "outline", "outputs"))
 
     def remove(self, artifact_id: str) -> bool:
         if self.db.get(self._artifact(artifact_id)) is None and not self.version_numbers(artifact_id):
@@ -172,13 +189,14 @@ class DatastoreConversationStore(ConversationStore):
 
     def write(self, conversation: Conversation) -> None:
         summary = ConversationSummary.of(conversation).to_dict()
-        self.db.put(self._path(conversation.id), {**summary, "artifacts": json.dumps(summary["artifacts"]), "seq": _seq(),
-                                                  "body": json.dumps(conversation.to_dict(), ensure_ascii=False)},
-                    unindexed=("body", "artifacts", "title"))
+        self.db.put(self._path(conversation.id), {**summary, "artifacts": json.dumps(summary["artifacts"]), "listed": json.dumps(summary["listed"], ensure_ascii=False),
+                                                  "seq": _seq(), "body": json.dumps(conversation.to_dict(), ensure_ascii=False)},
+                    unindexed=("body", "artifacts", "listed", "title"))
 
     def summaries(self) -> list[tuple[int, ConversationSummary]]:
         return [(int(values.get("seq") or 0), ConversationSummary.from_dict({key: value for key, value in values.items() if key != "body"}
-                                                                             | {"id": name, "artifacts": json.loads(values.get("artifacts") or "[]")}))
+                                                                             | {"id": name, "artifacts": json.loads(values.get("artifacts") or "[]"),
+                                                                                "listed": json.loads(values.get("listed") or "{}")}))
                 for name, values in self.db.children(self.parent, "Conversation")]
 
     def remove(self, conversation_id: str) -> bool:

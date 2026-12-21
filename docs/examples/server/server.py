@@ -263,12 +263,14 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
         router = APIRouter(prefix=base)
         # The routes of the chat kit, as any host mounts them, after its own (below): api/settings, api/queries (the
         # dashboards of the panel, on the engine and with the viewer the page sends: PageEngine, Playground.caller),
-        # api/artifacts/{id} and api/skills (the dashboards and the skills it opens), and the library under static/.
-        # The kit's page and its api/ask are replaced by the playground's, and the conversations of a user are kept by
-        # api/me/conversations (account_api.py): theirs hold the engine and the example they went on from
+        # api/conversations (those of a signed-in user, the engine and the example they went on from in their
+        # metadata), api/artifacts (their dashboards, and the one the panel opens), api/skills (the Skills view, the
+        # deletion of one of theirs), api/model-input (« How it works »: what the model of the playground receives,
+        # the kit's server built with the same tools and instructions as agent.py's), and the library under static/.
+        # The kit's page and its api/ask are replaced by the playground's (sign-in, quotas, the engine of the page)
         agent_model = playground.agent.model
         kit = create_chat_app(PageEngine(playground.engines), {playground.agent.name or "Model": agent_model} if agent_model is not None else None,
-                              caller=playground.caller, title="BI Components playground")
+                              caller=playground.caller, title="BI Components playground", **playground.agent.server_options())
 
         def cached_file(content: str, media_type: str, version: str | None) -> Response:
             """Kept for good when asked by its fingerprint; checked again at each visit otherwise."""
@@ -297,12 +299,6 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             if request.headers.get("if-none-match") == config_etag:
                 return Response(status_code=304, headers=headers)
             return Response(config_body, media_type="application/json", headers=headers)
-
-        @router.get("/api/model-input")
-        def model_input() -> dict:
-            """What the model is given with each question, as it is sent: the system prompt and the tools with their
-            descriptions (« How it works »)."""
-            return {"system_prompt": playground.agent.system_prompt(), "tools": playground.agent.model_tools()}
 
         sends = RateLimit()
         # How a scheduled run and "Send now" render a dashboard: with the Python package, on this server

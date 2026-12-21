@@ -134,7 +134,7 @@ class ArtifactStore:
 |---|---|
 | `save(artifact)` | Saves an `Artifact` (its `html`, `title`, `author`, `metadata`) as a new version of `artifact.id` (its first if it has none), or as a new artifact under a random id when `id` is `None`; returns it saved, with its `id`, `version`, `created_at` and `owner` (that of its first version). Its `metadata` records `library_version`, the version of the library of the package, unless you give one. A primitive may raise `Forbidden`: this person may not write it. |
 | `get(id, version=None)`, `versions(id)`, `delete(id)` | The latest or one version, every version, and deletion. |
-| `list(*, limit=None, cursor=None, owner=None)` | A summary of each artifact (with `owner`: only theirs), the most recently saved first, without its HTML: an `ArtifactSummary` (`id`, `title`, `version` and `author` of its latest version, `owner`, `created_at` of its first version, `updated_at` of its latest, `metadata`, and `actions`: what the person of the store may do with it, `actions(summary)`, `("edit", "delete")` by default). `metadata["label"]`, when you write one ("Certified"), is shown as it is. `get()` reads the HTML. |
+| `list(*, limit=None, cursor=None, owner=None)` | A summary of each artifact (with `owner`: only theirs), the most recently saved first, without its HTML: an `ArtifactSummary` (`id`, `title`, `version` and `author` of its latest version, `owner`, `created_at` of its first version, `updated_at` of its latest, `metadata`, `outline` and `outputs` of its latest version, and `actions`: what the person of the store may do with it, `actions(summary)`, `("edit", "delete")` by default). `outline` draws its layout in a few rows of kinds, `[["kpi", "kpi"], ["line"]]` (at most 4 rows of 4: `kpi`, `line`, `bar`, `pie`, `scatter`, `table`, `text`; the same as [`artifactOutline`](../generative-ai.md#createchat-cards) of the page), computed once when it is saved; `outputs` the outputs it declares (`email`, `teams`, `slack`, `google_chat`, `xlsx`, `png`). A summary saved by an older version is computed again from the file. `metadata["label"]`, when you write one ("Certified"), is shown as it is. `get()` reads the HTML. |
 | `update_metadata(id, version, changes)` | A status, a pull request, a review: merged into the `metadata` of a version (a key set to `None` is removed). Raises `NotFound` when there is no such version. |
 
 </div>
@@ -145,7 +145,7 @@ class ArtifactStore:
 # bi_components
 @dataclass
 class Conversation:
-    id: str; title: str; messages: list[dict]; artifacts: list[dict]; metadata: dict
+    id: str; title: str; messages: list[dict]; artifacts: list[dict]; metadata: dict; listed: dict
     def add_message(self, message) -> dict
     def add_artifact(self, artifact) -> None           # {"id", "version"}
 class ConversationStore:  # FileSystemConversationStore(root), MemoryConversationStore()
@@ -156,7 +156,7 @@ class ConversationStore:  # FileSystemConversationStore(root), MemoryConversatio
     # the extension points: read, write, summaries, remove; now(), for fixed times
 ```
 
-A `Conversation` has `id`, `title`, `messages` (JSON objects with a `role`, in the format of your model), `artifacts` (`{"id", "version"}`), `metadata`, `created_at`, `updated_at`. It is saved with `"contract": 2` (`to_dict()`), and read again only with it: `from_dict()`, and so `get()`, raise `Invalid` for a conversation of another contract, or of none, saved by another version of BI Components, with what to do. `ConversationStore.list()` gives a `ConversationSummary` of each, the most recently saved first, without its messages: `id`, `title`, `created_at`, `updated_at`, `message_count`, `artifacts`.
+A `Conversation` has `id`, `title`, `messages` (JSON objects with a `role`, in the format of your model), `artifacts` (`{"id", "version"}`), `metadata` (what the loop keeps with it: the kit puts the `history` and the `model` there), `listed` (a small JSON object given with it in the list: the kit keeps there the `metadata` a host gives a conversation, [at most 16 KB](conversation.md#routes)), `created_at`, `updated_at`. It is saved with `"contract": 2` (`to_dict()`), and read again only with it: `from_dict()`, and so `get()`, raise `Invalid` for a conversation of another contract, or of none, saved by another version of BI Components, with what to do. `ConversationStore.list()` gives a `ConversationSummary` of each, the most recently saved first, without its messages: `id`, `title`, `created_at`, `updated_at`, `message_count`, `artifacts`, `listed`.
 
 ### Pages of a list { #page }
 

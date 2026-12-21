@@ -25,21 +25,27 @@ Their contract, each in detail, `api/ask` first: docs/reference/python/conversat
   Server-Sent Events, each with `contract`, the last one `done` with the same JSON;
 - POST api/queries {queries, artifact?} -> {answers}: the queries of a saved dashboard, in the panel (`engine.answer`;
   `artifact`: {id, version} of the dashboard, read by `query_origin()`);
-- GET api/artifacts/{id}?version=: a saved dashboard of the store of whoever asks, as JSON (`Caller.artifacts`);
+- GET api/artifacts/{id}?version=: a saved dashboard of the store of whoever asks, as JSON, with `versions`, the
+  numbers of its versions, each what ?version= takes (`Caller.artifacts`);
 - the conversations, the artifacts and the skills of whoever asks, each on their store (404 when the caller has none:
   the page then keeps the conversations in the browser, and hides the artifacts or the skills):
-  GET api/conversations?limit=&cursor= -> {conversations: [summaries], next_cursor}, GET api/conversations/{id} ->
-  {contract, id, title, messages, history, model, created_at, updated_at}, PUT api/conversations/{id} {contract,
-  title, messages, history, model} (the page saves the conversation after each answer), PATCH api/conversations/{id}
-  {title}, DELETE api/conversations/{id} (`Caller.conversations`); GET api/artifacts?limit=&cursor= ->
-  {artifacts: [summaries, each with the conversation that holds it], next_cursor} (`Caller.artifacts`); GET
-  api/skills -> {skills: [summaries]}, GET api/skills/{id} -> the skill with its markdown and its actions (`Caller.skills`);
+  GET api/conversations?limit=&cursor= -> {conversations: [summaries, with their metadata], next_cursor}, GET
+  api/conversations/{id} -> {contract, id, title, messages, history, model, metadata, created_at, updated_at}, PUT
+  api/conversations/{id} {contract, title, messages, history, model, metadata} (the page saves the conversation after
+  each answer; `metadata`: a JSON object of the host, 16 KB at most, kept as it is), PATCH api/conversations/{id}
+  {title, metadata}, DELETE api/conversations/{id} (`Caller.conversations`); GET api/artifacts?limit=&cursor= ->
+  {artifacts: [summaries, each with its outline, its outputs and the conversation that holds it], next_cursor}
+  (`Caller.artifacts`); GET api/skills -> {skills: [summaries]}, GET api/skills/{id} -> the skill with its markdown
+  and its actions, DELETE api/skills/{id} (in a store the caller may write: 403 otherwise) (`Caller.skills`);
+- GET api/model-input -> {contract, system, tools}: what the model receives with each question of whoever asks (the
+  system prompt, the tools with their descriptions and input schemas), read as api/ask reads it;
 - GET bundle/{file}, with `bundle=` (a bundle of your own): the bundle and the files it loads from its folder.
 
 A host with a shell of its own (its sidebar, its pages, its account menu) declares its own `/` (and, if it wants,
 its own `api/ask`, which keeps the contract of the route) before it mounts this app, and keeps every other route,
 bundle/ included: its page is made of the bricks of `bi-components/chat` (`createChat` with `sidebar: false`,
-`createClient`). What it leaves to you: who is looking (`caller(request)`, required: a `Caller` with their rights,
+`createClient`). The same for a route it does not want to serve: api/model-input shows the system prompt to whoever
+may ask, so a host that keeps it to itself declares its own api/model-input (a 404) before it mounts this app. What it leaves to you: who is looking (`caller(request)`, required: a `Caller` with their rights,
 whatever your engine reads, opaque here, and the stores of what they see; with a sign-in middleware of yours, from
 `request.user` or `request.state`), the tools (`tools=`: those of the data, get_skill, save_skill, and yours,
 `HostTool`), what the model must know of the data and the page (`instructions`), the models, and a sign-in. The
@@ -73,7 +79,7 @@ except ImportError as error:  # pragma: no cover - the extra is not installed
 from ._components import read_components
 from .caller import Caller
 from .contract import CONTRACT, _is_contract, _show_contract
-from .agent import STREAM_HEADERS, Agent, Turn, sse
+from .agent import STREAM_HEADERS, Agent, Turn, model_input, sse
 from .errors import Forbidden, NotFound
 from .mcp import HostTool, _refuse_gone, _server
 from .origin import QueryOrigin, query_origin_set
@@ -85,6 +91,10 @@ __all__ = ["create_chat_app", "create_chat_server"]
 
 MAX_QUESTION = 2_000
 MAX_CONVERSATION = 2 * 1024 * 1024   # bytes of a conversation the page saves (PUT api/conversations/{id})
+# Bytes of the `metadata` of a conversation, as compact JSON in UTF-8: every summary of a list carries it (200 at most
+# per page: 3.2 MB at worst), and what a host restores with a conversation (an account, a scope, an engine) is a few
+# ids, far below
+MAX_METADATA = 16 * 1024
 MAX_TITLE = 200
 PAGE_SIZE = 50                       # the summaries of a list, by default (?limit=, at most MAX_PAGE)
 MAX_PAGE = 200
@@ -341,14 +351,18 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
 
     async def artifact(request: Request) -> Response:
         def read(store: Any, _who: Caller) -> dict:
-            saved = found(store.get(_check_id(request.path_params["artifact"]), _version_of(request)), "artifact")
-            return {"id": saved.id, "version": saved.version, "title": saved.title, "html": saved.html, "owner": saved.owner, "author": saved.author}
+            artifact_id = _check_id(request.path_params["artifact"])
+            saved = found(store.get(artifact_id, _version_of(request)), "artifact")
+            # The numbers of its versions, the first first: each is what ?version= takes
+            return {"id": saved.id, "version": saved.version, "title": saved.title, "html": saved.html, "owner": saved.owner, "author": saved.author,
+                    "created_at": saved.created_at, "versions": store.version_numbers(artifact_id)}
 
         return await on_store(request, "artifacts", read)
 
     async def artifacts(request: Request) -> Response:
-        """The artifacts of the caller, the most recent first, each with the most recent conversation of theirs that
-        holds it (its {id, title}, or None: the sidebar then opens it alone)."""
+        """The artifacts of the caller, the most recent first, each with its outline and the kinds of its outputs (read
+        by the store when it was saved: `ArtifactSummary`) and the most recent conversation of theirs that holds it
+        (its {id, title}, or None: the sidebar then opens it alone)."""
         def read(store: Any, who: Caller) -> dict:
             page = store.list(**_page_of(request))
             holders: dict[str, dict] = {}
@@ -363,7 +377,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
     async def conversations_list(request: Request) -> Response:
         def read(store: Any, _who: Caller) -> dict:
             page = store.list(**_page_of(request))
-            return {"conversations": [item.to_dict() for item in page], "next_cursor": page.next_cursor}
+            return {"conversations": [_summary_json(item) for item in page], "next_cursor": page.next_cursor}
 
         return await on_store(request, "conversations", read)
 
@@ -383,9 +397,9 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
                 return {"deleted": True}
             body = _json_of(raw)
             previous = store.get(checked)
-            if request.method == "PATCH":   # renamed: nothing else changes
+            if request.method == "PATCH":   # renamed, or its metadata replaced: nothing else changes
                 kept = found(previous, "conversation")
-                kept.title = _title_of(body.get("title") if isinstance(body, dict) else None, required=True)
+                _changed(kept, body)
             else:                           # PUT: as the page holds it, after an answer
                 kept = _conversation_of(checked, body, created_at=previous.created_at if previous is not None else None)
             kept = store.save(kept)
@@ -398,12 +412,23 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
 
     async def skill(request: Request) -> Response:
         def read(store: Any, _who: Caller) -> dict:
+            if request.method == "DELETE":   # only in a layer the caller may write (Forbidden: 403), else 404
+                if not store.delete(_check_id(request.path_params["skill"])):
+                    raise NotFound("No such skill")
+                return {"deleted": True}
             found_skill = found(store.get(_check_id(request.path_params["skill"])), "skill")
             return {"id": found_skill.id, "name": found_skill.name, "description": found_skill.description, "updated_at": found_skill.updated_at,
                     "owner": found_skill.owner, "metadata": found_skill.metadata, "actions": list(store.actions(SkillSummary.of(found_skill))),
                     "markdown": found_skill.markdown, "body": found_skill.body}
 
         return await on_store(request, "skills", read)
+
+    async def model_input_endpoint(request: Request) -> Response:
+        """What the model receives with each question of this caller: the system prompt (with their skills, when the
+        server has get_skill) and the tools, read as api/ask reads them (`model_input` of bi_components.agent)."""
+        who = await run_in_threadpool(caller_of, request)
+        _CALLER.set(who)   # the prompt reads the skills of this caller
+        return JSONResponse(await model_input(server), headers={"Cache-Control": "no-cache"})
 
     class Library(StaticFiles):
         """The library at the version of this package. The sandboxed frames have no origin: they read layout.css and
@@ -433,7 +458,8 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         Route("/api/conversations", conversations_list),
         Route("/api/conversations/{conversation}", conversation, methods=["GET", "PUT", "PATCH", "DELETE"]),
         Route("/api/skills", skills),
-        Route("/api/skills/{skill}", skill),
+        Route("/api/skills/{skill}", skill, methods=["GET", "DELETE"]),
+        Route("/api/model-input", model_input_endpoint),
         Mount("/static", Library(directory=static_dir()), name="static"),
         *([Route("/bundle/{file}", bundle_file)] if served is not None else []),
     ])
@@ -514,17 +540,18 @@ def _title_of(value: Any, *, required: bool = False) -> str:
 
 
 def _conversation_of(conversation_id: str, body: Any, *, created_at: str | None = None) -> Conversation:
-    """The conversation a page saves (PUT api/conversations/{id}): `{contract, title, messages, history, model}`, as
-    `createChat` holds it. The messages are the page's (`{role, text}` and `{role, parts}`), kept as they are; the
-    artifacts saved in it are linked (`Conversation.artifacts`) from their parts. Raises ValueError."""
+    """The conversation a page saves (PUT api/conversations/{id}): `{contract, title, messages, history, model,
+    metadata}`, as `createChat` holds it. The messages are the page's (`{role, text}` and `{role, parts}`), kept as
+    they are; the artifacts saved in it are linked (`Conversation.artifacts`) from their parts; `metadata`, the host's,
+    is kept as it is (`Conversation.listed`). Raises ValueError."""
     if not isinstance(body, dict):
-        raise ValueError('The body is {"contract": %d, "title", "messages", "history", "model"}' % CONTRACT)
+        raise ValueError('The body is {"contract": %d, "title", "messages", "history", "model", "metadata"}' % CONTRACT)
     if not _is_contract(body.get("contract")):
         raise ValueError(f"This conversation is sent with contract {_show_contract(body.get('contract'))[:50]}: this server reads contract "
                          f"{CONTRACT}. Load the page of the version of BI Components of the server.")
-    unknown = set(body) - {"contract", "title", "messages", "history", "model"}
+    unknown = set(body) - {"contract", "title", "messages", "history", "model", "metadata"}
     if unknown:
-        raise ValueError(f"A conversation has contract, title, messages, history and model, not {', '.join(sorted(unknown))[:200]}")
+        raise ValueError(f"A conversation has contract, title, messages, history, model and metadata, not {', '.join(sorted(unknown))[:200]}")
     messages = body.get("messages", [])
     if not isinstance(messages, list) or not all(isinstance(message, dict) and isinstance(message.get("role"), str) for message in messages):
         raise ValueError('messages is a list of JSON objects with a "role", as the page holds them')
@@ -539,14 +566,45 @@ def _conversation_of(conversation_id: str, body: Any, *, created_at: str | None 
                     and type(part.get("version")) is int and {"id": part["id"], "version": part["version"]} not in links:
                 links.append({"id": part["id"], "version": part["version"]})
     return Conversation(id=conversation_id, title=_title_of(body.get("title", "")), messages=messages, artifacts=links,
-                        metadata={"history": history, "model": model}, **({"created_at": created_at} if created_at else {}))
+                        metadata={"history": history, "model": model}, listed=_metadata_of(body.get("metadata", {})),
+                        **({"created_at": created_at} if created_at else {}))
+
+
+def _metadata_of(value: Any) -> dict:
+    """The `metadata` of a conversation, the host's: a JSON object of at most MAX_METADATA bytes (compact JSON, UTF-8),
+    kept as it is and never read here. Raises ValueError."""
+    if not isinstance(value, dict):
+        raise ValueError("metadata is a JSON object of the host ({} for none), not " + type(value).__name__)
+    size = len(json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode())
+    if size > MAX_METADATA:
+        raise ValueError(f"metadata is {size:,} bytes: at most {MAX_METADATA // 1024} KB, as JSON. Keep ids in it (an account, a scope), "
+                         "and what is large in the conversation or in a store of yours")
+    return value
+
+
+def _changed(conversation: Conversation, body: Any) -> None:
+    """PATCH api/conversations/{id}: `{title}`, `{metadata}` or both, the rest of the conversation unchanged. Raises
+    ValueError."""
+    if not isinstance(body, dict) or not body or set(body) - {"title", "metadata"}:
+        raise ValueError('The body is {"title": ..., "metadata": {...}}: one of them or both')
+    if "title" in body:
+        conversation.title = _title_of(body["title"], required=True)
+    if "metadata" in body:
+        conversation.listed = _metadata_of(body["metadata"])
+
+
+def _summary_json(summary: Any) -> dict:
+    """A conversation of GET api/conversations: its `ConversationSummary`, its `listed` given as `metadata`."""
+    item = summary.to_dict()
+    item["metadata"] = item.pop("listed")
+    return item
 
 
 def _conversation_json(conversation: Conversation) -> dict:
     """A saved conversation, as the page opens it (GET api/conversations/{id}): what it saved, with `contract`."""
     return {"contract": CONTRACT, "id": conversation.id, "title": conversation.title, "messages": conversation.messages,
             "history": conversation.metadata.get("history", []), "model": conversation.metadata.get("model"),
-            "created_at": conversation.created_at, "updated_at": conversation.updated_at}
+            "metadata": conversation.listed, "created_at": conversation.created_at, "updated_at": conversation.updated_at}
 
 
 # --- the command: python -m bi_components chat ---

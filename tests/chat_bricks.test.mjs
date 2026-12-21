@@ -3,6 +3,7 @@
 // texts, and the cards of a page of artifacts or of skills.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { artifactCardHtml, artifactOutline, createClient, readAnswer, skillCardHtml, TEXTS, thumbnailHtml, toolCallsHtml } from '../src/bi-components-chat.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
@@ -21,9 +22,10 @@ test('every route of the client goes through the one request function, with its 
   await client.artifacts.open('a1');
   await client.skills.list();
   await client.skills.open('churn/x');
+  await client.skills.delete('mine');
   assert.deepEqual(sent, [
     ['GET', '/chat/api/artifacts?limit=10&cursor=c+2', 'north'], ['GET', '/chat/api/artifacts/a1?version=3', 'north'], ['GET', '/chat/api/artifacts/a1', 'north'],
-    ['GET', '/chat/api/skills', 'north'], ['GET', '/chat/api/skills/churn%2Fx', 'north'],
+    ['GET', '/chat/api/skills', 'north'], ['GET', '/chat/api/skills/churn%2Fx', 'north'], ['DELETE', '/chat/api/skills/mine', 'north'],
   ]);
   assert.throws(() => createClient({ request: 'fetch' }), /request is a function request\(url, \{ json, headers, \.\.\.init \}\)/);
   // An error of the server: its detail, else the text of `texts`, with its status
@@ -46,6 +48,13 @@ test('queries: the batch of a panel that asks its own way, with the fields of th
   ]);
   const refused = createClient({ api: 'api', request: async () => json({ detail: 'Unknown measure: revnue' }, 422) });
   await assert.rejects(refused.queries({ q1: spec }), /Unknown measure: revnue/);
+});
+
+test('modelInput: what the model receives with each question, refused when of another contract or of none', async () => {
+  const input = { system: 'You answer with dashboards.', tools: [{ name: 'query_data', description: 'Reads figures', input_schema: { type: 'object' } }] };
+  const client = (answer) => createClient({ api: 'api', request: async (url) => (assert.equal(url, 'api/model-input'), json(answer)) });
+  assert.deepEqual(await client({ contract: 2, ...input }).modelInput(), input);
+  await assert.rejects(client(input).modelInput(), /The server gave what the model receives with contract none: this page reads contract 2/);
 });
 
 test('settings: those of the page of the kit, refused when of another contract or of none', async () => {
@@ -93,18 +102,11 @@ test('the words of the panel and of the calls are texts of the kit', () => {
   assert.match(toolCallsHtml(calls.slice(0, 1), { call: 'appel' }), /<summary>1 appel: query_data<\/summary>/);
 });
 
-// The same outlines as outline() of the playground (docs/examples/server/stores.py), on the same HTML
-const OUTLINES = {
-  kpis: ['<score-card measure="a"></score-card><score-card measure="b"/><score-card measure="c"></score-card><bar-chart></bar-chart>', [['kpi', 'kpi', 'kpi'], ['bar']]],
-  row: ['<bi-row><line-chart></line-chart><pie-chart></pie-chart><data-table></data-table></bi-row><bi-markdown>t</bi-markdown>', [['line', 'pie', 'table'], ['text']]],
-  tabs: ['<tab-group><section><bar-chart></bar-chart></section><section><scatter-chart></scatter-chart></section></tab-group><scatter-chart></scatter-chart>', [['bar'], ['scatter']]],
-  script: ['<script>const x = "<bar-chart>";</script><!-- <pie-chart> --><area-chart></area-chart><img src=x><date-range></date-range><heatmap-chart></heatmap-chart>', [['line'], ['table']]],
-  many: ['<bar-chart></bar-chart>'.repeat(6), [['bar'], ['bar'], ['bar'], ['bar']]],
-  wide: [`<bi-row>${'<score-card></score-card>'.repeat(6)}</bi-row>`, [['kpi', 'kpi', 'kpi', 'kpi']]],
-  empty: ['<p>nothing</p>', []],
-};
+// The same outlines as outline() of the package (python/src/bi_components/_outline.py, which computes the outline of
+// each saved artifact for the list of api/artifacts), on the same HTML: tests/fixtures/outlines.json, read by both tests
+const OUTLINES = JSON.parse(readFileSync(new URL('./fixtures/outlines.json', import.meta.url), 'utf8'));
 
-test('the outline of a dashboard, read from its HTML as the server of the playground reads it', () => {
+test('the outline of a dashboard, read from its HTML as the server reads it', () => {
   for (const [name, [html, outline]] of Object.entries(OUTLINES)) {
     assert.deepEqual(artifactOutline(html), outline, name);
   }

@@ -13,7 +13,7 @@ const storage = (items = {}) => ({
 });
 
 const conversation = {
-  id: 'c1', title: 'Revenue', model: 'Fast', live: true,
+  id: 'c1', title: 'Revenue', model: 'Fast', live: true, metadata: { account: 'acc-42', scope: ['west'] },
   history: [{ role: 'user', content: 'Revenue?' }],
   messages: [{ role: 'user', text: 'Revenue?' }, { role: 'assistant', parts: [{ type: 'text', text: 'Up.' }] }, { role: 'assistant', pending: true, live: {} }],
 };
@@ -23,17 +23,20 @@ test('a new id follows the rules of the stores: 16 hexadecimal digits', () => {
   assert.notEqual(newId(), newId());
 });
 
-test('a conversation is saved with contract, without the answer being written', () => {
+test('a conversation is saved with contract and the metadata of the host, without the answer being written', () => {
   assert.deepEqual(savedConversation(conversation), {
     contract: 2, title: 'Revenue', model: 'Fast', history: conversation.history, messages: conversation.messages.slice(0, 2),
+    metadata: { account: 'acc-42', scope: ['west'] },
   });
   assert.equal(savedConversation({ title: 'New', messages: [] }).model, null);
+  assert.deepEqual(savedConversation({ title: 'New', messages: [] }).metadata, {});
 });
 
 test('a conversation of another contract, or of none, is refused with both numbers', () => {
   const opened = openedConversation({ contract: 2, id: 'c1', title: 'Revenue', messages: [], history: [], model: null, created_at: 'x' });
-  assert.deepEqual(opened, { id: 'c1', title: 'Revenue', messages: [], history: [] });
+  assert.deepEqual(opened, { id: 'c1', title: 'Revenue', messages: [], history: [], metadata: {} });
   assert.equal(openedConversation({ contract: 2, id: 'c1', model: 'Deep' }).model, 'Deep');
+  assert.deepEqual(openedConversation({ contract: 2, id: 'c1', metadata: { account: 'acc-7' } }).metadata, { account: 'acc-7' });
   assert.throws(() => openedConversation({ id: 'c1' }), /The server gave a conversation of contract none: this page reads contract 2/);
   assert.throws(() => openedConversation({ contract: 3, id: 'c1' }), /of contract 3: this page reads contract 2\. Load the page of the version of BI Components that saved it/);
 });
@@ -47,13 +50,14 @@ test('the browser keeps them, with contract: saved, listed the most recent first
   const data = JSON.parse(kept.items.key);
   assert.equal(data.contract, 2);
   assert.deepEqual(data.conversations.map((item) => [item.id, item.title, 'contract' in item]), [['c2', 'Orders', false], ['c1', 'Revenue', false]]);
-  assert.deepEqual((await store.list()).conversations.map((item) => [item.id, item.message_count]), [['c2', 2], ['c1', 2]]);
+  assert.deepEqual((await store.list()).conversations.map((item) => [item.id, item.message_count, item.metadata.account]), [['c2', 2, 'acc-42'], ['c1', 2, 'acc-42']]);
   // Saved again: first, replaced, its creation kept
   const created = data.conversations[1].created_at;
   await store.save('c1', savedConversation({ ...conversation, title: 'Revenue by country' }));
   const again = JSON.parse(kept.items.key).conversations;
   assert.deepEqual([again.length, again[0].id, again[0].title, again[0].created_at], [2, 'c1', 'Revenue by country', created]);
-  assert.deepEqual(await store.open('c1'), { id: 'c1', title: 'Revenue by country', messages: conversation.messages.slice(0, 2), history: conversation.history, model: 'Fast' });
+  assert.deepEqual(await store.open('c1'), { id: 'c1', title: 'Revenue by country', messages: conversation.messages.slice(0, 2), history: conversation.history, model: 'Fast',
+    metadata: conversation.metadata });
   await store.rename('c2', 'Orders by month');
   assert.equal((await store.open('c2')).title, 'Orders by month');
   await store.delete('c2');

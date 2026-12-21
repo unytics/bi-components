@@ -18,6 +18,7 @@ from dataclasses import replace
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
 import bi_components  # noqa: E402
@@ -34,6 +35,7 @@ from bi_components import (  # noqa: E402
     ResultStore,
 )
 from bi_components._mcp_app import _library_version as library_version  # noqa: E402
+from bi_components._outline import outline  # noqa: E402
 from bi_components.store import ArtifactSummary, ConversationSummary, _check_id as check_id  # noqa: E402
 from bi_components.errors import Forbidden, Invalid, NotFound  # noqa: E402
 
@@ -96,13 +98,32 @@ class ArtifactStoreTest(Folder):
         self.assertEqual(summary, ArtifactSummary("a", "A2", 2, "ana", a.created_at, a2.created_at, dict(a2.metadata), owner="ana",
                                                   actions=("edit", "delete")))
         self.assertEqual(summary.to_dict(), {"id": "a", "title": "A2", "version": 2, "author": "ana", "owner": "ana", "created_at": a.created_at,
-                                             "updated_at": a2.created_at, "metadata": a2.metadata, "actions": ["edit", "delete"]})
+                                             "updated_at": a2.created_at, "metadata": a2.metadata, "actions": ["edit", "delete"],
+                                             "outline": [], "outputs": []})
         self.assertEqual([summary.id for summary in store.list(owner="bob")], ["b"])
         self.assertEqual(store.list(owner="nobody"), [])
         self.assertTrue(store.delete(b.id))
         self.assertFalse(store.delete(b.id))
         self.assertEqual([summary.id for summary in store.list()], ["a"])
         self.assertEqual(a.version, 1)
+
+    def test_a_summary_gives_the_outline_and_the_outputs_of_the_latest_version(self):
+        """Read from its HTML once, when it is saved: the list reads the index only. The same outline as artifactOutline
+        of bi-components-chat.js, on the same HTML (tests/fixtures/outlines.json, read by both tests)."""
+        store = FileSystemArtifactStore(self.root)
+        store.save(Artifact(html="<bar-chart></bar-chart>", title="A", id="a"))
+        store.save(Artifact(html='<score-card></score-card><score-card></score-card><line-chart></line-chart><output-email></output-email><output-xlsx for="#t"></output-xlsx>',
+                            title="A", id="a"))
+        summary = store.list()[0]
+        self.assertEqual((summary.outline, summary.outputs), ([["kpi", "kpi"], ["line"]], ["email", "xlsx"]))
+        self.assertEqual(FileSystemArtifactStore(self.root).list()[0].outline, [["kpi", "kpi"], ["line"]])   # kept in the index
+        # An index of another format (an older version, without them) is rebuilt from the files
+        index = json.loads((Path(self.root) / ".index.json").read_text())
+        (Path(self.root) / ".index.json").write_text(json.dumps({**index, "format": 1, "artifacts": {"a": {**index["artifacts"]["a"], "outline": []}}}))
+        self.assertEqual(FileSystemArtifactStore(self.root).list()[0].outline, [["kpi", "kpi"], ["line"]])
+        for name, (html, shape) in json.loads((ROOT / "tests" / "fixtures" / "outlines.json").read_text()).items():
+            self.assertEqual(outline(html), shape, name)
+        self.assertEqual(outline("no tags <"), [])
 
     def test_list_reads_an_index_not_the_files(self):
         store = FileSystemArtifactStore(self.root)

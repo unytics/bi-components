@@ -1,6 +1,6 @@
 """Tests of the skills of the playground: the certified ones (skills/), the demo ones (data/skills), each user's own
-(their space), what the page reads of them (api/skills and api/skills/{id} of the chat kit, with Playground.caller;
-DELETE api/me/skills/{id}), and the model that reads
+(their space), what the page reads of them (api/skills, api/skills/{id} and DELETE api/skills/{id} of the chat kit,
+with Playground.caller; api/model-input, what their model is told of them), and the model that reads
 and saves them (get_skill, save_skill) from any conversation of a signed-in user. No network, no browser: a fake
 verifier of the tokens, a recorded model.
 
@@ -165,25 +165,27 @@ class SkillsApiTest(unittest.TestCase):
         self.assertEqual(mine(BOB), [])
         self.assertEqual(self.client.get(f"/api/skills/{weekly.id}", headers=ANA).json()["body"], "1. Read revenue by day.")
         self.assertEqual(self.client.get(f"/api/skills/{weekly.id}", headers=BOB).status_code, 404)
-        # Bob deletes nothing of hers, nor a certified or demo skill
-        self.assertEqual(self.client.delete(f"/api/me/skills/{weekly.id}", headers=BOB).status_code, 404)
-        self.assertEqual(self.client.delete("/api/me/skills/pareto-analysis", headers=BOB).status_code, 404)
-        self.assertEqual(self.client.delete("/api/me/skills/demo.period-over-period", headers=BOB).status_code, 404)
-        self.assertEqual(self.client.delete(f"/api/me/skills/{weekly.id}").status_code, 401)
-        self.assertEqual(self.client.delete(f"/api/me/skills/{weekly.id}", headers=ANA).json(), {"deleted": True})
+        # Bob deletes nothing of hers (not his: 404), nor a certified or demo skill (read-only: 403); signed out, nothing
+        self.assertEqual(self.client.delete(f"/api/skills/{weekly.id}", headers=BOB).status_code, 404)
+        self.assertEqual(self.client.delete("/api/skills/pareto-analysis", headers=BOB).status_code, 403)
+        self.assertEqual(self.client.delete("/api/skills/demo.period-over-period", headers=BOB).status_code, 403)
+        self.assertEqual(self.client.delete(f"/api/skills/{weekly.id}").status_code, 403)
+        self.assertEqual(self.client.delete(f"/api/skills/{weekly.id}", headers=ANA).json(), {"deleted": True})
+        self.assertEqual(self.client.delete(f"/api/skills/{weekly.id}", headers=ANA).status_code, 404)
         self.assertEqual(mine(ANA), [])
         self.assertTrue(stores.certified_skills().get("pareto-analysis") is not None)
 
     def test_the_model_saves_a_skill_from_a_conversation_and_reads_it_in_the_next(self):
         """save_skill in a conversation of Ana's: her store; a certified name refused; her next question lists it in
         the prompt, Bob's does not."""
-        systems = []
+        systems, given = [], []
 
         def model(*steps):
             replay = bi_components.testing.recorded_model(list(steps))
 
             def ask(*, system, messages, tools):
                 systems.append((system, [tool["name"] for tool in tools]))
+                given.append({"system": system, "tools": tools})
                 return replay(system=system, messages=messages, tools=tools)
             return ask
 
@@ -207,6 +209,11 @@ class SkillsApiTest(unittest.TestCase):
             with mock.patch.object(server.agent, "model", model({"text": "Hello."})):
                 self.client.post("/api/ask", headers=headers, json={"contract": 2, "question": "Hi"})
         self.assertRegex(systems[-2][0], r"- weekly-review \(id: [0-9a-f]{16}\): Review the week\.")
+        # « How it works »: what her model was given, as api/model-input of the kit gives it to her (the same tools,
+        # the same prompt, her skill in it); Bob's, without it
+        shown = self.client.get("/api/model-input", headers=ANA).json()
+        self.assertEqual({"system": shown["system"], "tools": shown["tools"]}, given[-2])
+        self.assertEqual(self.client.get("/api/model-input", headers=BOB).json()["system"], given[-1]["system"])
         self.assertNotIn("weekly-review", systems[-1][0])
         self.assertIn("- pareto-analysis (id: pareto-analysis", systems[-1][0])
         self.assertEqual(self.spaces.of(user("bob")).skills.list(), [])

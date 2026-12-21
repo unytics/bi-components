@@ -271,7 +271,7 @@ if (API_URL && !SITE) {
     const tokens = [];
     const me = { email: 'ana@example.com', admin: false, destinations: [{ id: 'email', name: 'My email', kind: 'email', channel: 'Email', address: 'ana@example.com' }, { id: 'd1', name: 'Sales', kind: 'slack', channel: 'Slack', address: 'hooks.slack.com/…oken' }] };
     await page.route('**/api/me', (route) => { tokens.push(route.request().headers().authorization); return route.fulfill({ json: me }); });
-    await page.route('**/api/me/conversations', (route) => route.fulfill({ json: { conversations: [] } }));
+    await page.route(/\/api\/conversations(\?.*)?$/, (route) => route.fulfill({ json: { conversations: [], next_cursor: null } }));
     await page.route('**/api/artifacts/*/schedule', (route) => route.fulfill({ json: { schedule: null, outputs: ['email', 'teams', 'slack', 'google_chat'], destinations: [
       { id: 'email', name: 'My email', kind: 'email', off: 'Email is off on this server' }, { id: 'd1', name: 'Sales', kind: 'slack' }] } }));
     const posted = [];
@@ -455,7 +455,7 @@ if (API_URL && !SITE) {
       export const signInWithPopup = async () => { user = ana; listeners.forEach((callback) => callback(user)); return { user }; };
       export const signOut = async () => { user = null; listeners.forEach((callback) => callback(null)); };`)));
     await page.route('**/api/me', (route) => route.fulfill({ json: { email: 'ana@example.com', admin: false, destinations: [] } }));
-    await page.route('**/api/me/conversations', (route) => route.fulfill({ json: { conversations: [] } }));
+    await page.route(/\/api\/conversations(\?.*)?$/, (route) => route.fulfill({ json: { conversations: [], next_cursor: null } }));
     const asked = [];
     const kept = [];
     const changed = [];
@@ -464,7 +464,7 @@ if (API_URL && !SITE) {
       asked.push(body);
       return route.fulfill({ json: { contract: 2, parts: [{ type: 'text', text: `Answer ${asked.length}.` }], history: [...body.history, { role: 'user', content: body.question }], title: body.title ? 'Revenue by country' : body.question } });
     });
-    await page.route('**/api/me/conversations/*', (route) => {
+    await page.route('**/api/conversations/*', (route) => {
       const method = route.request().method();
       const id = decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop());
       if (method === 'PUT') { kept.push({ id, ...JSON.parse(route.request().postData()) }); return route.fulfill({ json: { id } }); }
@@ -485,7 +485,7 @@ if (API_URL && !SITE) {
     assert.equal(asked.length, 1);
     assert.deepEqual([asked[0].title, asked[0].contract], [true, 2]);
     assert.equal(kept.length, 1);
-    assert.deepEqual([kept[0].title, kept[0].source], ['Revenue by country', 'Sales overview']);
+    assert.deepEqual([kept[0].title, kept[0].contract, kept[0].metadata.source], ['Revenue by country', 2, 'Sales overview']);
     const mine = page.locator('[data-slot="mine"] .pg-recent');
     assert.deepEqual(await mine.locator('span, small').allTextContents(), ['Revenue by country', 'from Sales overview']);
     assert.match(await page.locator('[data-slot="recents"]').textContent(), /Sales overview/);   // the example stays as it was
@@ -527,7 +527,7 @@ if (API_URL && !SITE) {
   });
   // Artifacts, in the sidebar under New chat: a card per dashboard (theirs, then the examples), a search box that
   // filters the titles, and a card opens its conversation with the dashboard in the panel. Signed out, the examples;
-  // signed in, theirs too (api/me/artifacts), whose conversation is read from the server when opened
+  // signed in, theirs too (api/artifacts of the kit), whose conversation is read from the server when opened
   await check('playground: Artifacts lists the dashboards, filters them by title and by output and opens one in its conversation', async () => {
     const page = await context.newPage();
     page.problems = [];
@@ -663,14 +663,14 @@ if (API_URL && !SITE) {
     const draft = { ...part, id: 'f0e1d2c3b4a59687', title: 'My draft', html: part.html.replace(/<\/body>|$/, '<output-slack></output-slack><output-email></output-email>$&') };
     const tokens = [];
     await signed.route('**/api/me', (route) => route.fulfill({ json: { email: 'ana@example.com', admin: false, destinations: [] } }));
-    await signed.route('**/api/me/conversations', (route) => route.fulfill({ json: { conversations: [{ id: 'c-ana', title: 'Revenue by country' }] } }));
-    await signed.route('**/api/me/artifacts', (route) => {
+    await signed.route(/\/api\/conversations(\?.*)?$/, (route) => route.fulfill({ json: { conversations: [{ id: 'c-ana', title: 'Revenue by country', metadata: { engine: null, source: null } }], next_cursor: null } }));
+    await signed.route(/\/api\/artifacts\?limit=/, (route) => {
       tokens.push(route.request().headers().authorization);
       return route.fulfill({ json: { artifacts: [{ id: mine.id, title: 'My revenue', version: 2, created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-02T10:00:00Z',
-        conversation: { id: 'c-ana', title: 'Revenue by country' }, outline: [['kpi', 'kpi'], ['line']], outputs: ['email', 'xlsx'] }] } });
+        conversation: { id: 'c-ana', title: 'Revenue by country' }, outline: [['kpi', 'kpi'], ['line']], outputs: ['email', 'xlsx'] }], next_cursor: null } });
     });
-    await signed.route('**/api/me/conversations/c-ana', (route) => route.fulfill({ json: { id: 'c-ana', title: 'Revenue by country', messages: [
-      { role: 'user', text: 'Revenue by country?' }, { role: 'assistant', parts: [{ type: 'text', text: 'Here it is.' }, draft, mine] }], history: [], engine: null, mine: true } }));
+    await signed.route('**/api/conversations/c-ana', (route) => route.fulfill({ json: { contract: 2, id: 'c-ana', title: 'Revenue by country', messages: [
+      { role: 'user', text: 'Revenue by country?' }, { role: 'assistant', parts: [{ type: 'text', text: 'Here it is.' }, draft, mine] }], history: [], model: null, metadata: { engine: null, source: null } } }));
     await signed.goto(`${API_URL}/?view=artifacts`);
     const yours = signed.locator('[aria-labelledby="pg-art-mine"] .bic-card-open');
     await yours.first().waitFor({ timeout: 15000 });
@@ -783,7 +783,7 @@ if (API_URL && !SITE) {
       export const signInWithPopup = async () => { user = ana; listeners.forEach((callback) => callback(user)); return { user }; };
       export const signOut = async () => { user = null; listeners.forEach((callback) => callback(null)); };`)));
     await signed.route('**/api/me', (route) => route.fulfill({ json: { email: 'ana@example.com', admin: false, destinations: [] } }));
-    await signed.route('**/api/me/conversations', (route) => route.fulfill({ json: { conversations: [] } }));
+    await signed.route(/\/api\/conversations(\?.*)?$/, (route) => route.fulfill({ json: { conversations: [], next_cursor: null } }));
     const mine = { id: '0123456789abcdef', name: 'weekly-review', description: 'Review the week <b>bold</b>.', updated_at: '2026-12-12T09:30:00Z', owner: 'ana@example.com', metadata: {}, actions: ['edit', 'delete'] };
     // Signed in (the ID token on every request of the page), theirs comes first
     await signed.route('**/api/skills', (route) => route.fulfill({ json: { skills: route.request().headers().authorization ? [mine, ...skills] : skills } }));

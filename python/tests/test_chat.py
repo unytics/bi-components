@@ -477,11 +477,99 @@ class SidebarRoutesTest(unittest.TestCase):
         self.json("GET", "/api/skills/missing", status=404)
         self.json("GET", "/api/skills/Bad%20id", status=400)
 
+    def test_the_metadata_of_the_host_is_kept_as_it_is_listed_and_given_back(self):
+        """A free JSON object of the host, saved with the conversation (PUT, PATCH), given in the list and when it opens;
+        never read by the kit. 16 KB at most, an object only."""
+        scope = {"account": "acc-42", "scope": {"regions": ["west"], "since": None}, "label": "Compte été"}
+        self.json("PUT", "/api/conversations/c1", self.saved(metadata=scope))
+        self.assertEqual(self.conversations.get("c1").listed, scope)
+        self.assertEqual(self.json("GET", "/api/conversations/c1")["metadata"], scope)
+        listed = self.json("GET", "/api/conversations")["conversations"][0]
+        self.assertEqual(listed["metadata"], scope)
+        self.assertNotIn("listed", listed)
+        # Without it: {}; PATCH replaces it, the rest unchanged
+        self.json("PUT", "/api/conversations/c2", self.saved())
+        self.assertEqual(self.json("GET", "/api/conversations/c2")["metadata"], {})
+        self.json("PATCH", "/api/conversations/c1", {"metadata": {"account": "acc-7"}})
+        opened = self.json("GET", "/api/conversations/c1")
+        self.assertEqual((opened["metadata"], opened["title"], opened["messages"]), ({"account": "acc-7"}, "Revenue", self.saved()["messages"]))
+        self.json("PATCH", "/api/conversations/c1", {"title": "Sales", "metadata": {}})
+        self.assertEqual((self.conversations.get("c1").title, self.conversations.get("c1").listed), ("Sales", {}))
+        # Refused: not an object, too large, a PATCH of something else
+        for body, said in ((self.saved(metadata=[1]), "metadata is a JSON object of the host ({} for none), not list"),
+                           (self.saved(metadata="acc-42"), "not str"),
+                           (self.saved(metadata={"blob": "x" * (16 * 1024)}), "at most 16 KB")):
+            self.assertIn(said, self.json("PUT", "/api/conversations/c1", body, status=400)["detail"])
+        self.assertIn("at most 16 KB", self.json("PATCH", "/api/conversations/c1", {"metadata": {"blob": "é" * 9000}}, status=400)["detail"])
+        for body in ({}, {"messages": []}, {"metadata": None}):
+            self.json("PATCH", "/api/conversations/c1", body, status=400)
+        self.json("PUT", "/api/conversations/c1", self.saved(metadata={"blob": "x" * (16 * 1024 - 20)}))   # 16 KB fits
+
+    def test_the_list_of_artifacts_gives_their_outline_outputs_and_conversation(self):
+        html = '<score-card measure="revenue"></score-card><score-card measure="orders"></score-card><line-chart measure="revenue" time="month"></line-chart><output-email></output-email>'
+        saved = self.artifacts.save(Artifact(html=html, title="Weekly"))
+        self.json("PUT", "/api/conversations/c1", self.saved(messages=[{"role": "assistant", "parts": [{"type": "artifact", "id": saved.id, "version": 1, "title": "W", "html": html}]}]))
+        item = self.json("GET", "/api/artifacts")["artifacts"][0]
+        self.assertEqual((item["outline"], item["outputs"], item["conversation"]), ([["kpi", "kpi"], ["line"]], ["email"], {"id": "c1", "title": "Revenue"}))
+        # Its versions, as ?version= takes them
+        self.artifacts.save(Artifact(html=LIVE, title="Weekly", id=saved.id))
+        opened = self.json("GET", f"/api/artifacts/{saved.id}?version=1")
+        self.assertEqual((opened["version"], opened["versions"]), (1, [1, 2]))
+        self.assertEqual(self.json("GET", f"/api/artifacts/{saved.id}?version={opened['versions'][-1]}")["html"], LIVE)
+        self.assertEqual(self.json("GET", "/api/artifacts")["artifacts"][0]["outline"], [["bar"]])   # the latest version's
+
+    def test_a_skill_is_deleted_in_a_layer_the_caller_may_write(self):
+        from bi_components import LayeredSkillStore
+
+        certified = MemorySkillStore([Skill.write("cohorts", "Cohorts", "Read cohorts.", id="cohorts")], read_only=True)
+        own = MemorySkillStore([Skill.write("mine", "Mine", "Mine.", id="mine")])
+        app = create_chat_app(self.engine, None, caller=lambda request: Caller(rights=None, skills=LayeredSkillStore(certified, own)))
+        status, _, body = call(app, "DELETE", "/api/skills/cohorts")
+        self.assertEqual((status, json.loads(body)["detail"]), (403, "The skill cohorts is read-only: it cannot be deleted here"))
+        self.assertEqual(call(app, "DELETE", "/api/skills/mine")[:3:2], (200, b'{"deleted":true}'))
+        self.assertIsNone(own.get("mine"))
+        self.assertEqual(call(app, "DELETE", "/api/skills/mine")[0], 404)
+        self.assertEqual(call(app, "DELETE", "/api/skills/Bad%20id")[0], 400)
+        read_only = create_chat_app(self.engine, None, caller=lambda request: Caller(rights=None, skills=certified))
+        self.assertEqual(call(read_only, "DELETE", "/api/skills/cohorts")[0], 403)
+        self.assertEqual(call(create_chat_app(self.engine, None, caller=lambda request: Caller(rights=None)), "DELETE", "/api/skills/mine")[0], 404)
+
+    def test_what_the_model_receives_for_whoever_asks(self):
+        """GET api/model-input: the system prompt and the tools, as api/ask gives them to the model (the same code),
+        the skills of the caller in the prompt."""
+        from bi_components.mcp import TOOLS
+
+        seen = []
+
+        def ask(*, system, messages, tools):
+            seen.append({"system": system, "tools": tools})
+            return "Done."
+
+        stores = {"ana": MemorySkillStore([Skill.write("churn-analysis", "How to read churn", "Read.", id="churn")]), "bob": MemorySkillStore()}
+        app = create_chat_app(self.engine, ask, tools=TOOLS, instructions="The orders of the shop.",
+                              caller=lambda request: Caller(rights=None, skills=stores[request.headers["x-user"]]))
+        status, headers, body = call(app, "GET", "/api/model-input", headers=[(b"x-user", b"ana")])
+        self.assertEqual(status, 200, body)
+        given = json.loads(body)
+        self.assertEqual(given["contract"], 2)
+        self.assertEqual(headers["cache-control"], "no-cache")
+        call(app, "POST", "/api/ask", {"contract": 2, "question": "Hi"}, headers=[(b"x-user", b"ana")])
+        self.assertEqual({"system": given["system"], "tools": given["tools"]}, seen[0])
+        self.assertIn("The orders of the shop.", given["system"])
+        self.assertIn("churn-analysis (id: churn)", given["system"])
+        self.assertEqual([tool["name"] for tool in given["tools"]],
+                         ["describe_data", "bi_components_reference", "query_data", "show_dashboard", "get_skill", "save_skill", "save_artifact"])
+        self.assertTrue(all(tool["description"] and tool["input_schema"]["type"] == "object" for tool in given["tools"]))
+        # Another caller: their skills
+        self.assertNotIn("churn-analysis", json.loads(call(app, "GET", "/api/model-input", headers=[(b"x-user", b"bob")])[2])["system"])
+        # No model: what it would receive all the same
+        self.assertEqual(call(create_chat_app(self.engine, None, caller=lambda request: Caller(rights=None)), "GET", "/api/model-input")[0], 200)
+
     def test_a_caller_without_a_store_answers_404_saying_so(self):
         app = create_chat_app(self.engine, None, caller=lambda request: Caller(rights=None))
         for method, path in (("GET", "/api/conversations"), ("GET", "/api/conversations/c1"), ("PUT", "/api/conversations/c1"),
                              ("PATCH", "/api/conversations/c1"), ("DELETE", "/api/conversations/c1"), ("GET", "/api/artifacts"),
-                             ("GET", "/api/skills"), ("GET", "/api/skills/churn")):
+                             ("GET", "/api/skills"), ("GET", "/api/skills/churn"), ("DELETE", "/api/skills/churn")):
             status, _, body = call(app, method, path, self.saved() if method in ("PUT", "PATCH") else None)
             self.assertEqual(status, 404, (method, path))
             self.assertRegex(json.loads(body)["detail"], r"^No (conversation|artifact|skill) store: the host keeps no \w+ for this person")

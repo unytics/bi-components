@@ -70,6 +70,8 @@ const { artifacts } = await client.artifacts.list();
 myPage.innerHTML = `<ul class="bic-cards">${artifacts.map((item) => artifactCardHtml(item)).join('')}</ul>`;
 ```
 
+What your page chooses for a conversation (an account, a scope) goes in `chat.conversation.metadata`, saved and listed with it; your `caller(request)` checks it again. `client.modelInput()` gives what the model receives, for a « How it works » page.
+
 Your own `api/ask` (declared before the mount too) keeps the [contract of the route](../reference/python/conversation.md#routes), `contract` included. Your `caller(request)` reads what the page sends with a question or its queries (`body`) in `request.state.body`. Every setting, method and event: [`createChat`](../reference/generative-ai.md#createchat).
 
 A whole shell built this way: the [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/server) (`server.py`, `static/playground_ui.js`).

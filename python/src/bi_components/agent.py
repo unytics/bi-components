@@ -69,6 +69,7 @@ A `visual` is shown with `mountVisual` of `bi-components-host.js` (a sandboxed f
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import inspect
 import json
 from dataclasses import dataclass, field
@@ -86,7 +87,7 @@ from ._state import _without_state
 from .contract import CONTRACT, _is_contract, _show_contract
 
 __all__ = [
-    "Agent", "Turn", "sse", "STREAM_HEADERS",
+    "Agent", "Turn", "model_input", "sse", "STREAM_HEADERS",
     "TextPart", "ThinkingPart", "ToolPart", "VisualPart", "ArtifactPart", "Part",
 ]
 
@@ -309,25 +310,48 @@ class Agent:
         """The turn as events, as they happen (see above): the thinking and the text of the model as it writes them
         (with `model.stream`; at once otherwise), each call as it starts and ends, then `done` with the turn. What the
         model or a tool raises is raised. Closing the iterator stops the turn."""
-        from fastmcp import Client
-
-        if isinstance(self.server, Client):
-            async for event in _events(self.model, list(messages), self.server, _system_prompt(self.server), self.max_steps, self.hidden):
-                yield event
-            return
-        # In a thread: the store of skills of the caller may read files or a database. The thread keeps the context
-        # (the caller of the request of create_chat_app), so the store is that of whoever asks
-        if _has_skills(self.server):
-            system = await asyncio.to_thread(_system_prompt, self.server)
-        else:
-            system = _system_prompt(self.server)
-        async with Client(self.server) as client:
-            async for event in _events(self.model, list(messages), client, system, self.max_steps, self.hidden):
+        async with _opened(self.server) as client:
+            system, tools = await _inputs(self.server, client, self.hidden)
+            async for event in _events(self.model, list(messages), client, system, tools, self.max_steps):
                 yield event
 
     def turn_sync(self, messages: list[dict]) -> Turn:
         """`turn` outside an event loop (a script, a Streamlit app, a sync endpoint)."""
         return asyncio.run(self.turn(messages))
+
+
+@contextlib.asynccontextmanager
+async def _opened(server: Any) -> AsyncIterator[Client]:
+    """The client of `server`: the in-memory client of FastMCP on a server, opened for the turn; a client already open
+    as it is."""
+    from fastmcp import Client
+
+    if isinstance(server, Client):
+        yield server
+        return
+    async with Client(server) as client:
+        yield client
+
+
+async def _inputs(server: Any, client: Client, hidden: tuple[str, ...]) -> tuple[str, list[dict]]:
+    """What the model is given with each question, for whoever calls now: the system prompt (`_system_prompt`) and
+    the tools of `tools/list` but `hidden`, `{"name", "description", "input_schema"}`. The one assembly of both: the
+    loop (`Agent.stream`) and `model_input` read them here."""
+    # In a thread: the store of skills of the caller may read files or a database. The thread keeps the context (the
+    # caller of the request of create_chat_app), so the store is that of whoever asks
+    system = await asyncio.to_thread(_system_prompt, server) if isinstance(server, FastMCP) and _has_skills(server) else _system_prompt(server)
+    listed = [tool for tool in await client.list_tools() if tool.name not in hidden]
+    return system or "", [{"name": tool.name, "description": tool.description, "input_schema": tool.input_schema} for tool in listed]
+
+
+async def model_input(server: Any, *, hidden: tuple[str, ...] = HIDDEN_TOOLS) -> dict:
+    """What a model of `Agent(ask, server)` is given with each question, for whoever calls now (the skills of their
+    `Caller` in the prompt, when the server has get_skill): `{"contract", "system", "tools"}`, `system` and `tools` as
+    `ask(*, system, messages, tools)` receives them, read by the same code as the loop. GET api/model-input of the chat
+    kit answers it; a page that says how it works shows it."""
+    async with _opened(server) as client:
+        system, tools = await _inputs(server, client, tuple(hidden))
+    return {"contract": CONTRACT, "system": system, "tools": tools}
 
 
 async def _chunks(chunks: Any) -> AsyncIterator[Any]:
@@ -350,14 +374,12 @@ def _folded(parts: list[Part], kind: str, text: str) -> None:
         parts.append({"type": kind, "text": text})
 
 
-async def _events(model: _Ask, messages: list[dict], client: Client, system: str | None, max_steps: int, hidden: tuple[str, ...]) -> AsyncIterator[dict]:
+async def _events(model: _Ask, messages: list[dict], client: Client, system: str, tools: list[dict], max_steps: int) -> AsyncIterator[dict]:
     parts: list[Part] = []
-    listed = [tool for tool in await client.list_tools() if tool.name not in hidden]
-    tools = [{"name": tool.name, "description": tool.description, "input_schema": tool.input_schema} for tool in listed]
     offered = [tool["name"] for tool in tools]
     stream = getattr(model, "stream", None)
     for _ in range(max_steps):
-        arguments = {"system": system or "", "messages": list(messages), "tools": tools}
+        arguments = {"system": system, "messages": list(messages), "tools": tools}
         if callable(stream):
             text, calls, kept = [], [], None
             async for chunk in _chunks(stream(**arguments)):

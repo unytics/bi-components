@@ -3491,7 +3491,7 @@ await check('chat kit: the sidebar: New chat, the conversations of the server op
   await page.waitForFunction(() => window.requests.some(([method, path]) => method === 'PUT' && path === '/conversations/c-old'));
   const put = await page.evaluate(() => window.requests.find(([method]) => method === 'PUT')[2]);
   assert.deepEqual([put.contract, put.title, put.messages.length, put.history.length, Object.keys(put).sort()],
-    [2, 'Revenue <b>by country</b>', 4, 4, ['contract', 'history', 'messages', 'model', 'title']]);
+    [2, 'Revenue <b>by country</b>', 4, 4, ['contract', 'history', 'messages', 'metadata', 'model', 'title']]);
   assert.equal(put.messages[1].parts[1].id, 'a-linked');
 
   // Renamed in place: Enter keeps it, the server is told

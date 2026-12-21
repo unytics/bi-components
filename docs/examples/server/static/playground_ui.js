@@ -13,14 +13,16 @@
 // query. Dashboard HTML never goes in this page: only in <iframe sandbox="allow-scripts">, created by embedDashboard.
 //
 // Served by docs/examples/server. The routes of the chat kit (create_chat_app), by the client (createClient): GET
-// api/settings once (the model), POST api/queries for each query of the panel, GET api/artifacts/{id} for a dashboard
-// opened by its address (?artifact=...), GET api/skills and api/skills/{id} for the Skills view (the certified, demo
-// and, signed in, their own skills, as the model of the user reads them), POST api/ask for a question (the
-// playground's own route, which keeps the contract of the kit's: sign-in, quotas). The playground's own routes, by
-// account.request: GET api/config once (playground.py), GET api/model-input for "How it works", GET and POST
-// api/artifacts/{id}/schedule for "Schedule", POST api/artifacts/{id}/send for its "Send now" (sending.py),
-// api/me/... for the account (account_api.py): their conversations, their dashboards for the Artifacts view (the
-// examples' come with api/config), the deletion of a skill of theirs.
+// api/settings once (the model), POST api/queries for each query of the panel, api/conversations for the
+// conversations of a signed-in user (the engine and the example they went on from in their `metadata`), GET
+// api/artifacts for their dashboards in the Artifacts view (each with its outline, its outputs and its conversation;
+// the examples' come with api/config) and api/artifacts/{id} for a dashboard opened by its address (?artifact=...,
+// with its versions), api/skills for the Skills view (the certified, demo and, signed in, their own skills, as the
+// model of the user reads them; DELETE for one of theirs), GET api/model-input for "How it works", POST api/ask for a
+// question (the playground's own route, which keeps the contract of the kit's: sign-in, quotas). The playground's own
+// routes, by account.request: GET api/config once (playground.py), GET and POST api/artifacts/{id}/schedule for
+// "Schedule", POST api/artifacts/{id}/send for its "Send now" (sending.py), api/me/... for the account
+// (account_api.py): who they are, their destinations, the Admin view.
 //
 // The demo is open: no account to read the recorded conversations and their dashboards. Asking the model, Send now
 // and Schedule need one: they open a sign-in dialog, then go on (playground_account.js, appended to this module).
@@ -31,7 +33,7 @@
 // One engine is not on the server: Cube. With it, this page answers the queries of the panel itself, as a Host with
 // DuckDB-WASM does: each query of the frame, checked by embedDashboard, goes to Cube with the token of the viewer
 // (createCubeEngine of bi-components/cube). The frame keeps no network access and never sees a token.
-import { artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, skillCardHtml, textHtml } from "__BI_COMPONENTS_CHAT__";
+import { artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, savedConversation, skillCardHtml, textHtml } from "__BI_COMPONENTS_CHAT__";
 
 // The Cube engine of BI Components (src/connectors/cube.js), loaded when Cube is first chosen
 const CUBE_MODULE = "__BI_COMPONENTS_CUBE__";
@@ -274,7 +276,7 @@ function create(root, data, { api, request, client, settings, auth }) {
   const chat = createChat(root.querySelector(".pg-chat"), {
     conversation: opened,
     // The routes of the kit, through the one request function of the page; the shell is the playground's: no sidebar
-    // of the kit, and its conversations are kept by api/me/conversations (keep(), below)
+    // of the kit, and its conversations are kept by api/conversations of the kit when signed in (keep(), below)
     api,
     request,
     sidebar: false,
@@ -608,22 +610,23 @@ function create(root, data, { api, request, client, settings, auth }) {
   // The account: signed in on demand (playground_account.js). Their conversations are kept on the server after each
   // answer, and listed with the recorded ones
   const fresh = () => (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
+  // What the playground keeps with a conversation of theirs, beside what the kit keeps: the engine it was written
+  // with and the example it went on from (« from Sales overview »), its `metadata`, listed and given back with it
   function keep(conversation) {
     if (!account.state.user || !conversation.live) { return; }
     if (!conversation.mine) { conversation.id = fresh(); conversation.mine = true; renderNav(); }  // its own address on the server
-    account.request(`me/conversations/${encodeURIComponent(conversation.id)}`, {
-      method: "PUT", json: { title: conversation.title, messages: conversation.messages, history: conversation.history || [], engine: ui.engine, source: conversation.source || null },
-    }).catch((error) => chat.toast(error.message));
+    conversation.metadata = { engine: ui.engine, source: conversation.source || null };
+    client.conversations.save(conversation.id, savedConversation(conversation)).catch((error) => chat.toast(error.message));
   }
   let listed = false;
   async function accountChanged(state, pending) {
     renderSignIn();
     if (state.user && !listed) {
       listed = true;
-      const { conversations: kept = [] } = await account.request("me/conversations").catch(() => ({}));
+      const { conversations: kept = [] } = await client.conversations.list({ limit: 100 }).catch(() => ({}));
       for (const summary of kept.reverse()) {
         if (conversations.some((item) => item.id === summary.id)) { continue; }
-        conversations.unshift({ id: summary.id, title: summary.title, source: summary.source || null, live: true, mine: true, stub: true, messages: [], history: [] });
+        conversations.unshift({ id: summary.id, title: summary.title, source: summary.metadata?.source || null, live: true, mine: true, stub: true, messages: [], history: [] });
       }
       renderNav();
     }
@@ -634,8 +637,9 @@ function create(root, data, { api, request, client, settings, auth }) {
       renderNav();
     }
     if (libraryOpen) { loadMine(); renderLibrary(); }
-    // Who reads the skills changed: the list (theirs, or none) is asked again
+    // Who reads the skills changed: the list (theirs, or none) is asked again, and what their model is told of them
     loadSkills({ fresh: true });
+    modelInput = null;
     if (skillsOpen) {
       if (openedSkill) { showSkill(openedSkill, { focus: false }); } else { renderSkills(); }
     }
@@ -785,8 +789,9 @@ function create(root, data, { api, request, client, settings, auth }) {
   // Resolves true once the conversation is open (one of theirs is read from the server first)
   async function openKept(conversation) {
     try {
-      const full = await account.request(`me/conversations/${encodeURIComponent(conversation.id)}`);
-      Object.assign(conversation, { title: full.title, messages: full.messages, history: full.history, engine: full.engine, source: full.source || conversation.source, stub: false });
+      const full = await client.conversations.open(conversation.id);
+      Object.assign(conversation, { title: full.title, messages: full.messages, history: full.history, metadata: full.metadata,
+                                    engine: full.metadata.engine, source: full.metadata.source || conversation.source, stub: false });
     }
     catch (error) { chat.toast(error.message); return false; }
     return openConversation(conversation);
@@ -828,7 +833,7 @@ function create(root, data, { api, request, client, settings, auth }) {
 
 
   // ---------------------------------------------------------------- the Artifacts view
-  // Every dashboard the user can open: theirs (GET api/me/artifacts, signed in), those of the conversations of this
+  // Every dashboard the user can open: theirs (GET api/artifacts of the kit, signed in), those of the conversations of this
   // visit not kept yet, and those of the examples (api/config). A card each: its outline (the rows of its components,
   // read from its HTML by the server: no frame, no query), its title, the conversation it comes from, its date and
   // version, the outputs it declares. A card opens its conversation, the dashboard in the panel. A search box filters
@@ -952,7 +957,7 @@ function create(root, data, { api, request, client, settings, auth }) {
     if (mineFor === uid && (mineLoading || (!fresh && mineCards))) { return mineLoading; }
     mineFor = uid;
     const asked = ++mineRequest;
-    mineLoading = account.request("me/artifacts").then(({ artifacts = [] }) => {
+    mineLoading = client.artifacts.list({ limit: 100 }).then(({ artifacts = [] }) => {
       if (asked === mineRequest) { mineCards = artifacts; mineError = ""; }
     }, (error) => {
       if (asked === mineRequest) { mineError = `Your artifacts could not be loaded: ${error.message}`; }
@@ -1183,7 +1188,7 @@ I will draft it (a short name, a description of when to use it, the steps), try 
       <div class="pg-dialog-actions"><button type="button" class="pg-secondary" data-close>Cancel</button><button type="button" class="pg-primary pg-danger-fill" data-yes>Delete</button></div>`,
     (dialog, close) => { dialog.querySelector("[data-yes]").addEventListener("click", () => close(true)); });
     if (!yes) { return; }
-    try { await account.request(`me/skills/${encodeURIComponent(id)}`, { method: "DELETE" }); }
+    try { await client.skills.delete(id); }
     catch (error) { if (error.status !== 404) { chat.toast(error.message); return; } }
     skillList = (skillList || []).filter((skill) => skill.id !== id);
     showSkill(null);
@@ -1201,14 +1206,15 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     (dialog) => dialog.classList.add("pg-certify-dialog"));
   }
 
-  // "How it works": what the model is given, as the server sends it (GET api/model-input): the system prompt, and the
-  // tools of the MCP server with their descriptions. Asked the first time the dialog opens; shown as text
+  // "How it works": what the model is given, as the server sends it (GET api/model-input of the kit, for whoever
+  // asks: their skills in the prompt): the system prompt, and the tools of the MCP server with their descriptions.
+  // Asked the first time the dialog opens; shown as text
   let modelInput = null;
   function loadModelInput() {
     if (modelInput) { return; }
     const body = slot("model-input-body");
-    modelInput = account.request("model-input")
-      .then(({ system_prompt: prompt, tools }) => {
+    modelInput = account.ready.then(() => client.modelInput())
+      .then(({ system: prompt, tools }) => {
         body.innerHTML = `<h3>System prompt</h3><pre class="pg-model-prompt"></pre><h3>Tools</h3><dl class="pg-model-tools">${tools.map((tool) =>
           `<dt><code>${escapeHtml(tool.name)}</code></dt><dd>${escapeHtml(tool.description || "")}</dd>`).join("")}</dl>`;
         body.querySelector("pre").textContent = prompt;
@@ -1283,7 +1289,7 @@ I will draft it (a short name, a description of when to use it, the steps), try 
         conversation.title = title;
         conversation.untitled = false;
         if (chat.conversation === conversation) { chat.title.querySelector('[data-slot="title"]')?.replaceChildren(title); }
-        try { await account.request(`me/conversations/${encodeURIComponent(conversation.id)}`, { method: "PATCH", json: { title } }); }
+        try { await client.conversations.rename(conversation.id, title); }
         catch (error) { conversation.title = before; chat.toast(error.message); }
       }
       renderNav();
@@ -1302,7 +1308,7 @@ I will draft it (a short name, a description of when to use it, the steps), try 
       <div class="pg-dialog-actions"><button type="button" class="pg-secondary" data-close>Cancel</button><button type="button" class="pg-primary pg-danger-fill" data-yes>Delete</button></div>`,
     (dialog, close) => { dialog.querySelector("[data-yes]").addEventListener("click", () => close(true)); });
     if (!yes) { return; }
-    try { await account.request(`me/conversations/${encodeURIComponent(conversation.id)}`, { method: "DELETE" }); }
+    try { await client.conversations.delete(conversation.id); }
     catch (error) { if (error.status !== 404) { chat.toast(error.message); return; } }
     conversations.splice(conversations.indexOf(conversation), 1);
     if (chat.conversation === conversation) { openConversation(conversations.find((item) => !item.live) || conversations[0]); }
@@ -1401,10 +1407,10 @@ I will draft it (a short name, a description of when to use it, the steps), try 
   // conversation: shown in the panel, on its own (GET api/artifacts/{id} of the kit, by the client)
   function openSaved(id, version = null) {
     // Once the account is known: a dashboard of the user is found with their token, a recorded one without. The
-    // route gives one version: the latest says how many there are
-    return account.ready.then(() => Promise.all([client.artifacts.open(id, version || undefined), version ? client.artifacts.open(id) : null])).then(([saved, latest]) => {
+    // route gives the version asked and the numbers of all of them: the last is the latest
+    return account.ready.then(() => client.artifacts.open(id, version || undefined)).then((saved) => {
       const part = { type: "artifact", id: saved.id, version: saved.version, title: saved.title, html: saved.html };
-      const text = { type: "text", text: `A dashboard saved with save_artifact, version ${saved.version} of ${(latest || saved).version}.` };
+      const text = { type: "text", text: `A dashboard saved with save_artifact, version ${saved.version} of ${saved.versions.at(-1)}.` };
       let conversation = conversations.find((one) => one.id === `artifact-${saved.id}`);
       if (!conversation) {
         conversation = { id: `artifact-${saved.id}`, title: saved.title, saved: true, messages: [{ role: "assistant", parts: [text, part] }], history: [] };

@@ -28,6 +28,7 @@ import bi_components  # noqa: E402
 import bi_components.agent  # noqa: E402
 import bi_components.testing  # noqa: E402
 from bi_components import Engine, FileSystemConversationStore, Limits, QueryError  # noqa: E402
+from bi_components._outline import output_kinds  # noqa: E402
 from bi_components.answer import bin_width, format_of, label_of, previous_column, variation_column  # noqa: E402
 from bi_components.spec import restrict_filters  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -103,7 +104,7 @@ class InterfaceTest(unittest.TestCase):
         return playground.build_interface_js(**options)
 
     def test_the_page_imports_the_library_of_the_package_from_this_server(self):
-        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, skillCardHtml, textHtml }} from "{CHAT}";', self.build())
+        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, savedConversation, skillCardHtml, textHtml }} from "{CHAT}";', self.build())
         # Served under the page: the files of bi_components.static_dir(), at the version of the package
         for path in ("static/bi-components-chat.js", "static/bi-components-host.js", "static/bi-components.js", "static/echarts.js", "static/layout.css", "static/chat.css", "src/connectors/cube.js"):
             response = CLIENT.get(f"/{path}")
@@ -138,7 +139,7 @@ class InterfaceTest(unittest.TestCase):
         self.assertNotIn("export default", js)  # served as a file, by this server only
         for left in ("__BI_COMPONENTS_CHAT__", "__BI_COMPONENTS_CUBE__", "__RESOURCES__"):
             self.assertNotIn(left, js)
-        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, skillCardHtml, textHtml }} from "{CHAT}";', js)
+        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, savedConversation, skillCardHtml, textHtml }} from "{CHAT}";', js)
         self.assertIn("const RESOURCES = [];", js)
         # The rules of the integration: the kit of the library creates the sandboxed frames (mountVisual, the panel)
         self.assertIn('const chat = createChat(root.querySelector(".pg-chat"), {', js)
@@ -463,7 +464,7 @@ class ConversationsTest(unittest.TestCase):
                                                                   {p["id"] for m in item["messages"] for p in m.get("parts", []) if p["type"] == "artifact"}))
                 self.assertEqual(card["version"], len(PAGE.artifacts.versions(part["id"])))
                 self.assertTrue(card["outline"])
-                self.assertEqual(card["outputs"], stores.output_kinds(PAGE.artifacts.get(part["id"]).html))
+                self.assertEqual(card["outputs"], output_kinds(PAGE.artifacts.get(part["id"]).html))
                 self.assertNotIn("html", card)
         # The outputs of the examples: one of each kind, one of every kind, and dashboards for the web only
         self.assertEqual(cards["4b0b986b43099143"]["outputs"], ["email", "teams", "slack", "google_chat", "xlsx", "png"])
@@ -563,10 +564,9 @@ class ConversationsTest(unittest.TestCase):
 
     def test_the_system_prompt_is_the_instructions_of_the_mcp_server(self):
         page = (SERVER / "system_prompt.md").read_text(encoding="utf-8").strip()
-        prompt = server.agent.system_prompt()
-        # One text: the instructions of the server of the playground, those of its tools (those of the server of the
-        # chat app: no Claude artifact in this page), then the page and its data
-        self.assertEqual(prompt, server.agent.shown_tools().instructions)
+        # One text: the instructions of the server of a question of the playground, those of its tools (those of the
+        # server of the chat app: no Claude artifact in this page), then the page and its data
+        prompt = asyncio.run(bi_components.agent.model_input(server.agent.tools()))["system"]
         self.assertIn(f"\n\n{page}\n\n{server.PLAYGROUND_INSTRUCTIONS}", prompt)
         for expected in ("describe_data", "bi_components_reference", "show_dashboard", "save_artifact", "its id (artifact)",
                          "There is no Claude artifact in this page.", "which the page opens in its panel"):
@@ -909,8 +909,10 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(answer["parts"], [{"type": "text", "text": "Hello."}])
         self.assertEqual([tool["name"] for tool in self.calls[0]["tools"]], [*DATA_TOOLS, "save_artifact"])   # never run_queries
         self.assertTrue(all(tool["description"] and tool["input_schema"] for tool in self.calls[0]["tools"]))
-        self.assertEqual(self.calls[0]["system"], agent.system_prompt())
-        self.assertNotIn("{{instructions}}", agent.system_prompt())
+        # What the model was given: model_input of the server of the question, read by the same code as the loop
+        given = asyncio.run(bi_components.agent.model_input(agent.tools(profile="global_hq")))
+        self.assertEqual({"system": self.calls[0]["system"], "tools": self.calls[0]["tools"]}, {"system": given["system"], "tools": given["tools"]})
+        self.assertNotIn("{{instructions}}", given["system"])
 
     @unittest.skipUnless(built(), "needs the built files (npm run build)")
     def test_a_question_gets_figures_and_a_frozen_visual(self):
@@ -1225,8 +1227,11 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(agent_module.short_question("How are our sales doing this year? Revenue and orders"), "How are our sales doing this year?…")
 
     def test_the_api_gives_what_the_model_is_given_and_the_saved_artifacts(self):
+        # The route of the chat kit, its server built with the options of the playground's (agent.server_options): the
+        # prompt of the page and its data, for whoever asks (test_skills.py: a signed-in user's, with their skills)
         given = CLIENT.get("/api/model-input").json()
-        self.assertEqual(given["system_prompt"], server.agent.system_prompt())
+        self.assertEqual(given["contract"], 2)
+        self.assertIn(f"\n\n{server.PLAYGROUND_INSTRUCTIONS}", given["system"])
         # With the skills: get_skill, and save_skill as a signed-in user's model has it
         self.assertEqual([tool["name"] for tool in given["tools"]], [*DATA_TOOLS, "get_skill", "save_skill", "save_artifact"])
         self.assertEqual([tool["name"] for tool in given["tools"]], PAGE.config()["tools"])   # as « How it works » lists them
@@ -1235,9 +1240,9 @@ class ModelTest(unittest.TestCase):
         conversation = next(item for item in PAGE.recorded_conversations if item["id"] == "sales-overview")
         shown = [part for message in conversation["messages"] for part in message.get("parts", []) if part["type"] == "artifact"]
         self.assertEqual([part["version"] for part in shown], [1, 2])
-        # The route of the chat kit: the latest version, or the one asked (the page asks the latest too, for "of 2")
+        # The route of the chat kit: the latest version, or the one asked, with the numbers of all (the page says "of 2")
         latest = CLIENT.get(f"/api/artifacts/{shown[0]['id']}").json()
-        self.assertEqual((latest["version"], latest["html"]), (2, shown[1]["html"]))
+        self.assertEqual((latest["version"], latest["html"], latest["versions"]), (2, shown[1]["html"], [1, 2]))
         first = CLIENT.get(f"/api/artifacts/{shown[0]['id']}", params={"version": 1}).json()
         self.assertEqual(first["html"], shown[0]["html"])
         self.assertEqual(CLIENT.get("/api/artifacts/0000000000000000").status_code, 404)

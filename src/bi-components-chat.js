@@ -290,7 +290,8 @@ export function newId() {
 }
 
 // A conversation as it is saved (PUT <api>/conversations/{id}, or the browser): what the page holds of it, with
-// `contract`. The answer being written is not saved: the page saves after each answer.
+// `contract`. The answer being written is not saved: the page saves after each answer. `metadata`: the host's, a
+// JSON object kept as it is (16 KB at most on the server), {} by default.
 export function savedConversation(conversation) {
   return {
     contract: CONTRACT,
@@ -298,6 +299,7 @@ export function savedConversation(conversation) {
     messages: (conversation.messages || []).filter((message) => !message.pending).map(({ live, ...message }) => message),
     history: conversation.history || [],
     model: conversation.model ?? null,
+    metadata: conversation.metadata ?? {},
   };
 }
 
@@ -307,11 +309,11 @@ export function openedConversation(data, where = 'The server') {
   if (data?.contract !== CONTRACT) {
     throw new Error(`${where} gave a conversation of contract ${showContract(data?.contract)}: this page reads contract ${CONTRACT}. Load the page of the version of BI Components that saved it, or save it again with this one.`);
   }
-  return { id: data.id, title: data.title, messages: data.messages || [], history: data.history || [], ...(data.model ? { model: data.model } : {}) };
+  return { id: data.id, title: data.title, messages: data.messages || [], history: data.history || [], metadata: data.metadata || {}, ...(data.model ? { model: data.model } : {}) };
 }
 
 // The conversations kept in the browser, when the server keeps none: one item of `storage` (localStorage),
-// { contract, conversations: [{ id, title, created_at, updated_at, messages, history, model }] }, the most recent
+// { contract, conversations: [{ id, title, created_at, updated_at, messages, history, model, metadata }] }, the most recent
 // first. An item of another contract is left as it is, and refused: `refused` says so, and nothing is written over it
 // until `clear()`. The same methods as `client.conversations`: list, open, save, rename, delete.
 export function browserConversations(storage, key = 'bic-chat-conversations', { max = 50, texts = {} } = {}) {
@@ -333,7 +335,7 @@ export function browserConversations(storage, key = 'bic-chat-conversations', { 
   return {
     where: 'browser',
     async list() {
-      return { conversations: read().conversations.map(({ id, title, created_at, updated_at, messages }) => ({ id, title, created_at, updated_at, message_count: messages.length })), next_cursor: null };
+      return { conversations: read().conversations.map(({ id, title, created_at, updated_at, messages, metadata }) => ({ id, title, created_at, updated_at, message_count: messages.length, metadata: metadata || {} })), next_cursor: null };
     },
     async open(id) {
       const found = read().conversations.find((item) => item.id === id);
@@ -383,8 +385,10 @@ export function defaultRequest(url, { json, headers, ...init } = {}) {
 // server and its `status` (404: the caller has no such store, or no such object). The contract of each route:
 // docs/reference/python/conversation.md#routes.
 //   conversations: list({ cursor, limit }), open(id), save(id, savedConversation(conversation)), rename(id, title), delete(id)
-//   artifacts: list({ cursor, limit }), open(id, version?)       skills: list(), open(id)
+//   artifacts: list({ cursor, limit }) (each with its outline, outputs and conversation), open(id, version?) (with
+//   its `versions`)       skills: list(), open(id), delete(id)
 //   settings(): what the page of the kit gives createChat (title, models, note, visual, dashboard), contract checked
+//   modelInput(): what the model receives with each question of this caller, { system, tools }, contract checked
 //   ask(question, { onEvent, signal, body }): POST ask, with `contract`, read by readAnswer
 //   queries(queries, { artifact, body, signal }): POST queries, the answers of the engine (a panel that asks its own way)
 export function createClient({ api = 'api', request = defaultRequest, texts = {} } = {}) {
@@ -424,6 +428,15 @@ export function createClient({ api = 'api', request = defaultRequest, texts = {}
     skills: {
       list: () => call('/skills').then(json),
       open: (id) => call(one('skills', id)).then(json),
+      delete: (id) => call(one('skills', id), { method: 'DELETE' }).then(json),
+    },
+    async modelInput() {
+      const data = await call('/model-input').then(json);
+      if (data?.contract !== CONTRACT) {
+        throw new Error(`The server gave what the model receives with contract ${showContract(data?.contract).slice(0, 50)}: this page reads contract ${CONTRACT}. Run the server and the page on the same version of BI Components.`);
+      }
+      const { contract, ...input } = data;
+      return input;
     },
     async settings() {
       const data = await call('/settings').then(json);
@@ -582,7 +595,10 @@ const thinkingHtml = (text, label) =>
 //     conversations, the artifacts, the skills), and returns the fetch Response: the one place for the headers, a
 //     token, the settings of a host (defaultRequest by default);
 //   - body(): what goes with each question and each query besides them (who is looking, the engine...);
-//   - conversation: the one shown first, { id, title, messages, history }; a new one by default;
+//   - conversation: the one shown first, { id, title, messages, history, metadata }; a new one by default.
+//     `conversation.metadata` is the host's: a JSON object (16 KB at most on the server) it sets on chat.conversation
+//     (the account, the scope chosen...), saved with the conversation, given back when it opens (onOpen), never read
+//     by the kit. Written by the page: the server checks anything it carries through caller(request);
 //   - visual: the options of mountVisual (resources, lang, theme, components, bundle); dashboard: those of the
 //     panel's embedDashboard; state(artifact, current): the state a live dashboard opens with;
 //   - texts: the words of the interface, the panel's included (TEXTS); status, note: the line of the composer, the
@@ -637,7 +653,7 @@ export function createChat(root, settings = {}) {
     body: () => ({ ...body(), ...(artifact?.id ? { artifact: { id: artifact.id, version: artifact.version ?? null } } : {}) }),
     fetch: (url, init) => request(url, init),
   })(spec) : null);
-  const fresh = () => ({ id: newId(), title: texts.title, messages: [], history: [], live: true });
+  const fresh = () => ({ id: newId(), title: texts.title, messages: [], history: [], metadata: {}, live: true });
   // Where the conversations are saved: the server, or the browser when it keeps none (404) or there is no server
   const saving = settings.save ?? sidebarOn;
   const browser = () => browserConversations(view.localStorage, settings.sidebar?.storageKey || 'bic-chat-conversations', { texts });
