@@ -4921,7 +4921,10 @@
     <span class="n">skills</span><span class="p">:</span> <span class="n">SkillStore</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">conversations</span><span class="p">:</span> <span class="n">ConversationStore</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>   <span class="c1"># the chat app: the sidebar of the page</span>
     <span class="n">groups</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>         <span class="c1"># an artifact is shared with a person or with one of their groups</span>
-    <span class="n">policy</span><span class="p">:</span> <span class="n">Policy</span> <span class="o">=</span> <span class="n">Policy</span><span class="p">()</span>            <span class="c1"># what they may do with each artifact and skill</span>
+    <span class="n">policy</span><span class="p">:</span> <span class="n">Policy</span> <span class="o">=</span> <span class="n">Policy</span><span class="p">()</span>            <span class="c1"># what they may do with each artifact, skill and destination</span>
+    <span class="n">destinations</span><span class="p">:</span> <span class="n">DestinationStore</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>     <span class="c1"># the webhooks people add and share</span>
+    <span class="n">personal_destinations</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">PersonalDestination</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>      <span class="c1"># « My email », « Me on Teams »</span>
+    <span class="n">sends</span><span class="p">:</span> <span class="n">SendLog</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>         <span class="c1"># what was sent</span>
     <span class="n">context</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>                  <span class="c1"># anything of yours, for your tools: the library never reads it</span>
 <span class="c1"># bi_components.mcp</span>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -5189,7 +5192,8 @@
 <h2 id="chat">The chat kit, served<a class="headerlink" href="#chat" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code><span class="c1"># bi_components.chat</span>
 <span class="n">create_chat_app</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">caller</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">instructions</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span>
-                <span class="n">title</span><span class="o">=</span><span class="s2">"BI Components chat"</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">"en"</span><span class="p">,</span> <span class="n">max_steps</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">bundle</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">server_options</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Starlette</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"BI Components chat"</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">"en"</span><span class="p">,</span> <span class="n">max_steps</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">bundle</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">page</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">render_options</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">server_options</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Starlette</span>
 <span class="n">create_chat_server</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">caller</span><span class="p">,</span> <span class="n">artifact_url</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">instructions</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">results</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">result_secret</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                    <span class="n">script</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">limits</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">clock</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">name</span><span class="o">=...</span><span class="p">,</span> <span class="n">version</span><span class="o">=...</span><span class="p">,</span> <span class="o">**</span><span class="n">server_options</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FastMCP</span>
 </code></pre></div>
@@ -5274,7 +5278,7 @@
 <td>That version saved again, as a new one (<strong>Restore</strong>): the same answer. 409 when <code>expected_version</code> is not the latest, <code>{detail, latest: {version, author, created_at}}</code></td>
 </tr>
 <tr>
-<td><code>GET api/artifacts/{id}/sharing</code>, <code>GET api/skills/{id}/sharing</code></td>
+<td><code>GET api/artifacts/{id}/sharing</code>, <code>GET api/skills/{id}/sharing</code>, <code>GET api/destinations/{id}/sharing</code></td>
 <td></td>
 <td><code>{owner, shares: [{principal, level, label, kind}], levels: [{id, label}], directory, actions}</code>; <code>directory</code>: true when the policy has one. 403 without the action <code>share</code></td>
 </tr>
@@ -5282,6 +5286,31 @@
 <td><code>POST</code>, <code>DELETE</code> and <code>PUT</code> of the same</td>
 <td><code>{principal, level}</code>; <code>?principal=</code>; <code>{owner}</code></td>
 <td>Shared at that level, not any more, transferred: the same answer (only <code>actions</code> when the caller may no longer share it). 400 with the message of the policy</td>
+</tr>
+<tr>
+<td><code>GET api/artifacts/{id}/send?version=</code></td>
+<td></td>
+<td><code>{outputs: [{name, kind}], destinations, sends, person}</code>: what may be sent and where, and what was (<code>sends</code> null without a log). 403 without the action <code>send</code></td>
+</tr>
+<tr>
+<td><code>POST api/artifacts/{id}/send</code></td>
+<td><code>{version, deliveries: [{output, destination}], test}</code>, and the <code>body</code> of the page</td>
+<td><code>{ok, sends: [SendRecord]}</code>, sent now with the rights of the caller, rendered with <code>render_options</code>. 400 with what is refused, 429 with the message of <code>Policy.check_quota</code></td>
+</tr>
+<tr>
+<td><code>GET api/destinations</code></td>
+<td></td>
+<td><code>{destinations: [{id, name, kind, label, address, owner, level, actions, outputs, personal, off}], may_add, kinds: [{id, label}]}</code>, empty when the host keeps none; <code>address</code> masked</td>
+</tr>
+<tr>
+<td><code>POST api/destinations</code>, <code>PATCH</code>, <code>DELETE api/destinations/{id}</code></td>
+<td><code>{name, kind, url}</code>; <code>{name}</code>, <code>{url}</code> or both</td>
+<td>The destination, as above, or <code>{deleted: true}</code>. 400 with the message of <code>Policy.validate_destination</code></td>
+</tr>
+<tr>
+<td><code>POST api/destinations/{id}/test</code></td>
+<td></td>
+<td><code>{ok, message}</code>: a sample sent to it</td>
 </tr>
 <tr>
 <td><code>GET api/directory?q=</code></td>
