@@ -198,7 +198,7 @@ All optional.
 | `onSubmit(question)` | Before a question is sent: `false` keeps it in the composer (a dialog of yours, a sign-in). |
 | `onAnswer(conversation, message)`, `onSave(conversation)` | An answer came (or an error, or Stop); the conversation was saved (on the server or in the browser): your list shows it. |
 | `onOpen(conversation)`, `onNewChat()` | A conversation is shown, never during `createChat`, nor for the new one it starts with (the start is `chat.ready`); **New chat** was asked (given, it replaces the new chat of the kit: yours calls `chat.open`). |
-| `onRetry(message)`, `onWide(wide)`, `onView(id)` | A **Retry** button under each answer, and its click; the dashboard alone, or not; the view of the panel (`preview`, `code`). |
+| `onRetry(message)`, `onWide(wide)`, `onView(id)` | A **Retry** button under each answer, and its click (without it, **Retry** is under the last answer when an error or Stop cut it, and asks its question again); the dashboard alone, or not; the view of the panel (`preview`, `code`). |
 
 `labels` is gone: `createChat` refuses it, with where its words go (`texts`).
 

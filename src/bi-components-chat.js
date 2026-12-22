@@ -924,6 +924,7 @@ export function createChat(root, settings = {}) {
         html.push(cardHtml(part));
       }
     }
+    if (retriable(message, number)) { html.push(retryHtml()); }
     html.push(actionsHtml(number));
     element.innerHTML = html.join('');
     // Mounted once the element is in the page (embedDashboard writes its frame there)
@@ -937,6 +938,11 @@ export function createChat(root, settings = {}) {
           <span class="bic-artifact-card-icon">${icon('dashboard', 20, 1.5)}</span>
           <span class="bic-artifact-card-text"><b>${escapeHtml(part.title)}</b><small>${escapeHtml(texts.card)} · ${escapeHtml(texts.version)} ${escapeHtml(part.version)}</small></span>
           <span class="bic-artifact-card-open">${escapeHtml(texts.open)}</span></button></bi-artifact-card>`;
+
+  // The last answer, cut by an error (of the model, the server, the network) or by Stop: Retry asks its question again
+  // (a host with onRetry has its own under each answer). A query the model got wrong is no such error: it reads it
+  const retriable = (message, number) => Boolean((message.failed || message.stopped) && !settings.onRetry && number === chat.conversation.messages.length - 1);
+  const retryHtml = () => `<button type="button" class="bic-chat-retry" data-action="retry-question">${icon('retry', 15)}${escapeHtml(texts.retry)}</button>`;
 
   function actionsHtml(number) {
     return `<div class="bic-chat-actions">
@@ -1180,7 +1186,7 @@ export function createChat(root, settings = {}) {
       const notice = root.ownerDocument.createElement('bi-message');
       notice.setAttribute('from', 'assistant');
       notice.className = 'bic-chat-interrupted';
-      notice.innerHTML = `<p>${escapeHtml(texts.interrupted)}</p><button type="button" data-action="retry-question">${icon('retry', 15)}${escapeHtml(texts.retry)}</button>`;
+      notice.innerHTML = `<p>${escapeHtml(texts.interrupted)}</p>${retryHtml()}`;
       elements.push(notice);
     }
     thread.replaceChildren(...elements);
@@ -1454,19 +1460,23 @@ export function createChat(root, settings = {}) {
     form.querySelector('.bic-chat-stop').hidden = !asking;
   }
 
-  // The question left without an answer, asked again in its place
+  // The last question, left without an answer or with one that was cut, asked again in its place
   function retryQuestion() {
     const { messages } = chat.conversation;
-    const question = messages.at(-1)?.role === 'user' ? messages.at(-1).text : '';
-    if (!question || chat.asking || settings.onSubmit?.(question) === false) { return; }
-    thread.children[messages.length - 1]?.remove();
-    messages.pop();
-    send(question);
+    const cut = messages.at(-1)?.failed || messages.at(-1)?.stopped ? 1 : 0;
+    const asked = messages.at(-1 - cut);
+    if (asked?.role !== 'user' || chat.asking || settings.onSubmit?.(asked.text) === false) { return; }
+    for (let count = 0; count <= cut; count += 1) {
+      thread.children[messages.length - 1]?.remove();
+      messages.pop();
+    }
+    send(asked.text);
   }
 
   async function send(question) {
     const conversation = chat.conversation;
     $('.bic-chat-interrupted')?.remove();
+    $('.bic-chat-retry')?.remove();
     const first = conversation.messages.length === 0;
     const pending = { role: 'assistant', pending: true };
     pending.live = liveAnswer(conversation);
@@ -1505,7 +1515,7 @@ export function createChat(root, settings = {}) {
       // What came before the error or the Stop stays; the question is not in the history the model gets next
       const before = pending.live.parts.filter((part) => !part.pending && (part.type !== 'text' || part.text.trim()));
       const said = controller.signal.aborted ? texts.stopped : error.message || texts.failed;
-      message = { role: 'assistant', parts: [...before, { type: 'text', text: said }], ...(controller.signal.aborted ? { stopped: true } : {}) };
+      message = { role: 'assistant', parts: [...before, { type: 'text', text: said }], ...(controller.signal.aborted ? { stopped: true } : ask ? { failed: true } : {}) };
     }
     const number = conversation.messages.indexOf(pending);
     conversation.messages[number] = message;

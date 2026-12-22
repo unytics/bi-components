@@ -3968,6 +3968,35 @@ await checkInEachBrowser('chat kit: a question whose answer a reload cut is kept
   await page.close();
 });
 
+await checkInEachBrowser('chat kit: an answer cut by an error or by Stop has Retry, which asks its question again in its place', async () => {
+  const page = await historyPage('/hist/chat/c-other', { storageKey: 'hist-retry' });
+  await titled(page, 'Orders');
+  const input = page.locator('.bic-chat-composer textarea');
+  const retry = page.getByRole('button', { name: 'Retry' });
+  const asked = () => page.evaluate(() => window.chat.conversation.messages.map((message) => message.text || message.parts.map((part) => part.text).join(' ')));
+  assert.equal(await retry.count(), 0);
+  await page.evaluate(() => { window.failing = true; });
+  await input.fill('And margins?');
+  await input.press('Enter');
+  await retry.waitFor({ timeout: 5000 });
+  assert.deepEqual(await asked(), ['Orders?', 'Up.', 'And margins?', 'The model could not answer. Try again in a moment.']);
+  // Stopped once asked again: the answer so far, and Retry again; kept after a reload
+  await page.evaluate(() => { window.failing = false; window.hold = true; });
+  await retry.click();
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Margins' }).waitFor({ timeout: 5000 });
+  assert.equal(await retry.count(), 0);
+  await page.locator('.bic-chat-stop').click();
+  await retry.waitFor({ timeout: 5000 });
+  assert.deepEqual(await asked(), ['Orders?', 'Up.', 'And margins?', 'Margins Stopped.']);
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem('fake-conversations'))['c-other'].messages.at(-1).stopped);
+  await page.reload();
+  await retry.click();
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Margins are up.' }).waitFor({ timeout: 5000 });
+  assert.deepEqual([await asked(), await retry.count(), await page.locator('bi-message').count()], [['Orders?', 'Up.', 'And margins?', 'Margins are up.'], 0, 4]);
+  assert.deepEqual(problems(page).filter((text) => !/503/.test(text)), []);
+  await page.close();
+});
+
 await check('chat kit: refresh asks the queries of the dashboard again with the body of now', async () => {
   const page = await historyPage('/hist/chat/c-old?artifact=a-linked', { storageKey: 'hist-refresh' });
   const asked = () => page.evaluate(() => window.requests.filter(([, path]) => path === '/queries').length);
