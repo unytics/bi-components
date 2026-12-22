@@ -464,6 +464,7 @@ if (API_URL && !SITE) {
     await page.route('**/api/ask', (route) => {
       const body = JSON.parse(route.request().postData());
       asked.push(body);
+      if (asked.length === 2) { return route.fulfill({ contentType: 'text/event-stream', body: `data: ${JSON.stringify({ contract: 2, type: 'error', message: 'The model is busy' })}\n\n` }); }
       return route.fulfill({ json: { contract: 2, parts: [{ type: 'text', text: `Answer ${asked.length}.` }], history: [...body.history, { role: 'user', content: body.question }], title: body.title ? 'Revenue by country' : body.question } });
     });
     await page.route('**/api/conversations/*', (route) => {
@@ -493,12 +494,14 @@ if (API_URL && !SITE) {
     const mine = page.locator('[data-slot="mine"] .pg-recent');
     assert.deepEqual(await mine.locator('span, small').allTextContents(), ['Revenue by country', 'from Sales overview']);
     assert.match(await page.locator('[data-slot="recents"]').textContent(), /Sales overview/);   // the example stays as it was
-    // The next question and a retry: the same conversation, the same id
+    // The next question, cut by an error, and its Retry (an answer that ended has none): the same conversation and id
+    const retry = page.locator('[data-action="retry-question"]');
+    assert.equal(await retry.count(), 0);
     await input.fill('And orders?');
     await input.press('Enter');
-    await page.locator('bi-message[from="assistant"]', { hasText: 'Answer 2.' }).waitFor({ timeout: 15000 });
-    await page.locator('[data-action="retry"]').last().click();
+    await retry.click({ timeout: 15000 });
     await page.locator('bi-message[from="assistant"]', { hasText: 'Answer 3.' }).waitFor({ timeout: 15000 });
+    assert.equal(await retry.count(), 0);
     await page.waitForTimeout(300);
     assert.deepEqual(asked.map((body) => [body.question, body.title]), [['Revenue by country?', true], ['And orders?', false], ['And orders?', false]]);
     assert.equal(new Set(kept.map((item) => item.id)).size, 1);

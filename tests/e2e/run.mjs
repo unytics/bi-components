@@ -3519,6 +3519,12 @@ await checkInEachBrowser('chat kit: the sidebar: New chat, the conversations of 
     catch (error) { return error.message; }
   });
   assert.match(refused, /newChatButton is gone.*New chat is at the top of the sidebar: sidebar: true/);
+  const refusedRetry = await page.evaluate(async () => {
+    const { createChat } = await import(new URL('../../../dist/bi-components-chat.js', location.href).href);
+    try { createChat(document.createElement('div'), { onRetry() {} }); return null; }
+    catch (error) { return error.message; }
+  });
+  assert.match(refusedRetry, /onRetry is gone: remove it/);
 
   // A conversation of the server, opened and highlighted; the answer that follows saves it, with contract
   await nav.getByRole('button', { name: 'Revenue <b>by country</b>', exact: true }).click();

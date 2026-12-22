@@ -365,16 +365,6 @@ function create(root, data, { api, request, client, settings, auth }) {
       if (!chat.conversation.live) { startLive(chat.conversation); }
       return true;
     },
-    // Retry: the question before this answer, asked again in the same conversation
-    onRetry(message) {
-      const messages = chat.conversation.messages;
-      const question = messages.slice(0, messages.indexOf(message)).reverse().find((item) => item.role === "user")?.text;
-      if (!question || chat.asking) { return; }
-      const input = chat.composer.querySelector("textarea");
-      input.value = question;
-      input.dispatchEvent(new Event("input"));
-      chat.composer.requestSubmit();
-    },
     onAnswer: (conversation) => { renderNav(); keep(conversation); },
     onOpen: (conversation) => {
       if (conversation.live) { adopt(conversation); }
