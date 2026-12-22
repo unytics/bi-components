@@ -14,6 +14,7 @@ One HTML document holds a dashboard and, after it, one output tag per channel: a
 | [Excel](https://unytics.io/bi-components/examples/playground/chat/outputs-xlsx) | A sheet per component, a detail for the file only | [Code](../code/outputs-xlsx.md) |
 | [PNG](https://unytics.io/bi-components/examples/playground/chat/outputs-png) | One chart as an image | [Code](../code/outputs-png.md) |
 | [Commentary](https://unytics.io/bi-components/examples/playground/chat/outputs-commentary) | A `<bi-markdown>` text with its `<bi-value>` figures, in the email, Teams, Slack and Google Chat | [Text](../../reference/components.md#text) |
+| [Why did revenue move?](https://unytics.io/bi-components/examples/playground/chat/outputs-script) | A script that splits a change into its causes, asks the next question, and writes the conclusion and the subject of the email | [Script](../../guides/outputs.md#dashboard-script) |
 
 ## How it works
 

@@ -1763,6 +1763,9 @@ await checkInEachBrowser('static data · a script writes rows and charts read th
       const { rows } = await dashboard.query({ measures: ['revenue', 'orders'], dimensions: ['country'] });
       const baskets = rows.map((row) => ({ country: row.country, basket: row.revenue / row.orders }));
       document.querySelector('static-data[name="per_order"]').textContent = JSON.stringify(baskets);
+      // (a title changed with the rows: the chart must not draw the rows of before)
+      document.getElementById('empty-first').setAttribute('title', 'Basket, ' + dashboard.format(baskets[0].basket, 'eur') + ' in ' + baskets[0].country);
+      document.querySelector('output-teams').setAttribute('title', 'Basket ' + baskets[0].basket);
       document.getElementById('out').innerHTML = \`<static-data name="best">\${dashboard.escape(JSON.stringify([{ best: Math.max(...baskets.map((row) => row.basket)) }]))}</static-data><score-card table="best" measure="best" format="eur" label="Best"></score-card>\`;
     </script>`);
   const values = (id) => frame.evaluate((one) => { const chart = document.getElementById(one).chart?.getOption(); return chart ? chart.series[0].data.map((value) => value?.value ?? value) : null; }, id);
@@ -1786,6 +1789,12 @@ await checkInEachBrowser('static data · a script writes rows and charts read th
   const panel = frame.locator('.bic-outputs-panel:not([hidden])');
   await panel.locator('.bic-outputs-status').waitFor({ state: 'attached', timeout: 60000 });
   assert.equal(await panel.locator('.bic-outputs-errors').count(), 0);
+
+  step('the script changes an output: the open tab stays open');
+  const opened = () => frame.evaluate(() => [...document.querySelectorAll('.bic-outputs-bar [role="tab"]')].find((tab) => tab.getAttribute('aria-selected') === 'true').textContent);
+  await frame.evaluate(() => { document.querySelector('.bic-outputs-bar').firstElementChild.dataset.before = ''; dashboard.filters.set('channel', null); });
+  await frame.waitForFunction(() => !document.querySelector('.bic-outputs-bar [data-before]'));
+  assert.equal(await opened(), 'Email');
   assert.deepEqual(page.problems, []);
   await page.close();
 });

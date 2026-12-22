@@ -765,6 +765,8 @@ class ChartElement extends Element {
       return;
     }
     const token = ++this.render_token;
+    // Asked to read again: true until an answer came, as a render that follows at once (a new title) cancels this one
+    this.outdated ||= force;
     // While the query runs, an error is the answer of the engine (or of the network)
     let querying = false;
     try {
@@ -786,7 +788,7 @@ class ChartElement extends Element {
       // <option-filter option="exclude_discounts" type="toggle">), even though they are not part of the spec.
       const { date_granularity, period_comparison_method, ...host_options } = this.dashboard.filters.getOptions();
       const spec_json = JSON.stringify([spec, host_options]);
-      if (force || spec_json !== this.last_spec_json || !this.last_result) {
+      if (this.outdated || spec_json !== this.last_spec_json || !this.last_result) {
         this.set_state('loading');
         querying = true;
         const result = await this.get_data(spec);
@@ -794,6 +796,7 @@ class ChartElement extends Element {
         if (token !== this.render_token) {
           return;  // a newer render started meanwhile
         }
+        this.outdated = false;
         this.last_result = result;
         this.last_spec_json = spec_json;
       }

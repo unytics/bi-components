@@ -99,7 +99,9 @@ class ConversationTest(unittest.TestCase):
         named = {"modes": ["semantic"], "dictionary": {"measures": [{"name": "sales"}], "dimensions": []}}
         reference = components_reference(capabilities=named)
         self.assertLess(len(reference), len(built_text) - 2000)
-        for absent in ('table="', "<source-table", "<tables-list", "\n- where:", "\n- date-column:"):
+        # (table="gaps": the rows of the page, <static-data>, need no engine)
+        self.assertNotIn('table="', reference.replace('table="gaps"', ""))
+        for absent in ("<source-table", "<tables-list", "\n- where:", "\n- date-column:"):
             self.assertNotIn(absent, reference)
         self.assertNotIn("<url-state", components_reference(setup="sandbox"))
         self.assertIn("<url-state", components_reference(capabilities=named, setup="page"))

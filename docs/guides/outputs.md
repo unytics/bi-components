@@ -66,12 +66,11 @@ A `<script type="dashboard">` asks what it wants and writes the page, in the das
 - **Write each value of the data in HTML with `dashboard.escape`.**
 - `param-only-country` is a parameter [your engine declares](../reference/outputs.md#dashboard-script-value). The rest: [the reference](../reference/outputs.md#dashboard-script).
 
-### Draw what the script computed { #static-data }
+### Draw computed figures { #static-data }
 
-A chart asks its own figures. To draw figures the script computed, write their rows in a [`<static-data>`](../reference/components.md#static-data), and name it in `table`:
+The script writes the rows of a [`<static-data>`](../reference/components.md#static-data):
 
 ```html
-<h2>Basket by country</h2>
 <static-data name="baskets"></static-data>
 <bar-chart table="baskets" by="country" measure="basket" format="eur"></bar-chart>
 <script type="dashboard">

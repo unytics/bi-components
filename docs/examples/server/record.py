@@ -687,6 +687,84 @@ Revenue reached **<bi-value measure="revenue" compare="previous" compare-label="
 <output-google-chat title="Monthly sales" include="#kpis, #comment, #channels"></output-google-chat>
 """
 
+# A dashboard script (type="dashboard"): what no measure gives. It splits a change into its causes, asks the next question
+# on the channel that explains it, writes the conclusion (the subject of the email too), and keeps what needs attention
+OUTPUTS_SCRIPT = """\
+<h1 id="headline">Why did revenue move?</h1>
+<period-filter default="last_month"></period-filter>
+<value-filter dimension="category" type="select" label="Category"></value-filter>
+
+<p id="summary"></p>
+<bi-row id="kpis">
+  <score-card title="Revenue" measure="revenue" compare="previous"></score-card>
+  <score-card title="Orders" measure="orders" compare="previous"></score-card>
+  <score-card title="Average order" measure="avg_order_value" compare="previous"></score-card>
+</bi-row>
+
+<static-data name="causes"></static-data>
+<bar-chart id="by-channel" title="The change of revenue, by channel and cause" table="causes" by="channel" measure="orders as Number of orders, basket as Average order" stacked format="eur"></bar-chart>
+
+<static-data name="lead"></static-data>
+<bar-chart id="in-lead" table="lead" by="country" measure="change as Change of revenue" horizontal format="eur"></bar-chart>
+
+<section id="attention" hidden></section>
+
+<output-email include="#summary, #kpis, #by-channel, #in-lead, #attention"></output-email>
+<output-teams include="#summary, #kpis, #by-channel, #attention"></output-teams>
+<output-slack include="#summary, #kpis, #by-channel, #attention"></output-slack>
+
+<script type="dashboard">
+  const eur = (value) => dashboard.format(value, 'eur');
+  const pct = (value) => dashboard.format(value, 'pct');
+  const byId = (id) => document.getElementById(id);
+  const rowsOf = (name, rows) => { document.querySelector(`static-data[name="${name}"]`).textContent = JSON.stringify(rows); };
+
+  // The change of revenue of each value of a dimension, and its two causes: the number of orders, the average order
+  async function changes(dimension, filters = {}) {
+    const { rows, columns } = await dashboard.query({
+      measures: ['revenue', 'orders'], dimensions: [dimension], period_comparison_method: 'prev_period',
+      filters: { ...dashboard.filters.getAll(), ...filters },
+    });
+    const before = (measure) => columns.find((column) => column.role === 'previous' && column.of === measure).name;
+    return rows.map((row) => {
+      const was = row[before('revenue')] || 0;
+      const ordersBefore = row[before('orders')] || 0;
+      const change = row.revenue - was;
+      const orders = ordersBefore ? (row.orders - ordersBefore) * was / ordersBefore : change;
+      return { name: row[dimension], was, change, orders, basket: change - orders };
+    });
+  }
+
+  const [channels, countries] = await Promise.all([changes('channel'), changes('country')]);
+  const total = channels.reduce((sum, row) => sum + row.change, 0);
+  const before = channels.reduce((sum, row) => sum + row.was, 0);
+  const down = total < 0;
+  // The channel that pulls the most in the direction of the total, then the next question: where, in this channel?
+  const [lead] = [...channels].sort((a, b) => (down ? a.change - b.change : b.change - a.change));
+  const inLead = await changes('country', { channel: lead.name });
+
+  rowsOf('causes', channels.map(({ name, orders, basket }) => ({ channel: name, orders, basket })));
+  rowsOf('lead', inLead.sort((a, b) => a.change - b.change).map(({ name, change }) => ({ country: name, change })));
+  byId('in-lead').setAttribute('title', `${lead.name}: the change of revenue by country`);
+
+  const headline = `Revenue ${down ? 'down' : 'up'} ${pct(Math.abs(total) / before)}, led by ${lead.name}`;
+  const cause = Math.abs(lead.orders) > Math.abs(lead.basket) ? 'the number of orders' : 'the average order';
+  byId('headline').textContent = headline;
+  byId('summary').textContent = `${eur(Math.abs(total))} ${down ? 'less' : 'more'} than the period before. `
+    + `${lead.name} ${lead.change < 0 ? 'lost' : 'gained'} ${eur(Math.abs(lead.change))}, mostly through ${cause}.`;
+
+  // Only what needs attention: nothing to say, no section
+  const falling = countries.filter((row) => row.was && row.change / row.was < -0.1).sort((a, b) => a.change - b.change);
+  if (falling.length) {
+    byId('attention').removeAttribute('hidden');
+    byId('attention').innerHTML = `<h2>Down by more than 10%</h2><ul>${falling.map((row) =>
+      `<li><strong>${dashboard.escape(row.name)}</strong>: ${eur(row.change)} (${pct(row.change / row.was)})</li>`).join('')}</ul>`;
+  }
+  for (const output of document.querySelectorAll('output-email, output-teams, output-slack')) output.setAttribute('title', headline);
+  document.querySelector('output-email').setAttribute('subject', `${headline} · {period}`);
+</script>
+"""
+
 # The examples of the playground. A few are "certified": True (kept in their metadata), the dashboards reviewed and kept in
 # the repository for everyone; the others are demos of what any user keeps, not certified (the Artifacts view)
 CONVERSATIONS = [
@@ -877,6 +955,21 @@ CONVERSATIONS = [
                 step("The report is in the panel: the key figures, a commentary, and the charts. Each figure of the "
                      "commentary is a value the engine computes, not a number I typed: it follows the period, and every "
                      "output carries the text with its figures. A tab per output shows what would be sent."),
+            ),
+        ],
+    },
+    {
+        "id": "outputs-script",
+        "title": "Why did revenue move?",
+        "messages": [
+            user("Every month, an email that says why revenue moved: not the figures, the reason. More orders or bigger ones, which channel, where. And the countries that fall, only when there are some."),
+            assistant(
+                step("", *READ, call("save_artifact", title="Why did revenue move?", html=OUTPUTS_SCRIPT)),
+                step("The dashboard is in the panel. A script splits the change of each channel in two causes, the number "
+                     "of orders and the average order, finds the channel that explains it, then asks where in that channel. "
+                     "It writes the conclusion, which is also the subject of the email, and lists the countries down by more "
+                     "than 10% only if there are some. Choose another period: the dashboard says it again. The Email tab "
+                     "runs the same script, for last month."),
             ),
         ],
     },

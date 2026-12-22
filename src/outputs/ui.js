@@ -1098,7 +1098,8 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     }
   }
 
-  function build() {
+  // `open`: the tab to open, by the name of its output (null: the Dashboard), the first one otherwise
+  function build(open) {
     const outputs = readOutputs(treeFromDom(doc.body).root);
     const several = (kind) => outputs.filter((one) => one.kind === kind).length > 1;
     for (const tab of tabs) {
@@ -1125,14 +1126,16 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
         }
       });
     });
-    select(0);
+    select(Math.max(0, tabs.findIndex((tab) => (tab.output?.name ?? null) === open)));
   }
 
   build();
   return {
     refresh() {
       state = null;
-      build();
+      // The tab the viewer opened stays open
+      const opened = tabs.find((tab) => tab.button.getAttribute('aria-selected') === 'true');
+      build(opened && (opened.output?.name ?? null));
     },
     unmount() {
       box.remove();

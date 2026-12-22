@@ -552,7 +552,9 @@ class ConversationsTest(unittest.TestCase):
         for conversation_id, arguments in self.dashboards():
             if conversation_id == "exploration":  # its tables are views, checked by the validator with the views
                 continue
-            used = {name.strip() for _, value in self.NAMES.findall(arguments["html"]) for name in value.split(",")}
+            # A component with a table reads the rows of the page, written by its script: their columns are its own
+            html = re.sub(r'<[\w-]+[^>]* table="[^>]*>', "", arguments["html"])
+            used = {name.strip() for _, value in self.NAMES.findall(html) for name in value.split(",")}
             with self.subTest(conversation=conversation_id, dashboard=arguments["title"]):
                 self.assertLessEqual(used - known, set())
         asked = {name for _, arguments in self.calls("query_data") for name in arguments.get("measures", [])}
