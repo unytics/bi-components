@@ -11,7 +11,7 @@ from bi_components import (Artifact, ArtifactAccess, Caller, DestinationAccess, 
                            MemoryScheduleStore, MemorySendLog, PersonalDestination, Policy, Schedule, ScheduleAccess, run_due_schedules, run_schedule, send_artifact)
 from bi_components.errors import Forbidden, Invalid, NotFound, QuotaExceeded, ScheduleError
 
-from test_destinations import SLACK, Mine, duckdb, engine
+from test_destinations import SLACK, Mine, create_chat_app, duckdb, engine
 
 PAGE = '<source-api url="x"></source-api><output-teams></output-teams><output-slack></output-slack><output-email></output-email><score-card measure="revenue"></score-card>'
 
@@ -254,12 +254,11 @@ class RunTest(Base):
         self.assertEqual([(one.error.code, str(one.error)) for one in self.run_it(at("2026-12-23T08:01:00"))], [("destination", "Only addresses of the company")])
 
 
-@unittest.skipIf(duckdb is None, "duckdb")
+@unittest.skipIf(create_chat_app is None or duckdb is None, "the chat extra or duckdb is not installed")
 class RouteTest(Base):
     def client(self, user):
         from starlette.testclient import TestClient
 
-        from bi_components.chat import create_chat_app
 
         async def model(**_):
             return {}
