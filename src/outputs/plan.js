@@ -16,6 +16,7 @@ import { queryOf } from '../registry.js';
 import { isKeyFigure } from '../verdicts.js';
 import '../components/index.js';
 import { todayIn } from './text.js';
+import { scriptPlan } from './page_script.js';
 
 const OPTIONS_OF_THE_PAGE = ['date_granularity', 'period_comparison_method'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -156,23 +157,28 @@ export function planOutputs(html, { today, timezone = 'UTC', outputs: asked, bun
   const { state, selection: said } = frozenState(root, { today: day });
   const ref = componentRef(root);
   const queries = new Map();
+  const ask = (node, { key, spec }, keys) => {
+    if (!queries.has(key)) {
+      queries.set(key, { key, spec, components: [] });
+    }
+    const entry = queries.get(key);
+    if (!entry.components.includes(ref(node))) {
+      entry.components.push(ref(node));
+    }
+    if (!keys.includes(key)) {
+      keys.push(key);
+    }
+  };
+  // The page script writes what every output shows: each output needs what it reads
+  const read = scriptPlan(root, state)?.sources || [];
   const outputs = askedOutputs(readOutputs(root), asked).map((output) => {
     const keys = [];
     for (const node of outputComponents(root, output)) {
       for (const { spec } of componentQueries(node, state)) {
-        const key = queryKey(spec);
-        if (!queries.has(key)) {
-          queries.set(key, { key, spec, components: [] });
-        }
-        const entry = queries.get(key);
-        if (!entry.components.includes(ref(node))) {
-          entry.components.push(ref(node));
-        }
-        if (!keys.includes(key)) {
-          keys.push(key);
-        }
+        ask(node, { key: queryKey(spec), spec }, keys);
       }
     }
+    read.forEach((source) => ask(source.node, source, keys));
     return { id: output.id, kind: output.kind, name: output.name, queries: keys };
   });
   return { as_of: day, today: day, timezone, state, selection: said, queries: Array.from(queries.values()), outputs };

@@ -696,6 +696,10 @@ export interface BiMarkdownAttributes {
 export interface BiRowAttributes {
 }
 
+/** <script-slot>: A place the page script fills. */
+export interface ScriptSlotAttributes {
+}
+
 /** <bi-dashboard>: A page of your own: its children get the layout of a dashboard, as the <body> of a frame does. */
 export interface BiDashboardAttributes {
 }
@@ -908,6 +912,7 @@ export interface TagAttributes {
   'tab-group': TabGroupAttributes;
   'bi-markdown': BiMarkdownAttributes;
   'bi-row': BiRowAttributes;
+  'script-slot': ScriptSlotAttributes;
   'bi-dashboard': BiDashboardAttributes;
   'url-state': UrlStateAttributes;
   'source-table': SourceTableAttributes;

@@ -46,7 +46,8 @@ export function blockedBy(node, output) {
   return null;
 }
 
-export const allowedIn = (node, output) => !blockedBy(node, output);
+// (hidden: by the page script)
+export const allowedIn = (node, output) => !node.hidden && !blockedBy(node, output);
 
 // The elements written with `for`, in document order
 export function forElements(root) {

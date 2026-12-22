@@ -50,7 +50,10 @@ ${Object.entries(THEME_VARIABLES).map(([name, value]) => `    ${name}: ${value};
   }
   :root[data-theme="dark"] { color-scheme: dark; }
   :root[data-theme="light"] { color-scheme: light; }
+  /* What the page script writes (src/page_script_dom.js) */
+  script-slot { display: block; }
 }
+[data-bic-hidden] { display: none !important; }
 /* Print: light colours whatever the theme (a browser drops the backgrounds, light text would not show), and
    three classes for the author: page-break, print-only, no-print */
 @media print {

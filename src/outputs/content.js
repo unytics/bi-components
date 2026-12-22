@@ -30,7 +30,7 @@ const drawsAnswer = (node) => {
 };
 
 
-const CONTAINERS = new Set(['div', 'section', 'article', 'header', 'footer', 'aside', 'main', 'figure', 'details', 'nav', 'bi-dashboard', 'body', 'html', 'form', 'fieldset', 'center']);
+const CONTAINERS = new Set(['div', 'section', 'article', 'header', 'footer', 'aside', 'main', 'figure', 'details', 'nav', 'bi-dashboard', 'script-slot', 'body', 'html', 'form', 'fieldset', 'center']);
 const TEXT_BLOCKS = new Set(['p', 'blockquote', 'figcaption', 'summary', 'address', 'pre', 'dd', 'dt', 'caption']);
 const HEADINGS = { h1: 1, h2: 2, h3: 3, h4: 4, h5: 5, h6: 6 };
 const ISO_DAY = /^(\d{4}-\d{2}-\d{2})(T00:00:00(\.000)?Z?)?$/;
@@ -184,6 +184,10 @@ export function buildContent(root, output, options) {
 
   // The answer of a query of a component: { columns, rows, meta }, { error }, or null when the answers have none
   const answerOf = (node, role = 'main') => {
+    // A component the page script wrote: the answer it reuses (page_script.js)
+    if (node.answer) {
+      return role === 'main' ? node.answer : null;
+    }
     const query = componentQueries(node, options.state).find((one) => one.role === role);
     if (!query) {
       return null;
@@ -594,7 +598,7 @@ export function buildContent(root, output, options) {
   const all = Array.from(elements(root));
   // The title: the attribute, else the first <h1> of the selection, else of the document, else <title>
   const inSelection = (node) => nodes.some((top) => top === node || [...ancestorsOf(node)].includes(top));
-  const h1 = all.find((node) => node.tag === 'h1' && inSelection(node) && allowedIn(node, output)) || all.find((node) => node.tag === 'h1');
+  const h1 = all.find((node) => node.tag === 'h1' && inSelection(node) && allowedIn(node, output)) || all.find((node) => node.tag === 'h1' && !node.hidden);
   const titleTag = all.find((node) => node.tag === 'title');
   const title = (output.attrs.title?.trim()) || (h1 ? clean(textOf(h1)) : '') || (titleTag ? clean(textOf(titleTag)) : '');
   let blocks = blocksOf(nodes);

@@ -17,6 +17,7 @@ import { RenderGuard, attributesOf, watchAttributes } from './render_guard.js';
 import { readsView, resolveValue } from '../view.js';
 import { definitionOf } from '../registry.js';
 import { checkRules } from '../checks.js';
+import { answerFrom } from '../page_script.js';
 
 
 // Resolves with `window.dashboard` as soon as a connector has installed it.
@@ -279,6 +280,9 @@ class ChartElement extends Element {
         }
       }
     }
+    if (this.hasAttribute('from') && !this.loaded_from) {
+      throw new Error(`from="${this.getAttribute('from')}": only a component the page script writes in a <script-slot> reuses the answer of another.`);
+    }
     checkRules(definitionOf(this.localName)?.query?.check, this.attributes_map);
   }
 
@@ -328,7 +332,7 @@ class ChartElement extends Element {
       if (!this.isConnected) {
         return;
       }
-      this.dashboard = dashboard;
+      this.dashboard = this.reused_answer(dashboard);
       this.unsubscribe?.();
       this.unsubscribe = dashboard.subscribe((change) => this.on_change(change));
       this.render({ force: true });
@@ -384,6 +388,15 @@ class ChartElement extends Element {
   // The attributes, as { name: value }, read through the view of the page
   get attributes_map() {
     return Object.fromEntries(Array.from(this.attributes).map((attribute) => [attribute.name, this.getAttribute(attribute.name)]).filter(([, value]) => value !== null));
+  }
+
+  // from="id", in a slot the page script filled: the component asks nothing. Whatever it queries is read in the answer of
+  // that component (answerFrom), and refused when that answer does not have it.
+  reused_answer(dashboard) {
+    if (!this.loaded_from) {
+      return dashboard;
+    }
+    return Object.create(dashboard, { query: { value: async (spec) => answerFrom(spec, this.loaded_from, { tag: this.localName }) } });
   }
 
   // The state of the page a query is built with: its filters, its period, its options

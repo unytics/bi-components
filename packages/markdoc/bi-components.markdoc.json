@@ -2150,6 +2150,12 @@
       "description": "Side by side, stacked on a narrow screen. Elsewhere, the page lays the tags out in order: no CSS.",
       "attributes": {}
     },
+    "script-slot": {
+      "render": "script-slot",
+      "selfClosing": true,
+      "description": "A place the page script fills.",
+      "attributes": {}
+    },
     "url-state": {
       "render": "url-state",
       "selfClosing": true,

@@ -33,6 +33,7 @@ export declare const UrlState: Tag<A.UrlStateAttributes>;
 export declare const TabGroup: Tag<A.TabGroupAttributes>;
 export declare const BiMarkdown: Tag<A.BiMarkdownAttributes>;
 export declare const BiRow: Tag<A.BiRowAttributes>;
+export declare const ScriptSlot: Tag<A.ScriptSlotAttributes>;
 export declare const BiDashboard: Tag<A.BiDashboardAttributes>;
 export declare const SourceView: Tag<A.SourceViewAttributes>;
 export declare const BarChartGrid: Tag<A.BarChartGridAttributes>;

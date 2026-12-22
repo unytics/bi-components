@@ -146,6 +146,10 @@ export function checkOutputs(root, { bundle = null, defined = null } = {}) {
     const { node, tag, kind, attrs } = output;
     const name = output.name;
     for (const attribute of TEMPLATE_ATTRIBUTES.filter((one) => Object.hasOwn(attrs, one))) {
+      // Written by the page script, from the answers
+      if (node.scripted?.has(attribute)) {
+        continue;
+      }
       const { unknown, rest } = placeholders(attrs[attribute]);
       for (const word of unknown) {
         add('error', 'output-placeholder', node, `${attribute} of <${tag}>: ${word} is not a placeholder: write {period}, {as_of} or {title}.`, { attribute, output: name });
@@ -259,7 +263,11 @@ export function checkOutputs(root, { bundle = null, defined = null } = {}) {
       }
       if (kind === 'slack' && isSlackChart(node)) {
         slackCharts += 1;
-        if (slackCharts > LIMITS.slackCharts) {
+        // One the page script wrote is drawn as a table (slack.js): `include` cannot take it out of its slot
+        if (slackCharts > LIMITS.slackCharts && node.answer) {
+          add('warning', 'output-limit', node, `${componentName(node)}: Slack shows ${LIMITS.slackCharts} charts per message: this one is a table there.`, { output: name });
+        }
+        else if (slackCharts > LIMITS.slackCharts) {
           add('error', 'output-limit', node, `${componentName(node)}: Slack shows ${LIMITS.slackCharts} charts per message. Take this one out of include of <${tag}>: its link "Open the dashboard" leads to it.`, { output: name });
         }
       }

@@ -14,6 +14,7 @@ import { renderEmail } from './email.js';
 import { toEml } from './mime.js';
 import { renderXlsx, XLSX_TYPE } from './xlsx_output.js';
 import { chartPng } from './png.js';
+import { applyPageScript } from './page_script.js';
 import { flatBlocks } from './content.js';
 import { fillPlaceholders, shortPeriod, dayText, todayIn, dateTimeText } from './text.js';
 import { fileName } from '../export.js';
@@ -48,7 +49,7 @@ export function checkAnswersFile(answers) {
 // answers: the file of the answers ({ contract, computed_at, as_of, state, answers, errors }), checked by
 // checkAnswersFile
 // options: { today, timezone, outputs, link, linkHosts, allowErrors, lang, now, png(block, options), bundle,
-// defined (scopeDocument of kinds.js) }
+// defined (scopeDocument of kinds.js), runScript(code, input) (what runs the page script), validate(html) }
 export async function renderOutputs(html, answers, options = {}) {
   checkAnswersFile(answers);
   const root = scopeDocument(withViewDefaults(typeof html === 'string' ? parseTree(html) : html), { bundle: options.bundle, defined: options.defined });
@@ -59,12 +60,15 @@ export async function renderOutputs(html, answers, options = {}) {
     throw new Error(`today is a day, YYYY-MM-DD: got "${today}"`);
   }
   const now = options.now ? new Date(options.now) : new Date();
+  const { state, selection } = frozenState(root, { today });
+  const lang = options.lang || root.children.find((node) => node.tag === 'html')?.attrs.lang || 'en';
+  await applyPageScript(root, {
+    answers: answers.answers || {}, errors: answers.errors || {}, state, today, lang, run: options.runScript, validate: options.validate, scope: { bundle: options.bundle, defined: options.defined },
+  });
   const all = readOutputs(root);
   const asked = askedOutputs(all, options.outputs);
-  const { state, selection } = frozenState(root, { today });
   const ref = componentRef(root);
   const at = computedAt(answers);
-  const lang = options.lang || root.children.find((node) => node.tag === 'html')?.attrs.lang || 'en';
   const statics = checkOutputs(root);
   const period = selection.find((item) => item.kind === 'period')?.range || null;
   const png = options.png || ((block, pngOptions) => chartPng(block, pngOptions));

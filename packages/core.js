@@ -14,7 +14,7 @@ export const TAGS = [
   'scatter-chart', 'histogram-chart', 'heatmap-chart', 'funnel-chart', 'waterfall-chart',
   'score-card', 'bi-value', 'data-table', 'leaderboard-table', 'period-table',
   'active-filters', 'bar-chart-grid', 'measures-explorer', 'tables-list', 'table-columns',
-  'period-filter', 'value-filter', 'option-filter', 'tab-group', 'bi-markdown', 'bi-row', 'bi-dashboard', 'url-state',
+  'period-filter', 'value-filter', 'option-filter', 'tab-group', 'bi-markdown', 'bi-row', 'script-slot', 'bi-dashboard', 'url-state',
   'source-table', 'source-view', 'source-api', 'source-cube', 'source-supabase',
   'output-email', 'output-teams', 'output-slack', 'output-google-chat', 'output-xlsx', 'output-png',
 ];

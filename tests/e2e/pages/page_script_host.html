@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A Host that shows a dashboard with a page script (src/page_script_dom.js), in the sandboxed frame</title>
+  <style>body { margin: 0; } #sandbox { height: 100vh; }</style>
+</head>
+<body>
+  <div id="sandbox"></div>
+  <script type="module">
+    import { embedDashboard } from '../../../dist/bi-components-host.js';
+
+    // Revenue, orders and margin by country: half as many orders for one channel
+    const ROWS = { null: [['France', 30, 4, 0.2], ['Italy', 50, 2, 0.1], ['Spain', 20, 9, 0.3]], Web: [['France', 25, 2, 0.2], ['Italy', 5, 1, 0.1], ['Spain', 6, 4, 0.3]] };
+    const NAMES = ['country', 'revenue', 'orders', 'margin'];
+    const COLUMNS = [{ name: 'country', label: 'Country' }, { name: 'revenue', label: 'Revenue', format: 'eur' }, { name: 'orders', label: 'Orders', format: 'int' }, { name: 'margin', label: 'Margin', format: 'pct' }];
+    window.asked = [];
+    window.mount = (html) => {
+      window.asked = [];
+      window.embedded?.destroy();
+      window.embedded = embedDashboard(document.getElementById('sandbox'), {
+        html,
+        async resolveQuery(spec) {
+          window.asked.push(spec);
+          if (spec.dimensions?.[0] === 'channel') {
+            return { columns: [{ name: 'channel' }], rows: [{ channel: 'Store' }, { channel: 'Web' }] };
+          }
+          const names = [...(spec.dimensions || []), ...spec.measures];
+          const channel = [spec.filters?.channel ?? null].flat()[0];
+          return { columns: COLUMNS.filter((column) => names.includes(column.name)), rows: ROWS[channel].map((row) => Object.fromEntries(names.map((name) => [name, row[NAMES.indexOf(name)]]))) };
+        },
+      });
+    };
+    window.mounted = true;
+  </script>
+</body>
+</html>

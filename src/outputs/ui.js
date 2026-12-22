@@ -14,6 +14,8 @@ import { msg } from '../i18n.js';
 import { saveFile, PNG, XLSX, EML } from '../export.js';
 import { planOutputs } from './plan.js';
 import { renderOutputs } from './render.js';
+import { ORIGINAL, runInPage } from '../page_script_dom.js';
+import { SCRIPT_TYPE } from '../page_script.js';
 import { readOutputs } from './select.js';
 import { chartPng, browserPlatform } from './png.js';
 import { KIND_LABELS } from './kinds.js';
@@ -209,11 +211,21 @@ export function treeFromDom(body) {
     for (const attribute of element.attributes) {
       node.attrs[attribute.name] = attribute.value;
     }
-    for (const child of element.childNodes) {
+    // The page as it was written: the page script runs again for the outputs
+    const original = element[ORIGINAL];
+    for (const [name, value] of Object.entries(original?.attrs || {})) {
+      if (value === null) {
+        delete node.attrs[name];
+      }
+      else {
+        node.attrs[name] = value;
+      }
+    }
+    for (const child of original?.nodes || element.childNodes) {
       if (child.nodeType === 3) {
         node.children.push({ tag: '#text', text: child.data, offset: nodes.length, parent: node });
       }
-      else if (child.nodeType === 1 && !child.classList.contains(UI) && !['script', 'style', 'template', 'example-bar'].includes(child.localName)) {
+      else if (child.nodeType === 1 && !child.classList.contains(UI) && (child.type === SCRIPT_TYPE || !['script', 'style', 'template', 'example-bar'].includes(child.localName)) && child.id !== 'bic-page-script-error') {
         node.children.push(read(child, node));
       }
     }
@@ -833,7 +845,7 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
       }
     }));
     const file = { contract: CONTRACT, computed_at: new Date().toISOString(), as_of: today, answers, errors };
-    const result = await renderOutputs(root, file, { today, timezone, allowErrors: true, png: draw, bundle });
+    const result = await renderOutputs(root, file, { today, timezone, allowErrors: true, png: draw, bundle, runScript: async (code, input) => runInPage(code, input, { nonce: doc.querySelector(`script[type="${SCRIPT_TYPE}"]`)?.nonce }) });
     // The period of the default selection, as the outputs write it ("November 2026"), for the line under a preview
     const range = plan.selection.find((item) => item.kind === 'period')?.range;
     state = { root, nodes, result, timezone, period: range ? shortPeriod(range, lang) : '' };

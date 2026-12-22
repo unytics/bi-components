@@ -792,7 +792,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -813,7 +813,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -834,7 +834,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -855,7 +855,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -907,7 +907,7 @@
      "code": "unknown-tag",
      "line": 7,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -1179,7 +1179,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "gantt-view",
-     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -4333,7 +4333,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "gantt-view",
-     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -4346,7 +4346,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "my-widget",
-     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-attribute",
@@ -4373,7 +4373,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "my-widget",
-     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -4393,7 +4393,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "my-widget",
-     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -6696,7 +6696,7 @@
      "code": "unknown-tag",
      "line": 3,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -7147,13 +7147,13 @@
      "code": "unknown-tag",
      "line": 10,
      "tag": "acme-map",
-     "message": "<acme-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<acme-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-tag",
      "line": 11,
      "tag": "x-clock",
-     "message": "<x-clock> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<x-clock> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -7308,6 +7308,115 @@
      "output": "slack"
     }
    ]
+  },
+  {
+   "name": "a page script and its slot",
+   "html": "<h1 id=\"head\">Sales</h1>\n<script-slot id=\"slot\"></script-slot>\n<section><p>Stock</p></section>\n<bar-chart id=\"sales\" measure=\"revenue\" by=\"country\"></bar-chart>\n<script type=\"text/bi-page\" reads=\"sales\">page.fill('slot', '')</script>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "two page scripts",
+   "html": "<bar-chart id=\"sales\" measure=\"revenue\" by=\"country\"></bar-chart>\n<script type=\"text/bi-page\" reads=\"sales\">page.fill('slot', '')</script>\n<script type=\"text/bi-page\" reads=\"sales\">page.fill('slot', '')</script>",
+   "options": {},
+   "errors": [
+    {
+     "code": "page-script",
+     "line": 3,
+     "tag": "script",
+     "message": "Two <script type=\"text/bi-page\">: one per page. Join them in one script."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "a page script that reads what has no answer",
+   "html": "<h1 id=\"head\">Sales</h1><bar-chart-grid id=\"grid\" measure=\"revenue\" dimensions=\"country, region\"></bar-chart-grid>\n<script type=\"text/bi-page\" src=\"a.js\" reads=\"nope, head grid\"></script>",
+   "options": {},
+   "errors": [
+    {
+     "code": "page-script",
+     "line": 2,
+     "tag": "script",
+     "attribute": "src",
+     "message": "<script type=\"text/bi-page\"> has no src: its code is written in the page."
+    },
+    {
+     "code": "page-script",
+     "line": 2,
+     "tag": "script",
+     "attribute": "reads",
+     "message": "reads=\"nope, head grid\": no component has id=\"nope\"."
+    },
+    {
+     "code": "page-script",
+     "line": 2,
+     "tag": "script",
+     "attribute": "reads",
+     "message": "reads=\"nope, head grid\": <h1 id=\"head\"> has no answer of its own to read: name a chart, a table or a key figure."
+    },
+    {
+     "code": "page-script",
+     "line": 2,
+     "tag": "script",
+     "attribute": "reads",
+     "message": "reads=\"nope, head grid\": <bar-chart-grid id=\"grid\"> has no answer of its own to read: name a chart, a table or a key figure."
+    }
+   ],
+   "warnings": [
+    {
+     "code": "unknown-attribute",
+     "line": 1,
+     "tag": "bar-chart-grid",
+     "attribute": "dimensions",
+     "message": "<bar-chart-grid> has no \"dimensions\" attribute: it is ignored. Did you mean \"by\"?"
+    }
+   ]
+  },
+  {
+   "name": "a slot without an id, twice the same id, or without a script",
+   "html": "<script-slot></script-slot>\n<script-slot id=\"a\"></script-slot>\n<script-slot id=\"a\"></script-slot>",
+   "options": {},
+   "errors": [
+    {
+     "code": "page-script",
+     "line": 1,
+     "tag": "script-slot",
+     "attribute": "id",
+     "message": "<script-slot> needs an id: the page script fills it by its id."
+    },
+    {
+     "code": "page-script",
+     "line": 3,
+     "tag": "script-slot",
+     "attribute": "id",
+     "message": "id=\"a\" is used by two <script-slot>: each needs its own."
+    }
+   ],
+   "warnings": [
+    {
+     "code": "page-script",
+     "line": 2,
+     "tag": "script-slot",
+     "message": "<script-slot id=\"a\"> stays empty: the page has no <script type=\"text/bi-page\"> to fill it."
+    }
+   ]
+  },
+  {
+   "name": "from outside a slot",
+   "html": "<bar-chart from=\"sales\" measure=\"revenue\" by=\"country\"></bar-chart>\n<p from=\"x\">Text</p>",
+   "options": {},
+   "errors": [
+    {
+     "code": "page-script",
+     "line": 1,
+     "tag": "bar-chart",
+     "attribute": "from",
+     "message": "from=\"sales\" on <bar-chart>: only a component the page script writes in a <script-slot> reuses the answer of another. Here, write its own query."
+    }
+   ],
+   "warnings": []
   },
   {
    "name": "manifest: <bar-chart>",
@@ -7497,6 +7606,20 @@
    "options": {},
    "errors": [],
    "warnings": []
+  },
+  {
+   "name": "manifest: <script-slot>",
+   "html": "<script-slot id=\"by-measure\"></script-slot>",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "page-script",
+     "line": 1,
+     "tag": "script-slot",
+     "message": "<script-slot id=\"by-measure\"> stays empty: the page has no <script type=\"text/bi-page\"> to fill it."
+    }
+   ]
   },
   {
    "name": "manifest: <bi-dashboard>",
@@ -8282,7 +8405,7 @@
      "code": "unknown-tag",
      "line": 14,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -8307,13 +8430,13 @@
      "code": "unknown-tag",
      "line": 11,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-tag",
      "line": 39,
      "tag": "my-target-bars",
-     "message": "<my-target-bars> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<my-target-bars> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -8326,19 +8449,19 @@
      "code": "unknown-tag",
      "line": 7,
      "tag": "my-tile-map",
-     "message": "<my-tile-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<my-tile-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-tag",
      "line": 9,
      "tag": "my-choropleth-map",
-     "message": "<my-choropleth-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<my-choropleth-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-tag",
      "line": 10,
      "tag": "my-target-bars",
-     "message": "<my-target-bars> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<my-target-bars> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -8351,7 +8474,7 @@
      "code": "unknown-tag",
      "line": 10,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -8373,43 +8496,43 @@
      "code": "unknown-tag",
      "line": 11,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-tag",
      "line": 43,
      "tag": "my-choropleth-map",
-     "message": "<my-choropleth-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<my-choropleth-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-tag",
      "line": 44,
      "tag": "my-bubble-map",
-     "message": "<my-bubble-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<my-bubble-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-tag",
      "line": 49,
      "tag": "my-tile-map",
-     "message": "<my-tile-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<my-tile-map> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-tag",
      "line": 50,
      "tag": "my-gauge",
-     "message": "<my-gauge> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<my-gauge> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-tag",
      "line": 53,
      "tag": "my-beeswarm",
-     "message": "<my-beeswarm> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<my-beeswarm> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-tag",
      "line": 54,
      "tag": "my-target-bars",
-     "message": "<my-target-bars> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<my-target-bars> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -8428,7 +8551,7 @@
      "code": "unknown-tag",
      "line": 14,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -8459,7 +8582,7 @@
      "code": "unknown-tag",
      "line": 11,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -8514,7 +8637,7 @@
      "code": "unknown-tag",
      "line": 14,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -8527,7 +8650,7 @@
      "code": "unknown-tag",
      "line": 12,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -8547,7 +8670,7 @@
      "code": "unknown-tag",
      "line": 27,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -8560,7 +8683,7 @@
      "code": "unknown-tag",
      "line": 35,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -8579,7 +8702,7 @@
      "code": "unknown-tag",
      "line": 24,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -8592,7 +8715,7 @@
      "code": "unknown-tag",
      "line": 35,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <leaderboard-table>, <period-table>, <active-filters>, <bar-chart-grid>, <measures-explorer>, <tables-list>, <table-columns>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <script-slot>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },

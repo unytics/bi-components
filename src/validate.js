@@ -30,6 +30,8 @@ import { isPageTag } from './page_tags.js';
 import { checkOutputs } from './outputs/check.js';
 import { definedBy } from './outputs/scope.js';
 import { parseTree } from './outputs/tree.js';
+import { scopeDocument } from './outputs/kinds.js';
+import { checkPageScript } from './page_script.js';
 import { checkMarkdown } from './markdown_check.js';
 import { variationError } from './answer.js';
 
@@ -344,8 +346,9 @@ function suggestAttribute(name, tag) {
 // their tags, their attributes and their checks are checked as those of the library.
 // - figures: true warns of a figure typed in the text of a <bi-markdown> (markdown-figure): for a page a model wrote,
 //   whose figures must come from the engine. A page written by hand is not warned.
+// - slot: true for the markup a page script puts in a slot (the outputs): its `from` is checked there
 // Returns { ok, errors, warnings }: lists of { code, line, tag, attribute, message }, `ok` when no error.
-export function validateDashboard(html, { setup, dictionary, tables, dateColumns, capabilities, frozenOnly = false, figures = false, manifest: given = MANIFEST, bundle = null } = {}) {
+export function validateDashboard(html, { setup, dictionary, tables, dateColumns, capabilities, frozenOnly = false, figures = false, manifest: given = MANIFEST, bundle = null, slot = false } = {}) {
   let manifest = bundle === null || bundle === undefined ? given : bundleManifest(bundle, given);
   if (setup !== undefined && setup !== null && !SETUPS.includes(setup)) {
     throw new Error(`Unknown setup "${setup}": ${oneOf(SETUPS)}`);
@@ -1070,6 +1073,14 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       }
       const entry = { code: problem.code, line: lineOf(problem.offset), ...(problem.tag ? { tag: problem.tag } : {}), ...(problem.attribute ? { attribute: problem.attribute } : {}), message: problem.message, ...(problem.output ? { output: problem.output } : {}) };
       (problem.level === 'error' ? errors : warnings).push(entry);
+    }
+  }
+
+  // The page script, its slots and `from` (src/page_script.js). The code itself is run by the page and by the
+  // outputs, which say what it gets wrong.
+  if (!slot && /text\/bi-page|<script-slot|\sfrom\s*=/i.test(text)) {
+    for (const problem of checkPageScript(scopeDocument(withViewDefaults(parseTree(text)), { bundle: manifest.bundle, defined: definedBy(manifest.bundle, () => inline) }))) {
+      (problem.level === 'error' ? error : warning)(problem.code, problem.offset, problem.tag, problem.attribute, problem.message);
     }
   }
 

@@ -1303,6 +1303,16 @@ def _validate_dashboard(
             if problem.get("output"):
                 (errors if problem["level"] == "error" else warnings)[-1]["output"] = problem["output"]
 
+    # The page script, its slots and from (outputs/_page_script.py)
+    if re.search(r"text/bi-page|<script-slot|\sfrom\s*=", text, re.IGNORECASE):
+        from .outputs._page_script import check_page_script
+        from .outputs._tree import line_of, parse_tree
+
+        tree = parse_tree(text)
+        _with_view_defaults(tree)
+        for problem in check_page_script(tree, the_manifest):
+            report(errors if problem["level"] == "error" else warnings, problem["code"], line_of(text, problem["offset"]), problem["tag"], problem["attribute"], problem["message"])
+
     # <bi-markdown> and <bi-value> (_markdown_check.py): where they are, and what the text holds
     if re.search(r"<bi-(markdown|value)(?![\w-])", text, re.IGNORECASE):
         from ._markdown_check import check_markdown

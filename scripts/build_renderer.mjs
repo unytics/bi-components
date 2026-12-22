@@ -41,6 +41,14 @@ const POSTJECT = 'postject@1.0.0-alpha.6';
 export async function buildBundle() {
   mkdirSync(OUT, { recursive: true });
   const file = path.join(OUT, 'bic-render.cjs');
+  // The thread of the page script, with QuickJS in it: a text of the renderer, which starts it (src/outputs/page_script_node.js)
+  const worker = path.join(OUT, 'page_script_worker.txt');
+  await build({
+    entryPoints: [path.join(ROOT, 'scripts/renderer/page_script_worker.mjs')],
+    outfile: worker, bundle: true, platform: 'node', format: 'cjs', target: 'node18', minify: true, legalComments: 'none',
+    loader: { '.wasm': 'binary' },
+    define: { 'import.meta.url': '"file:///page_script_worker.js"' },
+  });
   await build({
     entryPoints: [path.join(ROOT, 'scripts/renderer/entry.mjs')],
     outfile: file,
@@ -50,7 +58,8 @@ export async function buildBundle() {
     target: 'node18',
     minify: true,
     legalComments: 'eof',
-    loader: { '.wasm': 'binary', '.otf': 'binary' },
+    loader: { '.wasm': 'binary', '.otf': 'binary', '.txt': 'text' },
+    alias: { 'bic:page-script-worker': worker },
     // The components of the library without what draws in the page (bin/define_keys.mjs)
     plugins: [definitionKeysPlugin('outputs', { filter: componentModules(ROOT), prune: true })],
     define: { __BIC_VERSION__: JSON.stringify(VERSION) },
