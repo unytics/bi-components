@@ -208,7 +208,7 @@ class UserSends(SendLog):
 
     def write(self, record: SendRecord) -> None:
         self.usage.log_send(uid=self.uid, user=self.user or self.uid, artifact=record.artifact, title=record.title or "Test", output=record.output,
-                            destination=record.destination_name, kind=record.kind, ok=record.ok, message=record.message, version=record.version, action=record.action)
+                            destination=record.destination_name, kind=record.kind, ok=record.ok, message=record.message, version=record.version, action=record.action, scheduled=record.action == "scheduled_send")
 
     def list(self, artifact_id: str, *, limit: int = 50) -> list[SendRecord]:
         mine = [entry for entry in reversed(self.usage._recent("sends.jsonl")) if entry.get("uid") == self.uid and entry.get("artifact") == artifact_id and entry.get("version")]

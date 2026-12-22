@@ -7,7 +7,8 @@ restart. With DATASTORE_PROJECT set, they go to a database of that project inste
 usage.py. The interfaces stay the same: `ArtifactStore`, `ConversationStore` and `SkillStore` of bi_components, the
 documents of a user, the logs of usage.py. The recorded conversations and dashboards stay files (stores.py): nobody writes them.
 
-    User/<key>                                         {"account": {email, name}, "destinations": [...]} (JSON texts)
+    User/<key>                                         {"account", "destinations", "schedules", "runs"} (JSON texts)
+    User/<key>/Claim/<schedule>                        the last occurrence taken by a run, so that it is sent once
     User/<key>/Store/artifacts/Artifact/<id>           the summary of an artifact, and `seq` (its order)
     User/<key>/Store/artifacts/Artifact/<id>/Version/<n>   one version: title, html, author, created_at, metadata
     User/<key>/Store/conversations/Conversation/<id>   a conversation: its summary, `seq`, and its body (JSON)
@@ -39,7 +40,7 @@ from bi_components.store import ArtifactSummary, ConversationSummary
 
 class Datastore:
     """The few operations the stores need, on a client of `google.cloud.datastore` (or a fake with the same methods:
-    key, get, put, delete, delete_multi, query(kind=, ancestor=).fetch(), keys_only). A path is a tuple of kinds and
+    key, get, put, delete, delete_multi, transaction, query(kind=, ancestor=).fetch(), keys_only). A path is a tuple of kinds and
     names: ("User", key, "Store", "artifacts")."""
 
     def __init__(self, client: Any, entity: Callable[..., Any] | None = None):
@@ -72,6 +73,20 @@ class Datastore:
         entity = self._entity(key=self.key(path), exclude_from_indexes=tuple(unindexed))
         entity.update(values)
         self.client.put(entity)
+
+    def advance(self, path: tuple, name: str, value: str) -> bool:
+        """Writes `value` in `name` when it is greater than the one there, in one transaction: whether it did. Two at
+        once: the second reads what the first wrote, or is refused by the database (`Conflict`), and did not."""
+        from google.api_core.exceptions import Aborted, Conflict
+
+        try:
+            with self.client.transaction():
+                if ((self.get(path) or {}).get(name) or "") >= value:
+                    return False
+                self.put(path, {name: value})
+            return True
+        except (Aborted, Conflict):
+            return False
 
     def delete(self, path: tuple) -> None:
         self.client.delete(self.key(path))
@@ -250,7 +265,7 @@ class DatastoreSkillStore(SkillStore):
 # ==================================================================================================== Documents of a user
 
 class DatastoreDocuments:
-    """The small JSON documents of one user (their account, their destinations), as properties of their entity
+    """The small JSON documents of one user (their account, destinations, schedules), as properties of their entity
     User/<key>: `Spaces.keys()` lists those entities."""
 
     def __init__(self, db: Datastore, key: str):
@@ -268,6 +283,10 @@ class DatastoreDocuments:
         values = self.db.get(self.path) or {}
         values[name] = json.dumps(data, ensure_ascii=False)
         self.db.put(self.path, values, unindexed=tuple(values))
+
+    def claim(self, name: str, occurrence: str) -> bool:
+        """Takes an occurrence, once: the dates are written so that a later one is greater."""
+        return self.db.advance((*self.path, "Claim", name), "occurrence", occurrence)
 
 
 # ==================================================================================================== Logs of usage.py

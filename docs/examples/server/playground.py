@@ -3,7 +3,7 @@ conversations (the files of data/, which record.py writes), and what it is told 
 the chat kit, as any application would be: server.py mounts the routes of `create_chat_app` (bi_components.chat)
 under the page, with the engines of the page and its `caller(request)` (`Playground.caller`, below), and declares
 before them its own page on `/`, its own POST api/ask (agent.py: sign-in, quotas, the engine and the viewer of the
-page, a title asked of the model), and its routes that are not the kit's (the account, Schedule). Every
+page, a title asked of the model), and its routes that are not the kit's (the account, api/run-schedules). Every
 other route is the kit's: the queries of the dashboards of its panel (api/queries), the conversations of a signed-in
 user (api/conversations, the engine and the example they went on from in their `metadata`), their dashboards and
 the one the panel opens (api/artifacts), the skills (api/skills), and what the model receives (api/model-input, « How
@@ -41,6 +41,7 @@ from typing import Any
 
 from bi_components import Caller, Conversation, ConversationStore
 
+from bi_components.errors import NotFound
 from bi_components.mcp import SKILL_TOOLS, TOOLS
 from accounts import Spaces, vault_from_env
 from auth import Auth
@@ -156,6 +157,7 @@ class Playground:
         self.usage = usage if usage is not None else usage_log(limits=quotas, prices=settings.get("prices"))
         self.email = email
         self.max_destinations = int(quotas.get("destinations_per_user") or 10)
+        self.max_schedules = int(quotas.get("schedules_per_user") or 10)
         self.rate = RateLimit()
         self._pages: dict[str, str] = {}   # the page, by the path it is served at
 
@@ -251,18 +253,32 @@ class Playground:
           api/skills/{id} (theirs only: the others are read-only, 403), and the prompt of api/model-input;
         - `conversations`: theirs, signed in (GET, PUT, PATCH, DELETE api/conversations), the engine and the example
           each went on from in its `metadata`; none signed out: the page keeps them;
-        - `destinations`, `personal_destinations`, `sends`: signed in, their webhooks, « My email », and their sends,
-          within their quota (`OwnSpace`): GET, POST api/destinations, api/artifacts/{id}/send."""
+        - `destinations`, `personal_destinations`, `sends`, `schedules`: signed in, their webhooks, « My email », their
+          sends and their schedules, within their quota (`OwnSpace`): api/destinations, api/artifacts/{id}/send,
+          api/artifacts/{id}/schedules."""
         body = getattr(request.state, "body", None)
         body = body if isinstance(body, dict) else {}
         user = self.auth.optional_user(request.headers.get("authorization"))
-        space = self.spaces.of(user) if user is not None else None
-        engine_id = self.engines.get(body.get("engine"))[0]
-        return Caller(rights=Viewing(engine_id, self.identity.rights(body.get("profile"))), user=user.email if user is not None else None,
-                      policy=OwnSpace(uid=user.uid if user is not None else None, usage=self.usage, rate=self.rate, max_destinations=self.max_destinations),
+        return self.person(user, self.spaces.of(user) if user is not None else None, body.get("engine"), body.get("profile"))
+
+    def author_of(self, space: Any, schedule: Any) -> Caller:
+        """The author of a schedule when it runs, without a request: the user of `space`, with the engine and the viewer
+        of the page they saved it from."""
+        user = space.user
+        if user is None:
+            raise NotFound("Sign in again: your account is not kept here any more")
+        viewing = space.schedules().viewing_of(schedule.id)
+        return self.person(user, space, viewing.get("engine"), viewing.get("profile"))
+
+    def person(self, user: Any, space: Any, engine: Any, profile: Any) -> Caller:
+        engine_id = self.engines.get(engine)[0]
+        return Caller(rights=Viewing(engine_id, self.identity.rights(profile)), user=user.email if user is not None else None,
+                      policy=OwnSpace(uid=user.uid if user is not None else None, usage=self.usage, rate=self.rate, max_destinations=self.max_destinations,
+                                      max_schedules=self.max_schedules),
                       destinations=space.destinations if space is not None else None,
                       personal_destinations=personal_destinations(user, self.email) if user is not None else (),
                       sends=UserSends(self.usage, user.uid, user.email) if user is not None else None,
+                      schedules=space.schedules({"engine": engine_id, "profile": profile}) if space is not None else None,
                       conversations=space.conversations if space is not None else None,
                       artifacts=SharedArtifacts(space.artifacts if space is not None else None, self.artifacts),
                       skills=shown_skills(self.certified_skills, self.demo_skills, space.skills if space is not None else None))

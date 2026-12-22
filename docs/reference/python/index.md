@@ -113,6 +113,7 @@ Every path that reads data takes `rights`, a required keyword: `engine.answer`, 
 | `Skill`, `SkillSummary`, `SkillStore`, `FileSystemSkillStore`, `MemorySkillStore`, `LayeredSkillStore` | [Skills](skills.md) |
 | `Caller` | [Caller and HostTool](conversation.md#caller) |
 | `DestinationStore`, `PersonalDestination`, `DestinationAccess`, `send_artifact`, `SendLog`, `SendRecord`, `FernetVault` | [Destinations and sends](artifacts.md#destinations) |
+| `ScheduleStore`, `Schedule`, `ScheduleAccess`, `run_schedule`, `run_due_schedules` | [Schedules](artifacts.md#schedules) |
 | `Policy`, `Level`, `Share`, `Sharing`, `ArtifactAccess`, `SkillAccess` | [Policy](artifacts.md#policy) |
 | `QueryOrigin`, `query_origin`, `query_origin_set` | [Where a query comes from](engines.md#query-origin) |
 | `QueryError`, `BIComponentsError` (and in `bi_components.errors`: `Forbidden`, `NotFound`, `Invalid`...) | [Errors](errors.md) |

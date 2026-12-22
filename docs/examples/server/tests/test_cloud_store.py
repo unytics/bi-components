@@ -7,11 +7,12 @@ network: an in-memory client with the methods of `google.cloud.datastore.Client`
 
 from __future__ import annotations
 
+import contextlib
 import datetime
-from dataclasses import replace
 import json
 import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -24,12 +25,11 @@ from google.cloud import datastore  # noqa: E402
 import stores  # noqa: E402
 from accounts import Spaces  # noqa: E402
 from auth import User  # noqa: E402
-from bi_components import Artifact, Conversation, FernetVault  # noqa: E402
+from bi_components import Artifact, Conversation, FernetVault, Schedule  # noqa: E402
 from cloud_store import Datastore, DatastoreArtifactStore, DatastoreConversationStore, DatastoreLog, DatastoreSkillStore  # noqa: E402
 from bi_components import Skill  # noqa: E402
 from bi_components.errors import Forbidden, Invalid, NotFound, SkillError  # noqa: E402
 from identity import load_settings  # noqa: E402
-from sending import destinations_of, run_schedules, set_schedule  # noqa: E402
 from usage import QuotaError, Usage  # noqa: E402
 
 SLACK = "https://hooks.slack.com/services/TFAKE/BFAKE/notarealtoken"
@@ -84,6 +84,9 @@ class FakeClient:
     def delete_multi(self, keys):
         for key in keys:
             self.delete(key)
+
+    def transaction(self):
+        return contextlib.nullcontext()
 
     def query(self, kind, ancestor=None):
         return FakeQuery(self, kind, ancestor)
@@ -208,7 +211,7 @@ class DatastoreTest(unittest.TestCase):
         stored = json.dumps({str(path): dict(entity) for path, entity in self.client.entities.items()})
         self.assertNotIn("notarealtoken", stored)
         self.assertEqual(space.destinations.get_secret(added.id), SLACK)
-        self.assertEqual(space.account, {"email": "alice@example.com", "name": "Alice"})
+        self.assertEqual(space.user, replace(ALICE, provider=None))
         # another instance (a restart) finds everything again
         again = Spaces(db=self.db, vault=vault).by_key(ALICE.key)
         self.assertEqual([item.name for item in again.destinations.list()], ["Sales"])
@@ -219,21 +222,19 @@ class DatastoreTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             Spaces()
 
-    def test_schedules_run_from_the_database(self):
-        spaces = Spaces(db=self.db, vault=FernetVault(Fernet.generate_key()))
-        space = spaces.of(ALICE)
-        destination = space.destinations.add("Sales", "slack", SLACK, owner=None)
-        saved = space.artifacts.save(Artifact(html="<output-slack></output-slack>", title="Sales"))
-        mine = destinations_of(space, ALICE.verified_email, None)
-        set_schedule(space.artifacts, saved.id, frequency="daily", deliveries=[{"output": "slack", "destination": destination.id}], destinations=mine)
-        sent = []
-        result = types_namespace(slack="card")
-        runs = run_schedules(Spaces(db=self.db, vault=space.vault), render=lambda html, schedule: result,
-                             destinations=lambda one: destinations_of(one, one.account.get("email"), None),
-                             send=lambda target, output, rendered: sent.append((target.name, output, rendered)) or {"ok": True, "message": "Sent"})
-        self.assertEqual([run["ok"] for run in runs], [True])
-        self.assertEqual(sent, [("Sales", "slack", "card")])
-        self.assertIn("last_run", space.artifacts.get(saved.id).metadata["schedule"])
+    def test_schedules_in_the_database(self):
+        space = Spaces(db=self.db, vault=None).of(ALICE)
+        saved = space.schedules({"engine": "measures", "profile": "global_hq"}).save(Schedule("", "a" * 16, 1, "alice@example.com", ({"output": "slack", "destination": "d"},)))
+        # Another instance: the same schedule, its user, and an occurrence taken once
+        other = Spaces(db=self.db, vault=None).by_key(ALICE.key)
+        self.assertEqual((other.user.email, other.schedules().list()), ("alice@example.com", [saved]))
+        self.assertEqual(other.schedules().viewing_of(saved.id), {"engine": "measures", "profile": "global_hq"})
+        self.assertEqual([one.schedules().claim(saved.id, f"2026-12-2{day}T08:00:00Z") for one, day in ((space, 2), (other, 2), (other, 3), (space, 3), (space, 2))],
+                         [True, False, True, False, False])
+        other.schedules().record(saved.id, {"ok": True})
+        self.assertEqual(space.schedules().get(saved.id).last, {"ok": True})
+        self.assertTrue(space.schedules().delete(saved.id))
+        self.assertEqual(other.schedules().list(), [])
 
     def test_usage(self):
         usage = Usage(limits={"questions_per_day": 2, "sends_per_day": 1, "daily_spend_usd": 1}, log=DatastoreLog(self.db))

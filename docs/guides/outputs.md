@@ -54,7 +54,7 @@ The Teams, Slack and Chat tabs open on **Preview**: an approximate mock-up of th
 | Slack | `{ "blocks": [...] }` | [Block Kit Builder](https://app.slack.com/block-kit-builder) |
 | Chat | the `card` of `cardsV2` | [Card Builder](https://addons.gsuite.google.com/uikit/builder) |
 
-In a sandboxed dashboard (the playground, `embedDashboard`), the Host copies for your click unless its [`clipboard`](../reference/embed-dashboard.md) is `false`; otherwise the JSON is selected, for Ctrl+C. The tabs never send: in the playground, **Schedule** and its **Send now** render on the server and post each output ([Slack](outputs-slack.md#send-it-from-your-server)).
+In a sandboxed dashboard (the playground, `embedDashboard`), the Host copies for your click unless its [`clipboard`](../reference/embed-dashboard.md) is `false`; otherwise the JSON is selected, for Ctrl+C. The tabs never send: in the playground, **Send** and its **Schedules** render on the server and post each output ([Slack](outputs-slack.md#send-it-from-your-server)).
 
 The order of the tabs: in a published dashboard, **Dashboard** comes first and opens. In a preview, `<meta name="bi-components-outputs" content="preview">` (or `embedDashboard({ outputs: 'preview' })`, as the playground does), the messages (email, Teams, Slack, Chat) come first in the order of the page, then Dashboard, then the files (Excel, PNG); the first tab opens.
 

@@ -2,7 +2,7 @@
 // ---------------------------------------------------------------- the account: sign-in on demand
 // (playground_account.js, appended to playground_ui.js by playground.py: one module)
 //
-// The demo stays open. What spends or sends needs an account: asking the model, Send, Schedule, adding destinations.
+// The demo stays open. What spends or sends needs an account: asking the model, Send, adding destinations.
 // Such an action calls `account.need(what)`: signed in, it goes on; otherwise a dialog signs in (an email link,
 // Google, GitHub, with the Firebase JS SDK, loaded only when the server configures it), then the action resumes.
 // Each request of the page carries their ID token (`account.token`, which the one `request` function of the page

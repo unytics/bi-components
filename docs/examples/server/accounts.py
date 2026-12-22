@@ -1,14 +1,15 @@
-"""What the server keeps for each signed-in user, under their user id: their conversations, their dashboards and
-their schedules (FileSystemConversationStore and FileSystemArtifactStore of bi_components, a folder each), their
-personal skills (FileSystemSkillStore), and their
+"""What the server keeps for each signed-in user, under their user id: their conversations, their dashboards
+(FileSystemConversationStore and FileSystemArtifactStore of bi_components, a folder each), their personal skills
+(FileSystemSkillStore), their schedules, and their
 destinations (« Destinations » in the account menu: their Slack, Teams and Google Chat webhooks, encrypted). The recorded
 conversations and their dashboards stay shared, and nobody writes to them.
 
-    STORE_DIR/users/<hash of the uid>/account.json        their verified address, kept for their schedules
+    STORE_DIR/users/<hash of the uid>/account.json        who they are, kept for their schedules
     STORE_DIR/users/<hash of the uid>/conversations/      FileSystemConversationStore
-    STORE_DIR/users/<hash of the uid>/artifacts/          FileSystemArtifactStore, the schedules in the metadata
+    STORE_DIR/users/<hash of the uid>/artifacts/          FileSystemArtifactStore
     STORE_DIR/users/<hash of the uid>/skills/             FileSystemSkillStore: their personal skills (save_skill)
     STORE_DIR/users/<hash of the uid>/destinations.json   the webhooks, each address encrypted
+    STORE_DIR/users/<hash of the uid>/schedules.json      their schedules, and what the last run of each gave (runs.json)
     STORE_DIR/admin/sends.jsonl, model.jsonl              the logs of the Admin view (usage.py)
 
 A webhook address is a secret: whoever has it posts to the channel. It is encrypted with Fernet (AES-128-CBC and
@@ -30,7 +31,8 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from bi_components import Destination, DestinationStore, FernetVault, FileSystemArtifactStore, FileSystemConversationStore, FileSystemSkillStore
+from bi_components import (Destination, DestinationStore, FernetVault, FileSystemArtifactStore, FileSystemConversationStore, FileSystemSkillStore, Schedule,
+                           ScheduleStore)
 from bi_components.errors import Invalid, NotFound
 
 from auth import User
@@ -69,6 +71,16 @@ class FileDocuments:
     def write(self, name: str, data: Any) -> None:
         _write(self.root / f"{name}.json", data)
 
+    def claim(self, name: str, occurrence: str) -> bool:
+        """Takes an occurrence, once: a file created only if it is not there."""
+        claims = self.root / "claims"
+        claims.mkdir(parents=True, exist_ok=True)
+        try:
+            (claims / f"{name}-{re.sub(r'[^0-9TZ]', '', occurrence)}").touch(exist_ok=False)
+        except FileExistsError:
+            return False
+        return True
+
 
 class Space:
     """What one user keeps: their stores, their address, their destinations. In their folder (`root`), or, given
@@ -100,10 +112,20 @@ class Space:
         return self.documents.read("account", {})
 
     def remember(self, user: User) -> None:
-        """Keeps their verified address (for their schedules, which run without them), when it changed."""
-        account = {"email": user.verified_email, "name": user.name}
+        """Keeps who they are (for their schedules, which run without them), when it changed."""
+        account = {"uid": user.uid, "email": user.email, "email_verified": user.email_verified, "name": user.name}
         if self.account != account:
             self.documents.write("account", account)
+
+    @property
+    def user(self) -> User | None:
+        """The user of this space, as they were at their last request; None when it was not kept."""
+        account = self.account
+        return User(**account) if account.get("uid") else None
+
+    def schedules(self, viewing: dict | None = None) -> UserSchedules:
+        """Their schedules; those saved from there run with `viewing`, the engine and the viewer of the page."""
+        return UserSchedules(self.documents, self.lock, viewing or {})
 
     @property
     def destinations(self) -> UserWebhooks | None:
@@ -150,6 +172,51 @@ class UserWebhooks(DestinationStore):
             return self.vault.open(entry["secret"])
         except Exception:  # noqa: BLE001 - another key: the address cannot be read
             raise Invalid("This destination cannot be read with the key of the server: add it again") from None
+
+
+class UserSchedules(ScheduleStore):
+    """The schedules of one user, a `ScheduleStore` of bi_components: two documents, « schedules » and « runs » (what the
+    last run of each gave). Beside each, `viewing`: the engine and the viewer of the page it was saved from."""
+
+    def __init__(self, documents: Any, lock: Any, viewing: dict):
+        self.documents, self.lock, self.viewing = documents, lock, viewing
+
+    def _entries(self) -> dict[str, dict]:
+        return self.documents.read("schedules", {})
+
+    def viewing_of(self, schedule_id: str) -> dict:
+        return self._entries()[schedule_id]["viewing"]
+
+    def read(self, schedule_id: str) -> Schedule | None:
+        entry = self._entries().get(schedule_id)
+        return Schedule.from_dict(entry, self.documents.read("runs", {}).get(schedule_id)) if entry is not None else None
+
+    def ids(self) -> list[str]:
+        return list(self._entries())
+
+    def write(self, schedule: Schedule) -> None:
+        with self.lock:
+            entries = self._entries()
+            before = entries.get(schedule.id)
+            # Suspended or enabled again: it still runs for the viewer it was saved for
+            viewing = before["viewing"] if before is not None and before["on"] != schedule.on else self.viewing
+            self.documents.write("schedules", {**entries, schedule.id: {**schedule.to_dict(), "viewing": viewing}})
+
+    def remove(self, schedule_id: str) -> bool:
+        with self.lock:
+            entries = self._entries()
+            found = entries.pop(schedule_id, None)
+            if found is not None:
+                self.documents.write("schedules", entries)
+            return found is not None
+
+    def record(self, schedule_id: str, last: dict) -> None:
+        with self.lock:
+            kept = self._entries()
+            self.documents.write("runs", {**{name: run for name, run in self.documents.read("runs", {}).items() if name in kept}, schedule_id: last})
+
+    def claim(self, schedule_id: str, occurrence: str) -> bool:
+        return self.documents.claim(schedule_id, occurrence)
 
 
 class Spaces:

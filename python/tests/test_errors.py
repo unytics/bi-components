@@ -26,7 +26,7 @@ from bi_components.errors import (  # noqa: E402
 class ErrorsTest(unittest.TestCase):
     def test_one_module_one_base(self):
         self.assertEqual(errors.__all__, ["BIComponentsError", "QueryError", "ViewError", "MeasuresError", "ChannelError", "RenderError",
-                                          "ArtifactError", "SkillError", "Forbidden", "NotFound", "Invalid"])
+                                          "ArtifactError", "SkillError", "Forbidden", "NotFound", "Invalid", "QuotaExceeded", "Conflict", "ScheduleError"])
         for name in errors.__all__:
             with self.subTest(name):
                 error = getattr(errors, name)

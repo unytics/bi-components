@@ -109,8 +109,8 @@ class SpacesTest(unittest.TestCase):
         self.assertEqual(space.destinations.get_secret(added.id), SLACK)
         self.assertEqual(space.destinations.update(added.id, name="Team").name, "Team")   # the address stays
         self.assertEqual(space.destinations.get_secret(added.id), SLACK)
-        # her verified address, kept for her schedules
-        self.assertEqual(json.loads((space.root / "account.json").read_text()), {"email": "alice@example.com", "name": "Alice"})
+        # who she is, kept for her schedules
+        self.assertEqual(json.loads((space.root / "account.json").read_text()), {"uid": ALICE.uid, "email": "alice@example.com", "email_verified": True, "name": "Alice"})
         # another key: said, never a crash
         other = Spaces(Path(self.folder.name), FernetVault(Fernet.generate_key())).of(ALICE)
         self.assertRaises(Invalid, lambda: other.destinations.get_secret(added.id))

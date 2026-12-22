@@ -203,11 +203,10 @@ for (const app of API_URL ? APPS.filter((name) => name.endsWith('-sandbox')) : [
 
 // The playground page itself (served by the FastAPI server, PLAYGROUND_PATH ""), with the library of the Python
 // package, which the server serves (static_dir()): the tabs of the outputs never send (no Send…, no Open in). The demo
-// is open; Schedule needs an account: without sign-in on the server it says so. With an account (here a stand-in of
-// the Firebase SDK and of the routes of the user), it lists the outputs of the dashboard, each with a destination of
-// the user; Send and Destinations are the windows of the kit.
+// is open; Destinations needs an account: without sign-in on the server it says so. With an account (here a stand-in of
+// the Firebase SDK and of the routes of the user), Send, its Schedules and Destinations are the windows of the kit.
 if (API_URL && !SITE) {
-  await check('playground: no Send… in the tabs; Schedule and Destinations ask to sign in', async () => {
+  await check('playground: no Send… in the tabs; Destinations asks to sign in', async () => {
     const page = await context.newPage();
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
@@ -223,10 +222,7 @@ if (API_URL && !SITE) {
     assert.equal(await frame.evaluate(() => typeof window.dashboard.sendOutput), 'undefined');
     assert.equal(await panel.locator('[data-action="send"], [data-action="official-tool"]').count(), 0);
 
-    // No sign-in on this server: Schedule says so, no dialog, no Sign in in the sidebar
-    await page.locator('[data-pg="schedule"]').click();
-    await page.locator('.bic-chat-toast', { hasText: 'Sign-in is not configured on this server' }).waitFor({ timeout: 10000 });
-    assert.equal(await page.locator('.pg-form').count(), 0);
+    // No sign-in on this server: no Sign in in the sidebar
     assert.equal(await page.locator('[data-action="sign-in"]').count(), 0);
 
     // Signed out, the account menu still offers the engine, the destinations (which say sign-in is off) and the theme
@@ -251,7 +247,7 @@ if (API_URL && !SITE) {
     await page.close();
   });
 
-  await check('playground: signed in, Send and Destinations are the windows of the kit, Schedule lists the destinations of the user', async () => {
+  await check('playground: signed in, Send, its Schedules and Destinations are the windows of the kit', async () => {
     const page = await context.newPage();
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
@@ -278,20 +274,28 @@ if (API_URL && !SITE) {
     // What a dashboard gives depends on who asks: signed in, it can be sent
     await page.route('**/api/artifacts/*/versions', async (route) => {
       const answer = await (await route.fetch({ headers: { ...route.request().headers(), authorization: '' } })).json();
-      return route.fulfill({ json: { ...answer, actions: route.request().headers().authorization ? ['view', 'send'] : ['view'] } });
+      return route.fulfill({ json: { ...answer, actions: route.request().headers().authorization ? ['view', 'send', 'schedule'] : ['view'] } });
     });
     await page.route('**/api/me', (route) => { tokens.push(route.request().headers().authorization); return route.fulfill({ json: me }); });
     await page.route(/\/api\/conversations(\?.*)?$/, (route) => route.fulfill({ json: { conversations: [], next_cursor: null } }));
-    await page.route('**/api/artifacts/*/schedule', (route) => route.fulfill({ json: { schedule: null, outputs: ['email', 'teams', 'slack', 'google_chat'], destinations: [
-      { id: 'email', name: 'My email', kind: 'email', off: 'Email is off on this server' }, { id: 'd1', name: 'Sales', kind: 'slack' }] } }));
     const posted = [];
     await page.route('**/api/artifacts/*/send*', (route) => {
       tokens.push(route.request().headers().authorization);
       if (route.request().method() === 'GET') {
-        return route.fulfill({ json: { outputs: [{ name: 'email', kind: 'email' }, { name: 'slack', kind: 'slack' }], destinations: places, sends: [], person: 'ana@example.com' } });
+        return route.fulfill({ json: { outputs: [{ name: 'email', kind: 'email' }, { name: 'slack', kind: 'slack' }], destinations: places, sends: [], person: 'ana@example.com', actions: ['view', 'send', 'schedule'], directory: false } });
       }
       posted.push(JSON.parse(route.request().postData()));
       return route.fulfill({ json: { ok: true, sends: [{ at: '2026-12-22T08:00:00Z', action: 'send', person: 'ana@example.com', version: 1, output: 'slack', destination_name: 'Sales', ok: true, message: 'Sent to Slack' }] } });
+    });
+    const schedules = [];
+    await page.route('**/api/artifacts/*/schedules', (route) => {
+      tokens.push(route.request().headers().authorization);
+      if (route.request().method() === 'POST') {
+        const { every, time, timezone, version, deliveries, ...body } = JSON.parse(route.request().postData());
+        schedules.push({ id: 's1', every, time, timezone, version, on: true, weekdays: [], day: null, author: 'ana@example.com', last: null, waiting: null, next: '2026-12-23T07:00:00Z',
+          deliveries: deliveries.map((one) => ({ ...one, name: 'Sales', personal: false })), body });
+      }
+      return route.fulfill({ json: route.request().method() === 'POST' ? schedules[0] : { schedules } });
     });
     await page.goto(`${API_URL}/chat/outputs-commentary`);
     await dashboardFrame(page, 60000);
@@ -364,28 +368,16 @@ if (API_URL && !SITE) {
     await send.getByRole('button', { name: 'Send now' }).click();
     await send.getByText('✓ Sent to Slack').waitFor({ timeout: 10000 });
     assert.deepEqual(posted.map(({ deliveries, engine, profile }) => [deliveries, engine, profile]), [[[{ output: 'slack', destination: 'd1' }], engines[0].id, 'global_hq']]);
-    await page.keyboard.press('Escape');
-
-    await page.locator('[data-pg="schedule"]').click();
-    const dialog = page.locator('.pg-form');
-    await dialog.waitFor({ timeout: 10000 });
-    assert.match(await dialog.locator('h2').textContent(), /^Schedule “/);
-    const rows = dialog.locator('.pg-delivery');
-    assert.deepEqual(await rows.evaluateAll((nodes) => nodes.map((node) => node.dataset.output)), ['email', 'teams', 'slack', 'google_chat']);
-    assert.equal(await rows.nth(0).locator('select').isDisabled(), true);  // My email, off on this server
-    assert.match(await rows.nth(0).textContent(), /Email is off on this server/);
-    await dialog.locator('select[name="frequency"]').selectOption('weekly');
-    assert.equal(await dialog.locator('[data-save]').isDisabled(), true);  // no destination chosen
-    await rows.nth(2).locator('select').selectOption('d1');
-    assert.equal(await dialog.locator('[data-save]').isDisabled(), false);
+    // Its Schedules: « My email » is off on this server, so not offered; with the engine and the viewer of the page
+    await send.getByRole('tab', { name: 'Schedules' }).click();
+    await send.getByRole('button', { name: 'New schedule' }).click();
+    assert.deepEqual(await send.locator('.bic-chat-choices label').allTextContents(), ['Slack → Sales']);
+    await send.getByRole('button', { name: 'Save' }).click();
+    await send.getByText('Every day at 08:00').waitFor({ timeout: 10000 });
+    assert.deepEqual(schedules.map(({ deliveries, body }) => [deliveries[0].destination, body.engine, body.profile]), [['d1', engines[0].id, 'global_hq']]);
     assert.ok(tokens.length >= 2 && tokens.every((token) => token === 'Bearer fake-token'));
-    // Destinations from the dialog, then the dialog again
-    await dialog.locator('[data-my-destinations]').click();
-    await window.waitFor({ timeout: 10000 });
     await page.keyboard.press('Escape');
-    await dialog.locator('h2', { hasText: 'Schedule' }).waitFor({ timeout: 10000 });
-    await dialog.locator('[data-close]', { hasText: 'Cancel' }).click();
-    assert.equal(await dialog.count(), 0);
+    assert.equal(await page.locator('[data-pg="schedule"]').count(), 0);
     assert.deepEqual(page.problems, []);
     await page.close();
   });

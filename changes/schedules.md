@@ -11,6 +11,8 @@
   whoever has the action `email_list`; `Policy.validate_recipients(person, emails)` refuses some.
 - `GET api/artifacts?output=teams&destination=<id>`, `client.artifacts.list({ output, destination })` and
   `ArtifactAccess.list(output=, destination=)`: the artifacts with an output, those scheduled to a destination.
+- The playground schedules with it: several schedules per dashboard, at a time and on days you choose. The schedules made
+  there before are to be made again.
 
 ### Changed: the level `edit` may schedule
 

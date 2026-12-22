@@ -270,7 +270,7 @@ export function mountDialogs(root, { client, texts, fill, icon, lang, body, onVe
       const zone = one.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
       const zones = `bic-zones-${people}`;
       const had = (choice) => (one.deliveries || []).some((item) => item.output === choice.output && (item.emails ? !choice.destination : item.destination === choice.destination && (!item.personal || one.author === known.person)));
-      const emails = [...new Set((one.deliveries || []).flatMap((item) => item.emails || []))].join(', ');
+      const emails = Array.from(new Set((one.deliveries || []).flatMap((item) => item.emails || []))).join(', ');
       return `<form data-form="schedule">
         <label class="wide">${escapeHtml(texts.scheduleEvery)}<select name="every">${[['day', texts.everyDay], ['week', texts.everyWeek], ['month', texts.everyMonth]].map(([value, text]) => `<option value="${value}" ${one.every === value ? 'selected' : ''}>${escapeHtml(text)}</option>`).join('')}</select></label>
         <fieldset class="wide bic-chat-days" data-every="week">${[1, 2, 3, 4, 5, 6, 7].map((day) => `<label title="${escapeHtml(weekday(day, 'long'))}"><input type="checkbox" name="weekday" value="${day}" aria-label="${escapeHtml(weekday(day, 'long'))}" ${(one.weekdays?.length ? one.weekdays : [1]).includes(day) ? 'checked' : ''}><span>${escapeHtml(weekday(day, 'short'))}</span></label>`).join('')}</fieldset>
@@ -285,7 +285,7 @@ export function mountDialogs(root, { client, texts, fill, icon, lang, body, onVe
       </form>`;
     }
 
-    const chosenPlans = (written) => [...written.querySelectorAll('[name="choice"]:checked')].map((box) => choices[Number(box.value)]);
+    const chosenPlans = (written) => Array.from(written.querySelectorAll('[name="choice"]:checked')).map((box) => choices[Number(box.value)]);
     function markPlanForm() {
       const written = plans.querySelector('form');
       for (const part of written.querySelectorAll('[data-every]')) { part.hidden = part.dataset.every !== written.every.value; }
@@ -313,7 +313,7 @@ export function mountDialogs(root, { client, texts, fill, icon, lang, body, onVe
       const { every, day, time, timezone, emails } = written;
       const schedule = {
         ...(editing.id ? { id: editing.id } : {}), version, every: every.value, time: time.value, timezone: timezone.value.trim(),
-        ...(every.value === 'week' ? { weekdays: [...written.querySelectorAll('[name="weekday"]:checked')].map((box) => Number(box.value)) } : {}),
+        ...(every.value === 'week' ? { weekdays: Array.from(written.querySelectorAll('[name="weekday"]:checked')).map((box) => Number(box.value)) } : {}),
         ...(every.value === 'month' ? { day: Number(day.value) } : {}),
         deliveries: chosenPlans(written).map((choice) => ({ output: choice.output, ...(choice.destination ? { destination: choice.destination } : { emails: emailsOf(emails) }) })),
       };

@@ -102,6 +102,8 @@ class Caller:
     destinations: DestinationStore | None = None     # the webhooks people add and share
     personal_destinations: tuple[PersonalDestination, ...] = ()      # « My email », « Me on Teams »
     sends: SendLog | None = None         # what was sent
+    schedules: ScheduleStore | None = None           # what is sent by itself, and when
+    email_list: Callable[[list[str]], Channel] | None = None         # the email to addresses typed by the person
     context: Any = None                  # anything of yours, for your tools: the library never reads it
 # bi_components.mcp
 @dataclass(frozen=True)
@@ -286,14 +288,17 @@ Each route is a contract: a page of yours, or a route of yours in place of one o
 | `PUT api/conversations/{id}` | `{contract, title, messages, history, model, metadata}`, as the page holds it, at each question and after its answer (`metadata` optional, `{}` by default) | `{id, title, updated_at}`: the same id replaces it, its artifacts linked from their parts |
 | `PATCH api/conversations/{id}` | `{title}`, `{metadata}` or both | `{id, title, updated_at}` |
 | `DELETE api/conversations/{id}` | | `{deleted: true}` |
-| `GET api/artifacts?limit=&cursor=` | | `{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}`: each with its `outline` and `outputs`, and the conversation of the caller that holds it |
-| `GET api/artifacts/{id}?version=` | | `{id, version, title, html, owner, author, created_at, versions, actions, conversation}`: its last version or the one asked; `versions`, who saved each and when, the first first (`[{version, author, created_at}]`), its `version` what `?version=` takes; `actions`, what the caller may do with it ([policy](artifacts.md#policy)); `conversation`, the most recent conversation of the caller that holds it (`{id, title}`, or null): **Show conversation** of the artifact alone |
-| `GET api/artifacts/{id}/versions` | | `{id, versions, actions}`, as above, without its HTML |
+| `GET api/artifacts?limit=&cursor=&output=&destination=` | | Those with an output (`teams`), those scheduled to a destination (its id): `{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}`: each with its `outline` and `outputs`, and the conversation of the caller that holds it |
+| `GET api/artifacts/{id}?version=` | | `{id, version, title, html, owner, author, created_at, versions, actions, waiting, conversation}`: its last version or the one asked; `versions`, who saved each and when, the first first (`[{version, author, created_at}]`), its `version` what `?version=` takes; `actions`, what the caller may do with it ([policy](artifacts.md#policy)); `waiting`, the schedules that do not send its latest version, of someone else (`[{id, author, destinations, may_confirm}]`); `conversation`, the most recent conversation of the caller that holds it (`{id, title}`, or null): **Show conversation** of the artifact alone |
+| `GET api/artifacts/{id}/versions` | | `{id, versions, actions, waiting}`, as above, without its HTML |
 | `POST api/artifacts/{id}/versions` | `{version, expected_version}` | That version saved again, as a new one (**Restore**): the same answer. 409 when `expected_version` is not the latest, `{detail, latest: {version, author, created_at}}` |
 | `GET api/artifacts/{id}/sharing`, `GET api/skills/{id}/sharing`, `GET api/destinations/{id}/sharing` | | `{owner, shares: [{principal, level, label, kind}], levels: [{id, label}], directory, actions}`; `directory`: true when the policy has one. 403 without the action `share` |
 | `POST`, `DELETE` and `PUT` of the same | `{principal, level}`; `?principal=`; `{owner}` | Shared at that level, not any more, transferred: the same answer (only `actions` when the caller may no longer share it). 400 with the message of the policy |
-| `GET api/artifacts/{id}/send?version=` | | `{outputs: [{name, kind}], destinations, sends, person}`: what may be sent and where, and what was (`sends` null without a log). 403 without the action `send` |
-| `POST api/artifacts/{id}/send` | `{version, deliveries: [{output, destination}], test}`, and the `body` of the page | `{ok, sends: [SendRecord]}`, sent now with the rights of the caller, rendered with `render_options`. 400 with what is refused, 429 with the message of `Policy.check_quota` |
+| `GET api/artifacts/{id}/send?version=` | | `{outputs: [{name, kind}], destinations, sends, person, actions, directory}`: what may be sent and where, and what was (`sends` null without a log). 403 without the action `send` or `schedule` |
+| `POST api/artifacts/{id}/send` | `{version, deliveries: [{output, destination} or {output, emails}], test}`, and the `body` of the page | `{ok, sends: [SendRecord]}`, sent now with the rights of the caller, rendered with `render_options`. 400 with what is refused, 429 with the message of `Policy.check_quota` |
+| `GET api/artifacts/{id}/schedules` | | `{schedules: [{id, version, author, every, weekdays, day, time, timezone, deliveries, on, next, last, waiting}]}`: `version`, the one sent; `next`, in UTC; `waiting`, a version of someone else, or null. 403 without the action `schedule` |
+| `POST api/artifacts/{id}/schedules` | `{version, every, weekdays, day, time, timezone, deliveries}`, with `id` to change one, and the `body` of the page | The schedule: the caller confirms `version` and becomes its author. 400 with what is refused, 429 with the message of `Policy.check_quota` |
+| `PATCH`, `DELETE api/schedules/{id}` | `{on}` to suspend it or enable it again, or `{version}` to send that one from now on | The schedule, or `{deleted: true}` |
 | `GET api/destinations` | | `{destinations: [{id, name, kind, label, address, owner, level, actions, outputs, personal, off}], may_add, kinds: [{id, label}]}`, empty when the host keeps none; `address` masked |
 | `POST api/destinations`, `PATCH`, `DELETE api/destinations/{id}` | `{name, kind, url}`; `{name}`, `{url}` or both | The destination, as above, or `{deleted: true}`. 400 with the message of `Policy.validate_destination` |
 | `POST api/destinations/{id}/test` | | `{ok, message}`: a sample sent to it |

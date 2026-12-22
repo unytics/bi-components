@@ -188,7 +188,7 @@
   .pg-modal[data-slot="how"] .pg-dialog { width: 100%; max-height: 85vh; overflow: auto; border-radius: 14px 14px 0 0; }
 }
 
-/* The dialog of Schedule (the header of the panel): a few fields, Send now and Save, the answer of the server under them */
+/* The dialogs of the page: a few fields, their buttons */
 .pg button.pg-primary { border: 0; background: var(--ink); color: var(--bg); cursor: pointer; }
 .pg button.pg-primary:hover { background: #2b2a27; }
 .pg button.pg-primary:disabled { opacity: .45; cursor: not-allowed; }
@@ -197,13 +197,6 @@
 .pg-form input:focus-visible, .pg-form select:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .pg-form .pg-field { display: grid; gap: 6px; margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .pg-form .pg-hint { font-size: 12.5px; line-height: 1.5; color: var(--muted); margin: 0 0 8px; }
-.pg-form .pg-result { font-size: 13.5px; margin: 8px 0 0; }
-.pg-form .pg-result:empty { display: none; }
-.pg-form .pg-result[data-level="error"] { color: #b42318; }
-.pg-form .pg-result[data-level="ok"] { color: #107c10; }
-.pg-form .pg-delivery { margin: 0 0 4px; }
-.pg-form .pg-delivery .pg-field { margin: 0 0 6px; }
-.pg-form .pg-delivery select:disabled { opacity: .55; }
 .pg-form .pg-hint:empty { display: none; }
 .pg-form .pg-hint[data-level="ok"] { color: #107c10; }
 .pg-form .pg-hint[data-level="error"] { color: #b42318; }
@@ -235,10 +228,9 @@
 .pg-sign-in .pg-fine { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); text-align: center; }
 .pg-sign-in .pg-fine a { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
 .pg-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* Schedule: Destinations as a link */
+/* A button that reads as a link */
 .pg button.pg-link { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
 .pg button.pg-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
-.pg-form .pg-delivery select, .pg-form select[name="frequency"] { min-height: 44px; font-size: 16px; }
 @media (max-width: 600px) {
   .pg-modal[data-slot="form"]:has(.pg-sign-in-dialog) { align-items: end; padding: 0; }
   .pg-modal[data-slot="form"]:has(.pg-form:not(.pg-wide)) { align-items: end; padding: 0; }

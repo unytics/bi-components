@@ -24,8 +24,8 @@ COPY packages/ packages/
 COPY src/ src/
 RUN npm run build
 # The renderer of the outputs, as the platform wheel of the package carries it (scripts/build_renderer.mjs --sea):
-# this Node with the bundle inside, one executable. The schedules and "Send now" of the playground render the
-# dashboards on the server with it (Artifact.render, in sending.py); no Node in the image below.
+# this Node with the bundle inside, one executable. The sends of the playground render the
+# dashboards on the server with it (Artifact.render); no Node in the image below.
 COPY bin/ bin/
 RUN node scripts/build_renderer.mjs --sea
 

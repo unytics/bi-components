@@ -146,7 +146,7 @@ class ArtifactStore:
 ``` python
 # bi_components
 class Policy:                              # Caller(policy=MyPolicy()); every method has a default
-    artifact_levels = (Level("edit", "Editor", ("view", "edit", "restore", "send")), Level("read", "Reader", ("view",)))
+    artifact_levels = (Level("edit", "Editor", ("view", "edit", "restore", "send", "schedule")), Level("read", "Reader", ("view",)))
     skill_levels = (Level("edit", "Editor", ("view", "edit")), Level("read", "Reader", ("view",)))
     def actions(self, person: Caller, obj) -> Iterable[str]
     def validate_share(self, person, obj, principal, level) -> None     # raise Invalid; level None: a transfer
@@ -154,11 +154,12 @@ class Policy:                              # Caller(policy=MyPolicy()); every me
     destination_levels = (Level("use", "User", ("use",)),)
     def may_add_destination(self, person) -> bool                       # by default, whoever is signed in
     def validate_destination(self, person, kind, url) -> None           # raise Invalid
-    def check_quota(self, person, action, count) -> None                # "send" or "test"; raise QuotaExceeded
+    def validate_recipients(self, person, emails) -> None               # raise Invalid; the addresses typed by a person
+    def check_quota(self, person, action, count) -> None                # "send", "test", "schedule" (a new one), "scheduled_send"
     def directory(self, person, query) -> list[dict]                    # [{"id", "label", "kind": "user" | "group"}]
 
 class ArtifactAccess:                      # ArtifactAccess(caller): the artifacts as this person sees them
-    def list(self, *, limit=None, cursor=None) -> Page[ArtifactSummary]
+    def list(self, *, limit=None, cursor=None, output=None, destination=None) -> Page[ArtifactSummary]
     def get(self, artifact_id, version=None) -> Artifact
     def summary(self, artifact_id) -> ArtifactSummary                   # with its actions
     def history(self, artifact_id) -> list[dict]
@@ -185,10 +186,11 @@ class CompanyPolicy(Policy):
 Caller(rights=rights, user="ana@example.com", groups=("sales",), policy=CompanyPolicy(), artifacts=shared_store)
 ```
 
-The library does the mechanism, the host decides. An artifact or a [skill](skills.md) has one owner, who saved it first, and shares: a `principal` (the `user` of a person or one of their `groups`) at a level. The policy answers what a person may do with it, among `view`, `edit`, `restore`, `send`, `delete`, `share` and `transfer` for an artifact, and the same without `restore` for a skill. By default, the owner may do everything, a person it is shared with what their level says, and nobody else anything. An object with no owner, saved with nobody signed in, is everyone's to change.
+The library does the mechanism, the host decides. An artifact or a [skill](skills.md) has one owner, who saved it first, and shares: a `principal` (the `user` of a person or one of their `groups`) at a level. The policy answers what a person may do with it, among `view`, `edit`, `restore`, `send`, `schedule`, `email_list`, `delete`, `share` and `transfer` for an artifact, and `view`, `edit`, `delete`, `share` and `transfer` for a skill. By default, the owner may do everything, a person it is shared with what their level says, and nobody else anything. An object with no owner, saved with nobody signed in, is everyone's to change.
 
 - **Everything goes through it**: the tools `save_artifact`, `get_skill` and `save_skill`, and the [routes](conversation.md#routes) of the chat kit. Use `ArtifactAccess(caller)` and `SkillAccess(caller)` in the pages and the routes of yours. Without `view`, an object does not exist for the person (`NotFound`); another missing action raises `Forbidden`. The primitives of a store check nothing.
 - **What cannot be done is not offered**: `share` and `transfer` need a store that keeps the sharing, `edit`, `restore`, `delete`, `share` and `transfer` one that can be written there (`writable(id)`), whatever the policy answers.
+- **`list` filters**: `output="teams"`, the artifacts with that output; `destination=id`, those one of its [schedules](#schedules) goes to.
 - **The levels are yours**: their ids, their labels in your language, their actions. A share at a level you no longer declare gives nothing.
 - **A refusal is a message**: raise `Invalid` or `Forbidden` with the text to show; the page writes it under the field.
 - **A transfer** makes someone else the owner of every version; the former owner keeps the first level.
@@ -247,7 +249,53 @@ A dashboard goes from the page to a channel of [`bi_components.channels`](output
 - **A send** renders the artifact once, with the rights of the person who sends, then posts each output to its destination: `[{"output": "teams", "destination": id}]`. A channel takes its own card; an email takes the email, the Excel file and the images. What is refused is refused before anything is rendered; an output that cannot be rendered is not sent, and does not stop the others.
 - **A test** goes to a personal destination.
 - **The log** keeps each send once done, the refusals of a channel too, by the name of the destination.
-- Without a store and without a personal destination, the page shows nothing of this.
+- **An email to a list of addresses**, for whoever has the action `email_list` (the owner, by default): `Caller(email_list=lambda emails: SmtpEmail("smtp.example.com", "bi@example.com", emails))` makes the channel, `Policy.validate_recipients` refuses an address, and `Policy.directory` completes what is typed. Its delivery is `{"output": "email", "emails": ["ana@example.com"]}`, 50 addresses at most. The log says how many, not which.
+- Without a store, a personal destination and `email_list`, the page shows nothing of this.
+
+### Schedules { #schedules }
+
+``` python
+# bi_components
+class ScheduleStore:                       # FileSystemScheduleStore(root), MemoryScheduleStore()
+    def list(self, artifact_id=None) -> list[Schedule]
+    def get(self, schedule_id) -> Schedule | None
+    def save(self, schedule) -> Schedule
+    def delete(self, schedule_id) -> bool
+    def due(self, now=None) -> list[Schedule]
+    # the extension points: read, ids, write, remove, record(id, last), claim(id, occurrence) -> bool
+Schedule: id, artifact, version, author, deliveries, every ("day", "week", "month"), weekdays (1 Monday to 7), day (1 to 28), time, timezone, on, last
+    def cron(self) -> tuple[str, str]      # ("0 8 * * 1,3", "Europe/Paris")
+    def next(self, now=None), def due(self, now=None) -> str | None     # an occurrence, in UTC
+
+ScheduleAccess(caller)                     # as this person sees them: list, get, save, turn, confirm, delete, may_confirm
+run_due_schedules(engine, schedules, caller_of, *, now=None, render_options=None) -> list[ScheduleRun]    # schedule, sends, error
+run_schedule(schedule_id, engine, schedules, caller_of, *, now=None, render_options=None) -> list[SendRecord]
+```
+
+``` python
+schedules = FileSystemScheduleStore("data/schedules")        # Caller(..., schedules=schedules)
+
+def caller_of(schedule):                                     # its author, as they are now
+    user = directory.get(schedule.author)
+    if user is None:
+        raise NotFound("this person has left")
+    return caller_for(user)                                  # the Caller your routes make for them
+
+for run in run_due_schedules(engine, schedules, caller_of):  # every 5 minutes: cron, Cloud Scheduler
+    if run.error:
+        alert(run.schedule.id, run.error.code, str(run.error))
+```
+
+**Schedules**, a tab of **Send**, says when, in which time zone, and what goes where. The library keeps them and sends; your scheduler calls it.
+
+- **A schedule sends a version**: the one confirmed by whoever saved it last, its `author`. A later version of theirs is followed. One of someone else is not sent: the frame says so, and whoever may `schedule` the artifact and use every destination confirms it, and becomes the author. A destination personal to the author is theirs only.
+- **With the rights of the author**, as they are at each run: `caller_of(schedule)` returns their `Caller`, with the same stores and policy as a request.
+- **Once**: `claim(id, occurrence)` takes an occurrence before it is sent, by a conditional write (`INSERT` on a unique key, an object created only if it is absent). Two schedulers never send it twice; a run cut in the middle is not sent again.
+- **Late**: an occurrence missed for more than 24 hours is not sent.
+- **What fails** is a [`ScheduleError`](errors.md), raised by `run_schedule` once the other outputs are sent. It is kept in `Schedule.last`, which the page shows.
+- **A scheduler per schedule** instead: `cron()` gives its expression and time zone; the job calls `run_schedule`. Override `write` and `remove` of the store to make and delete the job.
+- `check_quota` is asked for `"schedule"` when one is made, and `"scheduled_send"` at each run.
+- The time zones are those of the system: on a server without them (Windows, a slim image), install `tzdata`.
 
 A store of yours writes `read(id)`, `ids()`, `write(destination, secret)`, `remove(id)` and `get_secret(id)`, and to share them `read_sharing(id)` and `write_sharing(id, sharing)`. `Destination.to_dict()` and `SendRecord.to_dict()` carry `contract`.
 

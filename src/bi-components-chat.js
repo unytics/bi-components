@@ -1035,7 +1035,7 @@ export function createChat(root, settings = {}) {
     if (!waiting.length) { place.innerHTML = ''; return; }
     const confirmable = waiting.filter((one) => one.may_confirm);
     const places = new Set((confirmable.length ? confirmable : waiting).flatMap((one) => one.destinations));
-    place.innerHTML = `<span><b>${escapeHtml(fill(texts.scheduleWaiting, { name: latest.author || texts.someone }))}</b> <small>${escapeHtml(fill(texts.scheduleWaitingTo, { destinations: [...places].join(', ') }))}</small></span>${
+    place.innerHTML = `<span><b>${escapeHtml(fill(texts.scheduleWaiting, { name: latest.author || texts.someone }))}</b> <small>${escapeHtml(fill(texts.scheduleWaitingTo, { destinations: Array.from(places).join(', ') }))}</small></span>${
       confirmable.length ? `<button type="button" class="bic-chat-plain" data-action="confirm-schedules">${escapeHtml(texts.scheduleConfirm)}</button>` : ''}`;
   }
   async function confirmSchedules() {
