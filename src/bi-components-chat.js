@@ -216,6 +216,11 @@ export async function readAnswer(response, onEvent = () => {}, texts = {}) {
 export const TEXTS = Object.freeze({
   title: 'New chat',
   placeholder: 'Reply...',
+  // The page of a new conversation
+  greeting: 'What would you like to know?',
+  newPlaceholder: 'Ask a question about your data...',   // your `placeholder` when you give only that one
+  recentArtifacts: 'Recent artifacts',
+  viewArtifacts: 'View all',
   newChat: 'New chat',
   send: 'Send',
   status: '',
@@ -647,6 +652,8 @@ const thinkingHtml = (text, label) =>
 //     sidebar and `save` }): the conversations an address names that are not all on the server of the kit;
 //   - save: whether each conversation is saved when a question is asked and after its answer (the server, or the browser when it keeps none):
 //     with the sidebar by default;
+//   - recentArtifacts: false for no card of the recent artifacts on the page of a new conversation (its greeting is
+//     texts.greeting); onViewArtifacts(): shows your page of the artifacts, behind View all;
 //   - onSubmit(question): false to keep the question (a dialog of your own); onNewChat() (in place of a new chat),
 //     onAnswer(conversation, message),
 //     onSave(conversation) (it is saved), onOpen(conversation) (never for the empty conversation of the start, never
@@ -667,7 +674,11 @@ export function createChat(root, settings = {}) {
   if (settings.sidebar && typeof settings.sidebar === 'object' && 'storageKey' in settings.sidebar) {
     throw new TypeError(`createChat: sidebar.storageKey is gone: give storageKey: 'my-prefix' beside the other settings, the prefix of every key of the kit in localStorage (the conversations kept in the browser are then under my-prefix-conversations; bic-chat-conversations by default).`);
   }
+  if (settings.onViewArtifacts !== undefined && typeof settings.onViewArtifacts !== 'function') {
+    throw new TypeError('createChat: onViewArtifacts is a function onViewArtifacts(): shows your page of the artifacts');
+  }
   const texts = { ...TEXTS, ...settings.texts };
+  if (settings.texts?.placeholder !== undefined && settings.texts.newPlaceholder === undefined) { texts.newPlaceholder = texts.placeholder; }
   const view = root.ownerDocument.defaultView;
   const narrowQuery = view.matchMedia(settings.narrow || '(max-width: 920px)');
   const narrow = () => narrowQuery.matches;
@@ -794,6 +805,7 @@ export function createChat(root, settings = {}) {
     <bi-panel-actions><button type="button" data-action="open-panel" hidden>${icon('dashboard')}${escapeHtml(texts.dashboard)}</button></bi-panel-actions>
   </bi-panel-header>
   <div class="bic-chat-scroll"><bi-conversation class="bic-chat-thread"></bi-conversation></div>
+  <h2 class="bic-chat-greeting">${icon('dashboard', 30)}<span>${escapeHtml(texts.greeting)}</span></h2>
   <div class="bic-chat-composer-wrap">
     <form class="bic-chat-composer">
       <textarea rows="1" placeholder="${escapeHtml(texts.placeholder)}" aria-label="${escapeHtml(texts.placeholder.replace(/[.…]+$/, ''))}"></textarea>
@@ -805,6 +817,10 @@ export function createChat(root, settings = {}) {
     </form>
     <p class="bic-chat-note">${settings.note ?? escapeHtml(texts.note)}</p>
   </div>
+  <section class="bic-chat-recent" aria-label="${escapeHtml(texts.recentArtifacts)}" hidden>
+    <header><h3>${escapeHtml(texts.recentArtifacts)}</h3>${settings.onViewArtifacts ? `<button type="button" data-action="view-artifacts">${escapeHtml(texts.viewArtifacts)}</button>` : ''}</header>
+    <ul class="bic-cards" role="list"></ul>
+  </section>
 </main>
 <bi-artifact-panel role="region" aria-label="${escapeHtml(texts.dashboard)}"></bi-artifact-panel>
 <section class="bic-chat-skill" aria-label="${escapeHtml(texts.skill)}" hidden>
@@ -1204,6 +1220,45 @@ export function createChat(root, settings = {}) {
     return live;
   }
 
+  // The page of a new conversation: the greeting, the composer in the middle, the recent artifacts under it; from its
+  // first question, the thread. Never while the page reads what its address names
+  function markNew() {
+    const empty = !chat.conversation.messages.length && (shown || !routing);
+    root.toggleAttribute('data-new', empty);
+    input.placeholder = empty ? texts.newPlaceholder : texts.placeholder;
+    return empty;
+  }
+
+  // The most recent artifacts, a card each: those of the list of the sidebar, else asked to the server. None, or a
+  // server that keeps none: nothing is shown
+  const RECENT = 3;
+  let recentAsked = 0;
+  let recentNone = settings.recentArtifacts === false || !client;   // or a server that keeps no artifact: asked once
+  async function loadRecent() {
+    if (recentNone) { return; }
+    const ticket = ++recentAsked;
+    const items = sidebar ? sidebar.artifacts() : await client.artifacts.list({ limit: RECENT }).then((page) => page.artifacts || [], (error) => {
+      recentNone = error.status === 404;
+      return [];
+    });
+    if (ticket === recentAsked) { renderRecent(items); }
+  }
+
+  function renderRecent(items) {
+    const section = $('.bic-chat-recent');
+    const recent = settings.recentArtifacts === false ? [] : items.slice(0, RECENT);
+    section.hidden = !recent.length;
+    section.querySelector('ul').innerHTML = recent.map((item) => artifactCardHtml(item, { action: 'open-recent-artifact', details: [ago(item.updated_at || item.created_at)], texts })).join('');
+  }
+
+  // How long ago, in the language of the page: "17 hr. ago"
+  function ago(date) {
+    const seconds = (new Date(date).getTime() - Date.now()) / 1000;
+    if (!date || Number.isNaN(seconds)) { return ''; }
+    const [unit, size] = [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60]].find(([, length]) => Math.abs(seconds) >= length) || ['minute', 60];
+    return new Intl.RelativeTimeFormat(lang, { numeric: 'auto', style: 'short' }).format(Math.trunc(seconds / size), unit);
+  }
+
   function renderThread() {
     chat.visuals.forEach((visual) => visual.destroy());
     chat.visuals = [];
@@ -1219,6 +1274,7 @@ export function createChat(root, settings = {}) {
     }
     thread.replaceChildren(...elements);
     elements.forEach((element) => element.mountVisuals?.());
+    if (markNew()) { loadRecent(); }
   }
 
   // The card of the dashboard on screen
@@ -1602,6 +1658,7 @@ export function createChat(root, settings = {}) {
     pending.live = liveAnswer(conversation);
     pending.parts = pending.live.parts;   // the dashboards it saved are in the panel at once (artifactsOf)
     conversation.messages.push({ role: 'user', text: question }, pending);
+    markNew();
     known.set(conversation.id, conversation);
     // Its own address as soon as it is asked, before the first word of the answer: `new` leaves the history
     if (shown && !page) {
@@ -2146,6 +2203,8 @@ export function createChat(root, settings = {}) {
         }
         if (error.status === 404) {
           part(`[data-section="${name}"]`).hidden = true;
+          list.items = [];
+          if (name === 'artifacts') { renderRecent([]); }
           return null;
         }
         list.items = [];
@@ -2154,6 +2213,7 @@ export function createChat(root, settings = {}) {
           ? ` <button type="button" class="bic-chat-plain" data-action="clear-browser">${escapeHtml(texts.delete)}</button>` : '');
       }
       render(name);
+      if (name === 'artifacts') { renderRecent(list.items); }
       return null;
     }
 
@@ -2265,6 +2325,7 @@ export function createChat(root, settings = {}) {
         }
       },
       mark,
+      artifacts: () => lists.artifacts.items,
       skillDeleted(id) {
         lists.skills.items = lists.skills.items.filter((item) => item.id !== id);
         render('skills');
@@ -2295,6 +2356,8 @@ export function createChat(root, settings = {}) {
     'delete-skill': () => askDeleteSkill(true),
     'cancel-delete-skill': () => askDeleteSkill(false),
     'confirm-delete-skill': deleteSkill,
+    'open-recent-artifact': (target) => showArtifact(target.dataset.id).catch((error) => toast(error.message || texts.failed)),
+    'view-artifacts': () => settings.onViewArtifacts(),
     stop: () => chat.stop?.(),
     'copy-message': (target) => {
       const message = chat.conversation.messages[Number(target.dataset.number)];

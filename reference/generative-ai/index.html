@@ -5140,6 +5140,10 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 <td>A conversation is shown, never during <code>createChat</code>, nor for the new one it starts with (the start is <code>chat.ready</code>); <strong>New chat</strong> was asked (given, it replaces the new chat of the kit: yours calls <code>chat.open</code>).</td>
 </tr>
 <tr>
+<td><code>recentArtifacts</code>, <code>onViewArtifacts()</code></td>
+<td>The page of a new conversation: a greeting (<code>texts.greeting</code>), the composer in the middle and the three most recent artifacts of the person (<code>GET &lt;api&gt;/artifacts</code>), each opened alone. <code>recentArtifacts: false</code>: no card. <code>onViewArtifacts</code>: shows your page of the artifacts, behind <strong>View all</strong>, which is there with it only. From the first question, the thread takes its place.</td>
+</tr>
+<tr>
 <td><code>onWide(wide)</code>, <code>onView(id)</code></td>
 <td>The dashboard alone, or not; the view of the panel (<code>preview</code>, <code>code</code>).</td>
 </tr>
@@ -5427,7 +5431,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 <tbody>
 <tr>
 <td>The thread and the composer</td>
-<td><code>title</code> (a new conversation), <code>placeholder</code>, <code>send</code>, <code>stop</code>, <code>stopped</code>, <code>copy</code>, <code>copied</code>, <code>noCopy</code>, <code>retry</code>, <code>answering</code>, <code>thinking</code>, <code>thought</code>, <code>call</code>, <code>calls</code>, <code>refused</code>, <code>visual</code> (the title of a frame), <code>card</code>, <code>open</code>, <code>version</code>, <code>model</code>, <code>status</code>, <code>note</code>, <code>offline</code></td>
+<td><code>title</code> (a new conversation), <code>greeting</code>, <code>newPlaceholder</code> (a new conversation; your <code>placeholder</code> when you give only that one), <code>recentArtifacts</code>, <code>viewArtifacts</code>, <code>placeholder</code>, <code>send</code>, <code>stop</code>, <code>stopped</code>, <code>copy</code>, <code>copied</code>, <code>noCopy</code>, <code>retry</code>, <code>answering</code>, <code>thinking</code>, <code>thought</code>, <code>call</code>, <code>calls</code>, <code>refused</code>, <code>visual</code> (the title of a frame), <code>card</code>, <code>open</code>, <code>version</code>, <code>model</code>, <code>status</code>, <code>note</code>, <code>offline</code></td>
 </tr>
 <tr>
 <td>The errors</td>

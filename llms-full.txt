@@ -10572,6 +10572,7 @@ All optional.
 | `onSubmit(question)` | Before a question is sent: `false` keeps it in the composer (a dialog of yours, a sign-in). |
 | `onAnswer(conversation, message)`, `onSave(conversation)` | An answer came (or an error, or Stop); the conversation was saved (on the server or in the browser): your list shows it. |
 | `onOpen(conversation)`, `onNewChat()` | A conversation is shown, never during `createChat`, nor for the new one it starts with (the start is `chat.ready`); **New chat** was asked (given, it replaces the new chat of the kit: yours calls `chat.open`). |
+| `recentArtifacts`, `onViewArtifacts()` | The page of a new conversation: a greeting (`texts.greeting`), the composer in the middle and the three most recent artifacts of the person (`GET <api>/artifacts`), each opened alone. `recentArtifacts: false`: no card. `onViewArtifacts`: shows your page of the artifacts, behind **View all**, which is there with it only. From the first question, the thread takes its place. |
 | `onWide(wide)`, `onView(id)` | The dashboard alone, or not; the view of the panel (`preview`, `code`). |
 
 `labels` is gone: `createChat` refuses it, with where its words go (`texts`).
@@ -10668,7 +10669,7 @@ The other pages of a shell read the same texts and conversations as the thread:
 
 | Where | Keys |
 |---|---|
-| The thread and the composer | `title` (a new conversation), `placeholder`, `send`, `stop`, `stopped`, `copy`, `copied`, `noCopy`, `retry`, `answering`, `thinking`, `thought`, `call`, `calls`, `refused`, `visual` (the title of a frame), `card`, `open`, `version`, `model`, `status`, `note`, `offline` |
+| The thread and the composer | `title` (a new conversation), `greeting`, `newPlaceholder` (a new conversation; your `placeholder` when you give only that one), `recentArtifacts`, `viewArtifacts`, `placeholder`, `send`, `stop`, `stopped`, `copy`, `copied`, `noCopy`, `retry`, `answering`, `thinking`, `thought`, `call`, `calls`, `refused`, `visual` (the title of a frame), `card`, `open`, `version`, `model`, `status`, `note`, `offline` |
 | The errors | `noAnswer`, `interrupted`, `failed`, `cutShort`, `noModel`, `serverError`, `notSaved`, `loadFailed`, `missing` |
 | The addresses | `unavailable` (an unknown conversation), `artifactGone`, `artifactGoneText` (an unknown artifact of a conversation), `notFound`, `notFoundText` (an unknown artifact alone) |
 | The panel | `dashboard`, `view`, `preview`, `code`, `previous`, `next`, `empty`, `emptyText`, `codeText`, `of`, `back`, `backTitle`, `backPage`, `expand`, `expandTitle`, `shrink`, `shrinkTitle`, `close` |
