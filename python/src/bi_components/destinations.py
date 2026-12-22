@@ -21,6 +21,7 @@ import json
 import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
+from email.message import EmailMessage
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Protocol
 
@@ -404,7 +405,11 @@ class DestinationAccess(_Access):
 def _sample(kind: str) -> Any:
     text = "This is a test: this destination works."
     if kind == "email":
-        return EmailOutput(name="email", subject="Test", preheader=None, html=f"<p>{text}</p>", text=text, images=[], attachments=[], eml=b"")
+        message = EmailMessage()
+        message["Subject"] = "Test"
+        message.set_content(text)
+        message.add_alternative(f"<p>{text}</p>", subtype="html")
+        return EmailOutput(name="email", subject="Test", preheader=None, html=f"<p>{text}</p>", text=text, images=[], attachments=[], eml=bytes(message))
     payload = {
         "slack": {"text": text},
         "google_chat": {"text": text},

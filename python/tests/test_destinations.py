@@ -112,6 +112,19 @@ class StoreTest(unittest.TestCase):
         self.assertRaises(Forbidden, lambda: bob.add("X", "slack", SLACK))
         self.assertEqual(store.list(), [])
 
+    def test_the_sample_of_an_email_has_a_subject_and_a_text(self):
+        from unittest import mock
+
+        from bi_components.channels import SmtpEmail
+
+        with mock.patch("smtplib.SMTP") as smtp:
+            access = DestinationAccess(Caller(rights=None, user="ana@example.com", personal_destinations=[
+                PersonalDestination("email", "My email", lambda: SmtpEmail("smtp.example.com", "bi@example.com", "ana@example.com"), kind="email")]))
+            self.assertTrue(access.test("email").ok, access.test("email"))
+        message = next(call.args[0] for call in smtp.mock_calls if call[0].endswith("send_message"))
+        self.assertEqual((message["Subject"], message["To"]), ("Test", "ana@example.com"))
+        self.assertIn("this destination works", message.as_string())
+
     def test_a_personal_destination_does_not_change(self):
         mine = Mine()
         access = DestinationAccess(Caller(rights=None, user="ana", personal_destinations=[
