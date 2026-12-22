@@ -17,6 +17,7 @@ class ArtifactError(BIComponentsError, ValueError)     # a refused artifact: an 
 class SkillError(BIComponentsError, ValueError)        # a refused skill: its front matter, its name, a save refused
 class Forbidden(ArtifactError, SkillError)             # status 403: an object the person may not write, an action not given
 class NotFound(ArtifactError, SkillError)              # status 404: no such artifact or skill, for this person
+class QuotaExceeded(ArtifactError)                     # status 429: Policy.check_quota refuses a send
 class Conflict(ArtifactError)                          # status 409: another version was saved since; .version, .author, .created_at
 class Invalid(ArtifactError, SkillError)               # status 422: an id, a document or a dashboard refused
 ```

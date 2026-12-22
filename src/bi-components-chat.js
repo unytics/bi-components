@@ -1022,7 +1022,7 @@ export function createChat(root, settings = {}) {
     },
   }) : null;
   // The window of the destinations: of the sidebar, or of the account menu of the host
-  const openDestinations = () => (dialogs ? attemptDialog(dialogs.destinations()) : Promise.resolve());
+  const openDestinations = ({ onClose } = {}) => (dialogs ? attemptDialog(dialogs.destinations(onClose)) : Promise.resolve());
   const attemptDialog = (work) => work.catch((error) => toast(error.message || texts.failed));
 
   // In the chat; in the page when the host shows a page of its own in place of the chat
@@ -1598,8 +1598,11 @@ export function createChat(root, settings = {}) {
   }
 
   // The queries of the dashboard shown (in the panel, or alone) asked again, with the `body` of now: its selection, its
-  // values of view and the address stay. The visuals of the thread are frozen: the figures the model read
+  // values of view and the address stay, and what the person may do with it (someone else may have signed in). The
+  // visuals of the thread are frozen: the figures the model read
   function refresh() {
+    facts.clear();
+    learn();
     rendering = true;
     try { panel.refresh(); }
     finally { rendering = false; }

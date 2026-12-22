@@ -19,8 +19,11 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Callable
 
+from bi_components import SendLog, SendRecord
+from bi_components.errors import QuotaExceeded
 
-class QuotaError(Exception):
+
+class QuotaError(QuotaExceeded):
     """A question or a send over a limit: its message says which, and until when."""
 
 
@@ -90,10 +93,10 @@ class Usage:
         return [entry for entry in self._read(name) if str(entry.get("at", "")).startswith(day)]
 
     def log_send(self, *, uid: str, user: str | None, artifact: str | None, title: str | None, output: str, destination: str, kind: str,
-                 ok: bool, message: str, scheduled: bool = False) -> None:
+                 ok: bool, message: str, scheduled: bool = False, version: int | None = None, action: str = "send") -> None:
         """One send: never an address, only the name of the destination (or « My email »)."""
         self._append("sends.jsonl", {"uid": uid, "user": user, "artifact": artifact, "title": title, "output": output, "destination": destination,
-                                     "kind": kind, "ok": ok, "message": message, "scheduled": scheduled})
+                                     "kind": kind, "ok": ok, "message": message, "scheduled": scheduled, "version": version, "action": action})
 
     def log_question(self, *, uid: str, user: str | None, calls: int, cost: float, ok: bool) -> None:
         self._append("model.jsonl", {"uid": uid, "user": user, "calls": calls, "cost_usd": round(cost, 6), "ok": ok})
@@ -195,3 +198,20 @@ class Usage:
             },
             "limits": self.limits,
         }
+
+
+class UserSends(SendLog):
+    """The sends of one user (`Caller.sends`): in the log of the Admin view, theirs only given back."""
+
+    def __init__(self, usage: Usage, uid: str, user: str | None):
+        self.usage, self.uid, self.user = usage, uid, user
+
+    def write(self, record: SendRecord) -> None:
+        self.usage.log_send(uid=self.uid, user=self.user or self.uid, artifact=record.artifact, title=record.title or "Test", output=record.output,
+                            destination=record.destination_name, kind=record.kind, ok=record.ok, message=record.message, version=record.version, action=record.action)
+
+    def list(self, artifact_id: str, *, limit: int = 50) -> list[SendRecord]:
+        mine = [entry for entry in reversed(self.usage._recent("sends.jsonl")) if entry.get("uid") == self.uid and entry.get("artifact") == artifact_id and entry.get("version")]
+        return [SendRecord(at=entry["at"], action=entry["action"], person=self.user, rights_of=self.user, artifact=artifact_id, version=entry["version"], title=entry["title"],
+                           output=entry["output"], destination="", destination_name=entry["destination"], kind=entry["kind"], ok=entry["ok"], message=entry["message"])
+                for entry in mine[:limit]]

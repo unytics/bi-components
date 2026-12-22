@@ -29,7 +29,7 @@ from typing import Any
 
 from bi_components import (Artifact, ArtifactStore, FileSystemArtifactStore, FileSystemConversationStore, FileSystemSkillStore, LayeredSkillStore,
                            Policy, SkillStore)
-from bi_components.errors import Forbidden
+from bi_components.errors import Forbidden, Invalid
 
 
 def store_folder(name: str) -> Path:
@@ -119,7 +119,19 @@ def usage_log(*, limits: dict, prices: dict | None = None) -> Any:
 
 class OwnSpace(Policy):
     """The policy of the playground (`Caller.policy`): each user has stores of their own (accounts.py), so everything
-    in them is theirs, whichever viewer the page showed when it was saved. Nothing is shared between two users."""
+    in them is theirs, whichever viewer the page showed when it was saved. Nothing is shared between two users. Signed
+    in (`uid`), their sends are counted: the quota of the day (`usage`), and `rate`, those of the server a minute."""
+
+    def __init__(self, *, uid: str | None = None, usage: Any = None, rate: Any = None, max_destinations: int = 10):
+        self.uid, self.usage, self.rate, self.max_destinations = uid, usage, rate, max_destinations
+
+    def validate_destination(self, person: Any, kind: str, url: str) -> None:
+        if len(person.destinations.list()) >= self.max_destinations:
+            raise Invalid(f"{self.max_destinations} destinations at most: delete one first")
+
+    def check_quota(self, person: Any, action: str, count: int) -> None:
+        self.usage.check_send(self.uid, count)
+        self.rate.take()
 
     def actions(self, person: Any, obj: Any) -> tuple[str, ...]:
         return tuple(action for action in self.every(obj) if action not in ("share", "transfer"))

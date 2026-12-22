@@ -1,7 +1,7 @@
 """Sign-in, on demand: Firebase Authentication (or Identity Platform), by an email link, Google or GitHub.
 
 The demo stays open: the recorded conversations, the dashboards, their filters and the queries need no account. What
-spends or sends needs one: asking the model, Send now, a schedule, a destination. The page signs in with the
+spends or sends needs one: asking the model, a send, a schedule, a destination. The page signs in with the
 Firebase JS SDK, then sends the ID token of the user with each of those requests (`Authorization: Bearer …`); this
 file checks it on every request: signed by Google (the keys of securetoken@system.gserviceaccount.com), for this
 project (audience and issuer), not expired. The server keeps no session.

@@ -22,9 +22,9 @@ from cryptography.fernet import Fernet  # noqa: E402
 from google.cloud import datastore  # noqa: E402
 
 import stores  # noqa: E402
-from accounts import DestinationError, Spaces, Vault  # noqa: E402
+from accounts import Spaces  # noqa: E402
 from auth import User  # noqa: E402
-from bi_components import Artifact, Conversation  # noqa: E402
+from bi_components import Artifact, Conversation, FernetVault  # noqa: E402
 from cloud_store import Datastore, DatastoreArtifactStore, DatastoreConversationStore, DatastoreLog, DatastoreSkillStore  # noqa: E402
 from bi_components import Skill  # noqa: E402
 from bi_components.errors import Forbidden, Invalid, NotFound, SkillError  # noqa: E402
@@ -198,36 +198,34 @@ class DatastoreTest(unittest.TestCase):
         self.assertEqual(space.skills.parent, ("User", ALICE.key, "Store", "skills"))
 
     def test_spaces_and_destinations(self):
-        vault = Vault(Fernet.generate_key())
-        spaces = Spaces(db=self.db, vault=vault, max_destinations=2)
+        vault = FernetVault(Fernet.generate_key())
+        spaces = Spaces(db=self.db, vault=vault)
         space = spaces.of(ALICE)
         self.assertIsNone(space.root)
         self.assertEqual(space.key, ALICE.key)
-        added = space.add_destination("Sales", "slack", SLACK)
+        added = space.destinations.add("Sales", "slack", SLACK, owner=None)
         # the database holds the address encrypted only
         stored = json.dumps({str(path): dict(entity) for path, entity in self.client.entities.items()})
         self.assertNotIn("notarealtoken", stored)
-        self.assertEqual(space.channel(added["id"])._url, SLACK)
+        self.assertEqual(space.destinations.get_secret(added.id), SLACK)
         self.assertEqual(space.account, {"email": "alice@example.com", "name": "Alice"})
-        with self.assertRaises(DestinationError):
-            space.add_destination("sales", "slack", SLACK)
         # another instance (a restart) finds everything again
         again = Spaces(db=self.db, vault=vault).by_key(ALICE.key)
-        self.assertEqual([item["name"] for item in again.destinations()], ["Sales"])
+        self.assertEqual([item.name for item in again.destinations.list()], ["Sales"])
         self.assertEqual(again.account["email"], "alice@example.com")
         self.assertEqual(spaces.keys(), [ALICE.key])
-        self.assertTrue(again.delete_destination(added["id"]))
-        self.assertEqual(space.destinations(), [])
+        self.assertTrue(again.destinations.delete(added.id))
+        self.assertEqual(space.destinations.list(), [])
         with self.assertRaises(ValueError):
             Spaces()
 
     def test_schedules_run_from_the_database(self):
-        spaces = Spaces(db=self.db, vault=Vault(Fernet.generate_key()))
+        spaces = Spaces(db=self.db, vault=FernetVault(Fernet.generate_key()))
         space = spaces.of(ALICE)
-        destination = space.add_destination("Sales", "slack", SLACK)
+        destination = space.destinations.add("Sales", "slack", SLACK, owner=None)
         saved = space.artifacts.save(Artifact(html="<output-slack></output-slack>", title="Sales"))
         mine = destinations_of(space, ALICE.verified_email, None)
-        set_schedule(space.artifacts, saved.id, frequency="daily", deliveries=[{"output": "slack", "destination": destination["id"]}], destinations=mine)
+        set_schedule(space.artifacts, saved.id, frequency="daily", deliveries=[{"output": "slack", "destination": destination.id}], destinations=mine)
         sent = []
         result = types_namespace(slack="card")
         runs = run_schedules(Spaces(db=self.db, vault=space.vault), render=lambda html, schedule: result,

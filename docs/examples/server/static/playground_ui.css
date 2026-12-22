@@ -193,8 +193,7 @@
 .pg button.pg-primary:hover { background: #2b2a27; }
 .pg button.pg-primary:disabled { opacity: .45; cursor: not-allowed; }
 .pg button.pg-secondary { background: none; color: var(--ink); cursor: pointer; }
-.pg-form input[type="url"], .pg-form select { box-sizing: border-box; width: 100%; height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--white); color: var(--ink); font: inherit; font-size: 14px; }
-.pg-form input[type="url"][hidden] { display: none; }
+.pg-form select { box-sizing: border-box; width: 100%; height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--white); color: var(--ink); font: inherit; font-size: 14px; }
 .pg-form input:focus-visible, .pg-form select:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .pg-form .pg-field { display: grid; gap: 6px; margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .pg-form .pg-hint { font-size: 12.5px; line-height: 1.5; color: var(--muted); margin: 0 0 8px; }
@@ -204,7 +203,6 @@
 .pg-form .pg-result[data-level="ok"] { color: #107c10; }
 .pg-form .pg-delivery { margin: 0 0 4px; }
 .pg-form .pg-delivery .pg-field { margin: 0 0 6px; }
-.pg-form .pg-delivery input[type="url"] { margin: 0 0 6px; }
 .pg-form .pg-delivery select:disabled { opacity: .55; }
 .pg-form .pg-hint:empty { display: none; }
 .pg-form .pg-hint[data-level="ok"] { color: #107c10; }
@@ -237,16 +235,9 @@
 .pg-sign-in .pg-fine { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); text-align: center; }
 .pg-sign-in .pg-fine a { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
 .pg-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* Schedule: a webhook added from the row of its output, and My destinations as a link */
+/* Schedule: Destinations as a link */
 .pg button.pg-link { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
 .pg button.pg-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
-.pg-add-webhook { margin: 8px 0 4px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
-.pg-add-webhook[hidden] { display: none; }
-.pg-add-webhook legend { padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--ink); }
-.pg-form .pg-add-webhook input { height: 44px; font-size: 16px; }
-.pg-add-webhook a { color: inherit; text-underline-offset: .15em; }
-.pg-add-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
-.pg-add-actions button { flex: 0 1 auto; min-height: 44px; }
 .pg-form .pg-delivery select, .pg-form select[name="frequency"] { min-height: 44px; font-size: 16px; }
 @media (max-width: 600px) {
   .pg-modal[data-slot="form"]:has(.pg-sign-in-dialog) { align-items: end; padding: 0; }
@@ -260,12 +251,6 @@
 @media (prefers-reduced-motion: reduce) {
   .pg-modal, .pg-dialog, .pg button.pg-provider { animation: none; transition: none; }
 }
-.pg-destinations { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 6px; }
-.pg-destinations:empty { display: none; }
-.pg-destination { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
-.pg-destination span { display: grid; gap: 2px; flex: 1; min-width: 0; font-size: 14px; }
-.pg-destination small { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pg-destination button { height: 30px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; font-size: 13px; }
 .pg-dialog.pg-wide { width: min(56rem, 100%); }
 .pg-dialog h3 { margin: 16px 0 8px; font-size: 14px; }
 .pg-admin-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
@@ -274,10 +259,9 @@
 .pg-signed button { flex: 1; }
 .pg-form .pg-hint a { color: var(--ink); text-decoration: underline; text-underline-offset: .15em; }
 
-/* The dialogs of the account menu (Measures engine, Destinations): the title, one muted line, then the controls;
+/* The dialogs of the account menu (Measures engine): the title, one muted line, then the controls;
    8/16/24 spacing; no text under 13px */
 .pg-dialog.pg-engine-dialog { width: min(34rem, 100%); }
-.pg-dialog.pg-dest-dialog { width: min(40rem, 100%); }
 .pg-dialog p.pg-dialog-foot { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .pg-dialog p.pg-section-lead { margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--muted); }
 /* The engines: a card each, the chosen one with the accent and a check */
@@ -295,71 +279,6 @@
 .pg-card.pg-off { cursor: not-allowed; background: transparent; }
 .pg-card.pg-off b, .pg-card.pg-off small { color: var(--faint); }
 .pg-card.pg-off .pg-card-check { border-style: dashed; }
-/* Two or three choices side by side: the channel of a webhook */
-.pg-segmented { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; background: var(--bubble); }
-.pg-segmented label { position: relative; cursor: pointer; }
-.pg-segmented input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.pg-segmented span { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 8px; font-size: 14px; color: var(--ink-2); }
-.pg-segmented input:checked + span { background: var(--white); color: var(--ink); font-weight: 500; box-shadow: 0 1px 3px rgba(20, 20, 19, .12); }
-.pg-segmented input:focus-visible + span { outline: 2px solid var(--clay); outline-offset: 1px; }
-.pg-segmented svg { width: 18px; height: 18px; }
-/* The destinations: a row each, its channel's mark, Test and Delete; the new one lit up a moment */
-.pg-dests { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
-.pg-dest { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 64px; padding: 8px 8px 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
-.pg-dest-mark { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: var(--bubble); color: var(--ink-2); }
-.pg-dest-text { display: grid; gap: 2px; min-width: 0; }
-.pg-dest-text b { font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pg-dest-text small { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pg-dest-actions, .pg-dest-confirm { display: flex; align-items: center; gap: 4px; }
-.pg-dest-actions[hidden], .pg-dest-confirm[hidden] { display: none; }
-.pg-dest-confirm > span { font-size: 14px; font-weight: 500; margin-right: 4px; }
-.pg-dialog p.pg-dest-status { grid-column: 2 / -1; margin: 0; font-size: 13px; color: var(--muted); }
-.pg-dest-status:empty { display: none; }
-.pg-dest-status[data-level="ok"] { color: #107c10; }
-.pg-dest-status[data-level="error"] { color: #b42318; }
-.pg-dest-new { animation: pg-lit 2.4s ease; }
-@keyframes pg-lit { 0%, 40% { background: #fbeee8; border-color: var(--clay); } }
-.pg-chip { padding: 4px 10px; border-radius: 999px; background: var(--bubble); font-size: 13px; color: var(--ink-2); white-space: nowrap; }
-.pg button.pg-quiet { min-height: 44px; padding: 0 12px; border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--ink); }
-.pg button.pg-quiet:hover { background: var(--hover); }
-.pg button.pg-quiet:disabled { opacity: .5; cursor: default; }
-.pg button.pg-danger { color: #b42318; }
-.pg button.pg-danger:hover { background: #fdecea; }
-.pg .pg-trash { width: 44px; height: 44px; border-radius: 8px; }
-.pg .pg-trash:hover { color: #b42318; background: #fdecea; }
-.pg-dialog p.pg-empty { margin: 0 0 16px; padding: 16px; border: 1px dashed var(--line-strong); border-radius: 12px; font-size: 14px; color: var(--muted); }
-.pg-empty[hidden] { display: none; }
-.pg button.pg-inline-button { flex: none; width: auto; height: auto; min-height: 44px; }
-/* The add form, unfolded: the channel, the URL and where to get it, the name */
-.pg-add-dest { margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
-.pg-add-dest[hidden] { display: none; }
-.pg-add-dest h4 { margin: 0 0 16px; font-size: 15px; font-weight: 600; }
-.pg-add-dest .pg-channels { margin-bottom: 16px; }
-.pg-form .pg-add-dest label.pg-field { display: block; margin: 0 0 8px; font-size: 14px; font-weight: 600; }
-.pg-optional { font-weight: 400; color: var(--muted); }
-.pg-form .pg-add-dest input:not([type=radio]) { display: block; width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--white); font: inherit; font-size: 16px; color: var(--ink); }
-.pg-form .pg-add-dest input:not([type=radio]):focus-visible { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(20, 20, 19, .1); }
-.pg-form .pg-add-dest input[aria-invalid] { border-color: #b42318; }
-.pg-dialog p.pg-field-hint { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
-.pg-field-hint a { color: var(--ink); text-decoration: underline; text-underline-offset: .15em; white-space: nowrap; }
-.pg-dialog p.pg-field-error { margin: 8px 0 0; font-size: 13px; color: #b42318; }
-.pg-field-error:empty { display: none; }
-.pg-add-dest #pg-webhook-name { margin-bottom: 0; }
-.pg-add-dest label[for="pg-webhook-name"] { margin-top: 16px !important; }
-.pg-add-dest .pg-add-actions { margin-top: 24px; gap: 8px; }
-.pg-add-dest .pg-add-actions button { flex: none; min-height: 44px; min-width: 88px; }
-@media (max-width: 600px) {
-  /* A row: the mark and the text on the first line, the chip or the actions under the text */
-  .pg-dest { grid-template-columns: 40px minmax(0, 1fr); row-gap: 4px; }
-  .pg-dest > .pg-chip { grid-column: 2; justify-self: start; }
-  .pg-dest-actions { grid-column: 2; margin-left: -12px; }
-  .pg-dest-confirm { grid-column: 1 / -1; flex-wrap: wrap; justify-content: flex-end; }
-  .pg-dest-confirm > span { flex: 1 1 100%; margin: 4px 0 0 4px; }
-  .pg-segmented.pg-channels { display: flex; flex-wrap: nowrap; }
-  .pg-segmented.pg-channels label { flex: 1 1 0; min-width: 0; }
-  .pg-segmented.pg-channels span { display: flex; width: 100%; flex-direction: column; justify-content: center; gap: 4px; min-height: 56px; padding: 4px; font-size: 13px; text-align: center; }
-}
-@media (prefers-reduced-motion: reduce) { .pg-dest-new { animation: none; } }
 
 /* ---------------------------------------------------------------- the Artifacts view (the sidebar, under New chat)
    In the place of the chat: a title, a search box when the list is long, then a card per dashboard (theirs, then the

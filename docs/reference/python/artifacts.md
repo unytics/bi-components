@@ -146,11 +146,15 @@ class ArtifactStore:
 ``` python
 # bi_components
 class Policy:                              # Caller(policy=MyPolicy()); every method has a default
-    artifact_levels = (Level("edit", "Editor", ("view", "edit", "restore")), Level("read", "Reader", ("view",)))
+    artifact_levels = (Level("edit", "Editor", ("view", "edit", "restore", "send")), Level("read", "Reader", ("view",)))
     skill_levels = (Level("edit", "Editor", ("view", "edit")), Level("read", "Reader", ("view",)))
     def actions(self, person: Caller, obj) -> Iterable[str]
     def validate_share(self, person, obj, principal, level) -> None     # raise Invalid; level None: a transfer
     def validate_save(self, person, current, draft) -> None             # raise Forbidden
+    destination_levels = (Level("use", "User", ("use",)),)
+    def may_add_destination(self, person) -> bool                       # by default, whoever is signed in
+    def validate_destination(self, person, kind, url) -> None           # raise Invalid
+    def check_quota(self, person, action, count) -> None                # "send" or "test"; raise QuotaExceeded
     def directory(self, person, query) -> list[dict]                    # [{"id", "label", "kind": "user" | "group"}]
 
 class ArtifactAccess:                      # ArtifactAccess(caller): the artifacts as this person sees them
@@ -181,7 +185,7 @@ class CompanyPolicy(Policy):
 Caller(rights=rights, user="ana@example.com", groups=("sales",), policy=CompanyPolicy(), artifacts=shared_store)
 ```
 
-The library does the mechanism, the host decides. An artifact or a [skill](skills.md) has one owner, who saved it first, and shares: a `principal` (the `user` of a person or one of their `groups`) at a level. The policy answers what a person may do with it, among `view`, `edit`, `restore`, `delete`, `share` and `transfer` for an artifact, and the same without `restore` for a skill. By default, the owner may do everything, a person it is shared with what their level says, and nobody else anything. An object with no owner, saved with nobody signed in, is everyone's to change.
+The library does the mechanism, the host decides. An artifact or a [skill](skills.md) has one owner, who saved it first, and shares: a `principal` (the `user` of a person or one of their `groups`) at a level. The policy answers what a person may do with it, among `view`, `edit`, `restore`, `send`, `delete`, `share` and `transfer` for an artifact, and the same without `restore` for a skill. By default, the owner may do everything, a person it is shared with what their level says, and nobody else anything. An object with no owner, saved with nobody signed in, is everyone's to change.
 
 - **Everything goes through it**: the tools `save_artifact`, `get_skill` and `save_skill`, and the [routes](conversation.md#routes) of the chat kit. Use `ArtifactAccess(caller)` and `SkillAccess(caller)` in the pages and the routes of yours. Without `view`, an object does not exist for the person (`NotFound`); another missing action raises `Forbidden`. The primitives of a store check nothing.
 - **What cannot be done is not offered**: `share` and `transfer` need a store that keeps the sharing, `edit`, `restore`, `delete`, `share` and `transfer` one that can be written there (`writable(id)`), whatever the policy answers.
@@ -190,6 +194,62 @@ The library does the mechanism, the host decides. An artifact or a [skill](skill
 - **A transfer** makes someone else the owner of every version; the former owner keeps the first level.
 - **The directory** completes what the person types, and gives the name shown for a group or a person, read on the server.
 - A page that shows what someone else sees gives the caller of that person; remove the actions it must not offer in `actions`.
+
+### Destinations and sends { #destinations }
+
+``` python
+# bi_components
+class DestinationStore:                    # FileSystemDestinationStore(root, *, vault), MemoryDestinationStore()
+    def list(self) -> list[Destination]                                 # never with its secret
+    def get(self, destination_id) -> Destination | None
+    def add(self, name, kind, url, *, owner) -> Destination             # kind: teams, slack, google_chat
+    def update(self, destination_id, *, name=None, url=None) -> Destination
+    def delete(self, destination_id) -> bool
+    def get_secret(self, destination_id) -> str                         # the address, for a send
+Destination: id, name, kind, address (masked), owner, created_at, shares, actions
+PersonalDestination(id, name, channel=None, kind="", address="", off=None)
+FernetVault(key)                           # or yours: seal(text) -> text, open(sealed) -> text
+
+DestinationAccess(caller)                  # as this person sees them: list, add, update, delete, share, unshare, transfer, test
+send_artifact(person, engine, artifact_id, deliveries, *, version=None, test=False, **render_options) -> list[SendRecord]
+
+class SendLog:                             # FileSystemSendLog(root), MemorySendLog()
+    def write(self, record: SendRecord) -> None
+    def list(self, artifact_id, *, limit=50) -> list[SendRecord]        # the most recent first
+SendRecord: at, action, person, rights_of, artifact, version, title, output, destination, destination_name, kind, ok, message
+```
+
+``` python
+destinations = FileSystemDestinationStore("data/destinations", vault=FernetVault(os.environ["DESTINATIONS_KEY"]))
+sends = FileSystemSendLog("data/sends")
+
+class CompanyPolicy(Policy):
+    def validate_destination(self, person, kind, url):
+        if kind == "teams" and TENANT not in url:
+            raise Invalid("This webhook is not of our company")
+
+    def check_quota(self, person, action, count):
+        if sent_today(person.user) + count > 20:
+            raise QuotaExceeded("You sent your 20 sends of the day")
+
+def caller(request):
+    user = request.user
+    mail = SmtpEmail("smtp.example.com", "bi@example.com", user.email)
+    return Caller(rights=rights_of(user), user=user.email, artifacts=artifacts, policy=CompanyPolicy(), destinations=destinations,
+                  personal_destinations=[PersonalDestination("email", "My email", mail, address=user.email)], sends=sends)
+```
+
+A dashboard goes from the page to a channel of [`bi_components.channels`](outputs.md#channels), sent by your server. The [chat kit](../generative-ai.md#createchat) has the windows: **Send** in the frame of a dashboard, **Destinations** in the sidebar or by `chat.openDestinations()` from a menu of yours.
+
+- **A destination** is a webhook with an owner and shares, as an artifact: `use`, `edit`, `delete`, `share` and `transfer`. Give one store to everyone: the policy decides who sees what.
+- **The address is a secret**: whoever has it posts to the channel. The vault seals it, `get_secret` reads it on the server for a send, and nothing gives it back: no route, no message, no log, not to its owner either.
+- **A personal destination** is given by the host to each person, always there, never shared. Its `channel` is one made for them, a `Channel` of yours (`send(output)` answers a `SendResult`), or a function that makes it, called for a send only. `off` says why nothing can be sent to it.
+- **A send** renders the artifact once, with the rights of the person who sends, then posts each output to its destination: `[{"output": "teams", "destination": id}]`. A channel takes its own card; an email takes the email, the Excel file and the images. What is refused is refused before anything is rendered; an output that cannot be rendered is not sent, and does not stop the others.
+- **A test** goes to a personal destination.
+- **The log** keeps each send once done, the refusals of a channel too, by the name of the destination.
+- Without a store and without a personal destination, the page shows nothing of this.
+
+A store of yours writes `read(id)`, `ids()`, `write(destination, secret)`, `remove(id)` and `get_secret(id)`, and to share them `read_sharing(id)` and `write_sharing(id, sharing)`. `Destination.to_dict()` and `SendRecord.to_dict()` carry `contract`.
 
 ### Conversation, ConversationStore { #conversationstore }
 

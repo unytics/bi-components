@@ -243,8 +243,9 @@ Not yet: an answer still coming when the page is reloaded is lost (the server st
 | `send(question)`, `save(conversation?)` | Asks a question as the composer does; saves a conversation now, then `onSave`. |
 | `showArtifact(id, version?)` | Shows an artifact alone, on the whole width, always (the latest without `version`): from the conversation on screen when it holds it, else read from `GET <api>/artifacts/{id}?version=`. **Show conversation** is there when it has one. Resolves with it. The card of the thread opens it in the panel, beside the conversation: `chat.navigate('chat/<id>?artifact=<id>')` from your page. |
 | `showSkill(id)` | Shows a skill of the person, read from `GET <api>/skills/{id}`: its name, its description, its instructions. **Use in a new conversation** starts one (`onNewChat` when you give it) whose question begins with the skill to follow (`texts.skillQuestion`), the cursor at its end. **Share** is there when the `actions` of the skill hold `share`. **Delete** is there when they hold `delete`: confirmed, it calls `DELETE <api>/skills/{id}`, goes back to what opened the skill and says so. Resolves with the skill. |
+| `openDestinations({ onClose })` | Opens the window of the [destinations](python/artifacts.md#destinations) of the person, for the account menu of your shell; the sidebar of the kit has it at its foot. `onClose`: once it is closed. |
 | `navigate(url, { replace })` | With `history`: goes to an address under `base` (relative to it, or absolute), a new entry of the history or in place: a page of your shell (`onRoute`), or one of the kit. Throws without `history`. |
-| `refresh()` | Asks the queries of the dashboard shown again, with the `body` of now (another person's rights): its selection and the address stay. The visuals of the thread are frozen: the figures the model read. |
+| `refresh()` | Asks the queries of the dashboard shown again, with the `body` of now (another person's rights): its selection and the address stay; what they may do with it is asked again too. The visuals of the thread are frozen: the figures the model read. |
 | `ready` | A promise: resolved once the address read at the start is shown (`onOpen` runs after `createChat` returned). |
 | `clearLocal()` | Forgets what the kit keeps in `localStorage` under `storageKey`: the conversations of the browser, the drafts, the panels closed. At sign-out. |
 | `sidebarOpen`, `sidebarButtonHtml(which)` | Whether the sidebar is open (yours with `onSidebar`); the HTML of its button, `'show'` (the default) or `'hide'`: the kit handles the click and shows the one that applies. |
@@ -262,7 +263,9 @@ The routes of [`create_chat_app`](python/conversation.md#routes), for the shell 
 | `conversations.save(id, savedConversation(conversation))`, `.rename(id, title)`, `.delete(id)` | `PUT`, `PATCH`, `DELETE <api>/conversations/{id}`; `savedConversation` keeps its `metadata` |
 | `artifacts.list({ cursor, limit })`, `artifacts.open(id, version?)` | `GET <api>/artifacts`: each with its `outline`, `outputs` and `conversation`; `GET <api>/artifacts/{id}?version=`, with `versions` and `actions` |
 | `artifacts.versions(id)`, `artifacts.restore(id, version, expectedVersion)` | `GET`, `POST <api>/artifacts/{id}/versions`; changed meanwhile, the error has `status` 409 and `latest` |
-| `sharing.open(kind, id)`, `.share(kind, id, principal, level)`, `.unshare(kind, id, principal)`, `.transfer(kind, id, owner)`, `directory(text)` | `<api>/{kind}/{id}/sharing`, `<api>/directory?q=`; `kind`: `"artifacts"` or `"skills"` |
+| `sharing.open(kind, id)`, `.share(kind, id, principal, level)`, `.unshare(kind, id, principal)`, `.transfer(kind, id, owner)`, `directory(text)` | `<api>/{kind}/{id}/sharing`, `<api>/directory?q=`; `kind`: `"artifacts"`, `"skills"` or `"destinations"` |
+| `artifacts.sendable(id, version?)`, `artifacts.send(id, { version, deliveries, test, body })` | `GET`, `POST <api>/artifacts/{id}/send`: what may be sent and where; `deliveries` is `[{ output, destination }]` |
+| `destinations.list()`, `.add({ name, kind, url })`, `.update(id, { name, url })`, `.delete(id)`, `.test(id)` | `<api>/destinations`, `<api>/destinations/{id}`, `<api>/destinations/{id}/test` |
 | `skills.list()`, `skills.open(id)`, `skills.delete(id)` | `GET <api>/skills`, `GET`, `DELETE <api>/skills/{id}` (403: read-only) |
 | `modelInput()` | `GET <api>/model-input`: `{ contract, system, tools }`, what the model receives with each question of this caller; refused when of another `contract` |
 | `settings()` | `GET <api>/settings`: `{ title, models, note, history, visual?, dashboard? }`, to spread in the settings of `createChat`; refused when of another `contract`, or of none |
@@ -294,7 +297,7 @@ The other pages of a shell read the same texts and conversations as the thread:
 
 ### The words { #createchat-texts }
 
-`texts` takes any of these keys (`TEXTS`, exported, holds them in English); `{status}` and `{count}` are filled in.
+`texts` takes any of these keys (`TEXTS`, exported, holds them in English); `{status}` and `{count}` are filled in, and those said beside a key.
 
 | Where | Keys |
 |---|---|
@@ -303,6 +306,9 @@ The other pages of a shell read the same texts and conversations as the thread:
 | The addresses | `unavailable` (an unknown conversation), `artifactGone`, `artifactGoneText` (an unknown artifact of a conversation), `notFound`, `notFoundText` (an unknown artifact alone) |
 | The panel | `dashboard`, `view`, `preview`, `code`, `previous`, `next`, `empty`, `emptyText`, `codeText`, `of`, `back`, `backTitle`, `backPage`, `expand`, `expandTitle`, `shrink`, `shrinkTitle`, `close` |
 | The sidebar | `newChat`, `sidebar`, `openSidebar`, `closeSidebar`, `conversations`, `noConversation`, `artifacts`, `skills`, `more`, `rename`, `delete`, `cancel`, `confirmDelete`, `untitled`, `skill`, `closeSkill`, `useSkill`, `skillQuestion` (`{name}`, `{id}`), `confirmDeleteSkill`, `skillDeleted` |
+| The windows | `share`, `shareTitle` (`{title}`), `shareWith`, `shareLevel`, `owner`, `transfer`, `confirmTransfer` (`{name}`), `unshare`, `versions`, `versionsTitle` (`{title}`), `restore`, `restored`, `conflict` (`{name}`, `{date}`), `someone`, `reload`, `closeWindow` |
+| A send | `sendTitle` (`{title}`), `sendOutput`, `sendTo`, `sendNow`, `sendTest`, `sending`, `sends`, `noSend`, `sendTested`, `noDestination` |
+| The destinations | `destinations`, `destinationsText`, `addDestination`, `destinationName`, `destinationKind`, `destinationUrl`, `destinationKeep`, `destinationSecret`, `test`, `edit`, `save`, `confirmDeleteDestination` (`{name}`) |
 
 A message of a server (the `detail` of a refusal) and a refusal of `contract` stay as the server or the kit writes them. The other exports (`icon`, `blockHtml`, `toolCallsHtml`...) may change.
 

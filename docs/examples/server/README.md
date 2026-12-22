@@ -15,7 +15,7 @@ A model that answers with figures and dashboards, every query checked by your se
 1. The model of the playground calls the **tools of a chat page** (no `run_queries`): `describe_data`, `bi_components_reference`, `query_data`, `show_dashboard`, `save_artifact`. `agent.py` calls the MCP server of `tools.py` through the in-memory client of FastMCP. No model runs online: the server reads recorded conversations.
 2. A **visual** of the thread holds frozen figures (`table="q_..."`), in a sandboxed frame that asks nothing. A **live dashboard** is an artifact, opened in the panel: `embedDashboard` checks each query and sends it alone to `POST api/queries`, with the profile and the engine.
 3. The MCP tools and the API are two doors to one function, `answer` of the engine (`bi_components.Engine`): the same caps, the same errors. Every query is rebuilt from known names and read with the rights of the viewer.
-4. The demo is open. Asking the model, **Send now** and **Schedule** need an account (Firebase Auth): the server checks the ID token, and a user sends only to themselves, their address or their own webhooks, within the quotas of `settings.yaml`.
+4. The demo is open. Asking the model, **Send** and **Schedule** need an account (Firebase Auth): the server checks the ID token, and a user sends only to themselves, their address or their own webhooks, within the quotas of `settings.yaml`.
 
 ## Run it locally
 
@@ -66,7 +66,7 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `record.py`, `data/` | The recordings, and the files it writes |
 | `playground.py`, `static/playground_ui.*` | The page of the playground, a [host of the chat kit](https://unytics.io/bi-components/guides/chat-kit/#3-make-the-shell-yours): its shell around `createChat` and `createClient` |
 | `artifact_page.py`, `static/artifact.js` | The page of a dashboard saved by `save_artifact` |
-| `sending.py` | **Schedule** and **Send now**, with `bi_components.channels` |
+| `sending.py` | **Schedule**, « My email » and the limit of sends a minute |
 | `demo_data.py` | The sample orders, generated from 2025-01-01 to yesterday |
 | `tests/` | `pytest docs/examples/server`: no browser, no network |
 | `Dockerfile` | The online server, deployed by `deploy-example-apps.yml` |

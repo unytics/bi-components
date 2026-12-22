@@ -98,7 +98,10 @@ class Caller:
     skills: SkillStore | None = None
     conversations: ConversationStore | None = None   # the chat app: the sidebar of the page
     groups: tuple[str, ...] = ()         # an artifact is shared with a person or with one of their groups
-    policy: Policy = Policy()            # what they may do with each artifact and skill
+    policy: Policy = Policy()            # what they may do with each artifact, skill and destination
+    destinations: DestinationStore | None = None     # the webhooks people add and share
+    personal_destinations: tuple[PersonalDestination, ...] = ()      # « My email », « Me on Teams »
+    sends: SendLog | None = None         # what was sent
     context: Any = None                  # anything of yours, for your tools: the library never reads it
 # bi_components.mcp
 @dataclass(frozen=True)
@@ -248,7 +251,8 @@ A model that answers recorded steps, `{"text", "calls": [{"name", "arguments"}]}
 ``` python
 # bi_components.chat
 create_chat_app(engine, model, *, caller, tools=None, instructions="",
-                title="BI Components chat", lang="en", max_steps=12, bundle=None, **server_options) -> Starlette
+                title="BI Components chat", lang="en", max_steps=12, bundle=None,
+                page=None, render_options=None, **server_options) -> Starlette
 create_chat_server(engine, *, caller, artifact_url, tools=None, instructions="", results=None, result_secret=None,
                    script=None, limits=None, clock=None, name=..., version=..., **server_options) -> FastMCP
 ```
@@ -286,8 +290,13 @@ Each route is a contract: a page of yours, or a route of yours in place of one o
 | `GET api/artifacts/{id}?version=` | | `{id, version, title, html, owner, author, created_at, versions, actions, conversation}`: its last version or the one asked; `versions`, who saved each and when, the first first (`[{version, author, created_at}]`), its `version` what `?version=` takes; `actions`, what the caller may do with it ([policy](artifacts.md#policy)); `conversation`, the most recent conversation of the caller that holds it (`{id, title}`, or null): **Show conversation** of the artifact alone |
 | `GET api/artifacts/{id}/versions` | | `{id, versions, actions}`, as above, without its HTML |
 | `POST api/artifacts/{id}/versions` | `{version, expected_version}` | That version saved again, as a new one (**Restore**): the same answer. 409 when `expected_version` is not the latest, `{detail, latest: {version, author, created_at}}` |
-| `GET api/artifacts/{id}/sharing`, `GET api/skills/{id}/sharing` | | `{owner, shares: [{principal, level, label, kind}], levels: [{id, label}], directory, actions}`; `directory`: true when the policy has one. 403 without the action `share` |
+| `GET api/artifacts/{id}/sharing`, `GET api/skills/{id}/sharing`, `GET api/destinations/{id}/sharing` | | `{owner, shares: [{principal, level, label, kind}], levels: [{id, label}], directory, actions}`; `directory`: true when the policy has one. 403 without the action `share` |
 | `POST`, `DELETE` and `PUT` of the same | `{principal, level}`; `?principal=`; `{owner}` | Shared at that level, not any more, transferred: the same answer (only `actions` when the caller may no longer share it). 400 with the message of the policy |
+| `GET api/artifacts/{id}/send?version=` | | `{outputs: [{name, kind}], destinations, sends, person}`: what may be sent and where, and what was (`sends` null without a log). 403 without the action `send` |
+| `POST api/artifacts/{id}/send` | `{version, deliveries: [{output, destination}], test}`, and the `body` of the page | `{ok, sends: [SendRecord]}`, sent now with the rights of the caller, rendered with `render_options`. 400 with what is refused, 429 with the message of `Policy.check_quota` |
+| `GET api/destinations` | | `{destinations: [{id, name, kind, label, address, owner, level, actions, outputs, personal, off}], may_add, kinds: [{id, label}]}`, empty when the host keeps none; `address` masked |
+| `POST api/destinations`, `PATCH`, `DELETE api/destinations/{id}` | `{name, kind, url}`; `{name}`, `{url}` or both | The destination, as above, or `{deleted: true}`. 400 with the message of `Policy.validate_destination` |
+| `POST api/destinations/{id}/test` | | `{ok, message}`: a sample sent to it |
 | `GET api/directory?q=` | | `{entries: [{id, label, kind}]}`: the people and the groups of `Policy.directory`, 20 at most |
 | `GET api/skills`, `GET api/skills/{id}` | | `{skills: [SkillSummary]}`; a skill with its `metadata`, its `actions` (what the caller may do with it: `view`, `edit`, `delete`, `share`, `transfer`), its `markdown` and `body` |
 | `DELETE api/skills/{id}` | | `{deleted: true}`, in the store of the caller: 403 when the caller may not delete it, or its store is read-only (`Forbidden`), 404 when the caller has no such skill |

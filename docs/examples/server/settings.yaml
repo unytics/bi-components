@@ -9,7 +9,7 @@ admins: []
 # BIC_DAILY_SPEND_USD. 0: no limit.
 quotas:
   questions_per_day: 20       # per user, to the model
-  sends_per_day: 20           # per user, Send now and the tests of a destination (the schedules are not counted)
+  sends_per_day: 20           # per user, Send and the tests of a destination (the schedules are not counted)
   daily_spend_usd: 5          # for everyone, what the model may cost in a day
   destinations_per_user: 10
   schedules_per_user: 10

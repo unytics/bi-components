@@ -30,18 +30,10 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from bi_components import FileSystemArtifactStore, FileSystemConversationStore, FileSystemSkillStore
-from bi_components.channels import WEBHOOKS, ChatWebhook
-from bi_components.errors import ChannelError
+from bi_components import Destination, DestinationStore, FernetVault, FileSystemArtifactStore, FileSystemConversationStore, FileSystemSkillStore
+from bi_components.errors import Invalid, NotFound
 
 from auth import User
-
-CHANNELS = {kind: cls.label for kind, cls in WEBHOOKS.items()}
-NAME = re.compile(r"^[\w .,'&()+-]{1,60}$", re.UNICODE)
-
-
-class DestinationError(ValueError):
-    """A destination refused: its message never holds the address."""
 
 
 def _write(path: Path, data: Any) -> None:
@@ -59,31 +51,10 @@ def _read(path: Path, default: Any) -> Any:
         return default
 
 
-def masked(url: str) -> str:
-    """What the page shows of an address: its host and its last four characters."""
-    from urllib.parse import urlsplit
-
-    return f"{urlsplit(url).hostname}/…{url[-4:]}"
-
-
-class Vault:
-    """Encrypts and decrypts the addresses, with the key of BIC_DESTINATIONS_KEY (a Fernet key). `None` without it."""
-
-    def __init__(self, key: str | bytes):
-        from cryptography.fernet import Fernet
-
-        self._fernet = Fernet(key)
-
-    @classmethod
-    def from_env(cls, environ: Any = os.environ) -> Vault | None:
-        key = (environ.get("BIC_DESTINATIONS_KEY") or "").strip()
-        return cls(key) if key else None
-
-    def seal(self, text: str) -> str:
-        return self._fernet.encrypt(text.encode()).decode("ascii")
-
-    def open(self, token: str) -> str:
-        return self._fernet.decrypt(token.encode("ascii")).decode()
+def vault_from_env(environ: Any = os.environ) -> FernetVault | None:
+    """What seals the addresses, with the key of BIC_DESTINATIONS_KEY (a Fernet key). None without it."""
+    key = (environ.get("BIC_DESTINATIONS_KEY") or "").strip()
+    return FernetVault(key) if key else None
 
 
 class FileDocuments:
@@ -103,12 +74,11 @@ class Space:
     """What one user keeps: their stores, their address, their destinations. In their folder (`root`), or, given
     `key`, `documents`, `artifacts` and `conversations`, wherever those are (cloud_store.py)."""
 
-    def __init__(self, root: Path | None, vault: Vault | None, *, limit: int = 100, max_destinations: int = 10, key: str | None = None,
+    def __init__(self, root: Path | None, vault: FernetVault | None, *, limit: int = 100, key: str | None = None,
                  documents: Any = None, artifacts: Any = None, conversations: Any = None, skills: Any = None):
         self.root = root
         self.key = key or (root.name if root is not None else "")
         self.vault = vault
-        self.max_destinations = max_destinations
         self.lock = threading.Lock()
         self.documents = documents if documents is not None else FileDocuments(root)
         self.artifacts = artifacts if artifacts is not None else FileSystemArtifactStore(root / "artifacts", limit=limit)
@@ -135,66 +105,58 @@ class Space:
         if self.account != account:
             self.documents.write("account", account)
 
-    # --- their destinations ---
+    @property
+    def destinations(self) -> UserWebhooks | None:
+        """Their webhooks (« Destinations » in the account menu); None without the key that seals them."""
+        return UserWebhooks(self.documents, self.vault, self.lock) if self.vault is not None else None
 
-    def _entries(self) -> list[dict]:
-        return self.documents.read("destinations", [])
 
-    def destinations(self) -> list[dict]:
-        """What the page sees: id, name, kind, channel, the address masked. Never the address."""
-        return [{"id": entry["id"], "name": entry["name"], "kind": entry["kind"], "channel": CHANNELS.get(entry["kind"], entry["kind"]),
-                 "address": entry.get("masked", "")} for entry in self._entries()]
+class UserWebhooks(DestinationStore):
+    """The webhooks of one user, a `DestinationStore` of bi_components: one document, « destinations », wherever their
+    documents are (a file, the database). Each address is sealed; nothing is shared between two users."""
 
-    def add_destination(self, name: Any, kind: Any, url: Any) -> dict:
-        if self.vault is None:
-            raise DestinationError("Destinations are off on this server: BIC_DESTINATIONS_KEY is not set")
-        if not isinstance(name, str) or not NAME.match(name.strip()):
-            raise DestinationError("A name of 1 to 60 letters, digits and spaces")
-        if kind not in WEBHOOKS:
-            raise DestinationError(f"A destination is one of {', '.join(CHANNELS.values())}")
-        try:
-            ChatWebhook.of(kind, url)  # checks the address: https, a host of the channel
-            url = url.strip()
-        except ChannelError as error:
-            raise DestinationError(str(error)) from None
+    def __init__(self, documents: Any, vault: Any, lock: Any):
+        self.documents, self.vault, self.lock = documents, vault, lock
+
+    def _entries(self) -> dict[str, dict]:
+        return {entry["id"]: entry for entry in self.documents.read("destinations", []) if "contract" in entry}
+
+    def read(self, destination_id: str) -> Destination | None:
+        entry = self._entries().get(destination_id)
+        return Destination.from_dict(entry) if entry is not None else None
+
+    def ids(self) -> list[str]:
+        return list(self._entries())
+
+    def write(self, destination: Destination, secret: str | None) -> None:
         with self.lock:
             entries = self._entries()
-            if len(entries) >= self.max_destinations:
-                raise DestinationError(f"{self.max_destinations} destinations at most: delete one first")
-            if any(entry["name"].lower() == name.strip().lower() for entry in entries):
-                raise DestinationError("You already have a destination of that name")
-            entry = {"id": secrets.token_hex(8), "name": name.strip(), "kind": kind, "url": self.vault.seal(url), "masked": masked(url)}
-            self.documents.write("destinations", [*entries, entry])
-        return next(item for item in self.destinations() if item["id"] == entry["id"])
+            sealed = self.vault.seal(secret) if secret is not None else entries[destination.id]["secret"]
+            self.documents.write("destinations", list({**entries, destination.id: {**destination.to_dict(), "secret": sealed}}.values()))
 
-    def delete_destination(self, destination_id: Any) -> bool:
+    def remove(self, destination_id: str) -> bool:
         with self.lock:
             entries = self._entries()
-            kept = [entry for entry in entries if entry["id"] != destination_id]
-            if len(kept) == len(entries):
-                return False
-            self.documents.write("destinations", kept)
-            return True
+            found = entries.pop(destination_id, None)
+            if found is not None:
+                self.documents.write("destinations", list(entries.values()))
+            return found is not None
 
-    def channel(self, destination_id: Any) -> Any:
-        """The channel of a destination, its address decrypted for this send only."""
-        entry = next((entry for entry in self._entries() if entry["id"] == destination_id), None)
+    def get_secret(self, destination_id: str) -> str:
+        entry = self._entries().get(destination_id)
         if entry is None:
-            raise DestinationError("No such destination")
-        if self.vault is None:
-            raise DestinationError("Destinations are off on this server: BIC_DESTINATIONS_KEY is not set")
+            raise NotFound("No such destination")
         try:
-            url = self.vault.open(entry["url"])
+            return self.vault.open(entry["secret"])
         except Exception:  # noqa: BLE001 - another key: the address cannot be read
-            raise DestinationError("This destination cannot be read with the key of the server: add it again") from None
-        return ChatWebhook.of(entry["kind"], url, name=entry["name"])
+            raise Invalid("This destination cannot be read with the key of the server: add it again") from None
 
 
 class Spaces:
     """The folders of the users, under `root` (STORE_DIR/users); or, with `db` (cloud_store.Datastore), their
     entities in that database."""
 
-    def __init__(self, root: Path | None = None, vault: Vault | None = None, *, db: Any = None, **options: Any):
+    def __init__(self, root: Path | None = None, vault: FernetVault | None = None, *, db: Any = None, **options: Any):
         if root is None and db is None:
             raise ValueError("A folder or a database")
         self.root = Path(root) if root is not None else None

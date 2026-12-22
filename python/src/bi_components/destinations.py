@@ -17,7 +17,6 @@ vault, and is read back on the server for a send only (`get_secret`): never in a
 
 from __future__ import annotations
 
-import datetime
 import json
 import threading
 from abc import ABC, abstractmethod

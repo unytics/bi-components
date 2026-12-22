@@ -20,10 +20,11 @@ sys.path.insert(0, str(HERE.parent))
 
 from cryptography.fernet import Fernet  # noqa: E402
 
-from bi_components import Artifact  # noqa: E402
+from bi_components import Artifact, FernetVault  # noqa: E402
+from bi_components.errors import Invalid  # noqa: E402
 
 import auth  # noqa: E402
-from accounts import DestinationError, Spaces, Vault, masked  # noqa: E402
+from accounts import Spaces  # noqa: E402
 from auth import Auth, AuthError, User  # noqa: E402
 from identity import DemoIdentity, load_settings  # noqa: E402
 from usage import QuotaError, Usage  # noqa: E402
@@ -93,52 +94,38 @@ class AuthTest(unittest.TestCase):
 class SpacesTest(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
-        self.spaces = Spaces(Path(self.folder.name), Vault(Fernet.generate_key()), max_destinations=2)
+        self.spaces = Spaces(Path(self.folder.name), FernetVault(Fernet.generate_key()))
 
     def tearDown(self):
         self.folder.cleanup()
 
     def test_destinations_are_encrypted_and_never_shown(self):
         space = self.spaces.of(ALICE)
-        added = space.add_destination("Sales", "slack", SLACK)
-        self.assertEqual({key: added[key] for key in ("name", "kind", "channel", "address")},
-                         {"name": "Sales", "kind": "slack", "channel": "Slack", "address": "hooks.slack.com/…oken"})
+        added = space.destinations.add("Sales", "slack", SLACK, owner=ALICE.email)
+        self.assertEqual((added.name, added.kind, added.address), ("Sales", "slack", "hooks.slack.com/…oken"))
         stored = (space.root / "destinations.json").read_text()
         self.assertNotIn("notarealtoken", stored)
-        self.assertNotIn("notarealtoken", json.dumps(space.destinations()))
-        channel = space.channel(added["id"])
-        self.assertEqual((channel.kind, channel.name, channel._url), ("slack", "Sales", SLACK))
+        self.assertNotIn("notarealtoken", repr(space.destinations.list()))
+        self.assertEqual(space.destinations.get_secret(added.id), SLACK)
+        self.assertEqual(space.destinations.update(added.id, name="Team").name, "Team")   # the address stays
+        self.assertEqual(space.destinations.get_secret(added.id), SLACK)
+        # her verified address, kept for her schedules
         self.assertEqual(json.loads((space.root / "account.json").read_text()), {"email": "alice@example.com", "name": "Alice"})
-        # Another key cannot read it
-        other = Spaces(Path(self.folder.name), Vault(Fernet.generate_key())).of(ALICE)
-        with self.assertRaises(DestinationError):
-            other.channel(added["id"])
-        self.assertTrue(space.delete_destination(added["id"]))
-        self.assertFalse(space.delete_destination(added["id"]))
-
-    def test_refusals(self):
-        space = self.spaces.of(ALICE)
-        for name, kind, url in (("", "slack", SLACK), ("Sales", "email", SLACK), ("Sales", "teams", SLACK), ("Sales", "slack", SLACK.replace("https", "http"))):
-            with self.assertRaises(DestinationError) as caught:
-                space.add_destination(name, kind, url)
-            self.assertNotIn("notarealtoken", str(caught.exception))
-        space.add_destination("One", "slack", SLACK)
-        with self.assertRaises(DestinationError):
-            space.add_destination("one", "slack", SLACK)
-        space.add_destination("Two", "slack", SLACK)
-        with self.assertRaises(DestinationError):
-            space.add_destination("Three", "slack", SLACK)
-        with self.assertRaises(DestinationError):
-            Spaces(Path(self.folder.name)).of(ALICE).add_destination("Four", "slack", SLACK)
+        # another key: said, never a crash
+        other = Spaces(Path(self.folder.name), FernetVault(Fernet.generate_key())).of(ALICE)
+        self.assertRaises(Invalid, lambda: other.destinations.get_secret(added.id))
+        self.assertTrue(space.destinations.delete(added.id))
+        self.assertFalse(space.destinations.delete(added.id))
+        # without the key, no store: Destinations is off
+        self.assertIsNone(Spaces(Path(self.folder.name)).of(ALICE).destinations)
 
     def test_one_folder_per_user(self):
         bob = User(uid="bob", email=None, email_verified=False)
-        self.spaces.of(ALICE).add_destination("Sales", "slack", SLACK)
-        self.assertEqual(self.spaces.of(bob).destinations(), [])
+        self.spaces.of(ALICE).destinations.add("Sales", "slack", SLACK, owner=ALICE.email)
+        self.assertEqual(self.spaces.of(bob).destinations.list(), [])
         self.assertEqual(sorted(self.spaces.keys()), sorted([ALICE.key, bob.key]))
         with self.assertRaises(ValueError):
             self.spaces.by_key("../x")
-        self.assertEqual(masked(SLACK), "hooks.slack.com/…oken")
 
 
 class UsageTest(unittest.TestCase):
@@ -181,51 +168,36 @@ class UsageTest(unittest.TestCase):
 
 
 class AccountRouteTest(unittest.TestCase):
-    """The routes of account_api.py on a small app: who they are, their destinations (never an address back), the
-    Admin view."""
+    """The routes of account_api.py on a small app: who they are, and the Admin view."""
 
     def setUp(self):
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
 
         from account_api import account_router
-        from bi_components.channels import SendResult
 
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         root = Path(folder.name)
         self.usage = Usage(root / "admin", limits={"sends_per_day": 3})
-        self.tested = []
         app = FastAPI()
-        self.spaces = Spaces(root / "users", Vault(Fernet.generate_key()))
+        self.spaces = Spaces(root / "users", FernetVault(Fernet.generate_key()))
         app.include_router(account_router(auth=Auth("fake-project", "fake-key", verify=fake_verify), spaces=self.spaces,
-                                          usage=self.usage, identity=DemoIdentity(admins=["alice@example.com"]), email=True,
-                                          send_test=lambda channel, card: self.tested.append((channel.kind, card.payload["text"][:6])) or SendResult(True, f"Sent to {channel.label}")))
+                                          usage=self.usage, identity=DemoIdentity(admins=["alice@example.com"])))
         self.client = TestClient(app)
 
-    def test_me_and_my_destinations(self):
+    def test_me_and_the_admin_view(self):
         alice, bob = {"Authorization": "Bearer ok:a1:alice@example.com"}, {"Authorization": "Bearer ok:b1:bob@example.com:unverified"}
         self.assertEqual(self.client.get("/api/me").status_code, 401)
         me = self.client.get("/api/me", headers=alice).json()
-        self.assertEqual((me["email"], me["admin"], [item["id"] for item in me["destinations"]]), ("alice@example.com", True, ["email"]))
-        self.assertNotIn("off", me["destinations"][0])   # the server sends email (email=True), her address is verified
-        added = self.client.post("/api/me/destinations", headers=alice, json={"name": "Sales", "kind": "slack", "url": SLACK}).json()
-        self.assertEqual([item["name"] for item in added["destinations"]], ["My email", "Sales"])
-        self.assertNotIn("notarealtoken", json.dumps(added))
-        self.assertEqual(self.client.post("/api/me/destinations", headers=alice, json={"name": "X", "kind": "slack", "url": "https://evil.example/x"}).status_code, 422)
-        destination = added["destination"]["id"]
-        self.assertEqual(self.client.post(f"/api/me/destinations/{destination}/test", headers=alice).json(), {"ok": True, "message": "Sent to Slack"})
-        self.assertEqual(self.tested, [("slack", "A test")])
-        # Bob: not an admin, his address unverified, none of Alice's destinations
-        me = self.client.get("/api/me", headers=bob).json()
-        self.assertEqual((me["admin"], me["destinations"][0]["off"][:30]), (False, "Your sign-in address is not ve"))
-        self.assertEqual(self.client.post(f"/api/me/destinations/{destination}/test", headers=bob).status_code, 422)
-        self.assertEqual(self.client.delete(f"/api/me/destinations/{destination}", headers=bob).status_code, 404)
+        self.assertEqual((me["email"], me["admin"], me["quotas"]["sends"]), ("alice@example.com", True, 3))
+        self.assertFalse(self.client.get("/api/me", headers=bob).json()["admin"])
         self.assertEqual(self.client.get("/api/admin", headers=bob).status_code, 403)
+        self.usage.log_send(uid="a1", user="alice@example.com", artifact="x", title="Sales", output="slack", destination="Sales", kind="slack", ok=True, message="Sent")
         report = self.client.get("/api/admin", headers=alice).json()
         self.assertEqual([(item["user"], item["destination"], item["ok"]) for item in report["sends"]], [("alice@example.com", "Sales", True)])
         self.assertNotIn("a1", [item.get("uid") for item in report["sends"]])
-        self.assertEqual(self.client.delete(f"/api/me/destinations/{destination}", headers=alice).json()["destinations"][-1]["id"], "email")
+
 
 class KitRoutesOfAUserTest(unittest.TestCase):
     """The conversations and the dashboards of a signed-in user, through the routes of the chat kit (server.py mounts
@@ -239,7 +211,7 @@ class KitRoutesOfAUserTest(unittest.TestCase):
 
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.spaces = Spaces(Path(folder.name) / "users", Vault(Fernet.generate_key()))
+        self.spaces = Spaces(Path(folder.name) / "users", FernetVault(Fernet.generate_key()))
         for name, value in (("auth", Auth("fake-project", "fake-key", verify=fake_verify)), ("spaces", self.spaces)):
             patcher = mock.patch.object(server.playground, name, value)
             patcher.start()

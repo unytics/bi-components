@@ -205,9 +205,9 @@ for (const app of API_URL ? APPS.filter((name) => name.endsWith('-sandbox')) : [
 // package, which the server serves (static_dir()): the tabs of the outputs never send (no Send…, no Open in). The demo
 // is open; Schedule needs an account: without sign-in on the server it says so. With an account (here a stand-in of
 // the Firebase SDK and of the routes of the user), it lists the outputs of the dashboard, each with a destination of
-// the user, and its Send now renders on the server and sends each output chosen (api/artifacts/{id}/send).
+// the user; Send and Destinations are the windows of the kit.
 if (API_URL && !SITE) {
-  await check('playground: no Send… in the tabs; Schedule asks to sign in, then lists the outputs and Send now goes through the server', async () => {
+  await check('playground: no Send… in the tabs; Schedule and Destinations ask to sign in', async () => {
     const page = await context.newPage();
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
@@ -235,8 +235,8 @@ if (API_URL && !SITE) {
     assert.deepEqual(await menu.locator('.pg-menu-action, [data-action="theme"]').evaluateAll((nodes) => nodes.map((node) => node.textContent.trim())).then((names) => names.map((name) => name.replace(/^Measures engine.*/, 'Measures engine'))),
       ['Measures engine', 'Destinations', 'Light', 'Dark', 'How it works']);
     await menu.locator('[data-action="destinations"]').click();
-    await page.locator('.pg-dest-dialog', { hasText: 'Sign-in is not configured on this server' }).waitFor({ timeout: 10000 });
-    await page.keyboard.press('Escape');
+    await page.locator('.bic-chat-toast', { hasText: 'Sign-in is not configured on this server' }).waitFor({ timeout: 10000 });
+    assert.equal(await page.locator('[data-action="send-artifact"]').isVisible(), false);
     // How it works names the engines, and opens Measures engine
     await page.locator('.pg-nav-item[data-action="how-it-works"]').click();
     const how = page.locator('[data-slot="how"]');
@@ -251,7 +251,7 @@ if (API_URL && !SITE) {
     await page.close();
   });
 
-  await check('playground: signed in, Schedule lists the destinations of the user and Send now sends to them', async () => {
+  await check('playground: signed in, Send and Destinations are the windows of the kit, Schedule lists the destinations of the user', async () => {
     const page = await context.newPage();
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
@@ -271,16 +271,27 @@ if (API_URL && !SITE) {
       export const onAuthStateChanged = (auth, callback) => { setTimeout(() => callback(user)); return () => {}; };
       export const signOut = async () => {};`)));
     const tokens = [];
-    const me = { email: 'ana@example.com', admin: false, destinations: [{ id: 'email', name: 'My email', kind: 'email', channel: 'Email', address: 'ana@example.com' }, { id: 'd1', name: 'Sales', kind: 'slack', channel: 'Slack', address: 'hooks.slack.com/…oken' }] };
+    const me = { email: 'ana@example.com', admin: false };
+    const places = [{ id: 'email', name: 'My email', kind: 'email', label: 'Email', address: 'ana@example.com', actions: ['use'], outputs: ['email'], personal: true, off: 'Email is off on this server' },
+      { id: 'd1', name: 'Sales', kind: 'slack', label: 'Slack', address: 'hooks.slack.com/…oken', owner: 'ana@example.com', actions: ['use', 'edit', 'delete'], outputs: ['slack'], personal: false, off: null }];
+    await page.route('**/api/destinations', (route) => { tokens.push(route.request().headers().authorization); return route.fulfill({ json: { destinations: places, may_add: true, kinds: [{ id: 'slack', label: 'Slack' }] } }); });
+    // What a dashboard gives depends on who asks: signed in, it can be sent
+    await page.route('**/api/artifacts/*/versions', async (route) => {
+      const answer = await (await route.fetch({ headers: { ...route.request().headers(), authorization: '' } })).json();
+      return route.fulfill({ json: { ...answer, actions: route.request().headers().authorization ? ['view', 'send'] : ['view'] } });
+    });
     await page.route('**/api/me', (route) => { tokens.push(route.request().headers().authorization); return route.fulfill({ json: me }); });
     await page.route(/\/api\/conversations(\?.*)?$/, (route) => route.fulfill({ json: { conversations: [], next_cursor: null } }));
     await page.route('**/api/artifacts/*/schedule', (route) => route.fulfill({ json: { schedule: null, outputs: ['email', 'teams', 'slack', 'google_chat'], destinations: [
       { id: 'email', name: 'My email', kind: 'email', off: 'Email is off on this server' }, { id: 'd1', name: 'Sales', kind: 'slack' }] } }));
     const posted = [];
-    await page.route('**/api/artifacts/*/send', (route) => {
+    await page.route('**/api/artifacts/*/send*', (route) => {
       tokens.push(route.request().headers().authorization);
+      if (route.request().method() === 'GET') {
+        return route.fulfill({ json: { outputs: [{ name: 'email', kind: 'email' }, { name: 'slack', kind: 'slack' }], destinations: places, sends: [], person: 'ana@example.com' } });
+      }
       posted.push(JSON.parse(route.request().postData()));
-      return route.fulfill({ json: { ok: true, outputs: { slack: { ok: true, message: 'Sent to Slack' } } } });
+      return route.fulfill({ json: { ok: true, sends: [{ at: '2026-12-22T08:00:00Z', action: 'send', person: 'ana@example.com', version: 1, output: 'slack', destination_name: 'Sales', ok: true, message: 'Sent to Slack' }] } });
     });
     await page.goto(`${API_URL}/chat/outputs-commentary`);
     await dashboardFrame(page, 60000);
@@ -298,7 +309,6 @@ if (API_URL && !SITE) {
       ['Global HQ', 'Western Europe', 'Unprovisioned', 'Measures engine', 'Destinations', 'Light', 'Dark', 'How it works', 'Sign out']);
     const engines = await page.evaluate(async () => (await (await fetch('/api/config')).json()).engines);
     assert.equal(await menu.locator('[data-action="engine"] .pg-menu-value').textContent(), engines[0].name);
-    assert.equal(await menu.locator('[data-action="destinations"] .pg-menu-value').textContent(), '2');
     assert.equal(await menu.locator('[data-action="theme"][aria-checked="true"]').textContent(), 'Light');
     assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-checked')), 'true');
     await page.keyboard.press('ArrowDown');
@@ -342,44 +352,19 @@ if (API_URL && !SITE) {
     // Destinations, from the menu: the destinations of the user; Escape gives the focus back to the button
     await account.click();
     await menu.locator('[data-action="destinations"]').click();
-    const settings = page.locator('.pg-dest-dialog');
-    await settings.waitFor({ timeout: 10000 });
-    assert.equal(await settings.locator('h2').textContent(), 'Destinations');
-    const panel = settings.locator('[data-destinations]');
-    assert.deepEqual(await panel.locator('.pg-dest b').allTextContents(), ['My email', 'Sales']);
-    assert.deepEqual(await panel.locator('.pg-dest small').allTextContents(), ['ana@example.com', 'Slack · ••••oken']);
-    assert.equal(await panel.locator('.pg-dest').first().locator('.pg-chip').textContent(), 'Always available');
-    // Test on the row, its answer on the row; Delete asks first
-    await page.route('**/api/me/destinations/d1/test', (route) => route.fulfill({ json: { ok: true, message: 'Sent to Slack' } }));
-    await panel.locator('[data-test]').click();
-    await panel.locator('.pg-dest-status', { hasText: 'Sent ✓' }).waitFor({ timeout: 10000 });
-    await panel.locator('[data-delete]').click();
-    assert.deepEqual(await panel.locator('.pg-dest-confirm').locator('span, button').allTextContents(), ['Delete Sales?', 'Cancel', 'Delete']);
-    await panel.locator('[data-cancel-delete]').click();
-    assert.equal(await panel.locator('.pg-dest-confirm').isHidden(), true);
-    // The add form, folded: Teams, a URL of another channel is refused before the server, then one of Teams is added
-    await panel.locator('[data-open-add]').click();
-    const add = panel.locator('[data-add-form]');
-    await add.locator('label', { hasText: 'Teams' }).click();
-    assert.equal(await add.locator('[name="name"]').inputValue(), 'My Teams');
-    assert.match(await add.locator('[data-guide]').getAttribute('href'), /outputs-teams\/#the-quick-way-a-workflow$/);
-    await add.locator('[name="url"]').fill('https://hooks.slack.com/services/T0/B0/xyz');
-    assert.equal(await add.locator('[data-add]').isDisabled(), true);
-    assert.match(await add.locator('.pg-field-error').textContent(), /Not a Teams webhook URL/);
-    await page.route('**/api/me/destinations', (route) => {
-      const body = JSON.parse(route.request().postData());
-      const added = { id: 'd9', name: body.name, kind: body.kind, channel: 'Teams', address: 'x.environment.api.powerplatform.com/…a3f2' };
-      return route.fulfill({ json: { destination: added, destinations: [...me.destinations, added] } });
-    });
-    await add.locator('[name="url"]').fill('https://x.environment.api.powerplatform.com/powerautomate/automations/direct/workflows/1/a3f2');
-    await add.locator('[data-add]').click();
-    await panel.locator('.pg-dest-new', { hasText: 'My Teams' }).waitFor({ timeout: 10000 });
-    assert.equal(await panel.locator('.pg-dest-new small').textContent(), 'Teams · ••••a3f2');
-    assert.equal(await add.isHidden(), true);
-    await page.unroute('**/api/me/destinations');
+    const window = page.getByRole('dialog', { name: 'Destinations' });
+    await window.waitFor({ timeout: 10000 });
+    assert.deepEqual(await window.locator('li b').allTextContents(), ['My email', 'Sales']);
     await page.keyboard.press('Escape');
-    assert.equal(await settings.count(), 0);
-    assert.equal(await page.evaluate(() => document.activeElement.dataset.slot), 'account');
+    assert.equal(await window.count(), 0);
+    // Send, in the frame: the first output that has where to go; with the engine and the viewer of the page
+    await page.locator('[data-action="send-artifact"]').click();
+    const send = page.getByRole('dialog', { name: /^Send “/ });
+    assert.deepEqual([await send.getByLabel('Output').inputValue(), await send.getByLabel('To').inputValue()], ['slack', 'd1']);
+    await send.getByRole('button', { name: 'Send now' }).click();
+    await send.getByText('✓ Sent to Slack').waitFor({ timeout: 10000 });
+    assert.deepEqual(posted.map(({ deliveries, engine, profile }) => [deliveries, engine, profile]), [[[{ output: 'slack', destination: 'd1' }], engines[0].id, 'global_hq']]);
+    await page.keyboard.press('Escape');
 
     await page.locator('[data-pg="schedule"]').click();
     const dialog = page.locator('.pg-form');
@@ -389,37 +374,14 @@ if (API_URL && !SITE) {
     assert.deepEqual(await rows.evaluateAll((nodes) => nodes.map((node) => node.dataset.output)), ['email', 'teams', 'slack', 'google_chat']);
     assert.equal(await rows.nth(0).locator('select').isDisabled(), true);  // My email, off on this server
     assert.match(await rows.nth(0).textContent(), /Email is off on this server/);
-    // A Teams webhook added from its row: the API of Settings › Destinations, then chosen there; the address shown masked only
-    await page.route('**/api/me/destinations', (route) => {
-      const body = JSON.parse(route.request().postData());
-      const added = { id: 'd2', name: body.name, kind: body.kind, channel: 'Teams', address: 'example.com/…abcd' };
-      return route.fulfill({ json: { destination: added, destinations: [...me.destinations, added] } });
-    });
-    await rows.nth(1).locator('select').selectOption('+add');
-    const form = rows.nth(1).locator('.pg-add-webhook');
-    assert.equal(await form.isVisible(), true);
-    assert.equal(await form.locator('input[name="name"]').inputValue(), 'My Teams');
-    await form.locator('input[name="url"]').fill('https://example.com/webhook/abcd');
-    await form.locator('[data-add]').click();
-    await form.locator('[data-add-status]', { hasText: '✓ My Teams added (example.com/…abcd)' }).waitFor({ timeout: 10000 });
-    assert.equal(await rows.nth(1).locator('select').inputValue(), 'd2');
-    assert.equal(await form.locator('[data-add]').isHidden(), true);
-    await form.locator('[data-cancel-add]', { hasText: 'Done' }).click();
-    await rows.nth(1).locator('select').selectOption('');
-    const now = dialog.locator('[data-send-now]');
-    assert.equal(await now.isDisabled(), true);
     await dialog.locator('select[name="frequency"]').selectOption('weekly');
     assert.equal(await dialog.locator('[data-save]').isDisabled(), true);  // no destination chosen
     await rows.nth(2).locator('select').selectOption('d1');
     assert.equal(await dialog.locator('[data-save]').isDisabled(), false);
-    await now.click();
-    await dialog.locator('.pg-result', { hasText: '1 of 1 sent' }).waitFor({ timeout: 15000 });
-    assert.equal(await rows.nth(2).locator('[data-status]').textContent(), '✓ Sent to Slack');
-    assert.deepEqual(posted.map((body) => body.deliveries), [[{ output: 'slack', destination: 'd1' }]]);
     assert.ok(tokens.length >= 2 && tokens.every((token) => token === 'Bearer fake-token'));
     // Destinations from the dialog, then the dialog again
     await dialog.locator('[data-my-destinations]').click();
-    await page.locator('.pg-dest-dialog h2', { hasText: 'Destinations' }).waitFor({ timeout: 10000 });
+    await window.waitFor({ timeout: 10000 });
     await page.keyboard.press('Escape');
     await dialog.locator('h2', { hasText: 'Schedule' }).waitFor({ timeout: 10000 });
     await dialog.locator('[data-close]', { hasText: 'Cancel' }).click();
@@ -456,7 +418,7 @@ if (API_URL && !SITE) {
       export class GithubAuthProvider {}
       export const signInWithPopup = async () => { user = ana; listeners.forEach((callback) => callback(user)); return { user }; };
       export const signOut = async () => { user = null; listeners.forEach((callback) => callback(null)); };`)));
-    await page.route('**/api/me', (route) => route.fulfill({ json: { email: 'ana@example.com', admin: false, destinations: [] } }));
+    await page.route('**/api/me', (route) => route.fulfill({ json: { email: 'ana@example.com', admin: false } }));
     await page.route(/\/api\/conversations(\?.*)?$/, (route) => route.fulfill({ json: { conversations: [], next_cursor: null } }));
     const asked = [];
     const kept = [];
@@ -671,7 +633,7 @@ if (API_URL && !SITE) {
     // A dashboard of the conversation the server does not list (not kept yet): its outputs read in the page
     const draft = { ...part, id: 'f0e1d2c3b4a59687', title: 'My draft', html: part.html.replace(/<\/body>|$/, '<output-slack></output-slack><output-email></output-email>$&') };
     const tokens = [];
-    await signed.route('**/api/me', (route) => route.fulfill({ json: { email: 'ana@example.com', admin: false, destinations: [] } }));
+    await signed.route('**/api/me', (route) => route.fulfill({ json: { email: 'ana@example.com', admin: false } }));
     await signed.route(/\/api\/conversations(\?.*)?$/, (route) => route.fulfill({ json: { conversations: [{ id: 'c-ana', title: 'Revenue by country', metadata: { engine: null, source: null } }], next_cursor: null } }));
     await signed.route(/\/api\/artifacts\?limit=/, (route) => {
       tokens.push(route.request().headers().authorization);
@@ -850,7 +812,7 @@ if (API_URL && !SITE) {
       export class GithubAuthProvider {}
       export const signInWithPopup = async () => { user = ana; listeners.forEach((callback) => callback(user)); return { user }; };
       export const signOut = async () => { user = null; listeners.forEach((callback) => callback(null)); };`)));
-    await signed.route('**/api/me', (route) => route.fulfill({ json: { email: 'ana@example.com', admin: false, destinations: [] } }));
+    await signed.route('**/api/me', (route) => route.fulfill({ json: { email: 'ana@example.com', admin: false } }));
     await signed.route(/\/api\/conversations(\?.*)?$/, (route) => route.fulfill({ json: { conversations: [], next_cursor: null } }));
     const mine = { id: '0123456789abcdef', name: 'weekly-review', description: 'Review the week <b>bold</b>.', updated_at: '2026-12-12T09:30:00Z', owner: 'ana@example.com', metadata: {}, actions: ['edit', 'delete'] };
     // Signed in (the ID token on every request of the page), theirs comes first

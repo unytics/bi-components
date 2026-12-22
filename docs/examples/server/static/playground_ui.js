@@ -21,14 +21,14 @@
 // model of the user reads them; DELETE for one of theirs), GET api/model-input for "How it works", POST api/ask for a
 // question (the playground's own route, which keeps the contract of the kit's: sign-in, quotas). The playground's own
 // routes, by account.request: GET api/config once (playground.py), GET and POST api/artifacts/{id}/schedule for
-// "Schedule", POST api/artifacts/{id}/send for its "Send now" (sending.py), api/me/... for the account
-// (account_api.py): who they are, their destinations, the Admin view.
+// "Schedule" (sending.py), api/me and api/admin for the account (account_api.py): who they are, the Admin view. Send and
+// Destinations are the kit's.
 //
-// The demo is open: no account to read the recorded conversations and their dashboards. Asking the model, Send now
+// The demo is open: no account to read the recorded conversations and their dashboards. Asking the model
 // and Schedule need one: they open a sign-in dialog, then go on (playground_account.js, appended to this module).
 //
 // The library renders and never sends: the tabs of the outputs show them. The server renders them again with the
-// Python package and sends them, on a schedule or at once ("Send now", which goes through the same code).
+// Python package and sends them, on a schedule (Schedule) or at once (Send, of the kit).
 //
 // One engine is not on the server: Cube. With it, this page answers the queries of the panel itself, as a Host with
 // DuckDB-WASM does: each query of the frame, checked by embedDashboard, goes to Cube with the token of the viewer
@@ -168,7 +168,7 @@ function skeleton(data) {
     <p>${data.model ? `A model, ${escapeHtml(data.model)},` : "A model"} calls the ${["", "one", "two", "three", "four", "five", "six"][(data.tools || []).length] || "four"} tools of an MCP server${data.mcp_url ? `: the same server Claude can connect to, at <code>${escapeHtml(data.mcp_url)}</code>` : ""}. The examples are recorded; signed in, your questions go to the model${data.model ? " live" : ", once one is connected"}. Everything after the model is real.</p>
     <p>Figures in the thread are frozen. A saved dashboard holds none: it asks again, with the rights of the profile in the account menu.</p>
     ${howEngines(data.engines)}
-    <p>Reading needs no account. Asking the model, Send now and Schedule ask you to sign in: you send to yourself only, within a daily quota.</p>
+    <p>Reading needs no account. Asking the model, Send and Schedule ask you to sign in: you send to yourself only, within a daily quota.</p>
     <details class="pg-model-input" data-slot="model-input">
       <summary>What the model is given</summary>
       <p>Produced by this server, as it is sent with each question: the system prompt, then the tools of the MCP server with their descriptions.</p>
@@ -303,6 +303,8 @@ function create(root, data, { api, request, client, settings, auth }) {
     request,
     sidebar: false,
     save: false,
+    // With a send (Send, in the frame of a dashboard): the engine and the viewer it is rendered with
+    body: () => ({ engine: ui.engine, profile: ui.profile }),
     // The model of the server, as GET api/settings names it: its name as the status, or "No model connected"
     models: settings.models,
     // A question goes to POST api/ask (the playground's own route, which keeps the contract of the kit's) with the
@@ -417,18 +419,12 @@ function create(root, data, { api, request, client, settings, auth }) {
 
   // "Schedule" in the header of the panel: how often the server renders this dashboard and sends each of its outputs,
   // each to a destination of the user (their address, the webhooks of their Destinations). Kept on their copy of the
-  // dashboard; POST api/run-schedules runs those that are due. "Send now" runs the same render and sends at once
-  // (POST api/artifacts/{id}/send). Both need an account: the page never sees an address.
+  // dashboard; POST api/run-schedules runs those that are due. It needs an account: the page never sees an address.
+  // Send, of the kit beside it, sends at once.
   const FREQUENCIES = { "": "Off", daily: "Every day", weekly: "Every week", monthly: "Every month" };
   const OUTPUTS = { email: "Email", teams: "Teams", slack: "Slack", google_chat: "Google Chat", xlsx: "Excel", png: "PNG" };
   // The kind of destination of each output: a card to a webhook of its channel, the files to an email destination
   const DESTINATION_KIND = { email: "email", teams: "teams", slack: "slack", google_chat: "google_chat", xlsx: "email", png: "email" };
-  // A webhook added from the dialog: the name it starts with, where its address comes from, what it looks like
-  const WEBHOOK_KINDS = {
-    slack: { name: "My Slack", guide: "outputs-slack/#the-quick-way-a-webhook", example: "https://hooks.slack.com/services/…" },
-    teams: { name: "My Teams", guide: "outputs-teams/#the-quick-way-a-workflow", example: "https://….environment.api.powerplatform.com/powerautomate/…" },
-    google_chat: { name: "My Google Chat", guide: "outputs-google-chat/#the-quick-way-a-webhook", example: "https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…" },
-  };
   // `kept`: what the dialog showed before Destinations opened over it (frequency, the destination of each output)
   async function scheduleArtifact(kept = null) {
     const artifact = chat.panel.artifact;
@@ -444,29 +440,16 @@ function create(root, data, { api, request, client, settings, auth }) {
     if (!outputs.length) { chat.toast("This dashboard has no output to send (no output tag)"); return; }
     const chosen = kept?.chosen || Object.fromEntries((current?.deliveries || []).map((item) => [item.output, item.destination]));
     const frequencyNow = kept ? kept.frequency : (current?.frequency || "");
-    const ADD = "+add";  // the option that opens the form of a new webhook
     const option = (item, output) => `<option value="${escapeHtml(item.id)}"${item.off ? " disabled" : ""}${chosen[output] === item.id && !item.off ? " selected" : ""}>${escapeHtml(item.name)}${item.off ? " (off)" : ""}</option>`;
     const row = (output) => {
       const kind = DESTINATION_KIND[output];
-      const webhook = WEBHOOK_KINDS[kind];
       const mine = destinations.filter((item) => item.kind === kind);
-      const options = [`<option value="">Don't send</option>`, ...mine.map((item) => option(item, output)),
-        ...(webhook ? [`<option value="${ADD}">+ Add a ${escapeHtml(OUTPUTS[output])} webhook…</option>`] : [])];
+      const options = [`<option value="">Don't send</option>`, ...mine.map((item) => option(item, output))];
       const off = mine.find((item) => item.off);
-      const hint = !mine.length && !webhook ? "No email destination: your sign-in address is not verified." : off ? off.off : "";
-      const id = `pg-webhook-${output}`;
+      const hint = !mine.length ? `No ${OUTPUTS[kind]} destination yet.` : off ? off.off : "";
       return `<div class="pg-delivery" data-output="${output}" data-kind="${kind}">
-        <label class="pg-field">${OUTPUTS[output]}<select name="destination"${webhook || mine.some((item) => !item.off) ? "" : " disabled"}>${options.join("")}</select></label>
+        <label class="pg-field">${OUTPUTS[output]}<select name="destination"${mine.some((item) => !item.off) ? "" : " disabled"}>${options.join("")}</select></label>
         ${hint ? `<p class="pg-hint">${escapeHtml(hint)}</p>` : ""}
-        ${webhook ? `<fieldset class="pg-add-webhook" hidden>
-          <legend>New ${escapeHtml(OUTPUTS[output])} webhook</legend>
-          <label class="pg-field" for="${id}-name">Name<input id="${id}-name" name="name" maxlength="60" autocomplete="off" value="${escapeHtml(webhook.name)}"></label>
-          <label class="pg-field" for="${id}-url">Webhook address<input id="${id}-url" type="url" name="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="${escapeHtml(webhook.example)}"></label>
-          <p class="pg-hint">Kept encrypted on the server, never shown again. <a href="${escapeHtml(data.links.docs)}guides/${webhook.guide}" target="_blank" rel="noopener">How to get a webhook address</a></p>
-          <p class="pg-hint" data-add-status role="alert"></p>
-          <div class="pg-add-actions"><button type="button" class="pg-secondary" data-cancel-add>Cancel</button><button type="button" class="pg-secondary" data-test-added disabled>Test</button><button type="button" class="pg-primary" data-add>Add</button></div>
-        </fieldset>` : ""}
-        <p class="pg-hint" data-status></p>
       </div>`;
     };
     const last = current?.last_run ? `<p class="pg-hint">Last run ${escapeHtml(current.last_run)}: ${Object.entries(current.last_status || {}).map(([output, status]) => `${escapeHtml(OUTPUTS[output] || output)} ${status.ok ? "✓" : "✕"} ${escapeHtml(status.message || "")}`).join(" · ")}</p>` : "";
@@ -477,134 +460,27 @@ function create(root, data, { api, request, client, settings, auth }) {
       <p class="pg-hint">You send to yourself only: your sign-in address, and your webhooks of <button type="button" class="pg-link" data-my-destinations>Destinations</button>, kept encrypted on the server.</p>
       ${last}
       <p class="pg-result" role="status" aria-live="polite"></p>
-      <div class="pg-dialog-actions"><button type="button" class="pg-secondary" data-close>Cancel</button><button type="button" class="pg-secondary" data-send-now>Send now</button><button type="button" class="pg-primary" data-save>Save</button></div>`,
+      <div class="pg-dialog-actions"><button type="button" class="pg-secondary" data-close>Cancel</button><button type="button" class="pg-primary" data-save>Save</button></div>`,
     (dialog, close) => {
       const frequency = dialog.querySelector("select[name=frequency]");
       const rows = [...dialog.querySelectorAll(".pg-delivery")];
       const save = dialog.querySelector("[data-save]");
-      const now = dialog.querySelector("[data-send-now]");
       const result = dialog.querySelector(".pg-result");
       let busy = false;
       const deliveries = () => rows.flatMap((one) => {
         const destination = one.querySelector("select").value;
-        return destination && destination !== ADD ? [{ output: one.dataset.output, destination }] : [];
-      });
-      // A new webhook, from the row of its output: the same API as the Destinations dialog, then chosen on that row (and
-      // offered on the other rows of its kind). The rest of the dialog stays as it is
-      rows.forEach((one) => {
-        const form = one.querySelector(".pg-add-webhook");
-        if (!form) { return; }
-        const select = one.querySelector("select");
-        const status = form.querySelector("[data-add-status]");
-        const url = form.querySelector("input[name=url]");
-        const name = form.querySelector("input[name=name]");
-        const tell = (text, level = "") => { status.dataset.level = level; status.textContent = text; };
-        let before = select.value === ADD ? "" : select.value;
-        let added = null;
-        // After Add, the form shows only what was added, Test and Done; a new Add starts it again
-        const fields = [name, url].map((input) => input.closest("label"));
-        const addButton = form.querySelector("[data-add]");
-        const cancel = form.querySelector("[data-cancel-add]");
-        const fresh = (on) => {
-          for (const element of [...fields, addButton]) { element.hidden = !on; }
-          cancel.textContent = on ? "Cancel" : "Done";
-        };
-        select.addEventListener("change", () => {
-          if (select.value === ADD) {
-            fresh(true);
-            added = null;
-            form.querySelector("[data-test-added]").disabled = true;
-            tell("");
-            form.hidden = false;
-            url.focus();
-          }
-          else { before = select.value; form.hidden = true; }
-        });
-        form.querySelector("[data-cancel-add]").addEventListener("click", () => {
-          form.hidden = true;
-          select.value = before;
-          sync();
-        });
-        form.querySelector("[data-add]").addEventListener("click", async (event) => {
-          const button = event.currentTarget;
-          button.disabled = true;
-          tell("Adding…");
-          try {
-            const answer = await account.request("me/destinations", { method: "POST", json: { name: name.value.trim(), kind: one.dataset.kind, url: url.value.trim() } });
-            added = answer.destination;
-            destinations = answer.destinations;
-            account.state.me = account.state.me ? { ...account.state.me, destinations } : account.state.me;
-            for (const other of rows.filter((item) => item.dataset.kind === one.dataset.kind)) {
-              const list = other.querySelector("select");
-              list.querySelector(`option[value="${ADD}"]`).insertAdjacentHTML("beforebegin", option(added, other.dataset.output));
-              list.disabled = false;
-            }
-            select.value = added.id;
-            before = added.id;
-            url.value = "";
-            fresh(false);
-            form.querySelector("[data-test-added]").disabled = false;
-            tell(`✓ ${added.name} added (${added.address || added.channel}): chosen for ${OUTPUTS[one.dataset.output]}`, "ok");
-            sync();
-          }
-          catch (error) { tell(`✕ ${error.message}`, "error"); url.focus(); }
-          button.disabled = false;
-        });
-        form.querySelector("[data-test-added]").addEventListener("click", async (event) => {
-          const button = event.currentTarget;
-          if (!added) { return; }
-          button.disabled = true;
-          tell("Sending a sample card…");
-          try {
-            const sent = await account.request(`me/destinations/${encodeURIComponent(added.id)}/test`, { method: "POST" });
-            tell(`${sent.ok ? "✓" : "✕"} ${sent.message}`, sent.ok ? "ok" : "error");
-          }
-          catch (error) { tell(`✕ ${error.message}`, "error"); }
-          button.disabled = false;
-        });
+        return destination ? [{ output: one.dataset.output, destination }] : [];
       });
       // Destinations, over this dialog; then this dialog again, as it was
-      dialog.querySelector("[data-my-destinations]").addEventListener("click", async () => {
+      dialog.querySelector("[data-my-destinations]").addEventListener("click", () => {
         const state = { frequency: frequency.value, chosen: Object.fromEntries(deliveries().map((item) => [item.output, item.destination])) };
         close(undefined);
-        await openDestinations();
-        scheduleArtifact(state);
+        openDestinations({ onClose: () => scheduleArtifact(state) });
       });
-      const sync = () => {
-        save.disabled = busy || (Boolean(frequency.value) && !deliveries().length);
-        now.disabled = busy || !deliveries().length;
-      };
+      const sync = () => { save.disabled = busy || (Boolean(frequency.value) && !deliveries().length); };
       dialog.addEventListener("change", sync);
       sync();
       const say = (text, level = "") => { result.dataset.level = level; result.textContent = text; };
-      // What each output became, on its row: "✓ Sent to Slack", "✕ Slack refused the message: ..."
-      const report = (outputs = {}) => rows.forEach((one) => {
-        const status = outputs[one.dataset.output];
-        const line = one.querySelector("[data-status]");
-        line.dataset.level = status ? (status.ok ? "ok" : "error") : "";
-        line.textContent = status ? `${status.ok ? "✓" : "✕"} ${status.message || (status.ok ? "Sent" : "Not sent")}` : "";
-      });
-      now.addEventListener("click", async () => {
-        if (now.disabled) { return; }
-        busy = true;
-        sync();
-        report();
-        say("Rendering on the server, then sending…");
-        let answer;
-        try {
-          answer = await account.request(`artifacts/${encodeURIComponent(artifact.id)}/send`, {
-            method: "POST", json: { deliveries: deliveries(), profile: ui.profile, engine: ui.engine },
-          });
-        }
-        catch (error) {
-          answer = { ok: false, message: error.message };
-        }
-        busy = false;
-        sync();
-        report(answer.outputs);
-        const counts = Object.values(answer.outputs || {});
-        say(answer.message ? `✕ ${answer.message}` : `${answer.ok ? "✓" : "✕"} ${counts.filter((one) => one.ok).length} of ${counts.length} sent`, answer.ok ? "ok" : "error");
-      });
       save.addEventListener("click", async () => {
         busy = true;
         sync();
@@ -624,7 +500,7 @@ function create(root, data, { api, request, client, settings, auth }) {
     });
   }
   chat.panel.actions.querySelector("[data-copy]").insertAdjacentHTML("afterend",
-    `<button type="button" data-pg="schedule" title="Schedule or send this dashboard (needs an account)" aria-label="Schedule">${icon("clock")}<span class="bic-long">Schedule</span></button>`);
+    `<button type="button" data-pg="schedule" title="Schedule this dashboard (needs an account)" aria-label="Schedule">${icon("clock")}<span class="bic-long">Schedule</span></button>`);
   chat.panel.actions.querySelector('[data-pg="schedule"]').addEventListener("click", () => scheduleArtifact());
 
   // The account: signed in on demand (playground_account.js). Their conversations are kept on the server at each
@@ -659,6 +535,8 @@ function create(root, data, { api, request, client, settings, auth }) {
       renderNav();
     }
     if (libraryOpen) { loadMine(); renderLibrary(); }
+    // What they may do with the dashboard on screen: Send, once signed in
+    if (chat.panel.artifact) { chat.refresh(); }
     // Who reads the skills changed: the list (theirs, or none) is asked again, and what their model is told of them
     loadSkills({ fresh: true });
     modelInput = null;
@@ -714,7 +592,7 @@ function create(root, data, { api, request, client, settings, auth }) {
       <div class="pg-menu-note">Saved dashboards ask again with this viewer's rights.</div>
       <hr role="separator">
       ${(data.engines || []).length > 1 ? `<button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="engine" aria-haspopup="dialog">${icon("engine")}<span>Measures engine</span><small class="pg-menu-value">${escapeHtml(engineName())}</small></button>` : ""}
-      <button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="destinations" aria-haspopup="dialog">${icon("send")}<span>Destinations</span>${account.state.me?.destinations ? `<small class="pg-menu-value">${account.state.me.destinations.length}</small>` : ""}</button>
+      <button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="destinations" aria-haspopup="dialog">${icon("send")}<span>Destinations</span></button>
       <div class="pg-menu-theme" role="group" aria-labelledby="pg-theme-label">${icon("theme")}<span id="pg-theme-label">Dashboard theme</span><span class="pg-menu-seg">${["light", "dark"].map((mode) =>
         `<button class="pg-menu-item" role="menuitemradio" tabindex="-1" data-action="theme" data-mode="${mode}" aria-checked="${mode === ui.theme}">${mode === "light" ? "Light" : "Dark"}</button>`).join("")}</span></div>
       ${account.state.me?.admin ? `<button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="admin">${icon("shield")}<span>Admin</span></button>` : ""}
@@ -755,7 +633,7 @@ function create(root, data, { api, request, client, settings, auth }) {
   }
 
   // The choices of the account menu, each in a dialog of its own: Measures engine (what answers the queries, the last
-  // query under it) and Destinations (where Send now and the schedules send); the theme of the dashboards is a toggle
+  // query under it) and Destinations (the window of the kit, where Send and the schedules deliver); the theme of the dashboards is a toggle
   // in the menu itself
   function setEngine(id) {
     if (id === ui.engine) { return; }
@@ -797,15 +675,10 @@ function create(root, data, { api, request, client, settings, auth }) {
     }).finally(() => { engineOpen = null; });
   }
   let engineOpen = null;  // the Measures engine dialog, while it is open: its last query follows the dashboard
-  async function openDestinations() {
-    if (account.state.user) { await account.refresh(); }
-    return openDialog(`<h2 id="pg-form-title">Destinations</h2>
-      <p class="pg-section-lead">Where Send now and the schedules deliver: your email, your Slack, Teams or Google Chat webhooks. Dashboards are only sent to you.</p>
-      <div data-destinations></div>`,
-    (dialog, close) => {
-      dialog.classList.add("pg-dest-dialog");
-      renderDestinations(dialog.querySelector("[data-destinations]"), account, data.links.docs, () => { close(undefined); account.need("add destinations", openDestinations); });
-    });
+  // The window of the kit; signed out, asks to sign in first. `onClose`: once it is closed
+  function openDestinations({ onClose } = {}) {
+    if (!account.state.user) { account.need("add destinations", () => openDestinations()); return; }
+    chat.openDestinations({ onClose });
   }
 
   // Resolves true once the conversation is open (one of theirs is read from the server first)

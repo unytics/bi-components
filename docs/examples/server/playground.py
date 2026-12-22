@@ -3,7 +3,7 @@ conversations (the files of data/, which record.py writes), and what it is told 
 the chat kit, as any application would be: server.py mounts the routes of `create_chat_app` (bi_components.chat)
 under the page, with the engines of the page and its `caller(request)` (`Playground.caller`, below), and declares
 before them its own page on `/`, its own POST api/ask (agent.py: sign-in, quotas, the engine and the viewer of the
-page, a title asked of the model), and its routes that are not the kit's (the account, Schedule and Send now). Every
+page, a title asked of the model), and its routes that are not the kit's (the account, Schedule). Every
 other route is the kit's: the queries of the dashboards of its panel (api/queries), the conversations of a signed-in
 user (api/conversations, the engine and the example they went on from in their `metadata`), their dashboards and
 the one the panel opens (api/artifacts), the skills (api/skills), and what the model receives (api/model-input, « How
@@ -42,12 +42,13 @@ from typing import Any
 from bi_components import Caller, Conversation, ConversationStore
 
 from bi_components.mcp import SKILL_TOOLS, TOOLS
-from accounts import Spaces, Vault
+from accounts import Spaces, vault_from_env
 from auth import Auth
 from engines import Viewing
 
+from sending import RateLimit, personal_destinations
 from stores import OwnSpace, SharedArtifacts, seeded_conversation_store, shown_skills, usage_log, user_spaces
-from usage import Usage
+from usage import Usage, UserSends
 
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
@@ -151,9 +152,11 @@ class Playground:
         settings = settings or {}
         quotas = settings.get("quotas") or {}
         self.auth = auth if auth is not None else Auth()
-        self.spaces = spaces if spaces is not None else user_spaces(Vault.from_env(), max_destinations=int(quotas.get("destinations_per_user") or 10))
+        self.spaces = spaces if spaces is not None else user_spaces(vault_from_env())
         self.usage = usage if usage is not None else usage_log(limits=quotas, prices=settings.get("prices"))
         self.email = email
+        self.max_destinations = int(quotas.get("destinations_per_user") or 10)
+        self.rate = RateLimit()
         self._pages: dict[str, str] = {}   # the page, by the path it is served at
 
     @cached_property
@@ -247,13 +250,19 @@ class Playground:
         - `skills`: the certified and demo ones, and theirs signed in: GET api/skills, api/skills/{id}, DELETE
           api/skills/{id} (theirs only: the others are read-only, 403), and the prompt of api/model-input;
         - `conversations`: theirs, signed in (GET, PUT, PATCH, DELETE api/conversations), the engine and the example
-          each went on from in its `metadata`; none signed out: the page keeps them."""
+          each went on from in its `metadata`; none signed out: the page keeps them;
+        - `destinations`, `personal_destinations`, `sends`: signed in, their webhooks, « My email », and their sends,
+          within their quota (`OwnSpace`): GET, POST api/destinations, api/artifacts/{id}/send."""
         body = getattr(request.state, "body", None)
         body = body if isinstance(body, dict) else {}
         user = self.auth.optional_user(request.headers.get("authorization"))
         space = self.spaces.of(user) if user is not None else None
         engine_id = self.engines.get(body.get("engine"))[0]
-        return Caller(rights=Viewing(engine_id, self.identity.rights(body.get("profile"))), user=user.email if user is not None else None, policy=OwnSpace(),
+        return Caller(rights=Viewing(engine_id, self.identity.rights(body.get("profile"))), user=user.email if user is not None else None,
+                      policy=OwnSpace(uid=user.uid if user is not None else None, usage=self.usage, rate=self.rate, max_destinations=self.max_destinations),
+                      destinations=space.destinations if space is not None else None,
+                      personal_destinations=personal_destinations(user, self.email) if user is not None else (),
+                      sends=UserSends(self.usage, user.uid, user.email) if user is not None else None,
                       conversations=space.conversations if space is not None else None,
                       artifacts=SharedArtifacts(space.artifacts if space is not None else None, self.artifacts),
                       skills=shown_skills(self.certified_skills, self.demo_skills, space.skills if space is not None else None))

@@ -211,11 +211,10 @@ class InterfaceTest(unittest.TestCase):
             self.assertNotIn(own, css)  # the kit's
         self.assertNotIn("dashboard_css", ui)
         # The library never sends: no `send` nor `webhooks` for embedDashboard; the server sends, from Schedule and
-        # its "Send now" (api/artifacts/{id}/send)
+        # from Send, of the kit (api/artifacts/{id}/send)
         self.assertNotIn("send:", ui)
         self.assertNotIn("webhooks:", ui)
-        self.assertIn("/send`", ui)
-        self.assertIn("Send now", ui)
+        self.assertIn("/schedule`", ui)
         self.assertIn('"https://unytics.io/bi-components/guides/"', ui)
         # One font, Inter, declared by chat.css (the page of a saved artifact links the same file): no font
         # of the playground's own

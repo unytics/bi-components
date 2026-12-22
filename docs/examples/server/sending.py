@@ -5,12 +5,12 @@ Rendering never touches the network: the page shows the outputs, this server ren
 account (auth.py), and a user sends only to themselves: to their verified address (SendGridEmail), and to the
 webhooks of their own Slack, Teams and Google Chat (« Destinations » in the account menu, accounts.py, kept encrypted).
 
-- **Send now**, in the Schedule dialog (POST /api/artifacts/{id}/send): the dashboard rendered once, then each output
-  chosen to its destination (`deliver`).
+- **Send**, in the frame of a dashboard, is the chat kit's (POST /api/artifacts/{id}/send), with what
+  `Playground.caller` gives it: their webhooks, « My email » (`personal_destinations`), their quota and their log.
 - **A schedule** is kept in the metadata of the user's copy of the artifact (`update_metadata` of their store): how
   often, for which viewer and engine, each output to one of their destinations (by id). POST /api/run-schedules
-  (meant for a scheduler: Cloud Scheduler, cron) goes through every user's schedules and runs those that are due,
-  through the same `deliver`.
+  (meant for a scheduler: Cloud Scheduler, cron) goes through every user's schedules and runs those that are due
+  (`deliver`).
 
 Every send is logged for the Admin view (usage.py): who, what, when, to which destination (its name), ok or not.
 Never an address.
@@ -30,8 +30,10 @@ from collections import deque
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from bi_components import Artifact
-from bi_components.channels import SendGridEmail
+from bi_components import Artifact, PersonalDestination
+from bi_components.channels import ChatWebhook, SendGridEmail
+
+from usage import QuotaError
 
 # The outputs of a dashboard (the output tags), by their name, and the kind of destination each goes to: a card to a
 # webhook of its channel, the email, the Excel file and the PNG images to an email
@@ -81,6 +83,16 @@ def email_sender(environ: Any = os.environ) -> Callable[[str], Any] | None:
 
 
 EMAIL_OFF = "Email is off on this server: SENDGRID_API_KEY and SENDGRID_FROM are not set"
+UNVERIFIED = "Your sign-in address is not verified: sign in with an email link to receive emails"
+
+
+def personal_destinations(user: Any, make_email: Callable[[str], Any] | None) -> list[PersonalDestination]:
+    """« My email », for the routes of the kit: off when the server sends no email, or when their address is not
+    verified (some GitHub accounts)."""
+    if not user.email:
+        return []
+    off = EMAIL_OFF if make_email is None else UNVERIFIED if not user.verified_email else None
+    return [PersonalDestination(MY_EMAIL, "My email", None if off else (lambda: make_email(user.verified_email)), kind="email", address=user.email, off=off)]
 
 
 def destinations_of(space: Any, email: str | None, make_email: Callable[[str], Any] | None) -> UserDestinations:
@@ -88,8 +100,9 @@ def destinations_of(space: Any, email: str | None, make_email: Callable[[str], A
     entries = []
     if email:
         entries.append(Destination(MY_EMAIL, "My email", "email", (lambda: make_email(email)) if make_email else None, None if make_email else EMAIL_OFF))
-    for item in space.destinations():
-        entries.append(Destination(item["id"], item["name"], item["kind"], (lambda item_id=item["id"]: space.channel(item_id))))
+    store = space.destinations
+    for item in store.list() if store is not None else []:
+        entries.append(Destination(item.id, item.name, item.kind, (lambda item=item: ChatWebhook.of(item.kind, store.get_secret(item.id), name=item.name))))
     return UserDestinations(entries)
 
 
@@ -112,7 +125,7 @@ class RateLimit:
             while self.times and now - self.times[0] > self.seconds:
                 self.times.popleft()
             if len(self.times) >= self.count:
-                raise SendError("Too many sends: try again in a minute")
+                raise QuotaError("Too many sends: try again in a minute")
             self.times.append(now)
 
 
@@ -184,7 +197,7 @@ def rendered_output(result: Any, output: str) -> Any:
 
 def deliver(html: str, schedule: dict, deliveries: list[tuple[str, Destination]], *, render: Callable[[str, dict], Any],
             send: Callable[[Destination, str, Any], dict] = send_to, log: Callable[[str, Destination, dict], None] | None = None) -> dict[str, dict]:
-    """What a scheduled run and "Send now" both do: render the dashboard ONCE on this server (`render(html,
+    """What a scheduled run does: render the dashboard ONCE on this server (`render(html,
     schedule)`, every output, with the viewer and engine of `schedule`), then send each output to its destination.
     {output: {"ok", "message"}}: an output the dashboard lacks, or a send that fails, does not stop the others; never
     an address. `log(output, destination, status)` is told of each."""

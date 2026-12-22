@@ -46,12 +46,12 @@ from engines.dbt_semantic_layer import load_dbt_semantic_layer
 from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, PlaygroundEngine, measures_engine
 from engines.metricflow import load_metricflow
 from account_api import account_router, http_error, user_dependency
-from accounts import Vault
+from accounts import vault_from_env
 from auth import Auth
 from identity import SETTINGS, DemoIdentity
 from origin_auth import OriginAuth
 from playground import SOURCE_FOLDER, Playground
-from sending import RateLimit, SendError, check_deliveries, dashboard_renderer, deliver, destinations_of, email_sender, outputs_of, run_schedules, send_to, set_schedule
+from sending import SendError, dashboard_renderer, destinations_of, email_sender, outputs_of, run_schedules, send_to, set_schedule
 from stores import (artifact_json, artifact_store, certified_skills, demo_skills, find_artifact, seeded_artifact_store, seeded_conversation_store, usage_log,
                     user_spaces)
 from tools import mcp_server
@@ -117,7 +117,7 @@ INSTRUCTIONS, PLAYGROUND_INSTRUCTIONS = data_instructions(*data_dates(orders), c
 agent = Agent(*model_from_env(), engines=engines, identity=identity, artifacts=playground_artifacts, cube=cube,
               instructions=PLAYGROUND_INSTRUCTIONS, public_url=PUBLIC_URL, certified_skills=certified_skills(), demo_skills=demo_skills())
 
-# 6. The accounts (auth.py, accounts.py, usage.py): the demo is open; asking the model, Send now, the schedules and
+# 6. The accounts (auth.py, accounts.py, usage.py): the demo is open; asking the model, sending, the schedules and
 #    Destinations need a sign-in (Firebase: FIREBASE_PROJECT_ID, FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN; off
 #    without them). Each user has a folder of their own (STORE_DIR/users), their webhooks encrypted with
 #    BIC_DESTINATIONS_KEY; their quotas and the logs of the Admin view are in STORE_DIR/admin (settings.yaml).
@@ -127,7 +127,7 @@ agent = Agent(*model_from_env(), engines=engines, identity=identity, artifacts=p
 #    users' data, the quotas and the logs are kept in that database instead (Firestore in Datastore mode,
 #    cloud_store.py): they outlive the instance.
 auth = Auth.from_env()
-spaces = user_spaces(Vault.from_env(), max_destinations=int(SETTINGS["quotas"].get("destinations_per_user") or 10))
+spaces = user_spaces(vault_from_env())
 usage = usage_log(limits=SETTINGS["quotas"], prices=SETTINGS.get("prices"))
 
 
@@ -150,14 +150,6 @@ class ScheduleRequest(BaseModel):
     """The schedule of an artifact: how often (None: none), for which viewer and engine, each output to a destination
     of the user."""
     frequency: str | None = None
-    deliveries: list[Delivery] = []
-    profile: str | None = None
-    engine: str | None = None
-
-
-class SendNowRequest(BaseModel):
-    """"Send now" in the Schedule dialog: the artifact rendered once on this server and each output sent at once, as a
-    scheduled run, to destinations of the user."""
     deliveries: list[Delivery] = []
     profile: str | None = None
     engine: str | None = None
@@ -339,12 +331,10 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             opened = json.loads(answer.body)
             return JSONResponse({**opened, "conversation": opened["conversation"] or example})
 
-        sends = RateLimit()
-        # How a scheduled run and "Send now" render a dashboard: with the Python package, on this server
+        # How a scheduled run renders a dashboard: with the Python package, on this server
         renderer = render or dashboard_renderer(playground.engines, identity)
         signed_in = user_dependency(playground.auth, playground.spaces)
-        router.include_router(account_router(auth=playground.auth, spaces=playground.spaces, usage=playground.usage, identity=identity,
-                                             email=playground.email is not None))
+        router.include_router(account_router(auth=playground.auth, spaces=playground.spaces, usage=playground.usage, identity=identity))
 
         def mine(user: Any, space: Any) -> Any:
             return destinations_of(space, user.verified_email, playground.email)
@@ -353,31 +343,12 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             def log(output: str, target: Any, status: dict) -> None:
                 playground.usage.log_send(uid=uid, user=user_name, artifact=saved.id, title=saved.title, output=output,
                                           destination=target.name, kind=target.kind, ok=bool(status.get("ok")), message=str(status.get("message", "")),
-                                          scheduled=scheduled)
+                                          scheduled=scheduled, version=saved.version)
             return log
 
         def find_mine(space: Any, artifact: str) -> Any:
             """An artifact for a signed-in user: their copy first, then the shared ones (the recordings)."""
             return find_artifact(space.artifacts, artifact) or find_artifact(playground.artifacts, artifact)
-
-        @router.post("/api/artifacts/{artifact}/send")
-        def send_artifact_now(artifact: str, body: SendNowRequest, account: tuple = Depends(signed_in)) -> dict:
-            """"Send now": renders the artifact once on this server and sends each output chosen, through the same
-            function as a scheduled run (sending.deliver), to destinations of the signed-in user. Counted in their
-            quota, logged for the Admin view; an address is never logged nor returned."""
-            user, space = account
-            saved = find_mine(space, artifact)
-            if saved is None:
-                raise HTTPException(status_code=404, detail="No such artifact")
-            try:
-                checked = check_deliveries([item.model_dump() for item in body.deliveries], mine(user, space))
-                playground.usage.check_send(user.uid, len(checked))
-                sends.take()
-            except (SendError, QuotaError) as error:
-                return {"ok": False, "message": str(error), "outputs": {}}
-            status = deliver(saved.html, {"profile": body.profile, "engine": body.engine}, checked, render=renderer, send=send,
-                             log=logger(user.email or user.uid, user.uid, saved))
-            return {"ok": all(one.get("ok") for one in status.values()), "outputs": status}
 
         @router.get("/api/artifacts/{artifact}/schedule")
         def get_schedule(artifact: str, account: tuple = Depends(signed_in)) -> dict:
