@@ -6661,7 +6661,7 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 | Flood the engine in the viewer's name | `maxPendingQueries` (200 at a time by default). |
 | Push the page of the Host around by growing without end | The height of the frame is the Host's. With `autoHeight` (off by default), it follows the dashboard [within a bound](#the-height-of-the-frame). |
 
-Checked in Chromium, Firefox and WebKit by the end-to-end tests of each pull request (navigation, nested frames, WebRTC, network requests).
+Checked in Chromium, Firefox and WebKit by the end-to-end tests of each pull request (navigation by a script, a link or a refresh, downloads, forms, pings, prefetch, nested frames, WebRTC, network requests: a server that receives them counts none).
 
 ## What your application must do
 
@@ -8662,6 +8662,7 @@ Simplified, and how:
 - **Email**: tabs are stacked sections; a sparkline of a key figure is left out.
 - **Excel**: a `<bi-markdown>` leaves its text out of the file; its values are in the sheet "Key figures".
 - **Text** (`<bi-markdown>`): each channel writes it with its own format, the values formatted as in the dashboard and coloured by their change where the channel can: the email in HTML, Teams in TextBlocks, Slack in `mrkdwn`, Google Chat in its HTML subset. A quote is a quote in the email and Slack, a container in Teams, italics in Google Chat; a list inside an item is indented. Every character of the text and of the data is escaped for the channel, and a link keeps `https:`, `http:` or `mailto:` only.
+- **A list of entities**: a `<data-table by="customer, city" limit="20">` without a measure gives its rows in the email and in Teams, as on the page.
 - **Every card**: a `<data-table>` with `breakdown-by` is flattened (the breakdown becomes a column), subtotals are left out; a key figure loses its sparkline.
 
 Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), `<url-state>`, the sources, scripts.
@@ -10615,7 +10616,7 @@ Not yet: an answer still coming when the page is reloaded is lost (the server st
 | `newChat()` | A new conversation (or `onNewChat`). |
 | `send(question)`, `save(conversation?)` | Asks a question as the composer does; saves a conversation now, then `onSave`. |
 | `showArtifact(id, version?)` | Shows an artifact alone, on the whole width, always (the latest without `version`): from the conversation on screen when it holds it, else read from `GET <api>/artifacts/{id}?version=`. **Show conversation** is there when it has one. Resolves with it. The card of the thread opens it in the panel, beside the conversation: `chat.navigate('chat/<id>?artifact=<id>')` from your page. |
-| `showSkill(id)` | Shows a skill of the person, read from `GET <api>/skills/{id}`: its name, its description, its instructions. **Use in a new conversation** starts one (`onNewChat` when you give it) whose question begins with the skill to follow (`texts.skillQuestion`), the cursor at its end. **Delete** is there when the `actions` of the skill hold `delete`: confirmed, it calls `DELETE <api>/skills/{id}`, goes back to what opened the skill and says so. Resolves with the skill. |
+| `showSkill(id)` | Shows a skill of the person, read from `GET <api>/skills/{id}`: its name, its description, its instructions. **Use in a new conversation** starts one (`onNewChat` when you give it) whose question begins with the skill to follow (`texts.skillQuestion`), the cursor at its end. **Share** is there when the `actions` of the skill hold `share`. **Delete** is there when they hold `delete`: confirmed, it calls `DELETE <api>/skills/{id}`, goes back to what opened the skill and says so. Resolves with the skill. |
 | `navigate(url, { replace })` | With `history`: goes to an address under `base` (relative to it, or absolute), a new entry of the history or in place: a page of your shell (`onRoute`), or one of the kit. Throws without `history`. |
 | `refresh()` | Asks the queries of the dashboard shown again, with the `body` of now (another person's rights): its selection and the address stay. The visuals of the thread are frozen: the figures the model read. |
 | `ready` | A promise: resolved once the address read at the start is shown (`onOpen` runs after `createChat` returned). |
@@ -10633,7 +10634,9 @@ The routes of [`create_chat_app`](python/conversation.md#routes), for the shell 
 | `conversations.list({ cursor, limit })` | `GET <api>/conversations`: `{ conversations, next_cursor }`, paged as the server pages them |
 | `conversations.open(id)` | `GET <api>/conversations/{id}`: the conversation, refused when of another `contract` |
 | `conversations.save(id, savedConversation(conversation))`, `.rename(id, title)`, `.delete(id)` | `PUT`, `PATCH`, `DELETE <api>/conversations/{id}`; `savedConversation` keeps its `metadata` |
-| `artifacts.list({ cursor, limit })`, `artifacts.open(id, version?)` | `GET <api>/artifacts`: each with its `outline`, `outputs` and `conversation`; `GET <api>/artifacts/{id}?version=`, with `versions` |
+| `artifacts.list({ cursor, limit })`, `artifacts.open(id, version?)` | `GET <api>/artifacts`: each with its `outline`, `outputs` and `conversation`; `GET <api>/artifacts/{id}?version=`, with `versions` and `actions` |
+| `artifacts.versions(id)`, `artifacts.restore(id, version, expectedVersion)` | `GET`, `POST <api>/artifacts/{id}/versions`; changed meanwhile, the error has `status` 409 and `latest` |
+| `sharing.open(kind, id)`, `.share(kind, id, principal, level)`, `.unshare(kind, id, principal)`, `.transfer(kind, id, owner)`, `directory(text)` | `<api>/{kind}/{id}/sharing`, `<api>/directory?q=`; `kind`: `"artifacts"` or `"skills"` |
 | `skills.list()`, `skills.open(id)`, `skills.delete(id)` | `GET <api>/skills`, `GET`, `DELETE <api>/skills/{id}` (403: read-only) |
 | `modelInput()` | `GET <api>/model-input`: `{ contract, system, tools }`, what the model receives with each question of this caller; refused when of another `contract` |
 | `settings()` | `GET <api>/settings`: `{ title, models, note, history, visual?, dashboard? }`, to spread in the settings of `createChat`; refused when of another `contract`, or of none |
@@ -11693,6 +11696,7 @@ Every path that reads data takes `rights`, a required keyword: `engine.answer`, 
 | `Artifact`, `ArtifactSummary`, `ConversationSummary`, `Page`, `ArtifactStore`, `FileSystemArtifactStore`, `MemoryArtifactStore`, `Conversation`, `ConversationStore`, `FileSystemConversationStore`, `MemoryConversationStore`, `ResultStore`, `MemoryResultStore` | [Artifacts and stores](artifacts.md) |
 | `Skill`, `SkillSummary`, `SkillStore`, `FileSystemSkillStore`, `MemorySkillStore`, `LayeredSkillStore` | [Skills](skills.md) |
 | `Caller` | [Caller and HostTool](conversation.md#caller) |
+| `Policy`, `Level`, `Share`, `Sharing`, `ArtifactAccess`, `SkillAccess` | [Policy](artifacts.md#policy) |
 | `QueryOrigin`, `query_origin`, `query_origin_set` | [Where a query comes from](engines.md#query-origin) |
 | `QueryError`, `BIComponentsError` (and in `bi_components.errors`: `Forbidden`, `NotFound`, `Invalid`...) | [Errors](errors.md) |
 | `Rights` | [Rights](#rights) |
@@ -12353,26 +12357,78 @@ conversations.save(conversation)
 ``` python
 # bi_components; FileSystemArtifactStore(root, *, limit=None), MemoryArtifactStore(*, limit=None)
 class ArtifactStore:
-    def save(self, artifact: Artifact) -> Artifact
+    def save(self, artifact: Artifact, *, expected_version=None) -> Artifact   # Conflict: another one is the latest
     def get(self, artifact_id, version=None) -> Artifact | None
     def versions(self, artifact_id) -> list[Artifact]
+    def history(self, artifact_id) -> list[dict]                  # [{"version", "author", "created_at"}], the first first
+    def summary(self, artifact_id) -> ArtifactSummary | None
     def list(self, *, limit=None, cursor=None, owner=None) -> Page[ArtifactSummary]
     def update_metadata(self, artifact_id, version, changes) -> Artifact   # NotFound: no such version
     def delete(self, artifact_id) -> bool
     # the extension points: read_version, version_numbers, write_version, summaries, set_summary, remove;
-    # actions(summary); new_id() and now(), for fixed ids and times
+    # read_sharing, write_sharing, writable(id); new_id() and now(), for fixed ids and times
 ```
 
 <div class="py-sig" markdown>
 
 | | |
 |---|---|
-| `save(artifact)` | Saves an `Artifact` (its `html`, `title`, `author`, `metadata`) as a new version of `artifact.id` (its first if it has none), or as a new artifact under a random id when `id` is `None`; returns it saved, with its `id`, `version`, `created_at` and `owner` (that of its first version). Its `metadata` records `library_version`, the version of the library of the package, unless you give one. A primitive may raise `Forbidden`: this person may not write it. |
+| `save(artifact)` | Saves an `Artifact` (its `html`, `title`, `author`, `metadata`) as a new version of `artifact.id` (its first if it has none), or as a new artifact under a random id when `id` is `None`; returns it saved, with its `id`, `version`, `created_at` and `owner` (that of its first version). Its `metadata` records `library_version`, the version of the library of the package, unless you give one. With `expected_version`, the version your page was written from, nothing is saved when another one is the latest: [`Conflict`](errors.md), with its `version`, `author` and `created_at`. |
 | `get(id, version=None)`, `versions(id)`, `delete(id)` | The latest or one version, every version, and deletion. |
-| `list(*, limit=None, cursor=None, owner=None)` | A summary of each artifact (with `owner`: only theirs), the most recently saved first, without its HTML: an `ArtifactSummary` (`id`, `title`, `version` and `author` of its latest version, `owner`, `created_at` of its first version, `updated_at` of its latest, `metadata`, `outline` and `outputs` of its latest version, and `actions`: what the person of the store may do with it, `actions(summary)`, `("edit", "delete")` by default). `outline` draws its layout in a few rows of kinds, `[["kpi", "kpi"], ["line"]]` (at most 4 rows of 4: `kpi`, `line`, `bar`, `pie`, `scatter`, `table`, `text`; the same as [`artifactOutline`](../generative-ai.md#createchat-cards) of the page), computed once when it is saved; `outputs` the outputs it declares (`email`, `teams`, `slack`, `google_chat`, `xlsx`, `png`). A summary saved by an older version is computed again from the file. `metadata["label"]`, when you write one ("Certified"), is shown as it is. `get()` reads the HTML. |
+| `list(*, limit=None, cursor=None, owner=None)` | A summary of each artifact (with `owner`: only theirs), the most recently saved first, without its HTML: an `ArtifactSummary` (`id`, `title`, `version` and `author` of its latest version, `owner`, `created_at` of its first version, `updated_at` of its latest, `metadata`, `outline` and `outputs` of its latest version, `shares`, and `actions`: what a person may do with it, set by [`ArtifactAccess`](#policy) and empty from the store). `outline` draws its layout in a few rows of kinds, `[["kpi", "kpi"], ["line"]]` (at most 4 rows of 4: `kpi`, `line`, `bar`, `pie`, `scatter`, `table`, `text`; the same as [`artifactOutline`](../generative-ai.md#createchat-cards) of the page), computed once when it is saved; `outputs` the outputs it declares (`email`, `teams`, `slack`, `google_chat`, `xlsx`, `png`). A summary saved by an older version is computed again from the file. `metadata["label"]`, when you write one ("Certified"), is shown as it is. `get()` reads the HTML. |
 | `update_metadata(id, version, changes)` | A status, a pull request, a review: merged into the `metadata` of a version (a key set to `None` is removed). Raises `NotFound` when there is no such version. |
 
 </div>
+
+### Policy: who may do what { #policy }
+
+``` python
+# bi_components
+class Policy:                              # Caller(policy=MyPolicy()); every method has a default
+    artifact_levels = (Level("edit", "Editor", ("view", "edit", "restore")), Level("read", "Reader", ("view",)))
+    skill_levels = (Level("edit", "Editor", ("view", "edit")), Level("read", "Reader", ("view",)))
+    def actions(self, person: Caller, obj) -> Iterable[str]
+    def validate_share(self, person, obj, principal, level) -> None     # raise Invalid; level None: a transfer
+    def validate_save(self, person, current, draft) -> None             # raise Forbidden
+    def directory(self, person, query) -> list[dict]                    # [{"id", "label", "kind": "user" | "group"}]
+
+class ArtifactAccess:                      # ArtifactAccess(caller): the artifacts as this person sees them
+    def list(self, *, limit=None, cursor=None) -> Page[ArtifactSummary]
+    def get(self, artifact_id, version=None) -> Artifact
+    def summary(self, artifact_id) -> ArtifactSummary                   # with its actions
+    def history(self, artifact_id) -> list[dict]
+    def save(self, artifact, *, expected_version=None) -> Artifact
+    def restore(self, artifact_id, version, *, expected_version=None) -> Artifact
+    def delete(self, artifact_id) -> bool
+    def sharing(self, artifact_id) -> Sharing                           # owner, shares
+    def share(self, artifact_id, principal, level) -> Sharing
+    def unshare(self, artifact_id, principal) -> Sharing
+    def transfer(self, artifact_id, owner) -> Sharing
+```
+
+``` python
+class CompanyPolicy(Policy):
+    artifact_levels = (Level("edit", "Can edit", ("view", "edit", "restore")), Level("read", "Can read", ("view",)))
+
+    def actions(self, person, obj):
+        return self.every(obj) if "admins" in person.groups else super().actions(person, obj)
+
+    def validate_share(self, person, obj, principal, level):
+        if not principal.endswith("@example.com") and principal not in GROUPS:
+            raise Invalid("This person cannot open the application")
+
+Caller(rights=rights, user="ana@example.com", groups=("sales",), policy=CompanyPolicy(), artifacts=shared_store)
+```
+
+The library does the mechanism, the host decides. An artifact or a [skill](skills.md) has one owner, who saved it first, and shares: a `principal` (the `user` of a person or one of their `groups`) at a level. The policy answers what a person may do with it, among `view`, `edit`, `restore`, `delete`, `share` and `transfer` for an artifact, and the same without `restore` for a skill. By default, the owner may do everything, a person it is shared with what their level says, and nobody else anything. An object with no owner, saved with nobody signed in, is everyone's to change.
+
+- **Everything goes through it**: the tools `save_artifact`, `get_skill` and `save_skill`, and the [routes](conversation.md#routes) of the chat kit. Use `ArtifactAccess(caller)` and `SkillAccess(caller)` in the pages and the routes of yours. Without `view`, an object does not exist for the person (`NotFound`); another missing action raises `Forbidden`. The primitives of a store check nothing.
+- **What cannot be done is not offered**: `share` and `transfer` need a store that keeps the sharing, `edit`, `restore`, `delete`, `share` and `transfer` one that can be written there (`writable(id)`), whatever the policy answers.
+- **The levels are yours**: their ids, their labels in your language, their actions. A share at a level you no longer declare gives nothing.
+- **A refusal is a message**: raise `Invalid` or `Forbidden` with the text to show; the page writes it under the field.
+- **A transfer** makes someone else the owner of every version; the former owner keeps the first level.
+- **The directory** completes what the person types, and gives the name shown for a group or a person, read on the server.
+- A page that shows what someone else sees gives the caller of that person; remove the actions it must not offer in `actions`.
 
 ### Conversation, ConversationStore { #conversationstore }
 
@@ -12429,11 +12485,11 @@ Another storage, a database or object storage, is a subclass that writes a few p
 
 | Class | The primitives a subclass writes |
 |---|---|
-| `ArtifactStore` | `read_version(id, version)`, `version_numbers(id)`, `write_version(artifact, *, replace=False)` (False when that version is taken), `summaries()` (`(order, summary)` pairs), `set_summary(id, summary, *, keep_order=False)` and `remove(id)`; and `actions(summary)`, what this person may do with an artifact |
+| `ArtifactStore` | `read_version(id, version)`, `version_numbers(id)`, `write_version(artifact, *, replace=False)` (False when that version is taken), `summaries()` (`(order, summary)` pairs), `set_summary(id, summary, *, keep_order=False)` and `remove(id)`; to share them, `read_sharing(id)` (a `Sharing`, or `None`) and `write_sharing(id, sharing)`; `writable(id)`, for a storage with a read-only part |
 | `ConversationStore` | `read(id)`, `write(conversation)`, `summaries()` and `remove(id)` |
 | `ResultStore` | `save(name, spec, result, *, rights_key)` (raises `PermissionError` when `name` is kept for another key), `get(name, *, rights_key)` (None for another key) and `spec(name)`; keep `rights_key` with the result and compare it as a text |
 
-The policy of the host is in these primitives: give each request the store of whoever sends it ([`Caller`](conversation.md#caller)`.artifacts`); `summaries` and `read_version` give only what they see, `write_version` and `remove` raise [`Forbidden`](errors.md) for what they may not write.
+A storage keeps, it decides nothing: what each person sees and does is decided by the [policy](#policy) of the `Caller`, so one store serves everyone. A store without `read_sharing` and `write_sharing` works, and nothing in it can be shared. `Sharing.to_dict()` and `Sharing.from_dict()` write and read it, with its `contract`.
 
 Two more extension points give fixed ids and times, for tests and recordings: `new_id()` (the id of a new artifact, 16 random hexadecimal digits) and `now()` (the time of a save, `2026-12-13T09:30:00Z`) on `ArtifactStore`, `now()` on `ConversationStore`; `create_mcp_server(clock=...)` gives the time of a result of `query_data`. [`record.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) of the example server records its conversations with them.
 
@@ -12582,6 +12638,8 @@ requests.post(teams_workflow_url, json=result.teams.payload)
 </div>
 
 The render runs a small renderer: a wheel of your platform (Linux x64 and arm64, macOS arm64 and x64, Windows x64 and arm64) carries it as one executable, so there is no Node to install; the pure wheel uses the system's `node` (18 or later), and `BIC_RENDER_BIN` names one of your own. Each call starts it and waits for it to exit. The tags, the verdict of each channel and the limits: [Outputs](../outputs.md). An example host: [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py).
+
+The renderer receives the HTML and the answers on its standard input, and nothing else of your server: of its environment, only `PATH`, `LD_LIBRARY_PATH`, `SYSTEMROOT`, `TEMP`, `TMP`, `TMPDIR` and `TZ` are given to it, so no secret kept in a variable. It reads no file of yours, but the [`components`](#outputs) you name.
 
 ## Send them: channels { #channels }
 
@@ -12793,6 +12851,8 @@ class Caller:
     artifacts: ArtifactStore | None = None
     skills: SkillStore | None = None
     conversations: ConversationStore | None = None   # the chat app: the sidebar of the page
+    groups: tuple[str, ...] = ()         # an artifact is shared with a person or with one of their groups
+    policy: Policy = Policy()            # what they may do with each artifact and skill
     context: Any = None                  # anything of yours, for your tools: the library never reads it
 # bi_components.mcp
 @dataclass(frozen=True)
@@ -12815,7 +12875,7 @@ def caller(request) -> Caller:                       # once per request
                   skills=LayeredSkillStore(reviewed, FileSystemSkillStore(f"data/skills/{user.id}", owner=user.email)))
 ```
 
-`Caller` is who sends a request, as the host knows them: the one function `caller(request)` the host gives `create_mcp_server` and `create_chat_app` makes it, once per request, and the library reads the request through it and nothing else. The engine gets `caller.rights`; `save_artifact`, `get_skill` and `save_skill` use `caller.artifacts` and `caller.skills` (`None`: no artifact, no skill, and the tool says so to the model) and write `caller.user` as author and owner; the chat app lists, opens, saves, renames and deletes the conversations of `caller.conversations` (`None`: the page keeps them in the browser); the tools of the host get the whole caller. What a person may see and write is in the stores you give: their primitives refuse with [`Forbidden`](errors.md). A `Caller` checks its types (`user` a text, the stores an `ArtifactStore`, a `SkillStore` and a `ConversationStore`); `caller(request)` that returns anything else raises `TypeError`.
+`Caller` is who sends a request, as the host knows them: the one function `caller(request)` the host gives `create_mcp_server` and `create_chat_app` makes it, once per request, and the library reads the request through it and nothing else. The engine gets `caller.rights`; `save_artifact`, `get_skill` and `save_skill` use `caller.artifacts` and `caller.skills` (`None`: no artifact, no skill, and the tool says so to the model) and write `caller.user` as author and owner; the chat app lists, opens, saves, renames and deletes the conversations of `caller.conversations` (`None`: the page keeps them in the browser); the tools of the host get the whole caller. What a person may see and do with each artifact and skill is decided by `caller.policy`, from their `user` and their `groups`: see [Policy](artifacts.md#policy). A `Caller` checks its types (`user` a text, the stores an `ArtifactStore`, a `SkillStore` and a `ConversationStore`); `caller(request)` that returns anything else raises `TypeError`.
 
 `HostTool` is a tool of your application, in `tools=` next to those of the package: `name` (1 to 64 letters, digits, `_` and `-`, not one of `TOOLS`), `description` (what the model reads to choose it), `input_schema` (the JSON Schema of an object, checked when the `HostTool` is made: `ValueError` otherwise), `run(arguments, *, caller)`, synchronous, run in a thread, with the `Caller` of the request. The arguments of the model are checked against `input_schema` first (`jsonschema`, in the `mcp` extra): wrong, `run` is not called and the model reads `{name} refused: {path}: {message}`. `replaces="describe_data"`: your tool gives the names of the data in place of `describe_data` (which `tools` then leaves out: both is a `ValueError`), and the instructions name it. It returns a text, or a dict (read as JSON by the model, and the `structuredContent` of the result). `title`, and `read_only=True` when it changes nothing. An exception of the package (`BIComponentsError`: `Forbidden`, `NotFound`, `QueryError`...) or a `ValueError` is told to the model, its message as it is; any other is logged (logger `bi_components`) and the model reads that the tool failed. `import bi_components` needs no FastMCP; `import bi_components.mcp` without it says what to install.
 
@@ -13048,9 +13108,14 @@ Each route is a contract: a page of yours, or a route of yours in place of one o
 | `PATCH api/conversations/{id}` | `{title}`, `{metadata}` or both | `{id, title, updated_at}` |
 | `DELETE api/conversations/{id}` | | `{deleted: true}` |
 | `GET api/artifacts?limit=&cursor=` | | `{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}`: each with its `outline` and `outputs`, and the conversation of the caller that holds it |
-| `GET api/artifacts/{id}?version=` | | `{id, version, title, html, owner, author, created_at, versions, conversation}`: its last version or the one asked; `versions`, the numbers of its versions, the first first (`[1, 2, 3]`), each what `?version=` takes; `conversation`, the most recent conversation of the caller that holds it (`{id, title}`, or null): **Show conversation** of the artifact alone |
-| `GET api/skills`, `GET api/skills/{id}` | | `{skills: [SkillSummary]}`; a skill with its `metadata`, its `actions` (what the caller may do with it, as its store says: `edit`, `delete`), its `markdown` and `body` |
-| `DELETE api/skills/{id}` | | `{deleted: true}`, in the store of the caller: 403 when its layer or store is read-only (`Forbidden`), 404 when the caller has no such skill |
+| `GET api/artifacts/{id}?version=` | | `{id, version, title, html, owner, author, created_at, versions, actions, conversation}`: its last version or the one asked; `versions`, who saved each and when, the first first (`[{version, author, created_at}]`), its `version` what `?version=` takes; `actions`, what the caller may do with it ([policy](artifacts.md#policy)); `conversation`, the most recent conversation of the caller that holds it (`{id, title}`, or null): **Show conversation** of the artifact alone |
+| `GET api/artifacts/{id}/versions` | | `{id, versions, actions}`, as above, without its HTML |
+| `POST api/artifacts/{id}/versions` | `{version, expected_version}` | That version saved again, as a new one (**Restore**): the same answer. 409 when `expected_version` is not the latest, `{detail, latest: {version, author, created_at}}` |
+| `GET api/artifacts/{id}/sharing`, `GET api/skills/{id}/sharing` | | `{owner, shares: [{principal, level, label, kind}], levels: [{id, label}], directory, actions}`; `directory`: true when the policy has one. 403 without the action `share` |
+| `POST`, `DELETE` and `PUT` of the same | `{principal, level}`; `?principal=`; `{owner}` | Shared at that level, not any more, transferred: the same answer (only `actions` when the caller may no longer share it). 400 with the message of the policy |
+| `GET api/directory?q=` | | `{entries: [{id, label, kind}]}`: the people and the groups of `Policy.directory`, 20 at most |
+| `GET api/skills`, `GET api/skills/{id}` | | `{skills: [SkillSummary]}`; a skill with its `metadata`, its `actions` (what the caller may do with it: `view`, `edit`, `delete`, `share`, `transfer`), its `markdown` and `body` |
+| `DELETE api/skills/{id}` | | `{deleted: true}`, in the store of the caller: 403 when the caller may not delete it, or its store is read-only (`Forbidden`), 404 when the caller has no such skill |
 | `GET api/model-input` | | `{contract, system, tools}`: what the model receives with each question of this caller, computed by the code of `api/ask` (`system` the prompt, with the skills of the caller; `tools`, `[{name, description, input_schema}]`). No model needed. |
 | `GET bundle/{file}` | | The bundle given to `create_chat_app` and the files it loads |
 
@@ -13183,14 +13248,15 @@ class Skill:
 @dataclass(frozen=True)
 class SkillSummary:
     id: str; name: str; description: str; updated_at: str = ""
-    owner: str | None = None; metadata: dict = {}; actions: tuple = ()
+    owner: str | None = None; metadata: dict = {}; actions: tuple = (); shares: tuple = ()
     label: str                                         # metadata["label"], or ""
 class SkillStore:
     def get(self, skill_id) -> Skill | None
     def save(self, skill) -> Skill                     # a new id when skill.id is None; Forbidden in a read-only store
-    def list(self) -> list[SkillSummary]               # by name, then id, with their actions
+    def list(self) -> list[SkillSummary]               # by name, then id
     def delete(self, skill_id) -> bool
-    # the extension points: read, write, ids, remove; summaries(), read_only, actions(summary), new_id(), now()
+    # the extension points: read, write, ids, remove; summaries(), read_only, writable(id),
+    # read_sharing, write_sharing, new_id(), now()
 MemorySkillStore(skills=(), *, read_only=False)
 FileSystemSkillStore(root, *, read_only=False, owner=None, metadata=None, prefix="")
 LayeredSkillStore(*layers)                             # read-only layers first, then the writable one
@@ -13210,7 +13276,7 @@ mine = FileSystemSkillStore("data/skills/ana", owner="ana@example.com")         
 skills = LayeredSkillStore(reviewed, mine)
 saved = skills.save(Skill.write("weekly-review", "Review the week: revenue, orders, and what changed.",
                                 "1. Read revenue by day for the last two weeks.\n2. Compare the weeks."))
-[(summary.id, summary.name, summary.label, summary.actions) for summary in skills.list()]
+[(summary.id, summary.name, summary.label) for summary in skills.list()]
 # [("churn-analysis", "churn-analysis", "Certified", ()), ..., (saved.id, "weekly-review", "", ("edit", "delete"))]
 skills.get(saved.id).markdown      # the whole SKILL.md, front matter included
 Caller(rights=None, user="ana@example.com", skills=skills)    # what this person reads, for one request
@@ -13241,13 +13307,13 @@ mcp = create_mcp_server(engine, caller=lambda request: Caller(rights=None, user=
 print(mcp.instructions)          # ends with "Skills: ..."
 ```
 
-**Layers.** `LayeredSkillStore(reviewed, demos, mine)` reads several stores as one: a skill is read from the first layer that has its id, `list()` gives the skills of every layer, each with the `actions` of its layer. The last layer, when it is writable, is where `save` writes; a skill whose id a read-only layer holds is not written or deleted (`Forbidden`: save it as a new one, without its id). A read-only store (`read_only=True`) raises `Forbidden` on `save` and `delete`: a folder kept in Git changes through your review. No rights and no notion of certification here: a label (`metadata={"label": "Certified"}`) is yours, shown to the model and in `SkillSummary.label` as it is.
+**Layers.** `LayeredSkillStore(reviewed, demos, mine)` reads several stores as one: a skill is read from the first layer that has its id, `list()` gives the skills of every layer. The last layer, when it is writable, is where `save` writes; a skill whose id a read-only layer holds is not written or deleted (`Forbidden`: save it as a new one, without its id). A read-only store (`read_only=True`) raises `Forbidden` on `save` and `delete`: a folder kept in Git changes through your review. No rights and no notion of certification here: a label (`metadata={"label": "Certified"}`) is yours, shown to the model and in `SkillSummary.label` as it is.
 
 **Ids.** Opaque, as those of [artifacts](artifacts.md#artifactstore): 1 to 128 lowercase letters, digits, `.`, `-` and `_`, starting with a letter or a digit, not ending with `.`, never `/`; another text raises `Invalid`. A new skill gets 16 random hexadecimal digits (`new_id()`). In a folder, the folder of a skill is its id; `prefix="git."` gives its ids a prefix (`git.churn-analysis`), to tell them from those of another layer. In `MemorySkillStore(skills)`, a skill given without an id gets its name.
 
 **One text per skill.** A store keeps the latest text of each skill, with `updated_at`: the history of a skill kept in Git is that of Git, and a personal one is short enough to be rewritten whole. `list()` gives a `SkillSummary` of each (`id`, `name`, `description`, `updated_at`, `owner`, `metadata`, `actions`), by name then id, without its body; skills are few, so there is no page.
 
-**A storage of yours** (a database): a subclass of `SkillStore` writes `read(skill_id)`, `write(skill)`, `ids()` and `remove(skill_id)`, and may override `summaries()` to read an index and `actions(summary)` (`("edit", "delete")` by default, none in a read-only store); `get`, `save`, `list` and `delete` come with the base class, which checks the ids (never a path), gives a new skill its id and owner, and sets `updated_at` (`new_id()` and `now()`, to override for fixed ids and times). The policy of the host is in its primitives: `write` and `remove` raise `Forbidden` for what this person may not write. In a folder, a `SKILL.md` is written to a temporary file then renamed; its `updated_at` is the time of the file; `owner` and `metadata` of the store are given to each skill read. A `SKILL.md` without its front matter is refused, with its path: test your folder with `FileSystemSkillStore("skills", read_only=True).list()`.
+**A storage of yours** (a database): a subclass of `SkillStore` writes `read(skill_id)`, `write(skill)`, `ids()` and `remove(skill_id)`, and may override `summaries()` to read an index, and `read_sharing(skill_id)` and `write_sharing(skill_id, sharing)` to share them; `get`, `save`, `list` and `delete` come with the base class, which checks the ids (never a path), gives a new skill its id and owner, and sets `updated_at` (`new_id()` and `now()`, to override for fixed ids and times). What each person may do is not its business: see [Policy](artifacts.md#policy), and `SkillAccess(caller)`, the skills as this person sees them (`list`, `get`, `save`, `delete`, `sharing`, `share`, `unshare`, `transfer`), which the tools and the routes use. In a folder, a `SKILL.md` is written to a temporary file then renamed; its `updated_at` is the time of the file; `owner` and `metadata` of the store are given to each skill read. A `SKILL.md` without its front matter is refused, with its path: test your folder with `FileSystemSkillStore("skills", read_only=True).list()`.
 
 ---
 
@@ -13358,6 +13424,7 @@ class ArtifactError(BIComponentsError, ValueError)     # a refused artifact: an 
 class SkillError(BIComponentsError, ValueError)        # a refused skill: its front matter, its name, a save refused
 class Forbidden(ArtifactError, SkillError)             # status 403: an object the person may not write, an action not given
 class NotFound(ArtifactError, SkillError)              # status 404: no such artifact or skill, for this person
+class Conflict(ArtifactError)                          # status 409: another version was saved since; .version, .author, .created_at
 class Invalid(ArtifactError, SkillError)               # status 422: an id, a document or a dashboard refused
 ```
 
@@ -13370,7 +13437,7 @@ raise QueryError("Unknown measure: profit")  # shown where the chart would be
 
 `engine.answer` shows the message of a `QueryError` only: any other exception, a `BIComponentsError` too, is "Query failed", its detail in the log. See [What each function checks](engines.md#what-each-function-checks).
 
-`Forbidden`, `NotFound` and `Invalid` are what a store of [artifacts](artifacts.md#artifactstore) or [skills](skills.md) refuses, each both an `ArtifactError` and a `SkillError`, with its HTTP `status`. The methods of the stores raise `Invalid` for a text that is no id and `Forbidden` in a read-only store; the primitives you write raise them for your policy (`Forbidden` for what this person may not write). Their messages can be shown to the model: `save_artifact`, `get_skill` and `save_skill` tell it, and it can react (save a copy of an object it may not write).
+`Forbidden`, `NotFound` and `Invalid` are what a store of [artifacts](artifacts.md#artifactstore) or [skills](skills.md) refuses, each both an `ArtifactError` and a `SkillError`, with its HTTP `status`. The methods of the stores raise `Invalid` for a text that is no id and `Forbidden` in a read-only store; your [`Policy`](artifacts.md#policy) raises them with the message to show. Their messages can be shown to the model: `save_artifact`, `get_skill` and `save_skill` tell it, and it can react (save a copy of an object it may not write).
 
 ---
 
@@ -15032,7 +15099,7 @@ The server has the four tools that read data by default, the two of the skills w
 | `query_data({ measures, by, time, period, filters, sort, limit, compare } or { sql })` | the model | Runs a query of named measures, or one `SELECT` checked as a view (`ViewRegistry.check_sql` of `bi_components.views`). The model reads an extract: the columns, at most 20 rows, the totals, the number of rows, and the name of the result, `q_` and 8 hexadecimal digits (a hash of the query). The whole result stays on the server: 2,000 rows and 100,000 characters at most. `compare` asks the engine for a [comparison](#a-comparison) (not with `sql`). |
 | `show_dashboard({ html, title })` | the model | Frozen figures only. Checks the HTML with `Artifact(html=html).validate(engine, frozen_only=True)`: every component cites a result of `query_data` (`table="q_..."`), and no filter. With errors, it answers `isError: true` and the errors as text, so the model writes again; nothing is shown. Otherwise it writes one entry of state per result the dashboard cites and answers a short summary for the model, and in `structuredContent`, for the interface only, the HTML and `version`, the version of the library that checked it. The whole result is at most 120,000 characters (see [Size](#size-and-version-of-a-result)). |
 | `run_queries({ queries })` | Claude artifacts, not the model (read-only) | Answers the queries of a live dashboard: each checked (`sanitize_spec`, and the SQL of a view), then answered by the engine (`engine.answer`), with `meta.computed_at`, in `structuredContent: {answers}`, and a short text. 2,000 rows and 256 KB per answer, 1 MB per call. Visible to the model so that a [Claude artifact](claude-artifacts.md) can call it; its description tells the model to call `query_data` instead. |
-| `save_artifact({ title, html, artifact })` | the model, only when the person asks (`visibility: ["model"]`, not read-only); with `artifact_url` | Saves the HTML of a Claude artifact in the store of the caller (`Caller.artifacts`): see [Save an artifact](claude-artifacts.md#save-it-in-your-application). |
+| `save_artifact({ title, html, artifact, expected_version })` | the model, only when the person asks (`visibility: ["model"]`, not read-only); with `artifact_url` | Saves the HTML of a Claude artifact in the store of the caller (`Caller.artifacts`): see [Save an artifact](claude-artifacts.md#save-it-in-your-application). A new version of an `artifact` gives `expected_version`, the version it was written from: when someone saved another one since, nothing is saved, and the model receives the latest HTML to make the change on it. |
 | `get_skill({ id })`, `save_skill({ name, description, markdown, id })` | the model; when `tools` names them (`TOOLS`, `SKILL_TOOLS`) | Read a skill of the caller by id (without an id, the list of their skills), and save one of theirs: see [Skills](python/skills.md#skills). |
 | The tools of your application | the model; `tools` | Each a `HostTool`, called with the arguments of the model, once checked against its schema, and the caller: see [Caller and host tools](#caller-and-host-tools). |
 | `ui://bi-components/dashboard.html` | the client | The interface: a small page that loads `bi-components-host.js` from the server itself and calls `showMcpDashboard`. Its policy (`_meta.ui.csp.resourceDomains`, which the specification applies to scripts, stylesheets, images and fonts) names the origin of the server, and jsDelivr for the [version of a result](#size-and-version-of-a-result). With `bundle_url`, every frame loads a [bundle of your own](bundle.md#in-a-conversation) instead, from its origin, added to the policy. |

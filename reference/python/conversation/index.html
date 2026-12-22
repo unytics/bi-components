@@ -4920,6 +4920,8 @@
     <span class="n">artifacts</span><span class="p">:</span> <span class="n">ArtifactStore</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">skills</span><span class="p">:</span> <span class="n">SkillStore</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">conversations</span><span class="p">:</span> <span class="n">ConversationStore</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>   <span class="c1"># the chat app: the sidebar of the page</span>
+    <span class="n">groups</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>         <span class="c1"># an artifact is shared with a person or with one of their groups</span>
+    <span class="n">policy</span><span class="p">:</span> <span class="n">Policy</span> <span class="o">=</span> <span class="n">Policy</span><span class="p">()</span>            <span class="c1"># what they may do with each artifact and skill</span>
     <span class="n">context</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>                  <span class="c1"># anything of yours, for your tools: the library never reads it</span>
 <span class="c1"># bi_components.mcp</span>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -4939,7 +4941,7 @@
                   <span class="n">artifacts</span><span class="o">=</span><span class="n">FileSystemArtifactStore</span><span class="p">(</span><span class="sa">f</span><span class="s2">"data/artifacts/</span><span class="si">{</span><span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
                   <span class="n">skills</span><span class="o">=</span><span class="n">LayeredSkillStore</span><span class="p">(</span><span class="n">reviewed</span><span class="p">,</span> <span class="n">FileSystemSkillStore</span><span class="p">(</span><span class="sa">f</span><span class="s2">"data/skills/</span><span class="si">{</span><span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">owner</span><span class="o">=</span><span class="n">user</span><span class="o">.</span><span class="n">email</span><span class="p">)))</span>
 </code></pre></div>
-<p><code>Caller</code> is who sends a request, as the host knows them: the one function <code>caller(request)</code> the host gives <code>create_mcp_server</code> and <code>create_chat_app</code> makes it, once per request, and the library reads the request through it and nothing else. The engine gets <code>caller.rights</code>; <code>save_artifact</code>, <code>get_skill</code> and <code>save_skill</code> use <code>caller.artifacts</code> and <code>caller.skills</code> (<code>None</code>: no artifact, no skill, and the tool says so to the model) and write <code>caller.user</code> as author and owner; the chat app lists, opens, saves, renames and deletes the conversations of <code>caller.conversations</code> (<code>None</code>: the page keeps them in the browser); the tools of the host get the whole caller. What a person may see and write is in the stores you give: their primitives refuse with <a href="../errors/"><code>Forbidden</code></a>. A <code>Caller</code> checks its types (<code>user</code> a text, the stores an <code>ArtifactStore</code>, a <code>SkillStore</code> and a <code>ConversationStore</code>); <code>caller(request)</code> that returns anything else raises <code>TypeError</code>.</p>
+<p><code>Caller</code> is who sends a request, as the host knows them: the one function <code>caller(request)</code> the host gives <code>create_mcp_server</code> and <code>create_chat_app</code> makes it, once per request, and the library reads the request through it and nothing else. The engine gets <code>caller.rights</code>; <code>save_artifact</code>, <code>get_skill</code> and <code>save_skill</code> use <code>caller.artifacts</code> and <code>caller.skills</code> (<code>None</code>: no artifact, no skill, and the tool says so to the model) and write <code>caller.user</code> as author and owner; the chat app lists, opens, saves, renames and deletes the conversations of <code>caller.conversations</code> (<code>None</code>: the page keeps them in the browser); the tools of the host get the whole caller. What a person may see and do with each artifact and skill is decided by <code>caller.policy</code>, from their <code>user</code> and their <code>groups</code>: see <a href="../artifacts/#policy">Policy</a>. A <code>Caller</code> checks its types (<code>user</code> a text, the stores an <code>ArtifactStore</code>, a <code>SkillStore</code> and a <code>ConversationStore</code>); <code>caller(request)</code> that returns anything else raises <code>TypeError</code>.</p>
 <p><code>HostTool</code> is a tool of your application, in <code>tools=</code> next to those of the package: <code>name</code> (1 to 64 letters, digits, <code>_</code> and <code>-</code>, not one of <code>TOOLS</code>), <code>description</code> (what the model reads to choose it), <code>input_schema</code> (the JSON Schema of an object, checked when the <code>HostTool</code> is made: <code>ValueError</code> otherwise), <code>run(arguments, *, caller)</code>, synchronous, run in a thread, with the <code>Caller</code> of the request. The arguments of the model are checked against <code>input_schema</code> first (<code>jsonschema</code>, in the <code>mcp</code> extra): wrong, <code>run</code> is not called and the model reads <code>{name} refused: {path}: {message}</code>. <code>replaces="describe_data"</code>: your tool gives the names of the data in place of <code>describe_data</code> (which <code>tools</code> then leaves out: both is a <code>ValueError</code>), and the instructions name it. It returns a text, or a dict (read as JSON by the model, and the <code>structuredContent</code> of the result). <code>title</code>, and <code>read_only=True</code> when it changes nothing. An exception of the package (<code>BIComponentsError</code>: <code>Forbidden</code>, <code>NotFound</code>, <code>QueryError</code>...) or a <code>ValueError</code> is told to the model, its message as it is; any other is logged (logger <code>bi_components</code>) and the model reads that the tool failed. <code>import bi_components</code> needs no FastMCP; <code>import bi_components.mcp</code> without it says what to install.</p>
 <h2 id="agent">A conversation: the loop and its parts<a class="headerlink" href="#agent" title="Permanent link">¶</a></h2>
 <p><code>bi_components.agent</code> is the loop of a conversation whose model calls the tools of <code>create_mcp_server</code>: it asks the model, calls the tools it names through the in-memory client of FastMCP, gives it their results (a refusal too: the model corrects itself), and stops when it answers without a call. Behind the <code>mcp</code> extra; no provider SDK.</p>
@@ -5259,17 +5261,42 @@
 <tr>
 <td><code>GET api/artifacts/{id}?version=</code></td>
 <td></td>
-<td><code>{id, version, title, html, owner, author, created_at, versions, conversation}</code>: its last version or the one asked; <code>versions</code>, the numbers of its versions, the first first (<code>[1, 2, 3]</code>), each what <code>?version=</code> takes; <code>conversation</code>, the most recent conversation of the caller that holds it (<code>{id, title}</code>, or null): <strong>Show conversation</strong> of the artifact alone</td>
+<td><code>{id, version, title, html, owner, author, created_at, versions, actions, conversation}</code>: its last version or the one asked; <code>versions</code>, who saved each and when, the first first (<code>[{version, author, created_at}]</code>), its <code>version</code> what <code>?version=</code> takes; <code>actions</code>, what the caller may do with it (<a href="../artifacts/#policy">policy</a>); <code>conversation</code>, the most recent conversation of the caller that holds it (<code>{id, title}</code>, or null): <strong>Show conversation</strong> of the artifact alone</td>
+</tr>
+<tr>
+<td><code>GET api/artifacts/{id}/versions</code></td>
+<td></td>
+<td><code>{id, versions, actions}</code>, as above, without its HTML</td>
+</tr>
+<tr>
+<td><code>POST api/artifacts/{id}/versions</code></td>
+<td><code>{version, expected_version}</code></td>
+<td>That version saved again, as a new one (<strong>Restore</strong>): the same answer. 409 when <code>expected_version</code> is not the latest, <code>{detail, latest: {version, author, created_at}}</code></td>
+</tr>
+<tr>
+<td><code>GET api/artifacts/{id}/sharing</code>, <code>GET api/skills/{id}/sharing</code></td>
+<td></td>
+<td><code>{owner, shares: [{principal, level, label, kind}], levels: [{id, label}], directory, actions}</code>; <code>directory</code>: true when the policy has one. 403 without the action <code>share</code></td>
+</tr>
+<tr>
+<td><code>POST</code>, <code>DELETE</code> and <code>PUT</code> of the same</td>
+<td><code>{principal, level}</code>; <code>?principal=</code>; <code>{owner}</code></td>
+<td>Shared at that level, not any more, transferred: the same answer (only <code>actions</code> when the caller may no longer share it). 400 with the message of the policy</td>
+</tr>
+<tr>
+<td><code>GET api/directory?q=</code></td>
+<td></td>
+<td><code>{entries: [{id, label, kind}]}</code>: the people and the groups of <code>Policy.directory</code>, 20 at most</td>
 </tr>
 <tr>
 <td><code>GET api/skills</code>, <code>GET api/skills/{id}</code></td>
 <td></td>
-<td><code>{skills: [SkillSummary]}</code>; a skill with its <code>metadata</code>, its <code>actions</code> (what the caller may do with it, as its store says: <code>edit</code>, <code>delete</code>), its <code>markdown</code> and <code>body</code></td>
+<td><code>{skills: [SkillSummary]}</code>; a skill with its <code>metadata</code>, its <code>actions</code> (what the caller may do with it: <code>view</code>, <code>edit</code>, <code>delete</code>, <code>share</code>, <code>transfer</code>), its <code>markdown</code> and <code>body</code></td>
 </tr>
 <tr>
 <td><code>DELETE api/skills/{id}</code></td>
 <td></td>
-<td><code>{deleted: true}</code>, in the store of the caller: 403 when its layer or store is read-only (<code>Forbidden</code>), 404 when the caller has no such skill</td>
+<td><code>{deleted: true}</code>, in the store of the caller: 403 when the caller may not delete it, or its store is read-only (<code>Forbidden</code>), 404 when the caller has no such skill</td>
 </tr>
 <tr>
 <td><code>GET api/model-input</code></td>

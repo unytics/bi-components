@@ -4842,9 +4842,9 @@
 <td>Answers the queries of a live dashboard: each checked (<code>sanitize_spec</code>, and the SQL of a view), then answered by the engine (<code>engine.answer</code>), with <code>meta.computed_at</code>, in <code>structuredContent: {answers}</code>, and a short text. 2,000 rows and 256 KB per answer, 1 MB per call. Visible to the model so that a <a href="../claude-artifacts/">Claude artifact</a> can call it; its description tells the model to call <code>query_data</code> instead.</td>
 </tr>
 <tr>
-<td><code>save_artifact({ title, html, artifact })</code></td>
+<td><code>save_artifact({ title, html, artifact, expected_version })</code></td>
 <td>the model, only when the person asks (<code>visibility: ["model"]</code>, not read-only); with <code>artifact_url</code></td>
-<td>Saves the HTML of a Claude artifact in the store of the caller (<code>Caller.artifacts</code>): see <a href="../claude-artifacts/#save-it-in-your-application">Save an artifact</a>.</td>
+<td>Saves the HTML of a Claude artifact in the store of the caller (<code>Caller.artifacts</code>): see <a href="../claude-artifacts/#save-it-in-your-application">Save an artifact</a>. A new version of an <code>artifact</code> gives <code>expected_version</code>, the version it was written from: when someone saved another one since, nothing is saved, and the model receives the latest HTML to make the change on it.</td>
 </tr>
 <tr>
 <td><code>get_skill({ id })</code>, <code>save_skill({ name, description, markdown, id })</code></td>

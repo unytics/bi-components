@@ -5286,7 +5286,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td><code>showSkill(id)</code></td>
-<td>Shows a skill of the person, read from <code>GET &lt;api&gt;/skills/{id}</code>: its name, its description, its instructions. <strong>Use in a new conversation</strong> starts one (<code>onNewChat</code> when you give it) whose question begins with the skill to follow (<code>texts.skillQuestion</code>), the cursor at its end. <strong>Delete</strong> is there when the <code>actions</code> of the skill hold <code>delete</code>: confirmed, it calls <code>DELETE &lt;api&gt;/skills/{id}</code>, goes back to what opened the skill and says so. Resolves with the skill.</td>
+<td>Shows a skill of the person, read from <code>GET &lt;api&gt;/skills/{id}</code>: its name, its description, its instructions. <strong>Use in a new conversation</strong> starts one (<code>onNewChat</code> when you give it) whose question begins with the skill to follow (<code>texts.skillQuestion</code>), the cursor at its end. <strong>Share</strong> is there when the <code>actions</code> of the skill hold <code>share</code>. <strong>Delete</strong> is there when they hold <code>delete</code>: confirmed, it calls <code>DELETE &lt;api&gt;/skills/{id}</code>, goes back to what opened the skill and says so. Resolves with the skill.</td>
 </tr>
 <tr>
 <td><code>navigate(url, { replace })</code></td>
@@ -5342,7 +5342,15 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td><code>artifacts.list({ cursor, limit })</code>, <code>artifacts.open(id, version?)</code></td>
-<td><code>GET &lt;api&gt;/artifacts</code>: each with its <code>outline</code>, <code>outputs</code> and <code>conversation</code>; <code>GET &lt;api&gt;/artifacts/{id}?version=</code>, with <code>versions</code></td>
+<td><code>GET &lt;api&gt;/artifacts</code>: each with its <code>outline</code>, <code>outputs</code> and <code>conversation</code>; <code>GET &lt;api&gt;/artifacts/{id}?version=</code>, with <code>versions</code> and <code>actions</code></td>
+</tr>
+<tr>
+<td><code>artifacts.versions(id)</code>, <code>artifacts.restore(id, version, expectedVersion)</code></td>
+<td><code>GET</code>, <code>POST &lt;api&gt;/artifacts/{id}/versions</code>; changed meanwhile, the error has <code>status</code> 409 and <code>latest</code></td>
+</tr>
+<tr>
+<td><code>sharing.open(kind, id)</code>, <code>.share(kind, id, principal, level)</code>, <code>.unshare(kind, id, principal)</code>, <code>.transfer(kind, id, owner)</code>, <code>directory(text)</code></td>
+<td><code>&lt;api&gt;/{kind}/{id}/sharing</code>, <code>&lt;api&gt;/directory?q=</code>; <code>kind</code>: <code>"artifacts"</code> or <code>"skills"</code></td>
 </tr>
 <tr>
 <td><code>skills.list()</code>, <code>skills.open(id)</code>, <code>skills.delete(id)</code></td>
