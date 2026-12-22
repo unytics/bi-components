@@ -39,7 +39,7 @@
       };
       return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
     };
-    window.chat = createChat(document.getElementById('chat'), { api: '/fake-api', status: '<i></i>Streaming model', connected: true });
+    window.chat = createChat(document.getElementById('chat'), { api: '/fake-api', recentArtifacts: false, status: '<i></i>Streaming model', connected: true });
   </script>
 </body>
 </html>

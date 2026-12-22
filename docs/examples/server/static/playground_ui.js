@@ -292,6 +292,8 @@ function create(root, data, { api, request, client, settings, auth }) {
     onRoute: route,
     // « Use in a new conversation » of a skill: a new chat of the playground (or its word on having no model)
     onNewChat: () => newChat(),
+    // View all, over the recent artifacts of a new conversation: the Artifacts page
+    onViewArtifacts: () => chat.navigate(libraryAddress("")),
     // The conversations the kit opens by their address: the examples and those of this visit, then those the user
     // keeps on the server (signed in)
     conversations: { open: openById },

@@ -338,6 +338,32 @@ bi-code-view [data-token="comment"] { font-style: italic; color: var(--bic-muted
 .bic-chat-stop:hover { background: var(--bic-chat-ink-2); }
 .bic-chat-note { margin: 8px 0 0; text-align: center; font-size: 11.5px; color: var(--bic-chat-muted); }
 .bic-chat-note:empty { display: none; }
+/* A new conversation (data-new): the greeting, the composer in the middle, the recent artifacts. Its colours:
+   --bic-chat-new-ground (behind it all), --bic-chat-tint-1, -2 and -3 (behind the thumbnails) */
+.bic-chat-greeting, .bic-chat-recent { display: none; }
+.bic-chat[data-new] .bic-chat-main { overflow-y: auto; background: var(--bic-chat-new-ground, radial-gradient(60rem 30rem at 50% 34%, light-dark(#fdeee4, #1f2330), transparent) var(--bic-chat-ground)); }
+.bic-chat[data-new] .bic-chat-main > * { flex: none; }
+.bic-chat[data-new] .bic-chat-main > bi-panel-header { background: none; border-color: transparent; }
+.bic-chat[data-new] [data-action="open-panel"], .bic-chat[data-new] .bic-chat-scroll, .bic-chat[data-new] .bic-chat-composer-wrap::before { display: none; }
+.bic-chat[data-new] .bic-chat-greeting { display: flex; align-items: center; justify-content: center; gap: 12px; margin: clamp(24px, 15vh, 160px) 0 26px; padding: 0 24px; font: 400 clamp(26px, 4vw, 34px)/1.2 var(--bic-message-font, ui-serif, Georgia, Cambria, "Times New Roman", Times, serif); letter-spacing: -.01em; text-wrap: balance; color: var(--bic-chat-ink); }
+.bic-chat-greeting svg { color: var(--bic-chat-accent); }
+.bic-chat-greeting:has(span:empty) { visibility: hidden; }
+.bic-chat[data-new] .bic-chat-composer { padding: 18px 14px 12px 18px; box-shadow: 0 8px 32px rgba(20, 20, 19, .07), 0 1px 2px rgba(20, 20, 19, .04); }
+.bic-chat[data-new] .bic-chat-composer textarea { min-height: 48px; }
+.bic-chat[data-new] .bic-chat-recent { display: block; width: 100%; max-width: 46rem; margin: 40px auto 0; padding: 0 24px 32px; }
+.bic-chat-recent header { display: flex; align-items: baseline; justify-content: space-between; margin: 0 6px 10px; font-size: 13.5px; color: var(--bic-chat-muted); }
+.bic-chat-recent h3 { margin: 0; font: inherit; }
+.bic-chat-recent header button:hover { color: var(--bic-chat-ink); text-decoration: underline; }
+.bic-chat-recent .bic-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bic-chat-recent .bic-card:nth-child(1) { --bic-card-ground: var(--bic-chat-tint-1, light-dark(#e4eef0, #16282e)); }
+.bic-chat-recent .bic-card:nth-child(2) { --bic-card-ground: var(--bic-chat-tint-2, light-dark(#fbeccb, #2e2716)); }
+.bic-chat-recent .bic-card:nth-child(3) { --bic-card-ground: var(--bic-chat-tint-3, light-dark(#e9e5f8, #221f36)); }
+@media (max-width: 520px) {
+  .bic-chat[data-new] .bic-chat-greeting { margin-top: 8vh; }
+  .bic-chat-recent .bic-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bic-chat-recent .bic-card:nth-child(3) { display: none; }
+}
+@media (max-width: 920px) { .bic-chat[data-new] .bic-chat-recent { padding: 0 16px 24px; } }
 .bic-chat-toast { position: absolute; left: 50%; bottom: 24px; z-index: 60; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; background: var(--bic-chat-ink, #141413); color: var(--bic-chat-ground, #faf9f5); font-size: 13px; box-shadow: 0 8px 24px rgba(20, 20, 19, .2); animation: bic-chat-fade .18s ease; }
 body > .bic-chat-toast { position: fixed; }   /* a page of the host is on screen, in place of the chat */
 @keyframes bic-chat-fade { from { opacity: 0; } }

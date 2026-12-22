@@ -4001,6 +4001,54 @@ await checkInEachBrowser('chat kit: history: a skill has its address, as the oth
   await page.close();
 });
 
+// The page of a new conversation: the greeting, the composer in the middle, the recent artifacts, an artifact opened
+// alone and Back; from the first question, the thread, the composer at the bottom
+await checkInEachBrowser('chat kit: history: a new conversation has its greeting, its composer in the middle and the recent artifacts', async () => {
+  for (const sidebar of [true, false]) {
+    const page = await historyPage('/hist/new', { storageKey: `hist-new-${sidebar}`, sidebar, lang: 'fr', texts: { greeting: 'Bonjour <b>Ana</b>' }, ...(sidebar ? {} : { viewAll: true }) });
+    const greeting = page.locator('.bic-chat-greeting');
+    const cards = page.locator('.bic-chat-recent .bic-card-open');
+    await cards.first().waitFor({ timeout: 5000 });
+    assert.equal(await greeting.textContent(), 'Bonjour <b>Ana</b>');
+    assert.equal(await cards.locator('.bic-card-text b').first().textContent(), 'Countries, v2');
+    assert.match(await cards.locator('small').first().textContent(), /^il y a \d+/);
+    assert.equal(await cards.count(), 3);
+    const middle = () => page.locator('.bic-chat-composer').evaluate((node) => (node.getBoundingClientRect().top + node.getBoundingClientRect().bottom) / 2 / innerHeight);
+    const at = await middle();
+    assert.ok(at > 0.25 && at < 0.65, `composer at ${at}`);
+    // A card: its artifact alone; Back: this page again
+    await cards.first().click();
+    await page.waitForFunction(() => location.pathname === '/hist/artifact/a-linked');
+    await page.goBack();
+    await greeting.waitFor({ timeout: 5000 });
+    // View all, for a host with a page of the artifacts only
+    const all = page.getByRole('button', { name: 'View all' });
+    assert.equal(await all.count(), sidebar ? 0 : 1);
+    if (!sidebar) {
+      await all.click();
+      await page.waitForFunction(() => location.pathname === '/hist/library');
+      await page.goBack();
+      await greeting.waitFor({ timeout: 5000 });
+    }
+    // The first question: the thread, its composer at the bottom, at once
+    await page.evaluate(() => { window.hold = true; });
+    await page.locator('.bic-chat-composer textarea').fill('Margins?');
+    await page.keyboard.press('Enter');
+    await page.locator('bi-message[from="user"]').waitFor({ timeout: 5000 });
+    assert.deepEqual([await greeting.isVisible(), await cards.first().isVisible(), await page.locator('.bic-chat').getAttribute('data-new')], [false, false, null]);
+    assert.ok(await middle() > 0.75);
+    await page.waitForFunction(() => window.release);
+    await page.evaluate(() => window.release());
+    await page.locator('bi-message[from="assistant"]', { hasText: 'Margins are up.' }).waitFor({ timeout: 5000 });
+    // A conversation opened by its address never shows it
+    await page.evaluate(() => window.chat.navigate('chat/c-other'));
+    await titled(page, 'Orders');
+    assert.equal(await greeting.isVisible(), false);
+    assert.deepEqual(problems(page), []);
+    await page.close();
+  }
+});
+
 // What the person does with a skill: a new conversation begun with it; deleted once confirmed, when its actions say so
 await checkInEachBrowser('chat kit: history: a skill used in a new conversation, and deleted once confirmed', async () => {
   const page = await historyPage('/hist/library', { storageKey: 'hist-skill-actions' });

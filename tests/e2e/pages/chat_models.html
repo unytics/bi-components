@@ -23,7 +23,7 @@
         parts: [{ type: 'text', text: `${body.model} answers.` }] };
       return new Response(`data: ${JSON.stringify(done)}\n\n`, { headers: { 'content-type': 'text/event-stream' } });
     };
-    window.chat = createChat(document.getElementById('chat'), { api: '/fake-api', models: ['Fast', 'Deep <b>'], connected: true });
+    window.chat = createChat(document.getElementById('chat'), { api: '/fake-api', recentArtifacts: false, models: ['Fast', 'Deep <b>'], connected: true });
   </script>
 </body>
 </html>

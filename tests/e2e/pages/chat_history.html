@@ -83,7 +83,10 @@
         const answers = Object.fromEntries(Object.keys(body.queries).map((id) => [id, { contract: 2, columns: [{ name: 'country' }, { name: 'revenue' }], rows: [{ country: 'France', revenue: 10 }], meta: {} }]));
         return reply({ answers });
       }
-      if (path === '/artifacts') { return reply({ artifacts: [], next_cursor: null }); }
+      if (path === '/artifacts') {
+        return reply({ next_cursor: null, artifacts: [['a-linked', 'Countries, v2'], ['a-other', 'Other'], ['a-alone', 'Weekly sales'], ['a-old', 'Old']]
+          .map(([id, title], index) => ({ id, title, version: 1, updated_at: new Date(Date.now() - (index + 2) * 3600e3).toISOString(), outline: [['kpi', 'kpi'], ['bar']] })) });
+      }
       if (path === '/artifacts/a-alone') { return reply({ id: 'a-alone', version: 1, title: 'Weekly sales', html: LIVE, owner: null, author: null, versions: [1], conversation: null }); }
       if (path === '/skills/churn' && method === 'DELETE') { return window.refuseDelete ? reply({ detail: 'This skill is read-only' }, 403) : reply({ deleted: true }); }
       if (path === '/skills') { return reply({ skills: [{ id: 'churn', name: 'churn-analysis', description: 'How to read churn' }] }); }
@@ -133,6 +136,7 @@
       body: () => ({ viewer: window.viewer || 'me' }),
       ...window.CHAT_SETTINGS,
     };
+    if (settings.viewAll) { settings.onViewArtifacts = () => window.chat.navigate('library'); }
     // A sidebar of the host: told by the kit whether it is open
     window.sidebar = [];
     const { hostBar } = settings;
