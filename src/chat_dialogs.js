@@ -1,5 +1,5 @@
-// The windows of the chat kit: with whom an object is shared, the versions of an artifact, its sends, and the
-// destinations of the person. Native <dialog>s, in the chat. What may be done is decided by the server (the `actions` of the object, asked again by each
+// The windows of the chat kit: with whom an object is shared, the versions of an artifact, its sends, its schedules,
+// and the destinations of the person. Native <dialog>s, in the chat. What may be done is decided by the server (the `actions` of the object, asked again by each
 // route); what it refuses is said in the window, under the field.
 import { escapeHtml } from './conversation_host.js';
 
@@ -12,8 +12,8 @@ const button = (action, text, { style = 'bic-chat-plain', data = '' } = {}) =>
 
 // `client`: createClient; `texts`: the words of the kit; `fill`: puts values in a text; `icon`: its icons;
 // `lang()`: the language of the page; `onVersion(id, version)`: shows a version; `onChange(kind, id, actions)`: what
-// the person may still do with it (none: it is no longer theirs to see); `body()`: what goes with a send (createChat).
-export function mountDialogs(root, { client, texts, fill, icon, lang, body, onVersion, onChange }) {
+// the person may still do with it (none: it is no longer theirs to see); `onSchedules(id)`: its schedules changed; `body()`: what goes with a send (createChat).
+export function mountDialogs(root, { client, texts, fill, icon, lang, body, onVersion, onChange, onSchedules }) {
   let dialog = null;
 
   // `back`: the window this one came from, opened again when it closes
@@ -177,49 +177,61 @@ export function mountDialogs(root, { client, texts, fill, icon, lang, body, onVe
 
   // --- a send ---
 
-  async function send(id, title, version) {
+  // The window of an artifact: Send, its Schedules, its Sends. `tab`: the one shown first
+  async function send(id, title, version, tab) {
     const known = await client.artifacts.sendable(id, version);
+    const may = (action) => known.actions.includes(action);
     let sends = known.sends;
+    let schedules = may('schedule') ? (await client.schedules.list(id)).schedules : null;
+    const EMAILS = 'emails:';   // no id is: the choice of a list of addresses
+    const toEmails = (output) => may('email_list') && ['email', 'xlsx', 'png'].includes(output.kind);
     const taking = (output) => known.destinations.filter((one) => one.outputs.includes(output.kind));
     const ready = (output) => taking(output).filter((one) => !one.off);
     const names = known.outputs.map((one) => ({ ...one, label: one.name === one.kind ? OUTPUTS[one.kind] : `${OUTPUTS[one.kind]} (${one.name})` }));
-    const own = open(fill(texts.sendTitle, { title }), `${sends ? `<div class="bic-chat-dialog-tabs" role="tablist"><button type="button" role="tab" data-tab="send">${escapeHtml(texts.send)}</button><button type="button" role="tab" data-tab="sends">${escapeHtml(texts.sends)}</button></div>` : ''}
-      <form data-form="send">
+    const labelOf = (name) => names.find((output) => output.name === name)?.label || name;
+    const people = `bic-emails-${Math.random().toString(36).slice(2)}`;
+    const emailsHtml = (value = '') => `<label class="wide" data-emails hidden>${escapeHtml(texts.sendEmails)}<input name="emails" autocomplete="off" spellcheck="false" value="${escapeHtml(value)}" placeholder="${escapeHtml(texts.sendEmailsHint)}" ${known.directory ? `list="${people}"` : ''}></label>`;
+    const tabs = [may('send') && ['send', texts.send], schedules && ['schedules', texts.schedules], sends && ['sends', texts.sends]].filter(Boolean);
+    const own = open(fill(texts.sendTitle, { title }), `${tabs.length > 1 ? `<div class="bic-chat-dialog-tabs" role="tablist">${tabs.map(([name, text]) => `<button type="button" role="tab" data-tab="${name}">${escapeHtml(text)}</button>`).join('')}</div>` : ''}
+      <form data-form="send" data-part="send">
         <label>${escapeHtml(texts.sendOutput)}<select name="output">${names.map((one) => `<option value="${escapeHtml(one.name)}">${escapeHtml(one.label)}</option>`).join('')}</select></label>
-        <label>${escapeHtml(texts.sendTo)}<select name="destination"></select></label>
+        <label>${escapeHtml(texts.sendTo)}<select name="destination"></select></label>${emailsHtml()}
         <p class="bic-chat-dialog-note" data-none>${escapeHtml(texts.noDestination)}</p>${FAILED}
         <div class="bic-chat-dialog-actions">${button('destinations', texts.destinations)}${button('test', texts.sendTest)}<button type="submit" class="bic-chat-primary">${escapeHtml(texts.sendNow)}</button></div>
-      </form><ul class="bic-chat-people" data-sends hidden></ul>`, { focus: 'select' });
+      </form><div data-part="schedules" hidden></div><ul class="bic-chat-people" data-sends data-part="sends" hidden></ul><datalist id="${people}"></datalist>`, { focus: 'select' });
     const form = own.querySelector('form');
     const list = own.querySelector('[data-sends]');
-    const error = own.querySelector('.bic-chat-dialog-error');
+    const error = form.querySelector('.bic-chat-dialog-error');
     const chosen = () => known.outputs.find((one) => one.name === form.output.value);
     const mine = () => ready(chosen()).find((one) => one.personal);
+    const emailsOf = (input) => input.value.split(/[\s,;]+/).filter(Boolean);
 
     function render() {
       const all = taking(chosen());
-      form.destination.innerHTML = all.map((one) => `<option value="${escapeHtml(one.id)}" ${one.off ? 'disabled' : ''}>${escapeHtml(one.off ? `${one.name} (${one.off})` : one.name)}</option>`).join('');
-      form.destination.value = ready(chosen())[0]?.id ?? '';
-      form.destination.disabled = form.querySelector('[type="submit"]').disabled = !ready(chosen()).length;
-      own.querySelector('[data-none]').hidden = all.length > 0;
+      form.destination.innerHTML = all.map((one) => `<option value="${escapeHtml(one.id)}" ${one.off ? 'disabled' : ''}>${escapeHtml(one.off ? `${one.name} (${one.off})` : one.name)}</option>`).join('')
+        + (toEmails(chosen()) ? `<option value="${EMAILS}">${escapeHtml(texts.sendEmails)}…</option>` : '');
+      form.destination.value = ready(chosen())[0]?.id ?? (toEmails(chosen()) ? EMAILS : '');
+      form.destination.disabled = form.querySelector('[type="submit"]').disabled = !form.destination.value;
+      own.querySelector('[data-none]').hidden = all.length > 0 || toEmails(chosen());
       own.querySelector('[data-do="test"]').hidden = !mine();
+      markEmails();
     }
+    const markEmails = () => { form.querySelector('[data-emails]').hidden = form.destination.value !== EMAILS; };
     function renderSends() {
-      list.innerHTML = sends?.length ? sends.map((one) => `<li><span><b>${escapeHtml(names.find((output) => output.name === one.output)?.label || one.output)} → ${escapeHtml(one.destination_name)}</b><small>${
-        escapeHtml([when(one.at), one.person, `${texts.version} ${one.version}`, one.action === 'test' ? texts.sendTested : ''].filter(Boolean).join(' · '))}</small>${
+      list.innerHTML = sends?.length ? sends.map((one) => `<li><span><b>${escapeHtml(labelOf(one.output))} → ${escapeHtml(one.destination_name)}</b><small>${
+        escapeHtml([when(one.at), one.person, `${texts.version} ${one.version}`, { test: texts.sendTested, scheduled_send: texts.scheduled }[one.action]].filter(Boolean).join(' · '))}</small>${
         one.ok ? '' : `<small class="bic-chat-dialog-error">${escapeHtml(one.message)}</small>`}</span><small>${one.ok ? '✓' : '✕'}</small></li>`).join('') : `<li>${escapeHtml(texts.noSend)}</li>`;
     }
-    function show(tab) {
-      for (const one of own.querySelectorAll('[role="tab"]')) { one.setAttribute('aria-selected', String(one.dataset.tab === tab)); }
-      form.hidden = tab !== 'send';
-      list.hidden = tab !== 'sends';
+    function show(name) {
+      for (const one of own.querySelectorAll('[role="tab"]')) { one.setAttribute('aria-selected', String(one.dataset.tab === name)); }
+      for (const one of own.querySelectorAll('[data-part]')) { one.hidden = one.dataset.part !== name; }
     }
 
-    async function deliver(destination, test) {
+    async function deliver(to, test) {
       form.inert = true;
       say(error, texts.sending, true);
       try {
-        const done = await client.artifacts.send(id, { version, test, deliveries: [{ output: form.output.value, destination }], body: body() });
+        const done = await client.artifacts.send(id, { version, test, deliveries: [{ output: form.output.value, ...to }], body: body() });
         if (sends) { sends = [...done.sends, ...sends]; }
         say(error, `${done.ok ? '✓' : '✕'} ${done.sends[0].message}`, done.ok);
       }
@@ -228,19 +240,133 @@ export function mountDialogs(root, { client, texts, fill, icon, lang, body, onVe
       renderSends();
     }
 
-    form.output.addEventListener('change', () => { say(error, ''); render(); });
-    form.addEventListener('submit', (event) => { event.preventDefault(); deliver(form.destination.value, false); });
+    // --- its schedules ---
+
+    const plans = own.querySelector('[data-part="schedules"]');
+    let editing = null;    // the schedule being written, {} for a new one
+    let deleting = null;
+    const weekday = (day, style) => new Intl.DateTimeFormat(lang(), { weekday: style, timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, day)));   // 2024 began on a Monday
+    const daysOf = (one) => (one.every === 'week' ? one.weekdays.map((day) => weekday(day, 'long')).join(', ') : one.every === 'month' ? fill(texts.scheduleOnDay, { day: one.day }) : texts.everyDay);
+    const goesTo = (one) => one.deliveries.map((item) => `${labelOf(item.output)} → ${item.emails ? item.emails.join(', ') : item.name}`).join(' · ');
+    // Each output with each place it may go: one box each
+    const choices = known.outputs.flatMap((output) => [...ready(output).map((one) => ({ output: output.name, destination: one.id, name: one.name })), ...(toEmails(output) ? [{ output: output.name, name: texts.sendEmails }] : [])]);
+
+    function renderPlans() {
+      if (!schedules) { return; }
+      if (editing) { plans.innerHTML = planFormHtml(editing); markPlanForm(); return; }
+      plans.innerHTML = `<ul class="bic-chat-people wrapped" data-sends>${schedules.map((one) => {
+        if (deleting === one.id) {
+          return `<li data-id="${escapeHtml(one.id)}"><span>${escapeHtml(texts.confirmDeleteSchedule)}</span><span>${button('delete-plan', texts.delete, { style: 'bic-chat-danger' })} ${button('keep-plan', texts.cancel)}</span>${FAILED}</li>`;
+        }
+        const small = (action, name, text) => `<button type="button" class="bic-chat-icon small" data-do="${action}" title="${escapeHtml(text)}" aria-label="${escapeHtml(text)}">${icon(name, 15)}</button>`;
+        return `<li data-id="${escapeHtml(one.id)}"><span><b>${escapeHtml(fill(texts.scheduleAt, { days: daysOf(one), time: one.time, timezone: one.timezone }))}</b><small>${escapeHtml(goesTo(one))}</small><small>${
+          escapeHtml([fill(texts.scheduleRights, { name: one.author }), `${texts.version} ${one.version}`, one.on ? fill(texts.scheduleNext, { date: when(one.next) }) : texts.suspended].join(' · '))}</small>${
+          one.last ? `<small class="${one.last.ok ? '' : 'bic-chat-dialog-error'}">${escapeHtml(`${one.last.ok ? '✓' : '✕'} ${when(one.last.at)}: ${one.last.message}`)}</small>` : ''}</span><span>${
+          button('turn', one.on ? texts.suspend : texts.resume)}${small('edit-plan', 'pencil', texts.edit)}${small('ask-delete-plan', 'trash', texts.delete)}</span>${FAILED}</li>`;
+      }).join('') || `<li>${escapeHtml(texts.noSchedule)}</li>`}</ul><div class="bic-chat-dialog-actions">${button('destinations', texts.destinations)}${button('add-plan', texts.addSchedule)}</div>`;
+    }
+
+    function planFormHtml(one) {
+      const zone = one.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const zones = `bic-zones-${people}`;
+      const had = (choice) => (one.deliveries || []).some((item) => item.output === choice.output && (item.emails ? !choice.destination : item.destination === choice.destination && (!item.personal || one.author === known.person)));
+      const emails = [...new Set((one.deliveries || []).flatMap((item) => item.emails || []))].join(', ');
+      return `<form data-form="schedule">
+        <label class="wide">${escapeHtml(texts.scheduleEvery)}<select name="every">${[['day', texts.everyDay], ['week', texts.everyWeek], ['month', texts.everyMonth]].map(([value, text]) => `<option value="${value}" ${one.every === value ? 'selected' : ''}>${escapeHtml(text)}</option>`).join('')}</select></label>
+        <fieldset class="wide bic-chat-days" data-every="week">${[1, 2, 3, 4, 5, 6, 7].map((day) => `<label title="${escapeHtml(weekday(day, 'long'))}"><input type="checkbox" name="weekday" value="${day}" aria-label="${escapeHtml(weekday(day, 'long'))}" ${(one.weekdays?.length ? one.weekdays : [1]).includes(day) ? 'checked' : ''}><span>${escapeHtml(weekday(day, 'short'))}</span></label>`).join('')}</fieldset>
+        <label class="wide" data-every="month">${escapeHtml(texts.scheduleDay)}<input name="day" type="number" min="1" max="28" value="${one.day || 1}"></label>
+        <label>${escapeHtml(texts.scheduleTime)}<input name="time" type="time" required value="${escapeHtml(one.time || '08:00')}"></label>
+        <label>${escapeHtml(texts.scheduleZone)}<input name="timezone" required list="${zones}" autocomplete="off" value="${escapeHtml(zone)}"></label>
+        <datalist id="${zones}">${(Intl.supportedValuesOf?.('timeZone') || []).map((name) => `<option value="${escapeHtml(name)}"></option>`).join('')}</datalist>
+        <fieldset class="wide bic-chat-choices"><legend>${escapeHtml(texts.scheduleWhat)}</legend>${choices.map((choice, index) => `<label><input type="checkbox" name="choice" value="${index}" ${had(choice) || (choices.length === 1 && !one.id) ? 'checked' : ''}><span>${escapeHtml(`${labelOf(choice.output)} → ${choice.name}`)}</span></label>`).join('')
+          || `<p class="bic-chat-dialog-note">${escapeHtml(texts.noDestination)}</p>`}</fieldset>${emailsHtml(emails)}
+        <p class="bic-chat-dialog-note">${escapeHtml(texts.scheduleMine)}</p>${FAILED}
+        <div class="bic-chat-dialog-actions">${button('cancel-plan', texts.cancel)}<button type="submit" class="bic-chat-primary">${escapeHtml(texts.save)}</button></div>
+      </form>`;
+    }
+
+    const chosenPlans = (written) => [...written.querySelectorAll('[name="choice"]:checked')].map((box) => choices[Number(box.value)]);
+    function markPlanForm() {
+      const written = plans.querySelector('form');
+      for (const part of written.querySelectorAll('[data-every]')) { part.hidden = part.dataset.every !== written.every.value; }
+      written.querySelector('[data-emails]').hidden = !chosenPlans(written).some((choice) => !choice.destination);
+      written.querySelector('[type="submit"]').disabled = !chosenPlans(written).length;
+    }
+
+    // A change of the schedules; what the server refuses is said there, and what was typed is kept
+    async function changePlans(part, work) {
+      const place = part.querySelector('[role="alert"]');
+      own.inert = true;
+      say(place, '');
+      try {
+        await work();
+        ({ schedules } = await client.schedules.list(id));
+        editing = deleting = null;
+        renderPlans();
+        onSchedules(id);
+      }
+      catch (failure) { say(place, failure.message || texts.failed); }
+      own.inert = false;
+    }
+
+    function savePlan(written) {
+      const { every, day, time, timezone, emails } = written;
+      const schedule = {
+        ...(editing.id ? { id: editing.id } : {}), version, every: every.value, time: time.value, timezone: timezone.value.trim(),
+        ...(every.value === 'week' ? { weekdays: [...written.querySelectorAll('[name="weekday"]:checked')].map((box) => Number(box.value)) } : {}),
+        ...(every.value === 'month' ? { day: Number(day.value) } : {}),
+        deliveries: chosenPlans(written).map((choice) => ({ output: choice.output, ...(choice.destination ? { destination: choice.destination } : { emails: emailsOf(emails) }) })),
+      };
+      changePlans(written, () => client.schedules.save(id, schedule, { body: body() }));
+    }
+
+    // --- both ---
+
+    // The addresses, completed by the directory of the host: after those already typed
+    let asked = 0;
+    own.addEventListener('input', async ({ target }) => {
+      if (target.name !== 'emails' || !known.directory) { return; }
+      const ticket = ++asked;
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      const [, before, query] = /^(.*[\s,;])?([^\s,;]*)$/.exec(target.value);
+      if (ticket !== asked || !query) { return; }
+      const { entries = [] } = await client.directory(query).catch(() => ({}));
+      if (ticket === asked) {
+        own.querySelector(`#${people}`).innerHTML = entries.filter((one) => one.kind !== 'group').map((one) => `<option value="${escapeHtml(`${before || ''}${one.id}`)}">${escapeHtml(one.label)}</option>`).join('');
+      }
+    });
+    own.addEventListener('change', ({ target }) => {
+      if (target === form.output) { say(error, ''); render(); }
+      else if (target === form.destination) { markEmails(); }
+      else if (target.closest('[data-form="schedule"]')) { markPlanForm(); }
+    });
+    own.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (event.target === form) { deliver(form.destination.value === EMAILS ? { emails: emailsOf(form.emails) } : { destination: form.destination.value }, false); }
+      else { savePlan(event.target); }
+    });
     own.addEventListener('click', ({ target }) => {
-      const { do: action, tab } = target.closest('button')?.dataset ?? {};
-      if (tab) { show(tab); }
-      else if (action === 'test') { deliver(mine().id, true); }
-      else if (action === 'destinations') { destinations(() => send(id, title, version)).catch((failure) => say(error, failure.message || texts.failed)); }
+      const { do: action, tab: name } = target.closest('button')?.dataset ?? {};
+      const row = target.closest('li');
+      const plan = schedules?.find((one) => one.id === row?.dataset.id);
+      if (name) { show(name); }
+      else if (action === 'test') { deliver({ destination: mine().id }, true); }
+      else if (action === 'destinations') {
+        const from = plans.hidden ? 'send' : 'schedules';
+        destinations(() => send(id, title, version, from)).catch((failure) => say(error, failure.message || texts.failed));
+      }
+      else if (action === 'add-plan' || action === 'edit-plan') { editing = plan || {}; renderPlans(); plans.querySelector('select').focus(); }
+      else if (action === 'cancel-plan') { editing = null; renderPlans(); }
+      else if (action === 'ask-delete-plan' || action === 'keep-plan') { deleting = action === 'keep-plan' ? null : plan.id; renderPlans(); }
+      else if (action === 'delete-plan') { changePlans(row, () => client.schedules.delete(plan.id)); }
+      else if (action === 'turn') { changePlans(row, () => client.schedules.update(plan.id, { on: !plan.on }, { body: body() })); }
     });
     // The first output that has where to go
-    form.output.value = (known.outputs.find((one) => ready(one).length) || known.outputs[0]).name;
+    form.output.value = (known.outputs.find((one) => ready(one).length) || known.outputs.find(toEmails) || known.outputs[0]).name;
     render();
     renderSends();
-    show('send');
+    renderPlans();
+    show(tab && tabs.some(([name]) => name === tab) ? tab : tabs[0][0]);
   }
 
   // --- the destinations ---

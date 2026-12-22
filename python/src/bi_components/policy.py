@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 __all__ = ["ArtifactAccess", "Level", "Policy", "SkillAccess"]
 
 # What may be done, by kind of object: the words between the page, the routes and the policy
-ARTIFACT_ACTIONS = ("view", "edit", "restore", "send", "delete", "share", "transfer")
+ARTIFACT_ACTIONS = ("view", "edit", "restore", "send", "schedule", "email_list", "delete", "share", "transfer")
 SKILL_ACTIONS = ("view", "edit", "delete", "share", "transfer")
 DESTINATION_ACTIONS = ("use", "edit", "delete", "share", "transfer")
 MAX_PRINCIPAL = 200
@@ -58,7 +58,7 @@ class Policy:
     `obj` is the summary of the object (`ArtifactSummary`, `SkillSummary`, `Destination`): its `owner`, its `shares`, its `metadata`.
     Extension points: `artifact_levels`, `skill_levels`, `destination_levels`, and every method."""
 
-    artifact_levels: tuple[Level, ...] = (Level("edit", "Editor", ("view", "edit", "restore", "send")), Level("read", "Reader", ("view",)))
+    artifact_levels: tuple[Level, ...] = (Level("edit", "Editor", ("view", "edit", "restore", "send", "schedule")), Level("read", "Reader", ("view",)))
     skill_levels: tuple[Level, ...] = (Level("edit", "Editor", ("view", "edit")), Level("read", "Reader", ("view",)))
     destination_levels: tuple[Level, ...] = (Level("use", "User", ("use",)),)
 
@@ -99,9 +99,13 @@ class Policy:
         """Refuses the address of a webhook (`kind`: teams, slack, google_chat; `url`, checked already to be one of that
         channel): raise `Invalid` with a message, shown under the field ("This webhook is not of our company")."""
 
+    def validate_recipients(self, person: Caller, emails: list[str]) -> None:
+        """Refuses a list of email addresses, checked already to be some (`email_list`), when it is given and before each
+        send: raise `Invalid` with a message ("Only addresses of the company")."""
+
     def check_quota(self, person: Caller, action: str, count: int) -> None:
-        """Refuses `count` more sends (`action` "send") or tests ("test"), before anything is rendered: raise
-        `QuotaExceeded` with a message, shown to the person. The log of the host (`Caller.sends`) says what was sent."""
+        """Refuses `count` more sends (`action` "send"), tests ("test"), new schedules ("schedule") or sends of a schedule
+        ("scheduled_send"), before anything is rendered: raise `QuotaExceeded` with a message, shown to the person. The log of the host (`Caller.sends`) says what was sent."""
 
     def directory(self, person: Caller, query: str) -> list[dict] | None:
         """The people and groups whose name matches `query`: `[{"id", "label", "kind"}]`, `kind` "user" or "group"
@@ -213,19 +217,51 @@ class ArtifactAccess(_Access):
     Extension points: none (the policy is)."""
 
     what = "artifact"
-    readable = ("view", "send")
+    readable = ("view", "send", "schedule", "email_list")
 
     def __init__(self, person: Caller):
         super().__init__(person, person.artifacts)
 
     def actions(self, summary: Any) -> tuple[str, ...]:
-        """As for any object; `send` only for a page that has outputs, and a person who has where to send them."""
-        sendable = summary.outputs and (self.person.destinations is not None or self.person.personal_destinations)
-        return tuple(action for action in super().actions(summary) if action != "send" or sendable)
+        """As for any object; `send`, `schedule` and `email_list` only for a page that has outputs, and a person who has
+        where to send them (and a store of schedules, a channel for a list of addresses)."""
+        given, person, less = super().actions(summary), self.person, set()
+        if person.email_list is None:
+            less.add("email_list")
+        if person.schedules is None or person.user is None:
+            less.add("schedule")
+        somewhere = person.destinations is not None or person.personal_destinations or "email_list" in {*given} - less
+        if not summary.outputs or not somewhere:
+            less.update(("send", "schedule", "email_list"))
+        return tuple(action for action in given if action not in less)
 
-    def list(self, *, limit: int | None = None, cursor: str | None = None, owner: str | None = None) -> Page:
-        """The summaries of what they may view, each with its `actions` (`ArtifactStore.list`)."""
-        return self.store.list(limit=limit, cursor=cursor, owner=owner, seen=self._seen)
+    def list(self, *, limit: int | None = None, cursor: str | None = None, owner: str | None = None, output: str | None = None,
+             destination: str | None = None) -> Page:
+        """The summaries of what they may view, each with its `actions` (`ArtifactStore.list`). `output`: those with an
+        output of this kind (email, teams, slack, google_chat, xlsx, png); `destination`: those a schedule sends to this
+        destination of theirs."""
+        sent = self._sent_to(destination) if destination is not None else None
+
+        def seen(summaries: Iterable[Any]) -> list[Any]:
+            return [one for one in self._seen(summaries) if (output is None or output in one.outputs) and (sent is None or one.id in sent)]
+
+        return self.store.list(limit=limit, cursor=cursor, owner=owner, seen=seen)
+
+    def _sent_to(self, destination_id: str) -> set[str]:
+        from .destinations import DestinationAccess
+
+        access = DestinationAccess(self.person)
+        access.summary(destination_id)
+        personal = access.is_personal(destination_id)
+        return {schedule.artifact for schedule in (self.person.schedules.list() if self.person.schedules is not None else ()) for one in schedule.deliveries
+                if one.get("destination") == destination_id and bool(one.get("personal")) == personal and (not personal or schedule.author == self.person.user)}
+
+    def delete(self, artifact_id: str) -> bool:
+        """Deletes it with its schedules (`delete`)."""
+        found = super().delete(artifact_id)
+        for schedule in self.person.schedules.list(artifact_id) if self.person.schedules is not None else ():
+            self.person.schedules.delete(schedule.id)
+        return found
 
     def get(self, artifact_id: str, version: int | None = None) -> Artifact:
         """The latest version, or `version` (`view`)."""

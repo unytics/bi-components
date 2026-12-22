@@ -90,9 +90,11 @@
       // The versions and the sharing of a-linked: its owner is the person (window.kept: what this server keeps of it)
       window.kept ??= { restored: [], sharing: { owner: 'ana@x.com', shares: [], actions: ['view', 'edit', 'restore', 'delete', 'share', 'transfer'], directory: true,
         levels: [{ id: 'edit', label: 'Editor' }, { id: 'read', label: 'Reader' }] } };
+      const sending = () => (window.CHAT_SETTINGS?.sends ? ['send', ...(window.CHAT_SETTINGS.schedules ? ['schedule', 'email_list'] : [])] : []);
       const dated = (version, index) => ({ version, author: index ? 'bob@x.com' : 'ana@x.com', created_at: `2026-12-0${index + 1}T08:00:00Z` });
       const about = (id, parts) => ({ versions: [...new Set(parts.map((one) => one.version)), ...(id === 'a-linked' ? kept.restored : [])].sort((a, b) => a - b).map(dated),
-        actions: id === 'a-linked' ? [...kept.sharing.actions, ...(window.CHAT_SETTINGS?.sends ? ['send'] : [])] : ['view'] });
+        actions: id === 'a-linked' ? [...kept.sharing.actions, ...sending()] : ['view'],
+        waiting: id === 'a-linked' ? (window.plans || []).filter((one) => one.version < 2 && kept.sharing.actions).map((one) => ({ id: one.id, author: one.author, destinations: ['Sales'], may_confirm: !window.CHAT_SETTINGS.stranger })) : [] });
       if (path === '/directory') { return reply({ entries: 'sales team'.includes(address.searchParams.get('q')) ? [{ id: 'sales', label: 'Sales team', kind: 'group' }] : [] }); }
       // The destinations and the sends (window.CHAT_SETTINGS?.sends): the addresses stay in window.posted, never given back
       if (path === '/destinations' || path.startsWith('/destinations/') && !path.endsWith('/sharing')) {
@@ -112,15 +114,33 @@
       if (path.endsWith('/send')) {
         window.sent ??= [];
         if (method === 'GET') {
-          return reply({ outputs: [{ name: 'card', kind: 'teams' }, { name: 'email', kind: 'email' }, { name: 'slack', kind: 'slack' }], person: 'ana@x.com', sends: sent.map((one) => one.record),
+          return reply({ outputs: [{ name: 'card', kind: 'teams' }, { name: 'email', kind: 'email' }, { name: 'slack', kind: 'slack' }], person: 'ana@x.com', actions: ['view', ...sending()], directory: true, sends: sent.map((one) => one.record),
             destinations: (await (await window.fetch('/fake-api/destinations')).json()).destinations });
         }
         if (window.quota) { return reply({ detail: 'You sent your 5 sends of the day' }, 429); }
-        const place = places.find((one) => one.id === body.deliveries[0].destination);
+        const { emails } = body.deliveries[0];
+        const place = emails ? { kind: 'email', name: `${emails.length} addresses` } : places.find((one) => one.id === body.deliveries[0].destination);
         const ok = place.kind !== 'slack';
         const record = { at: '2026-12-22T08:00:00Z', action: body.test ? 'test' : 'send', person: 'ana@x.com', version: body.version, output: body.deliveries[0].output, destination_name: place.name, ok, message: ok ? 'Sent' : 'Slack refused the message' };
         sent.unshift({ body, record });
         return reply({ ok, sends: [record] });
+      }
+      // Its schedules (window.CHAT_SETTINGS?.schedules)
+      if (path.includes('/schedules')) {
+        window.plans ??= [];
+        window.planned = [...(window.planned || []), [method, path, body]];
+        const id = path.startsWith('/schedules/') ? path.split('/')[2] : body?.id;
+        if (method === 'POST') {
+          if (body.time === '03:00') { return reply({ detail: 'You have 10 schedules already' }, 429); }
+          const { viewer, ...fields } = body;
+          const deliveries = fields.deliveries.map((one) => (one.emails ? one : { ...one, name: places.find((place) => place.id === one.destination).name, personal: one.destination === 'me' }));
+          const plan = { weekdays: [], day: null, on: true, author: 'ana@x.com', last: null, waiting: null, next: '2026-12-23T07:00:00Z', ...fields, id: id || `p${plans.length + 1}`, deliveries };
+          plans = [...plans.filter((one) => one.id !== plan.id), plan];
+          return reply(plan);
+        }
+        if (method === 'PATCH') { Object.assign(plans.find((one) => one.id === id), 'on' in body ? { on: body.on } : { version: body.version }); return reply(plans.find((one) => one.id === id)); }
+        if (method === 'DELETE') { plans = plans.filter((one) => one.id !== id); return reply({ deleted: true }); }
+        return reply({ schedules: plans });
       }
       if (path.endsWith('/sharing')) {
         window.shared = [...(window.shared || []), [method, path, body, address.searchParams.get('principal')]];

@@ -13,6 +13,7 @@
 - `ViewError` (a `QueryError`): a view (`<source-view>`) that is refused; `code` is one of `views.VIEW_ERRORS`.
 - `MeasuresError` (also a `ValueError`): a file of measures that is refused; `errors` lists every problem found.
 - `ChannelError` (also a `ValueError`): a channel of `bi_components.channels` refused before anything was sent.
+- `ScheduleError` (also a `RuntimeError`): a scheduled send that failed; `code` says what.
 - `RenderError` (also a `RuntimeError`): the renderer of the outputs could not run, or refused the request.
 - `ArtifactError` (also a `ValueError`): an artifact (`bi_components.store`) that is refused.
 - `SkillError` (also a `ValueError`): a skill (`bi_components.skills`) that is refused.
@@ -29,7 +30,7 @@ Extension points: none (raise them, catch them).
 from __future__ import annotations
 
 __all__ = ["BIComponentsError", "QueryError", "ViewError", "MeasuresError", "ChannelError", "RenderError", "ArtifactError", "SkillError",
-           "Forbidden", "NotFound", "Invalid"]
+           "Forbidden", "NotFound", "Invalid", "QuotaExceeded", "Conflict", "ScheduleError"]
 
 
 class BIComponentsError(Exception):
@@ -92,6 +93,15 @@ class QuotaExceeded(ArtifactError):
     """Too many sends, as `Policy.check_quota` counts them: its message is shown to the person. HTTP 429."""
 
     status = 429
+
+
+class ScheduleError(BIComponentsError, RuntimeError):
+    """A scheduled send that failed (`run_schedule`): `code` says what (author, artifact, output, destination, quota,
+    send), `schedule_id` which, `sends` what was sent nevertheless. Its message can be shown: never an address."""
+
+    def __init__(self, code: str, message: str, *, schedule_id: str = "") -> None:
+        super().__init__(message)
+        self.code, self.schedule_id, self.sends = code, schedule_id, ()
 
 
 class Conflict(ArtifactError):

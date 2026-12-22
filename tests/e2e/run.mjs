@@ -3909,6 +3909,71 @@ await checkInEachBrowser('chat kit: history: an artifact sent, tested, and the d
   await page.close();
 });
 
+await checkInEachBrowser('chat kit: history: an artifact scheduled, sent to a list of addresses, and a version of someone else confirmed', async () => {
+  const page = await historyPage('/hist/chat/c-old?artifact=a-linked&version=1', { storageKey: 'hist-plan', sends: true, schedules: true });
+  const dialog = page.getByRole('dialog', { name: 'Send “Countries”' });
+  await page.locator('[data-action="send-artifact"]').click();
+  // A list of addresses, completed by the directory
+  await dialog.getByLabel('To').selectOption('emails:');
+  await dialog.locator('[data-form="send"] [name="emails"]').fill('b@x.com, c@x.com');
+  await dialog.getByRole('button', { name: 'Send now' }).click();
+  await dialog.getByText('✓ Sent').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.sent[0].body.deliveries), [{ output: 'email', emails: ['b@x.com', 'c@x.com'] }]);
+  // A schedule: some days, two places; what the server refuses is said, and what was typed is kept
+  await dialog.getByRole('tab', { name: 'Schedules' }).click();
+  await dialog.getByText('No schedule yet.').waitFor();
+  await dialog.getByRole('button', { name: 'New schedule' }).click();
+  const save = dialog.getByRole('button', { name: 'Save' });
+  assert.equal(await save.isDisabled(), true);
+  assert.equal(await dialog.getByLabel('Friday').isVisible(), false);
+  await dialog.getByLabel('Repeat').selectOption('week');
+  await dialog.locator('.bic-chat-days span').nth(4).click();   // and Monday, by default
+  await dialog.getByLabel('Slack → Sales').check();
+  await dialog.getByLabel('Email → Email addresses').check();
+  await dialog.locator('[data-form="schedule"] [name="emails"]').fill('b@x.com');
+  await dialog.getByLabel('Time zone').fill('Europe/Paris');
+  await dialog.getByLabel('Time', { exact: true }).fill('03:00');
+  await save.click();
+  await dialog.getByText('You have 10 schedules already').waitFor();
+  await dialog.getByLabel('Time', { exact: true }).fill('08:30');
+  await save.click();
+  const row = dialog.locator('[data-part="schedules"] li');
+  await row.filter({ hasText: 'Monday, Friday at 08:30 (Europe/Paris)' }).waitFor();
+  assert.match(await row.textContent(), /Email → b@x\.com · Slack → Sales.*Sent with the rights of ana@x\.com · Version 1 · next Dec 23, 2026/);
+  assert.deepEqual(await page.evaluate(() => window.planned.findLast(([method]) => method === 'POST')[2]), { viewer: 'me', version: 1, every: 'week', time: '08:30', timezone: 'Europe/Paris', weekdays: [1, 5],
+    deliveries: [{ output: 'email', emails: ['b@x.com'] }, { output: 'slack', destination: 'd1' }] });
+  await row.getByRole('button', { name: 'Suspend' }).click();
+  await row.filter({ hasText: 'suspended' }).waitFor();
+  await row.getByRole('button', { name: 'Resume' }).click();
+  await row.filter({ hasText: 'next' }).waitFor();
+  // Changed: the form as it was kept
+  await row.getByRole('button', { name: 'Edit' }).click();
+  assert.deepEqual([await dialog.getByLabel('Friday').isChecked(), await dialog.getByLabel('Tuesday').isChecked(), await dialog.getByLabel('Slack → Sales').isChecked(), await dialog.getByLabel('Email → My email').isChecked()], [true, false, true, false]);
+  await dialog.getByLabel('Repeat').selectOption('month');
+  await dialog.getByLabel('Day (1 to 28)').fill('5');
+  await save.click();
+  await row.filter({ hasText: 'Day 5 of the month at 08:30' }).waitFor();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  // Version 2 is of Bob: on it, and only on it, its frame says it is not sent, and where the one before still goes
+  const waiting = page.locator('.bic-chat-waiting');
+  assert.equal(await waiting.isVisible(), false);
+  await page.locator('[data-action="show-artifact"][data-id="a-linked"][data-version="2"]').click();
+  await waiting.getByText('New version by bob@x.com, not sent yet').waitFor();
+  assert.match(await waiting.textContent(), /still sent to Sales/);
+  await waiting.getByRole('button', { name: 'Send this version from now on' }).click();
+  await page.waitForFunction(() => document.querySelector('.bic-chat-waiting').hidden);
+  assert.deepEqual(await page.evaluate(() => window.planned.findLast(([method]) => method === 'PATCH')), ['PATCH', '/schedules/p1', { viewer: 'me', version: 2 }]);
+  // Deleted
+  await page.locator('[data-action="send-artifact"]').click();
+  const again = page.getByRole('dialog', { name: /^Send “/ });
+  await again.getByRole('tab', { name: 'Schedules' }).click();
+  await again.getByRole('button', { name: 'Delete' }).click();
+  await again.getByRole('button', { name: 'Delete' }).click();
+  await again.getByText('No schedule yet.').waitFor();
+  assert.deepEqual(problems(page), []);
+  await page.close();
+});
+
 await checkInEachBrowser('chat kit: history: a new conversation has its address before the first word of its answer, its draft kept', async () => {
   const page = await historyPage('/hist/', { storageKey: 'hist-new' });
   await page.waitForFunction(() => location.pathname === '/hist/new');

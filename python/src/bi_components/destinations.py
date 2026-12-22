@@ -18,6 +18,7 @@ vault, and is read back on the server for a send only (`get_secret`): never in a
 from __future__ import annotations
 
 import json
+import re
 import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
@@ -42,6 +43,7 @@ OUTPUTS_OF = {"teams": ("teams",), "slack": ("slack",), "google_chat": ("google_
 LABELS = {**{kind: channel.label for kind, channel in WEBHOOKS.items()}, "email": "Email"}
 MAX_NAME = 60
 MAX_DELIVERIES = 20
+MAX_EMAILS = 50
 
 
 # --- the destinations people add ---
@@ -331,7 +333,7 @@ class DestinationAccess(_Access):
 
     def __init__(self, person: Caller):
         self.personal = {one.id: one for one in person.personal_destinations}
-        if person.destinations is None and not self.personal:
+        if person.destinations is None and not self.personal and person.email_list is None:
             raise NotFound("No destination is kept here for this person")
         self.person, self.store, self.policy = person, person.destinations, person.policy
 
@@ -399,7 +401,7 @@ class DestinationAccess(_Access):
         self.policy.check_quota(self.person, "test", 1)
         record = SendRecord(at=_now(), action="test", person=self.person.user, rights_of=None, artifact=None, version=None, title="",
                             output=found.kind, destination=found.id, destination_name=found.name, kind=found.kind)
-        return _sent(self, record, _sample(found.kind))
+        return _sent(self.person, record, lambda: self.channel(found.id), _sample(found.kind))
 
 
 def _sample(kind: str) -> Any:
@@ -424,7 +426,7 @@ def _sample(kind: str) -> Any:
 
 @dataclass(frozen=True)
 class SendRecord:
-    """One send, as the log keeps it: when (`at`), `action` (send, test), who asked (`person`), with whose rights the
+    """One send, as the log keeps it: when (`at`), `action` (send, test, scheduled_send), who asked (`person`), with whose rights the
     figures were read (`rights_of`), the artifact, its version and its title, the `output`, the destination (its id, its
     name and its kind, never its address), whether it was sent (`ok`) and the `message`.
     Extension points: none (a value)."""
@@ -505,26 +507,79 @@ class FileSystemSendLog(SendLog):
 
 # --- a send ---
 
-def _sent(access: DestinationAccess, record: SendRecord, output: Any) -> SendRecord:
+@dataclass(frozen=True)
+class _Target:
+    """An output and where it goes, checked: a destination, or a list of `emails`."""
+
+    output: str
+    destination: str
+    name: str
+    kind: str
+    open: Callable[[], Channel]
+    emails: tuple[str, ...] = ()
+
+
+def _checked_emails(given: Any) -> tuple[str, ...]:
+    emails = tuple(dict.fromkeys(one.strip() for one in given if isinstance(one, str))) if isinstance(given, (list, tuple)) else ()
+    if not emails or len(emails) > MAX_EMAILS:
+        raise Invalid(f"Give 1 to {MAX_EMAILS} email addresses")
+    wrong = next((one for one in emails if len(one) > 254 or not re.fullmatch(r"[^\s@,;<>\"]+@[^\s@,;<>\"]+\.[^\s@,;<>\"]+", one)), None)
+    if wrong is not None:
+        raise Invalid(f"{wrong[:80]!r} is not an email address")
+    return emails
+
+
+def _target(person: Caller, access: DestinationAccess, saved: Any, item: Any, *, test: bool = False) -> _Target:
+    """A delivery `{"output", "destination"}` or `{"output", "emails"}` of a person, checked now. Raises `Invalid`,
+    `NotFound`, `Forbidden`."""
+    outputs = {output["name"]: output for output in saved.outputs}
+    name = item.get("output") if isinstance(item, dict) else None
+    output = outputs.get(name) if isinstance(name, str) else None
+    if output is None:
+        raise Invalid(f"This page has no such output: it has {', '.join(outputs) or 'none'}")
+    if "emails" in item:
+        ArtifactAccess(person).summary(saved.id, "email_list")
+        emails = _checked_emails(item["emails"])
+        if test:
+            raise Invalid("A test goes to a destination of yours")
+        if output["kind"] not in OUTPUTS_OF["email"]:
+            raise Invalid(f"The {name} output does not go to an email")
+        person.policy.validate_recipients(person, list(emails))
+        return _Target(name, "", "1 address" if len(emails) == 1 else f"{len(emails)} addresses", "email", lambda: person.email_list(list(emails)), emails)
+    destination = access.summary(_check_id(item.get("destination")), "use")
+    if output["kind"] not in OUTPUTS_OF[destination.kind]:
+        raise Invalid(f"The {name} output does not go to {destination.name}")
+    if access.off(destination.id) is not None:
+        raise Invalid(str(access.off(destination.id)))
+    if test and not access.is_personal(destination.id):
+        raise Invalid("A test goes to a destination of yours")
+    return _Target(name, destination.id, destination.name, destination.kind, lambda: access.channel(destination.id))
+
+
+def _log(person: Caller, record: SendRecord) -> SendRecord:
+    if person.sends is not None:
+        person.sends.write(record)
+    return record
+
+
+def _sent(person: Caller, record: SendRecord, channel: Callable[[], Channel], output: Any) -> SendRecord:
     """Sends one output and logs it: what became of it, never an exception, nor the address."""
     try:
-        result = access.channel(record.destination).send(output)
+        result = channel().send(output)
     except (Invalid, NotFound, Forbidden) as error:
         result = SendResult(False, str(error))
     except Exception as error:  # noqa: BLE001 - a channel that fails does not stop the others
         result = SendResult(False, f"Could not send ({type(error).__name__})")
-    record = replace(record, ok=result.ok, message=result.message)
-    if access.person.sends is not None:
-        access.person.sends.write(record)
-    return record
+    return _log(person, replace(record, ok=result.ok, message=result.message))
 
 
 def send_artifact(person: Caller, engine: Any, artifact_id: str, deliveries: Iterable[dict], *, version: int | None = None, test: bool = False,
                   **render_options: Any) -> list[SendRecord]:
     """Sends outputs of an artifact now: rendered once on this server with the rights of `person`, each output to its
-    destination (`[{"output", "destination"}]`: the name of an output, its id or its kind, and the id of a
-    destination). `version`: the latest by default. `test`: to destinations of the person only, counted and logged as a
-    test. `render_options` go to `Artifact.render` (`link`, `lang`, `timezone`, `components`...).
+    destination: `[{"output", "destination"}]` (the name of an output, its id or its kind, and the id of a destination),
+    or `{"output", "emails": [...]}` (`email_list`). `version`: the latest by default. `test`: to destinations of the
+    person only, counted and logged as a test. `render_options` go to `Artifact.render` (`link`, `lang`, `timezone`,
+    `components`...).
 
     One `SendRecord` per delivery, in order: an output that cannot be rendered or a channel that refuses does not stop
     the others. Raises, before anything is rendered or sent, `Forbidden` (the policy: `send` on the artifact, `use` on
@@ -533,47 +588,32 @@ def send_artifact(person: Caller, engine: Any, artifact_id: str, deliveries: Ite
     artifacts, access = ArtifactAccess(person), DestinationAccess(person)
     artifacts.summary(artifact_id, "send")
     saved = artifacts.get(artifact_id, version)
-    chosen: list[tuple[dict, Destination]] = []
-    outputs = {output["name"]: output for output in saved.outputs}
     given = list(deliveries) if isinstance(deliveries, (list, tuple)) else []
     if not given or len(given) > MAX_DELIVERIES:
         raise Invalid(f"Choose 1 to {MAX_DELIVERIES} destinations")
-    for item in given:
-        name, destination_id = (item.get("output"), item.get("destination")) if isinstance(item, dict) else (None, None)
-        output = outputs.get(name) if isinstance(name, str) else None
-        if output is None:
-            raise Invalid(f"This page has no such output: it has {', '.join(outputs) or 'none'}")
-        destination = access.summary(_check_id(destination_id), "use")
-        if output["kind"] not in OUTPUTS_OF[destination.kind]:
-            raise Invalid(f"The {name} output does not go to {destination.name}")
-        if access.off(destination.id) is not None:
-            raise Invalid(str(access.off(destination.id)))
-        if test and not access.is_personal(destination.id):
-            raise Invalid("A test goes to a destination of yours")
-        chosen.append((output, destination))
+    targets = [_target(person, access, saved, item, test=test) for item in given]
     action = "test" if test else "send"
-    person.policy.check_quota(person, action, len(chosen))
-    names = list(dict.fromkeys(output["name"] for output, _ in chosen))
+    person.policy.check_quota(person, action, len(targets))
+    return _deliver(person, engine, saved, targets, action, render_options)
+
+
+def _deliver(person: Caller, engine: Any, saved: Any, targets: list[_Target], action: str, render_options: dict) -> list[SendRecord]:
+    """Renders a version once with the rights of `person`, then sends each output: a record each, logged."""
     failure, rendered = "", None
     try:
-        rendered = saved.render(engine, rights=person.rights, outputs=names, **render_options)
+        rendered = saved.render(engine, rights=person.rights, outputs=list(dict.fromkeys(one.output for one in targets)), **render_options)
     except Exception as error:  # noqa: BLE001 - said in each record; the detail is for the log of the server
         import logging
 
-        logging.getLogger("bi_components.destinations").warning("The outputs of %s could not be rendered", artifact_id, exc_info=True)
+        logging.getLogger("bi_components.destinations").warning("The outputs of %s could not be rendered", saved.id, exc_info=True)
         failure = f"The page could not be rendered ({type(error).__name__})"
     done = []
-    for output, destination in chosen:
+    for one in targets:
         record = SendRecord(at=_now(), action=action, person=person.user, rights_of=person.user, artifact=saved.id, version=saved.version, title=saved.title,
-                            output=output["name"], destination=destination.id, destination_name=destination.name, kind=destination.kind)
-        found = rendered.outputs.get(output["name"]) if rendered is not None else None
-        if found is None or _errors(rendered, output["name"]):
-            record = replace(record, message=failure or _errors(rendered, output["name"]) or f"The {output['name']} output was not rendered")
-            if person.sends is not None:
-                person.sends.write(record)
-            done.append(record)
-            continue
-        done.append(_sent(access, record, found))
+                            output=one.output, destination=one.destination, destination_name=one.name, kind=one.kind)
+        found = rendered.outputs.get(one.output) if rendered is not None else None
+        wrong = failure or _errors(rendered, one.output) or ("" if found is not None else f"The {one.output} output was not rendered")
+        done.append(_log(person, replace(record, message=wrong)) if wrong else _sent(person, record, one.open, found))
     return done
 
 

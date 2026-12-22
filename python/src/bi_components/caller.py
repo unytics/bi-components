@@ -21,13 +21,15 @@ What the person may do with what the stores keep is decided by `policy` (bi_comp
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 from ._rights import Rights
 from .policy import Policy
 
 if TYPE_CHECKING:
     from .destinations import DestinationStore, PersonalDestination, SendLog
+    from .channels import Channel
+    from .schedules import ScheduleStore
     from .skills import SkillStore
     from .store import ArtifactStore, ConversationStore
 
@@ -53,6 +55,9 @@ class Caller:
     - `destinations`: the `DestinationStore` where people add and share the webhooks they send to (None: none is added);
     - `personal_destinations`: the `PersonalDestination`s the host gives them (« My email », « Me on Teams »);
     - `sends`: the `SendLog` where each send is kept (None: not kept);
+    - `schedules`: the `ScheduleStore` of the sends that go by themselves (None: none is made);
+    - `email_list(emails)`: the channel that sends to a list of addresses, `lambda emails: SmtpEmail(..., to=emails)`
+      (None: nobody sends to a list);
     - `context`: anything else of the host (a dict, an object), for its own tools: the library never reads it.
     Extension points: none (a value); the stores are yours."""
 
@@ -67,9 +72,12 @@ class Caller:
     destinations: DestinationStore | None = None
     personal_destinations: tuple[PersonalDestination, ...] = ()
     sends: SendLog | None = None
+    schedules: ScheduleStore | None = None
+    email_list: Callable[[list[str]], Channel] | None = None
 
     def __post_init__(self) -> None:
         from .destinations import DestinationStore, PersonalDestination, SendLog
+        from .schedules import ScheduleStore
         from .skills import SkillStore
         from .store import ArtifactStore, ConversationStore
 
@@ -94,6 +102,10 @@ class Caller:
             raise TypeError("personal_destinations is a list of PersonalDestination")
         if self.sends is not None and not isinstance(self.sends, SendLog):
             raise TypeError("sends is a SendLog (FileSystemSendLog, MemorySendLog, yours), or None")
+        if self.schedules is not None and not isinstance(self.schedules, ScheduleStore):
+            raise TypeError("schedules is a ScheduleStore (FileSystemScheduleStore, MemoryScheduleStore, yours), or None")
+        if self.email_list is not None and not callable(self.email_list):
+            raise TypeError("email_list is a function email_list(emails) that returns a channel, or None")
 
     @property
     def principals(self) -> frozenset[str]:
