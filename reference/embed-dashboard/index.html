@@ -5071,6 +5071,10 @@
 <td><code>false</code> by default: a dashboard cannot save a file, and its components show no <a href="../components/#download">download</a> button. <code>true</code>: the Host saves the files the dashboard asks for, after <a href="../security-controls/#downloads">its checks</a> (CSV, Excel and PNG; with <a href="../outputs/">outputs</a>, the files of the Email, Excel and PNG tabs: <code>.eml</code>, <code>.xlsx</code>, <code>.png</code>, never the cards, which are copied from their Code view; a name it rebuilds, 20 MB, one per second and five per minute). A function <code>downloads({ name, type, content })</code> is called with each checked file before it is saved, to log it or send it to your own export service; return <code>false</code> to refuse it, or when you handled it yourself.</td>
 </tr>
 <tr>
+<td><code>onSidebarKey()</code></td>
+<td>Called when the viewer presses Ctrl+B (⌘B on a Mac) in the dashboard, whose keys your page does not see: for a page that shows and hides its sidebar with it. Without it, the frame sends nothing. No other key is ever sent.</td>
+</tr>
+<tr>
 <td><code>clipboard</code></td>
 <td><code>true</code> by default: <strong>Copy</strong> in the Code view of a card of the <a href="../outputs/">outputs</a> asks the Host to copy the JSON, as the frame may not write the clipboard. The Host copies only a JSON object or list of 1 MB at most, only right after a click of the viewer, and tells the frame, which shows the JSON to copy by hand otherwise. <code>false</code>: the request is ignored. See <a href="../security-controls/#copy-the-code-of-a-card">its checks</a>.</td>
 </tr>

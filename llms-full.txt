@@ -7573,7 +7573,7 @@ With named measures the tags are shorter, and your server computes the compariso
     | `selected` | Marks the card as the one chosen, without a view value. |
     | `sparkline-compare` | With `sparkline`, `compare` and named measures: the period compared too, dashed behind the line. |
 
-    `format` also takes a spreadsheet pattern here: `format="#,##0.0"`.
+    `format` also takes a spreadsheet pattern here: `format="#,##0.0"`. The measure may be named first, as in a chart: `format="revenue:eur"`. The [validator](validate.md) refuses another measure, and a format it cannot read (`euros`).
 
     Rules color the value, as in a [data table](#data-table): `good`, `bad` or `warn`, an operator and a number, after the format. `format="pct:bad<0.1:warn<0.2:good>=0.3"`: the first rule that matches gives its color. Only the words at the end that are rules are taken off, so a pattern with a colon (`h:mm`) stays whole. `<bi-value>` takes them too.
 
@@ -9307,6 +9307,7 @@ A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboar
 | `DOWNLOAD_REQ` | frame → Host | `{ file: { name, type, content } }`: a file to save. Ignored unless the Host passed `downloads`; nothing is answered. |
 | `PRINT_REQ` | Host → frame | `{ reqId }`: asks for a copy of the dashboard to print. Sent only with the `print` option. |
 | `PRINT_RES` | frame → Host | `{ reqId, html }`: the copy, as HTML. Ignored unless it answers a pending `PRINT_REQ`; the Host [cleans it](security-controls.md#print) before printing. |
+| `SIDEBAR_KEY` | frame → Host | Ctrl+B (⌘B on a Mac) was pressed in the dashboard. Sent only to a Host that passed `onSidebarKey` (`capabilities: { sidebarKey: true }`), ignored otherwise. |
 | `SIZE` | frame → Host | `{ height }`: the height of the content, in pixels, when it changes. Ignored unless the Host passed `autoHeight`. |
 
 - **Another contract**: the Host answers a query of a frame of another contract, or of none, with an error, and reports the first `BRIDGE_READY` as a runtime error: `The dashboard frame speaks contract 1, this Host speaks contract 2: load the same version of BI Components in both.` The frame fails a `QUERY_RES` of another contract and ignores the other messages. An answer of `resolveQuery` of another contract is refused too.
@@ -9382,6 +9383,7 @@ const dashboard = embedDashboard(container, options);
 | `maxLimit` | The highest `limit` a query may ask (10000). |
 | `maxPendingQueries` | Queries running at the same time (200); the others are refused. |
 | `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](security-controls.md#downloads) (CSV, Excel and PNG; with [outputs](outputs.md), the files of the Email, Excel and PNG tabs: `.eml`, `.xlsx`, `.png`, never the cards, which are copied from their Code view; a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
+| `onSidebarKey()` | Called when the viewer presses Ctrl+B (⌘B on a Mac) in the dashboard, whose keys your page does not see: for a page that shows and hides its sidebar with it. Without it, the frame sends nothing. No other key is ever sent. |
 | `clipboard` | `true` by default: **Copy** in the Code view of a card of the [outputs](outputs.md) asks the Host to copy the JSON, as the frame may not write the clipboard. The Host copies only a JSON object or list of 1 MB at most, only right after a click of the viewer, and tells the frame, which shows the JSON to copy by hand otherwise. `false`: the request is ignored. See [its checks](security-controls.md#copy-the-code-of-a-card). |
 | `outputs` | `true` (the default): a page with two outputs or more shows a tab bar, the dashboard then each [output](outputs.md) as it will be sent. `'always'`: the tab bar for one output too. `'preview'`: the tab bar for one output too, the messages first and open (a playground). `false`: the dashboard only. |
 | `print` | `false` by default. `true`: `print()` of the handle can ask the frame for a copy of the dashboard and print it. See [Print a dashboard](#print) and [its checks](security-controls.md#print). |
@@ -10559,11 +10561,12 @@ All optional.
 | `conversations` | A store of yours, `{ open(id) }` at least (and `list`, `save`, `rename`, `delete` for the sidebar and `save`), as `browserConversations` gives one: where the kit reads a conversation by its address, in place of `<api>/conversations`. |
 | `conversation` | The one shown first, `{ id, title, messages, history, model?, metadata? }`; a new one by default. `metadata` is yours: a JSON object (`{}` by default, at most 16 KB) saved and opened with the conversation and given in the list (an account, a scope the person chose, to show and restore), never read by the kit. Set `chat.conversation.metadata`: it is saved with the next answer, or now with `chat.save()`. The page writes it: what it carries is checked again by `caller(request)` on the server, never trusted. |
 | `visual`, `dashboard`, `state(artifact, current)` | The options of `mountVisual` (`resources`, `lang`, `theme`, `components`, `bundle`); those of the `embedDashboard` of the panel; the state a dashboard opens with. `GET <api>/settings` gives `visual` and `dashboard` for the bundle of the app. |
+| `lang` | The language of the visuals and of the dashboards (their dates, their numbers, the words of the components): that of the page by default (`<html lang>`). `visual.lang` and `dashboard.lang` win over it. The words of the kit are in `texts`. |
 | `texts` | The words of the interface: the thread, the composer, the panel, the sidebar, the errors and the buttons ([below](#createchat-texts)). |
 | `status`, `note`, `connected` | The line of the composer and the line under it (HTML); the dot of the status in green. |
 | `models` | The names of the models of the server, the first by default: with two or more, a selector in place of the status, whose choice stays with its conversation (`conversation.model`) and goes with each question (`model`); with one, its name as the status, connected; with none, `texts.offline`. `GET <api>/settings` gives them. |
-| `sidebar` | `true` for a sidebar before the thread: **New chat**, the person's conversations (open, rename, delete), their artifacts (opened in the panel, in their conversation when the server says which) and their skills (read in a dialog). `{ api }`: the address of these routes (the `api` of the chat by default); when the server keeps no conversation (404), they are kept in the browser (`storageKey`). `sidebar.storageKey` is gone: `createChat` refuses it, with `storageKey` in its place. Its button and Ctrl+B (Cmd+B on a Mac) hide and show it, the same in every view; over the view, and closed at first, on a narrow screen. `false` (the default): no sidebar, the shell is yours. `newChatButton` is gone: `createChat` refuses it. |
-| `onSidebar(open)` | With a sidebar of your own (`sidebar: false`): the kit keeps whether it is open (in `localStorage`), listens to Ctrl+B and puts **Show sidebar** first in the header of each of its views; called at each change. Read `chat.sidebarOpen` at the start; put `chat.sidebarButtonHtml('hide')` at the top of your sidebar and `chat.sidebarButtonHtml()` in the header of your pages. |
+| `sidebar` | `true` for a sidebar before the thread: **New chat**, the person's conversations (open, rename, delete), their artifacts (each opened alone, on the whole width, with **Show conversation** when the server says which holds it) and their skills (each read in a view of its own). `{ api }`: the address of these routes (the `api` of the chat by default); when the server keeps no conversation (404), they are kept in the browser (`storageKey`). `sidebar.storageKey` is gone: `createChat` refuses it, with `storageKey` in its place. Its button and Ctrl+B (Cmd+B on a Mac) hide and show it, the same in every view; over the view, and closed at first, on a narrow screen. `false` (the default): no sidebar, the shell is yours. `newChatButton` is gone: `createChat` refuses it. |
+| `onSidebar(open)` | With a sidebar of your own (`sidebar: false`): the kit keeps whether it is open (in `localStorage`), listens to Ctrl+B (⌘B on a Mac), in the dashboards too, and puts **Show sidebar** first in the header of each of its views; called at each change. Read `chat.sidebarOpen` at the start; put `chat.sidebarButtonHtml('hide')` at the top of your sidebar and `chat.sidebarButtonHtml()` in the header of your pages. |
 | `save` | Whether each conversation is saved when a question is asked, then after its answer (`PUT <api>/conversations/{id}`; in the browser when the server keeps none): with the sidebar by default. |
 | `narrow` | The media query of a narrow screen, `(max-width: 920px)` by default. |
 | `onSubmit(question)` | Before a question is sent: `false` keeps it in the composer (a dialog of yours, a sign-in). |
@@ -10584,11 +10587,12 @@ With `history: { base }`, the kit keeps the address of what it shows, and reads 
 | A conversation opened (the list, `openConversation`, `open`) | `chat/<id>` | a new entry | the same conversation, its draft kept, scrolled to its last exchange |
 | An artifact in the panel, opened by hand or at the end of an answer | `chat/<id>?artifact=<id>`, `&version=<n>` for a version other than the latest | in place, from one artifact to another too | the panel open on it |
 | The panel closed | unchanged | none | the panel closed (kept in `localStorage`, not in the address) |
-| An artifact alone, on the whole width (**Expand**, `showArtifact` of an artifact in no conversation on screen) | `artifact/<id>`, `?version=<n>` | a new entry | the same; **Show conversation** goes to `chat/<id>?artifact=<id>` when it has one; closing it goes back to what opened it, as Back (opened by its address: its conversation) |
+| An artifact alone, on the whole width (**Expand**, the list of the sidebar, `showArtifact`) | `artifact/<id>`, `?version=<n>` | a new entry | the same; **Show conversation** goes to `chat/<id>?artifact=<id>` when it has one; closing it goes back to what opened it, as Back (opened by its address: its conversation) |
+| A skill (the list of the sidebar, `showSkill`) | `skill/<id>` | a new entry | the same; closing it goes back to what opened it, as Back |
 | The values of its view (`v.<name>`, [view values](components.md#view-values)) | `&v.<name>=<value>`, on the address of the artifact shown | in place | the same view; gone with another artifact or conversation |
 | An unknown conversation | `new` | in place | a toast, `texts.unavailable` |
 | An unknown artifact of a conversation | unchanged | — | the conversation, its panel says `texts.artifactGone` |
-| An unknown artifact alone | unchanged | — | `texts.notFound` |
+| An unknown artifact alone, an unknown skill | unchanged | — | `texts.notFound` |
 | `base` itself | `chat/<id>` of `conversation`, else `new` | in place | |
 
 Every address the kit builds (its routes, `static/`, the bundle, the frames) starts from `api` and the settings, never from the address of the page: serve the page at `base` and at every address under it (`create_chat_app` does, yours with `page=`). One `popstate` listener, the kit's: the pages of your shell under `base` come to `onRoute(url)`, and `chat.navigate(url, { replace })` opens one (`replace: true` for another tab of the same page); `openConversation`, `open` and `showArtifact` from a page of yours add an entry, as a click in the thread does. What stays yours: the addresses of your pages. The draft of each conversation is kept in `localStorage` (`<storageKey>-page`, 50 at most). A frame in another frame keeps its own history: the kit writes it all the same.
@@ -10609,7 +10613,8 @@ Not yet: an answer still coming when the page is reloaded is lost (the server st
 | `openConversation(id)` | Reads it (`GET <api>/conversations/{id}`, or the browser) and shows it; resolves with it. |
 | `newChat()` | A new conversation (or `onNewChat`). |
 | `send(question)`, `save(conversation?)` | Asks a question as the composer does; saves a conversation now, then `onSave`. |
-| `showArtifact(id, version?)` | Shows an artifact in the panel: its version in the conversation on screen, else read from `GET <api>/artifacts/{id}?version=` and shown alone, on the whole width (the latest without `version`; **Show conversation** when the server names its `conversation`). Resolves with it. |
+| `showArtifact(id, version?)` | Shows an artifact alone, on the whole width, always (the latest without `version`): from the conversation on screen when it holds it, else read from `GET <api>/artifacts/{id}?version=`. **Show conversation** is there when it has one. Resolves with it. The card of the thread opens it in the panel, beside the conversation: `chat.navigate('chat/<id>?artifact=<id>')` from your page. |
+| `showSkill(id)` | Shows a skill of the person, read from `GET <api>/skills/{id}`: its name, its description, its instructions. Resolves with it. |
 | `navigate(url, { replace })` | With `history`: goes to an address under `base` (relative to it, or absolute), a new entry of the history or in place: a page of your shell (`onRoute`), or one of the kit. Throws without `history`. |
 | `refresh()` | Asks the queries of the dashboard shown again, with the `body` of now (another person's rights): its selection and the address stay. The visuals of the thread are frozen: the figures the model read. |
 | `ready` | A promise: resolved once the address read at the start is shown (`onOpen` runs after `createChat` returned). |
@@ -10667,7 +10672,7 @@ The other pages of a shell read the same texts and conversations as the thread:
 | The errors | `noAnswer`, `interrupted`, `failed`, `cutShort`, `noModel`, `serverError`, `notSaved`, `loadFailed`, `missing` |
 | The addresses | `unavailable` (an unknown conversation), `artifactGone`, `artifactGoneText` (an unknown artifact of a conversation), `notFound`, `notFoundText` (an unknown artifact alone) |
 | The panel | `dashboard`, `view`, `preview`, `code`, `previous`, `next`, `empty`, `emptyText`, `codeText`, `of`, `back`, `backTitle`, `backPage`, `expand`, `expandTitle`, `shrink`, `shrinkTitle`, `close` |
-| The sidebar | `newChat`, `sidebar`, `openSidebar`, `closeSidebar`, `conversations`, `noConversation`, `artifacts`, `skills`, `more`, `rename`, `delete`, `cancel`, `confirmDelete`, `untitled`, `closeSkill` |
+| The sidebar | `newChat`, `sidebar`, `openSidebar`, `closeSidebar`, `conversations`, `noConversation`, `artifacts`, `skills`, `more`, `rename`, `delete`, `cancel`, `confirmDelete`, `untitled`, `skill`, `closeSkill` |
 
 A message of a server (the `detail` of a refusal) and a refusal of `contract` stay as the server or the kit writes them. The other exports (`icon`, `blockHtml`, `toolCallsHtml`...) may change.
 
@@ -13007,7 +13012,7 @@ A model that answers recorded steps, `{"text", "calls": [{"name", "arguments"}]}
 ``` python
 # bi_components.chat
 create_chat_app(engine, model, *, caller, tools=None, instructions="",
-                title="BI Components chat", max_steps=12, bundle=None, **server_options) -> Starlette
+                title="BI Components chat", lang="en", max_steps=12, bundle=None, **server_options) -> Starlette
 create_chat_server(engine, *, caller, artifact_url, tools=None, instructions="", results=None, result_secret=None,
                    script=None, limits=None, clock=None, name=..., version=..., **server_options) -> FastMCP
 ```
@@ -13019,7 +13024,7 @@ app = create_chat_app(MeasuresEngine("measures.yaml", connection), {"Fast": ask_
                       instructions="The orders of the shop, one row per order.")
 ```
 
-`create_chat_app` is the ASGI app: a page (the thread, the panel and a list of conversations) at `/`, `new`, `chat/{id}` and `artifact/{id}`, the [addresses](../generative-ai.md#createchat-history) the kit gives each conversation and each artifact, `GET api/settings`, `POST api/ask`, `POST api/queries`, the conversations, artifacts and skills, the library under `static/` (`static_dir()`) and the bundle under `bundle/`: [the routes](#routes). `caller(request)` (required) gives the [`Caller`](#caller) of whoever sent the Starlette `request`, by its session or token, once per request: `api/ask` hands it to every tool the model calls for that question, `api/queries` reads with its `rights` (with the engines of the package `Caller(rights=None)` reads every row; the engine runs in a thread, never in the event loop), and `api/artifacts/{id}` reads its `artifacts` (404 without a store or such an artifact, 403 when the store raises `Forbidden`). `tools` and `instructions` are those of `create_mcp_server`, the four tools that read data by default: add `SKILL_TOOLS` (`tools=TOOLS`; [Skills](skills.md): the prompt of each question lists the skills of whoever sent it) and your `HostTool`s. There is no Claude artifact in this page: its server never has `run_queries` (the panel asks `api/queries`) and always has `save_artifact`, after the tools of `tools` (its `artifact_url` is `api/artifacts/{id}` by default), with which a dashboard to filter, explore or keep is saved, then opened in the panel; the instructions the package writes and the description of `save_artifact` say so. Naming either in `tools` is a `ValueError`. `model` is a model (`ask`, as `Agent` takes it), or a dict of them by name, `{"Fast": ask_fast, "Deep": ask_deep}`: the page shows a choice of models, the first by default; the choice stays with its conversation and goes in each question (`"model": "Deep"` in the body of `api/ask`; another name is a 400 that names those of the app). `bundle` is the path of a [bundle of your own](../bundle.md#in-a-conversation), `bi-components-acme.js` as `bi-components bundle` writes it: the app serves it and the files it loads under `bundle/` (nothing else of its folder), the visuals of the thread and the panel load it in place of `bi-components.js`, and the server reads its manifest, `bi-components-acme.manifest.json` beside it. `components=` too is a `TypeError`; `components=` the manifest of a bundle without `bundle` is a `ValueError`: its components would be accepted and never drawn. `server_options` go to `create_chat_server` (`limits`...). `context=`, `system=` and `name=` are gone: `TypeError`, which says what to write.
+`create_chat_app` is the ASGI app: a page (the thread, the panel and a list of conversations) at `/`, `new`, `chat/{id}`, `artifact/{id}` and `skill/{id}`, the [addresses](../generative-ai.md#createchat-history) the kit gives each conversation, each artifact and each skill (`lang`: the language of that page, of its visuals and of its dashboards), `GET api/settings`, `POST api/ask`, `POST api/queries`, the conversations, artifacts and skills, the library under `static/` (`static_dir()`) and the bundle under `bundle/`: [the routes](#routes). `caller(request)` (required) gives the [`Caller`](#caller) of whoever sent the Starlette `request`, by its session or token, once per request: `api/ask` hands it to every tool the model calls for that question, `api/queries` reads with its `rights` (with the engines of the package `Caller(rights=None)` reads every row; the engine runs in a thread, never in the event loop), and `api/artifacts/{id}` reads its `artifacts` (404 without a store or such an artifact, 403 when the store raises `Forbidden`). `tools` and `instructions` are those of `create_mcp_server`, the four tools that read data by default: add `SKILL_TOOLS` (`tools=TOOLS`; [Skills](skills.md): the prompt of each question lists the skills of whoever sent it) and your `HostTool`s. There is no Claude artifact in this page: its server never has `run_queries` (the panel asks `api/queries`) and always has `save_artifact`, after the tools of `tools` (its `artifact_url` is `api/artifacts/{id}` by default), with which a dashboard to filter, explore or keep is saved, then opened in the panel; the instructions the package writes and the description of `save_artifact` say so. Naming either in `tools` is a `ValueError`. `model` is a model (`ask`, as `Agent` takes it), or a dict of them by name, `{"Fast": ask_fast, "Deep": ask_deep}`: the page shows a choice of models, the first by default; the choice stays with its conversation and goes in each question (`"model": "Deep"` in the body of `api/ask`; another name is a 400 that names those of the app). `bundle` is the path of a [bundle of your own](../bundle.md#in-a-conversation), `bi-components-acme.js` as `bi-components bundle` writes it: the app serves it and the files it loads under `bundle/` (nothing else of its folder), the visuals of the thread and the panel load it in place of `bi-components.js`, and the server reads its manifest, `bi-components-acme.manifest.json` beside it. `components=` too is a `TypeError`; `components=` the manifest of a bundle without `bundle` is a `ValueError`: its components would be accepted and never drawn. `server_options` go to `create_chat_server` (`limits`...). `context=`, `system=` and `name=` are gone: `TypeError`, which says what to write.
 
 `create_chat_server` is that server alone, for a chat page of yours that opens the saved dashboards in its own panel (with [`Agent`](#agent)): the options of `create_mcp_server`, `artifact_url(saved)` required (the address your panel opens), no `run_queries`, always `save_artifact`, and instructions that say there is no Claude artifact in the page. With a bundle, your page gives it to `mountVisual` and `mountArtifactPanel` (`visual` and `dashboard` of `createChat`), and the server takes its manifest in `components`: `show_dashboard` then checks a visual with its components. No `bundle_url`: `TypeError`.
 
@@ -13033,7 +13038,7 @@ Each route is a contract: a page of yours, or a route of yours in place of one o
 
 | Route | Body | Answer |
 |---|---|---|
-| `GET /`, `GET new`, `GET chat/{id}`, `GET artifact/{id}` | | The page (yours with `page=`), the same at each and at any other address a browser opens (`Accept: text/html`), `api/`, `static/` and `bundle/` excepted: the kit reads its address. Every address in it starts at the path of the app (Starlette's `root_path`: mounted at `/chat`, or behind a proxy with `uvicorn --root-path /chat`), never at the address of the page. |
+| `GET /`, `GET new`, `GET chat/{id}`, `GET artifact/{id}`, `GET skill/{id}` | | The page (yours with `page=`), the same at each and at any other address a browser opens (`Accept: text/html`), `api/`, `static/` and `bundle/` excepted: the kit reads its address. Every address in it starts at the path of the app (Starlette's `root_path`: mounted at `/chat`, or behind a proxy with `uvicorn --root-path /chat`), never at the address of the page. |
 | `GET api/settings` | | `{contract, title, models, note, history, visual, dashboard}`: what the page of the kit gives `createChat` (`history`: `{base}`, the path of the app with its trailing slash, `"/"` at the root; `visual` and `dashboard` only with a bundle: `{components, bundle}`, its address from `base` and its manifest). `createClient().settings()` reads it. |
 | `POST api/queries` | `{queries, artifact}`, as the panel sends them (`artifact`: `{id, version}` of the dashboard it shows, optional) | The answers of the engine, [`answer`](engines.md#answer), read with the `rights` of the caller; 422 with what is wrong. |
 | `GET api/conversations?limit=50&cursor=` | | `{conversations: [ConversationSummary], next_cursor}`, the most recent first, as the store pages them (`limit` 1 to 200); each summary has the `metadata` of the host |
@@ -15224,7 +15229,7 @@ The two files below are those of the repository, included as they are, and run b
     from fastapi import APIRouter, Body, Depends, FastAPI, Header, HTTPException, Request, Response
     from fastapi.middleware.cors import CORSMiddleware
     from fastapi.middleware.gzip import GZipMiddleware
-    from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
+    from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
     from fastapi.staticfiles import StaticFiles
     from pydantic import BaseModel
 
@@ -15501,6 +15506,19 @@ The two files below are those of the repository, included as they are, and run b
                 if request.headers.get("if-none-match") == config_etag:
                     return Response(status_code=304, headers=headers)
                 return Response(config_body, media_type="application/json", headers=headers)
+
+            kit_artifact = next(route.endpoint for route in kit.routes if getattr(route, "path", "") == "/api/artifacts/{artifact}" and "GET" in route.methods)
+
+            @router.get("/api/artifacts/{artifact}")
+            async def artifact_opened(artifact: str, request: Request) -> Response:
+                """The route of the kit, with the example a recorded dashboard comes from (its Show conversation): the
+                examples are in the page, not among the conversations of the user, where the kit looks."""
+                answer = await kit_artifact(request)
+                example = playground.example_of(artifact)
+                if answer.status_code != 200 or example is None:
+                    return answer
+                opened = json.loads(answer.body)
+                return JSONResponse({**opened, "conversation": opened["conversation"] or example})
 
             sends = RateLimit()
             # How a scheduled run and "Send now" render a dashboard: with the Python package, on this server

@@ -5012,6 +5012,11 @@
 <td><code>{ reqId, html }</code>: the copy, as HTML. Ignored unless it answers a pending <code>PRINT_REQ</code>; the Host <a href="../security-controls/#print">cleans it</a> before printing.</td>
 </tr>
 <tr>
+<td><code>SIDEBAR_KEY</code></td>
+<td>frame → Host</td>
+<td>Ctrl+B (⌘B on a Mac) was pressed in the dashboard. Sent only to a Host that passed <code>onSidebarKey</code> (<code>capabilities: { sidebarKey: true }</code>), ignored otherwise.</td>
+</tr>
+<tr>
 <td><code>SIZE</code></td>
 <td>frame → Host</td>
 <td><code>{ height }</code>: the height of the content, in pixels, when it changes. Ignored unless the Host passed <code>autoHeight</code>.</td>

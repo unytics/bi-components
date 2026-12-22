@@ -1,10 +1,10 @@
 import {
   dictionaryText
-} from "./host-NROPCPCV.js";
+} from "./host-SHAWJBLP.js";
 import {
   dashboardFromHtml,
   validateDashboardJson
-} from "./host-NB3BIUWP.js";
+} from "./host-MT3JZBXY.js";
 import {
   MANIFEST
 } from "./host-IE6K6DCB.js";

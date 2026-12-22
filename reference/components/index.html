@@ -86,7 +86,7 @@
   <script>window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init()</script>
   
 
-    <meta name="bi-components-libraries" content="../../assets/bi-components/0e513aedc791/">
+    <meta name="bi-components-libraries" content="../../assets/bi-components/015a75f10a47/">
 </head>
   
   
@@ -5640,7 +5640,7 @@
 </tr>
 </tbody>
 </table>
-<p><code>format</code> also takes a spreadsheet pattern here: <code>format="#,##0.0"</code>.</p>
+<p><code>format</code> also takes a spreadsheet pattern here: <code>format="#,##0.0"</code>. The measure may be named first, as in a chart: <code>format="revenue:eur"</code>. The <a href="../validate/">validator</a> refuses another measure, and a format it cannot read (<code>euros</code>).</p>
 <p>Rules color the value, as in a <a href="#data-table">data table</a>: <code>good</code>, <code>bad</code> or <code>warn</code>, an operator and a number, after the format. <code>format="pct:bad&lt;0.1:warn&lt;0.2:good&gt;=0.3"</code>: the first rule that matches gives its color. Only the words at the end that are rules are taken off, so a pattern with a colon (<code>h:mm</code>) stays whole. <code>&lt;bi-value&gt;</code> takes them too.</p>
 <p>With <code>table</code>, the card asks the same figure for the other period and computes the variation itself. It needs a selected period and a date column: <code>date-column</code> on the card or on its <code>&lt;source-table&gt;</code>. Without a period there is nothing to compare with, and the card shows no badge. A comparison or a sparkline that fails leaves the value in place.</p>
 </details>
@@ -7187,7 +7187,7 @@ Revenue reached **<span class="p">&lt;</span><span class="nt">bi-value</span> <s
 <li><strong>It is read by screen readers</strong>: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See <a href="../theme/#accessibility">Accessibility</a>.</li>
 </ul>
 <p>When no component fits, write the chart yourself: <a href="../../guides/custom-charts/">Custom charts and scripts</a>.</p>
-<script type="module" src="../../assets/bi-components/0e513aedc791/bi-components.js"></script>
+<script type="module" src="../../assets/bi-components/015a75f10a47/bi-components.js"></script>
 
 
 

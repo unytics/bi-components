@@ -1,7 +1,7 @@
 import {
   decodeEntities,
   validateDashboard
-} from "./host-Z2E457OF.js";
+} from "./host-RYGRQSZO.js";
 import {
   MANIFEST
 } from "./host-IE6K6DCB.js";

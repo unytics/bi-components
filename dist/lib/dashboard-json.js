@@ -5,8 +5,8 @@ import {
   dashboardJsonSchema,
   dashboardToHtml,
   validateDashboardJson
-} from "./host-NB3BIUWP.js";
-import "./host-Z2E457OF.js";
+} from "./host-MT3JZBXY.js";
+import "./host-RYGRQSZO.js";
 import "./host-IE6K6DCB.js";
 export {
   DashboardJsonError,

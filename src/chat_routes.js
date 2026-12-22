@@ -5,6 +5,7 @@
 //   chat/<id>                                      a conversation
 //   chat/<id>?artifact=<id>[&version=<n>]          the artifact of its panel (`version`: not the latest)
 //   artifact/<id>[?version=<n>]                    an artifact alone, full width, outside the thread
+//   skill/<id>                                     a skill, to read
 //
 // The values of the view of the dashboard shown (`v.<name>=<value>`, src/url_state.js) follow the artifact. Any other
 // address under `base` is a page of the host (`onRoute`). Pure: no DOM, it runs in Node.
@@ -13,7 +14,7 @@
 // same page changes (another artifact or version in the panel of the same conversation, a value of its view).
 import { decodeState, encodeState } from './url_state.js';
 
-const PAGES = ['new', 'chat', 'artifact'];
+const PAGES = ['new', 'chat', 'artifact', 'skill'];
 const MAX_ID = 128;
 
 // The base of the addresses: a path from the root of the site, with a slash at its end ('/', '/chat/'). Raises a
@@ -42,9 +43,10 @@ function versionOf(text) {
 //   { page: 'new' }
 //   { page: 'chat', id, artifact, version, view }   (artifact, version: null when the address has none)
 //   { page: 'artifact', id, version, view }
+//   { page: 'skill', id }
 //   { page: 'host', path }                          another address under the base: `path` after it, with its query
 //   null                                            an address that is not under the base
-// `id` is null for a segment that is not an id (the conversation or the artifact is then unknown).
+// `id` is null for a segment that is not an id (the conversation, the artifact or the skill is then unknown).
 export function parseAddress(address, base) {
   const root = checkBase(base);
   const pathname = String(address.pathname || '');
@@ -60,6 +62,9 @@ export function parseAddress(address, base) {
   const params = new URLSearchParams(search);
   if (page === 'new' && segment === undefined) {
     return { page: 'new' };
+  }
+  if (page === 'skill' && segment !== undefined && !more.length) {
+    return { page, id: idOf(segment) };
   }
   if ((page === 'chat' || page === 'artifact') && segment !== undefined && !more.length) {
     const { view } = decodeState(params);
@@ -93,6 +98,9 @@ export function formatAddress(route, base) {
   if (route.page === 'artifact') {
     return `${root}artifact/${encodeURIComponent(route.id)}${query([['version', route.version]], route.view)}`;
   }
+  if (route.page === 'skill') {
+    return `${root}skill/${encodeURIComponent(route.id)}`;
+  }
   if (route.page === 'host') {
     return `${root}${String(route.path || '').replace(/^\/+/, '')}`;
   }
@@ -102,8 +110,8 @@ export function formatAddress(route, base) {
 // What the history does to go from the address of `from` to that of `to` (two routes, `from` null at start-up):
 // 'none' (the same address), 'replace' (the same page: another artifact, version or value of the view in the panel
 // of the same conversation; another version or value of the view of the same artifact alone; or the start-up),
-// 'push' (another page: another conversation, a new one, the artifact alone or back to its conversation, a page of
-// the host). The kit replaces in three more cases, which it decides itself: the first message of a new conversation
+// 'push' (another page: another conversation, a new one, the artifact alone or back to its conversation, a skill,
+// a page of the host). The kit replaces in three more cases, which it decides itself: the first message of a new conversation
 // (`new` leaves the history), an unknown address sent to `new`, a conversation deleted.
 export function historyMode(from, to, base) {
   if (!from) {

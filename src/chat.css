@@ -384,11 +384,11 @@ button.bic-sidebar-button svg { display: block; }
 .bic-chat-more { margin: 2px 0 0; padding: 4px 10px; border-radius: 6px; font-size: 12.5px; color: var(--bic-chat-muted); }
 .bic-chat-more:hover { color: var(--bic-chat-ink); background: var(--bic-chat-hover); }
 .bic-chat-header .bic-chat-icon { flex: none; padding: 0; width: 32px; }
-/* A skill, to read: its instructions in a dialog */
-.bic-chat-skill { width: min(40rem, calc(100vw - 32px)); max-height: min(80vh, 48rem); padding: 0 24px 20px; border: 1px solid var(--bic-chat-line); border-radius: 14px; background: var(--bic-chat-surface); color: var(--bic-chat-ink); box-shadow: 0 16px 48px rgba(20, 20, 19, .18); }
-.bic-chat-skill::backdrop { background: rgba(20, 20, 19, .28); }
-.bic-chat-skill header { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding: 16px 0 8px; background: var(--bic-chat-surface); }
-.bic-chat-skill h2 { flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+/* A skill, to read: a view in place of the thread and the panel, the sidebar beside it */
+.bic-chat-skill { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; background: var(--bic-chat-ground); }
+.bic-chat-skill[hidden], .bic-chat[data-skill] .bic-chat-main, .bic-chat[data-skill] bi-artifact-panel { display: none; }
+.bic-chat-skill-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.bic-chat-skill-page { max-width: 46rem; margin: 0 auto; padding: 8px 24px 48px; overflow-wrap: anywhere; }
 .bic-chat-skill-description { margin: 0 0 12px; color: var(--bic-chat-muted); }
 
 /* The panel */

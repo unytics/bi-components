@@ -5096,6 +5096,10 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 <td>The options of <code>mountVisual</code> (<code>resources</code>, <code>lang</code>, <code>theme</code>, <code>components</code>, <code>bundle</code>); those of the <code>embedDashboard</code> of the panel; the state a dashboard opens with. <code>GET &lt;api&gt;/settings</code> gives <code>visual</code> and <code>dashboard</code> for the bundle of the app.</td>
 </tr>
 <tr>
+<td><code>lang</code></td>
+<td>The language of the visuals and of the dashboards (their dates, their numbers, the words of the components): that of the page by default (<code>&lt;html lang&gt;</code>). <code>visual.lang</code> and <code>dashboard.lang</code> win over it. The words of the kit are in <code>texts</code>.</td>
+</tr>
+<tr>
 <td><code>texts</code></td>
 <td>The words of the interface: the thread, the composer, the panel, the sidebar, the errors and the buttons (<a href="#createchat-texts">below</a>).</td>
 </tr>
@@ -5109,11 +5113,11 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td><code>sidebar</code></td>
-<td><code>true</code> for a sidebar before the thread: <strong>New chat</strong>, the person's conversations (open, rename, delete), their artifacts (opened in the panel, in their conversation when the server says which) and their skills (read in a dialog). <code>{ api }</code>: the address of these routes (the <code>api</code> of the chat by default); when the server keeps no conversation (404), they are kept in the browser (<code>storageKey</code>). <code>sidebar.storageKey</code> is gone: <code>createChat</code> refuses it, with <code>storageKey</code> in its place. Its button and Ctrl+B (Cmd+B on a Mac) hide and show it, the same in every view; over the view, and closed at first, on a narrow screen. <code>false</code> (the default): no sidebar, the shell is yours. <code>newChatButton</code> is gone: <code>createChat</code> refuses it.</td>
+<td><code>true</code> for a sidebar before the thread: <strong>New chat</strong>, the person's conversations (open, rename, delete), their artifacts (each opened alone, on the whole width, with <strong>Show conversation</strong> when the server says which holds it) and their skills (each read in a view of its own). <code>{ api }</code>: the address of these routes (the <code>api</code> of the chat by default); when the server keeps no conversation (404), they are kept in the browser (<code>storageKey</code>). <code>sidebar.storageKey</code> is gone: <code>createChat</code> refuses it, with <code>storageKey</code> in its place. Its button and Ctrl+B (Cmd+B on a Mac) hide and show it, the same in every view; over the view, and closed at first, on a narrow screen. <code>false</code> (the default): no sidebar, the shell is yours. <code>newChatButton</code> is gone: <code>createChat</code> refuses it.</td>
 </tr>
 <tr>
 <td><code>onSidebar(open)</code></td>
-<td>With a sidebar of your own (<code>sidebar: false</code>): the kit keeps whether it is open (in <code>localStorage</code>), listens to Ctrl+B and puts <strong>Show sidebar</strong> first in the header of each of its views; called at each change. Read <code>chat.sidebarOpen</code> at the start; put <code>chat.sidebarButtonHtml('hide')</code> at the top of your sidebar and <code>chat.sidebarButtonHtml()</code> in the header of your pages.</td>
+<td>With a sidebar of your own (<code>sidebar: false</code>): the kit keeps whether it is open (in <code>localStorage</code>), listens to Ctrl+B (⌘B on a Mac), in the dashboards too, and puts <strong>Show sidebar</strong> first in the header of each of its views; called at each change. Read <code>chat.sidebarOpen</code> at the start; put <code>chat.sidebarButtonHtml('hide')</code> at the top of your sidebar and <code>chat.sidebarButtonHtml()</code> in the header of your pages.</td>
 </tr>
 <tr>
 <td><code>save</code></td>
@@ -5185,10 +5189,16 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 <td>the panel closed (kept in <code>localStorage</code>, not in the address)</td>
 </tr>
 <tr>
-<td>An artifact alone, on the whole width (<strong>Expand</strong>, <code>showArtifact</code> of an artifact in no conversation on screen)</td>
+<td>An artifact alone, on the whole width (<strong>Expand</strong>, the list of the sidebar, <code>showArtifact</code>)</td>
 <td><code>artifact/&lt;id&gt;</code>, <code>?version=&lt;n&gt;</code></td>
 <td>a new entry</td>
 <td>the same; <strong>Show conversation</strong> goes to <code>chat/&lt;id&gt;?artifact=&lt;id&gt;</code> when it has one; closing it goes back to what opened it, as Back (opened by its address: its conversation)</td>
+</tr>
+<tr>
+<td>A skill (the list of the sidebar, <code>showSkill</code>)</td>
+<td><code>skill/&lt;id&gt;</code></td>
+<td>a new entry</td>
+<td>the same; closing it goes back to what opened it, as Back</td>
 </tr>
 <tr>
 <td>The values of its view (<code>v.&lt;name&gt;</code>, <a href="../components/#view-values">view values</a>)</td>
@@ -5209,7 +5219,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 <td>the conversation, its panel says <code>texts.artifactGone</code></td>
 </tr>
 <tr>
-<td>An unknown artifact alone</td>
+<td>An unknown artifact alone, an unknown skill</td>
 <td>unchanged</td>
 <td>—</td>
 <td><code>texts.notFound</code></td>
@@ -5268,7 +5278,11 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td><code>showArtifact(id, version?)</code></td>
-<td>Shows an artifact in the panel: its version in the conversation on screen, else read from <code>GET &lt;api&gt;/artifacts/{id}?version=</code> and shown alone, on the whole width (the latest without <code>version</code>; <strong>Show conversation</strong> when the server names its <code>conversation</code>). Resolves with it.</td>
+<td>Shows an artifact alone, on the whole width, always (the latest without <code>version</code>): from the conversation on screen when it holds it, else read from <code>GET &lt;api&gt;/artifacts/{id}?version=</code>. <strong>Show conversation</strong> is there when it has one. Resolves with it. The card of the thread opens it in the panel, beside the conversation: <code>chat.navigate('chat/&lt;id&gt;?artifact=&lt;id&gt;')</code> from your page.</td>
+</tr>
+<tr>
+<td><code>showSkill(id)</code></td>
+<td>Shows a skill of the person, read from <code>GET &lt;api&gt;/skills/{id}</code>: its name, its description, its instructions. Resolves with it.</td>
 </tr>
 <tr>
 <td><code>navigate(url, { replace })</code></td>
@@ -5429,7 +5443,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td>The sidebar</td>
-<td><code>newChat</code>, <code>sidebar</code>, <code>openSidebar</code>, <code>closeSidebar</code>, <code>conversations</code>, <code>noConversation</code>, <code>artifacts</code>, <code>skills</code>, <code>more</code>, <code>rename</code>, <code>delete</code>, <code>cancel</code>, <code>confirmDelete</code>, <code>untitled</code>, <code>closeSkill</code></td>
+<td><code>newChat</code>, <code>sidebar</code>, <code>openSidebar</code>, <code>closeSidebar</code>, <code>conversations</code>, <code>noConversation</code>, <code>artifacts</code>, <code>skills</code>, <code>more</code>, <code>rename</code>, <code>delete</code>, <code>cancel</code>, <code>confirmDelete</code>, <code>untitled</code>, <code>skill</code>, <code>closeSkill</code></td>
 </tr>
 </tbody>
 </table>

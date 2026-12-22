@@ -1505,7 +1505,7 @@ function checkOutputs(root, { bundle = null, defined = null } = {}) {
 
 // src/outputs/content.js
 import { namedIn, splitList as splitList10 } from "../../src/query_spec.js";
-import { columnLabel, formatValue, formatVariation, isDateColumn, parseFormat, parseFormats, readVariation, ruleOf, splitRules, variationBetween } from "../../src/format.js";
+import { columnLabel, figureFormat, formatValue, formatVariation, isDateColumn, parseFormat, parseFormats, readVariation, ruleOf, variationBetween } from "../../src/format.js";
 import { checkAnswer, formatOf as columnFormat, previousColumn, variationColumn, variationFormat } from "../../src/answer.js";
 import { readMarkdown, isSafeMarkdownLink } from "../../src/markdown.js";
 import { sourceOfNode } from "../../src/markdown_check.js";
@@ -1664,7 +1664,7 @@ function buildContent(root, output, options) {
   const figure = (node, answer) => {
     const measure = answer.spec.measures[0];
     const row = answer.rows?.[0];
-    const { format, rules } = splitRules(node.attrs.format);
+    const { format, rules } = figureFormat(node.attrs.format, node.attrs.measure);
     const used = format || columnFormat(answer, measure) || void 0;
     const compared = present3(node.attrs, "compare");
     const attr = node.attrs.variation;
