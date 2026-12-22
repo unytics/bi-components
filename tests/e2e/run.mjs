@@ -1629,10 +1629,13 @@ await checkInEachBrowser('page script · in the frame, nothing it writes or runs
     `try { top.location.href = '${address}?top'; } catch {}`,
     `import('${address}?import').catch(() => {})`,
   ]) {
-    await mountScript(page, out(code));
+    // (not the frame: one that leaves is gone before it is found)
+    const before = escaped;
+    await page.evaluate((text) => window.mount(text), out(code));
+    await waitUntil(() => escaped > before);
+    assert.ok(escaped > before, `the script did get out of its wrapper: ${code}`);
     await page.waitForTimeout(700);
   }
-  assert.ok(escaped >= 6, `${escaped} scripts got out of their wrapper: the attacks did run`);
   assert.deepEqual(received, ['/?control']);
   sink.close();
   await page.close();
