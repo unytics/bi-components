@@ -55,6 +55,7 @@ export const RULES = [
 export const KEEP = [
   { files: (file) => file === 'CHANGELOG.md', why: 'the history of every version' },
   { files: (file) => file.startsWith('changes/'), why: 'the changelog fragments of the next version may name older ones' },
+  { files: (file) => file.startsWith('docs/examples/server/data/artifacts/'), why: 'the version each recorded artifact was written with (record.py keeps it)' },
   { files: (file) => file.endsWith('package-lock.json'),
     why: 'other packages of a lock file may have the same number, or depend on a range that reads the same (jiti >=1.21.0); the entries of bi-components have their rules' },
 ];
