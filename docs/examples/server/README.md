@@ -66,7 +66,7 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `record.py`, `data/` | The recordings, and the files it writes |
 | `playground.py`, `static/playground_ui.*` | The page of the playground, a [host of the chat kit](https://unytics.io/bi-components/guides/chat-kit/#3-make-the-shell-yours): its shell around `createChat` and `createClient` |
 | `artifact_page.py`, `static/artifact.js` | The page of a dashboard saved by `save_artifact` |
-| `sending.py` | **Schedule**, « My email » and the limit of sends a minute |
+| `sending.py` | **Schedule**, « My email », the limit of sends |
 | `demo_data.py` | The sample orders, generated from 2025-01-01 to yesterday |
 | `tests/` | `pytest docs/examples/server`: no browser, no network |
 | `Dockerfile` | The online server, deployed by `deploy-example-apps.yml` |
