@@ -1532,6 +1532,8 @@ await checkInEachBrowser('page script · a loop fills a slot from one answer, ag
   await settle(frame);
   const drawn = () => frame.evaluate(() => [...document.querySelectorAll('#by-measure bar-chart')].map((chart) => { const { series, xAxis } = chart.chart.getOption(); return [series.length, series[0].data.map((value) => value?.value ?? value), xAxis[0].data]; }));
   assert.equal(await scriptText(frame, '#head'), 'Italy leads');
+  // The slot is laid out as the page: a gap between two cards
+  assert.ok(await frame.evaluate(() => { const [one, two] = [...document.querySelectorAll('#by-measure bar-chart')].map((chart) => chart.getBoundingClientRect()); return two.top - one.bottom; }) >= 8);
   assert.equal(await scriptText(frame, '#by-measure p'), 'Italy makes 50% of €100.00.');
   assert.deepEqual(await drawn(), [[1, [30, 50, 20], ['France', 'Italy', 'Spain']], [1, [4, 2, 9], ['France', 'Italy', 'Spain']], [1, [0.2, 0.1, 0.3], ['France', 'Italy', 'Spain']]]);
   // The table and the filter ask; the three charts do not
