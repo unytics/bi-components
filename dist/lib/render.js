@@ -12,6 +12,7 @@ import { parseSelectors, matches } from "../../src/outputs/selector.js";
 // src/outputs/kinds.js
 import { definitionOf, definitions } from "../../src/registry.js";
 import { KINDS, channelVerdicts, isKeyFigure, problemsOf, verdictsOf } from "../../src/verdicts.js";
+import { STATIC_TAG } from "../../src/static_data.js";
 import { elements } from "../../src/outputs/tree.js";
 
 // src/components/bar-chart/index.js
@@ -941,7 +942,7 @@ var LIMITS = Object.freeze({
 });
 function isContent(node) {
   const tag = node.tag;
-  return tag !== "#text" && tag !== "#root" && !Object.hasOwn(OUTPUT_TAGS, tag) && !tag.startsWith("source-") && !["script", "style", "template", "url-state", "head", "meta", "link", "title", "noscript", "example-bar"].includes(tag);
+  return tag !== "#text" && tag !== "#root" && !Object.hasOwn(OUTPUT_TAGS, tag) && !tag.startsWith("source-") && !["script", "style", "template", "url-state", "head", "meta", "link", "title", "noscript", "example-bar", STATIC_TAG].includes(tag);
 }
 var FILTER_TAGS = ["period-filter", "value-filter", "option-filter"];
 var DATA_KINDS = ["chart", "value", "table", "explore"];
@@ -1187,6 +1188,7 @@ async function applyDashboardScript(root, { page: page3, answers = {}, errors = 
 
 // src/outputs/plan.js
 import { checkAnswersFile } from "../../src/outputs/answers_file.js";
+import { STATIC_TAG as STATIC_TAG2, attributeProblem, staticAnswer } from "../../src/static_data.js";
 var OPTIONS_OF_THE_PAGE = ["date_granularity", "period_comparison_method"];
 var DATE = /^\d{4}-\d{2}-\d{2}$/;
 var labelOf = (node, name) => {
@@ -1254,7 +1256,28 @@ function frozenState(root, { today }) {
   }
   return { state, selection: said };
 }
-function componentQueries(node, state) {
+function writtenRows(node) {
+  const name = (node.attrs?.table || "").trim();
+  let root = node;
+  while (root.parent) {
+    root = root.parent;
+  }
+  const written = name ? Array.from(elements4(root)).find((one) => one.tag === STATIC_TAG2 && (one.attrs.name || "").trim() === name) : null;
+  return written ? { name, text: written.children.map((child) => child.text ?? "").join("") } : null;
+}
+function rowsOfPage(node) {
+  const written = writtenRows(node);
+  return written && ((spec) => {
+    try {
+      const refused = attributeProblem(node.tag, node.attrs);
+      return refused ? { error: refused.message } : staticAnswer(written.name, written.text, spec);
+    } catch (error) {
+      return { error: error.message };
+    }
+  });
+}
+function componentQueries(node, given) {
+  const state = writtenRows(node) ? { ...given, filters: {}, dateRange: null } : given;
   const definition = definitionAt(node);
   if (!definition) {
     return [];
@@ -1326,7 +1349,7 @@ async function planOutputs(html, { today, timezone: timezone2 = "UTC", outputs: 
   const outputs = askedOutputs(readOutputs(root), asked).map((output) => {
     const keys = [];
     script.asked.forEach((query) => ask("dashboard script", query, keys));
-    for (const node of script.root ? outputComponents(root, output) : []) {
+    for (const node of script.root ? outputComponents(root, output).filter((one) => !writtenRows(one)) : []) {
       for (const { spec } of componentQueries(node, state)) {
         ask(ref(node), { key: queryKey(spec), spec }, keys);
       }
@@ -1730,19 +1753,23 @@ function buildContent(root, output, options) {
     }
     return { ...options.answers[key], key, spec, ...attrs ? { attrs } : {} };
   };
+  const answerTo = (node, { spec, attrs }) => {
+    const key = queryKey2(spec);
+    const rows = rowsOfPage(node);
+    if (rows) {
+      return { ...rows(spec), written: true, key, spec, ...attrs ? { attrs } : {} };
+    }
+    if (options.errors?.[key]) {
+      return { error: options.errors[key].message || "refused", key, spec };
+    }
+    return options.answers?.[key] ? given(key, spec, attrs) : { missing: true, key, spec };
+  };
   const answerOf = (node, role = "main") => {
     const query = componentQueries(node, options.state).find((one) => one.role === role);
     if (!query) {
       return null;
     }
-    const key = queryKey2(query.spec);
-    if (options.errors?.[key]) {
-      return { error: options.errors[key].message || "refused", key, spec: query.spec };
-    }
-    if (options.answers?.[key]) {
-      return given(key, query.spec, query.attrs);
-    }
-    return { missing: true, key, spec: query.spec };
+    return answerTo(node, query);
   };
   const failed = (node, answer) => {
     if (answer?.missing) {
@@ -1750,7 +1777,7 @@ function buildContent(root, output, options) {
       return { type: "unavailable", ref: options.ref(node), title: node.attrs.title || null, message: msg("output.unavailable", { reason: "no answer" }, lang) };
     }
     if (answer?.error) {
-      problems.push({ level: options.allowErrors ? "warning" : "error", code: "output-answers", node, message: `${componentName(node)}: the engine did not answer (${answer.error}).` });
+      problems.push({ level: options.allowErrors ? "warning" : "error", code: "output-answers", node, message: answer.written ? `${componentName(node)}: ${answer.error}.` : `${componentName(node)}: the engine did not answer (${answer.error}).` });
       return { type: "unavailable", ref: options.ref(node), title: node.attrs.title || null, message: msg("output.unavailable", { reason: answer.error }, lang) };
     }
     return null;
@@ -2065,9 +2092,7 @@ function buildContent(root, output, options) {
         blocks2.push(table(node));
       } else if (partsOf(node)) {
         for (const query of componentQueries(node, options.state)) {
-          const key = queryKey2(query.spec);
-          const answer = options.errors?.[key] ? { error: options.errors[key].message, key, spec: query.spec } : options.answers?.[key] ? given(key, query.spec) : { missing: true, key, spec: query.spec };
-          blocks2.push(chart(node, { tag: query.tag, attrs: query.attrs }, answer));
+          blocks2.push(chart(node, { tag: query.tag, attrs: query.attrs }, answerTo(node, { spec: query.spec })));
         }
       } else if (isChart(node) || drawsAnswer(node)) {
         blocks2.push(chart(node));
@@ -2348,7 +2373,7 @@ function kpiColumns(items) {
 function teamsCard(content) {
   const { lang, locale } = content;
   let counter = 0;
-  const elements7 = (blocks) => {
+  const elements8 = (blocks) => {
     const out = [];
     for (const block of blocks) {
       if (block.type === "heading") {
@@ -2363,7 +2388,7 @@ function teamsCard(content) {
           out.push(textBlock(lines.join("\n")));
         }
       } else if (block.type === "quote") {
-        out.push({ type: "Container", style: "emphasis", items: elements7(block.blocks) });
+        out.push({ type: "Container", style: "emphasis", items: elements8(block.blocks) });
       } else if (block.type === "kpis") {
         out.push(...kpiColumns(block.items));
       } else if (block.type === "chart") {
@@ -2383,7 +2408,7 @@ function teamsCard(content) {
       } else if (block.type === "divider") {
         out.push({ type: "Container", separator: true, items: [] });
       } else if (block.type === "row") {
-        out.push({ type: "ColumnSet", columns: block.blocks.map((inner) => ({ type: "Column", width: "stretch", items: elements7([inner]) })) });
+        out.push({ type: "ColumnSet", columns: block.blocks.map((inner) => ({ type: "Column", width: "stretch", items: elements8([inner]) })) });
       } else if (block.type === "tabs") {
         counter += 1;
         const ids = block.sections.map((_, index) => `tab-${counter}-${index + 1}`);
@@ -2396,7 +2421,7 @@ function teamsCard(content) {
           }))
         });
         block.sections.forEach((section2, index) => {
-          out.push({ type: "Container", id: ids[index], isVisible: index === 0, items: [textBlock(escapeTeams(section2.title), { weight: "Bolder" }), ...elements7(section2.blocks)] });
+          out.push({ type: "Container", id: ids[index], isVisible: index === 0, items: [textBlock(escapeTeams(section2.title), { weight: "Bolder" }), ...elements8(section2.blocks)] });
         });
       }
     }
@@ -2406,7 +2431,7 @@ function teamsCard(content) {
     textBlock(escapeTeams(content.title), { size: "Large", weight: "Bolder", style: "heading" }),
     ...content.selectionText ? [textBlock(escapeTeams(content.selectionText), { isSubtle: true, spacing: "None" })] : [],
     ...content.dataAt ? [textBlock(escapeTeams(content.dataAt), { isSubtle: true, size: "Small", spacing: "None" })] : [],
-    ...elements7(content.blocks)
+    ...elements8(content.blocks)
   ];
   const link = safeUrl(content.link);
   const card = {
@@ -3277,6 +3302,16 @@ var MANIFEST = {
         mode: { type: "enum", values: ["query", "hash"], description: "query (default: ?f.region=North) or hash (#f.region=North), for a server that refuses parameters it does not know." }
       }
     },
+    "static-data": {
+      kind: "static",
+      summary: 'Rows of the page, in JSON, for any component with table="gaps" by="country" measure="gap" (column names, no expression): what a <script type="dashboard"> computed, or a few targets. Shown as they are: one row per value of by, no filter, period, compare or total. In innerHTML, dashboard.escape(JSON.stringify(rows)). Figures of the database are queried, never copied here.',
+      example: '<static-data name="gaps">[{"country": "France", "gap": 1200}]</static-data>',
+      content: "json",
+      requires: [["name"]],
+      attributes: {
+        name: { type: "text", description: "What table names: letters, digits and _." }
+      }
+    },
     "source-table": {
       kind: "source",
       summary: 'Static page: a file queried in the browser, used as table="name"; with measures-file, its named measures too.',
@@ -3430,6 +3465,7 @@ import { viewReference } from "../../src/view.js";
 import { withViewDefaults as withViewDefaults4 } from "../../src/outputs/view_defaults.js";
 import { RULE_LEVELS, WIDTH_UNITS, NAMED_FORMATS, currencyProblem, figureFormat as figureFormat2, isNumberFormat, isPattern, parseFormat as parseFormat2 } from "../../src/format.js";
 import { isStateResult } from "../../src/state_results.js";
+import { STATIC_NAME, STATIC_TAG as STATIC_TAG3, attributeProblem as attributeProblem2, checkQuery, readRows } from "../../src/static_data.js";
 import { isSafeLink as isSafeLink2, linkNames, pickColumns } from "../../src/components/table_helpers.js";
 import { COMPARISONS, COMPARISON_NAME, buildQuerySpec, splitAlias, splitList as splitList11, parseSort } from "../../src/query_spec.js";
 import { COMPARISON_METHODS } from "../../src/connectors/comparisons.js";
@@ -3443,7 +3479,7 @@ import { definitionOf as definitionOf4 } from "../../src/registry.js";
 import { extractViews, viewProblems } from "../../src/views.js";
 import { isPageTag } from "../../src/page_tags.js";
 import { definedBy } from "../../src/outputs/scope.js";
-import { parseTree as parseTree4 } from "../../src/outputs/tree.js";
+import { elements as elements7, parseTree as parseTree4 } from "../../src/outputs/tree.js";
 import { checkDashboardScript, checkOrdinaryScripts, readScript as readScript2 } from "../../src/dashboard_script.js";
 import { checkMarkdown } from "../../src/markdown_check.js";
 import { variationError } from "../../src/answer.js";
@@ -3705,6 +3741,36 @@ function validateDashboard(html, { setup, dictionary, tables, dateColumns, capab
   const viewsTaken = Boolean(engine?.views);
   const views = viewsTaken ? extractViews(text).views : [];
   const viewNames = new Set(views.map((view) => view.name));
+  const written = /* @__PURE__ */ new Map();
+  const staticProblems = [];
+  if (/<static-data[\s/>]/i.test(text)) {
+    const tree = parseTree4(text);
+    const filled = Boolean(readScript2(tree));
+    for (const node of Array.from(elements7(tree)).filter(({ tag }) => tag === STATIC_TAG3)) {
+      const name = (node.attrs.name || "").trim();
+      const refuse = (message) => staticProblems.push({ offset: node.offset, message });
+      if (!name) {
+        continue;
+      }
+      if (!STATIC_NAME.test(name) || isStateResult(name)) {
+        refuse(`<static-data name="${name.slice(0, 60)}">: a name is letters without accents, digits and _, starting with a letter: name="gaps".`);
+      }
+      if (written.has(name)) {
+        refuse(`<static-data name="${name}">: two have this name. Give each its own.`);
+        continue;
+      }
+      const content = node.children.map((child) => child.text ?? "").join("");
+      written.set(name, null);
+      try {
+        written.set(name, readRows(name, content));
+        if (!content.trim() && !filled) {
+          refuse(`<static-data name="${name}"> has no rows: write them in it, [{"country": "France", "gap": 1200}].`);
+        }
+      } catch (exception) {
+        refuse(`${exception.message}.`);
+      }
+    }
+  }
   const lineStarts = [0];
   for (let index = text.indexOf("\n"); index !== -1; index = text.indexOf("\n", index + 1)) {
     lineStarts.push(index + 1);
@@ -3915,6 +3981,7 @@ function validateDashboard(html, { setup, dictionary, tables, dateColumns, capab
       }
     }
     const hasTable = Boolean(tag.attributes.table && (attrs.table || "").trim());
+    const onRows = hasTable && written.has(attrs.table.trim());
     if (DATA_KINDS2.includes(tag.kind)) {
       if (hasTable && isStateResult(attrs.table)) {
         frozenData += 1;
@@ -4043,8 +4110,8 @@ function validateDashboard(html, { setup, dictionary, tables, dateColumns, capab
       const members = group;
       if (!members.some((member) => present4.has(member))) {
         const example = tag.example ? ` As in ${tag.example}` : "";
-        const written = members.flatMap((member) => (writtenFor[member] || []).map((attribute) => `"${attribute}" is not "${member}"`));
-        const hint = written.length ? ` ${written.join(", ")}.` : "";
+        const written2 = members.flatMap((member) => (writtenFor[member] || []).map((attribute) => `"${attribute}" is not "${member}"`));
+        const hint = written2.length ? ` ${written2.join(", ")}.` : "";
         error("missing-attribute", offset, name, members[0], `<${name}> needs ${members.length > 1 ? `one of these attributes: ${members.join(", ")}` : `a "${members[0]}" attribute`}.${hint}${example}`);
       }
     }
@@ -4058,23 +4125,25 @@ function validateDashboard(html, { setup, dictionary, tables, dateColumns, capab
     if (engine) {
       checkModes(name, tag, attrs, present4, hasTable, offset, offsets);
     }
-    if (hasTable && (tables || setup !== "page")) {
+    if (onRows) {
+      checkRows(name, tag, attrs, offset, offsets);
+    } else if (hasTable && (tables || setup !== "page")) {
       checkTableQuery(name, tag, attrs, offset);
     }
     const sourceName = (attrs.name || "").trim();
     if (tag.kind === "source" && tag.attributes["date-column"] && sourceName && (!sandbox || viewsTaken && tag.sandbox === "engine") && !Object.hasOwn(sources, sourceName)) {
       sources[sourceName] = { tag: name, dateColumn: (attrs["date-column"] || "").trim() || null };
     }
-    if (hasTable && tag.attributes["date-column"] && !isStateResult(attrs.table)) {
+    if (hasTable && tag.attributes["date-column"] && !isStateResult(attrs.table) && !onRows) {
       dated.push({ name, offset, attrs, offsets, needs: dateNeeds(tag, attrs) });
     }
   }
   function dateNeeds(tag, attrs) {
     const needs = [];
-    const written = (attribute) => attrs[attribute] ? `${attribute}="${attrs[attribute]}"` : attribute;
+    const written2 = (attribute) => attrs[attribute] ? `${attribute}="${attrs[attribute]}"` : attribute;
     const time = tag.attributes.time;
     if (time && "time" in attrs && (!time.list || splitList11(attrs.time).length)) {
-      needs.push({ attribute: "time", written: written("time") });
+      needs.push({ attribute: "time", written: written2("time") });
     }
     if (tag.attributes.format?.draws?.includes("sparkline")) {
       const sparklines = parseFormat2(attrs.format).entries.filter((entry) => entry.sparkline);
@@ -4082,10 +4151,10 @@ function validateDashboard(html, { setup, dictionary, tables, dateColumns, capab
         needs.push({ attribute: "format", written: `${sparklines[0].column}:sparkline in format` });
       }
     } else if (tag.attributes.sparkline && "sparkline" in attrs) {
-      needs.push({ attribute: "sparkline", written: written("sparkline") });
+      needs.push({ attribute: "sparkline", written: written2("sparkline") });
     }
     if (tag.attributes.compare && tag.attributes.compare.only !== "semantic" && "compare" in attrs) {
-      needs.push({ attribute: "compare", written: written("compare") });
+      needs.push({ attribute: "compare", written: written2("compare") });
     }
     return needs;
   }
@@ -4145,9 +4214,9 @@ function validateDashboard(html, { setup, dictionary, tables, dateColumns, capab
     if (!names2.length) {
       error("invalid-value", at, tagName, attribute, `${attribute}="${value}" names no column: write the column whose value goes in the address between braces, ${attribute}="https://shop.example.com/stores/{store}".`);
     }
-    for (const written of names2) {
-      if (!pickColumns([written], columns).length) {
-        error("invalid-value", at, tagName, attribute, `{${written}} in ${attribute} is not a column of the table. The columns are: ${columns.map((column) => splitAlias(column).alias || column).join(", ")}.`);
+    for (const written2 of names2) {
+      if (!pickColumns([written2], columns).length) {
+        error("invalid-value", at, tagName, attribute, `{${written2}} in ${attribute} is not a column of the table. The columns are: ${columns.map((column) => splitAlias(column).alias || column).join(", ")}.`);
       }
     }
   }
@@ -4156,7 +4225,7 @@ function validateDashboard(html, { setup, dictionary, tables, dateColumns, capab
     const type = (attrs.type || "select").trim();
     const asksMeasures = Object.entries(tag.attributes).some(([attribute, definition]) => (definition.type === "measure" || definition.type === "measures") && !definition.internal && present4.has(attribute));
     const asksValues = tag.kind === "filter" && present4.has("dimension") && !present4.has("choices") && Boolean(tag.attributes.choices?.types?.includes(type));
-    if (hasTable && !modes.includes("table") && !isStateResult(attrs.table)) {
+    if (hasTable && !modes.includes("table") && !isStateResult(attrs.table) && !written.has(attrs.table.trim())) {
       const instead = modes.includes("semantic") ? " Remove table, and use the measures and dimensions the engine knows." : "";
       error("mode-not-accepted", offsets.table ?? offset, tagName, "table", `The engine does not accept SQL expressions (table="..."): it accepts ${listModes(modes)}.${instead}`);
     } else if (!hasTable && (asksMeasures || asksValues) && !modes.includes("semantic")) {
@@ -4195,14 +4264,14 @@ function validateDashboard(html, { setup, dictionary, tables, dateColumns, capab
     }
   }
   function checkNames(tagName, attribute, current, definition, value, at, timeSeries) {
-    const check = (written, allowed, code, what) => {
-      if (!allowed || allowed.includes(written)) {
+    const check = (written2, allowed, code, what) => {
+      if (!allowed || allowed.includes(written2)) {
         return;
       }
-      const synonym = Object.hasOwn(synonyms, written) && allowed.includes(synonyms[written]) ? synonyms[written] : null;
-      const suggestion = synonym || closest(written, allowed);
+      const synonym = Object.hasOwn(synonyms, written2) && allowed.includes(synonyms[written2]) ? synonyms[written2] : null;
+      const suggestion = synonym || closest(written2, allowed);
       const list = allowed.length < 30 ? ` The ${what}s are: ${allowed.join(", ")}.` : "";
-      error(code, at, tagName, attribute, `"${written}" is not a ${what} the server knows.${suggestion ? ` Did you mean "${suggestion}"?` : ""}${list}`);
+      error(code, at, tagName, attribute, `"${written2}" is not a ${what} the server knows.${suggestion ? ` Did you mean "${suggestion}"?` : ""}${list}`);
     };
     if (current === "sort-by") {
       const { sort_by: sortBy } = parseSort(value);
@@ -4211,10 +4280,10 @@ function validateDashboard(html, { setup, dictionary, tables, dateColumns, capab
         check(sortBy, [...measures, ...dimensions, ...attributes || []], "unknown-measure", "measure or dimension");
       }
     } else if (definition.type === "measure" || definition.type === "measures") {
-      splitList11(value).forEach((written) => check(written, dictionaryNames.measures, "unknown-measure", "measure"));
+      splitList11(value).forEach((written2) => check(written2, dictionaryNames.measures, "unknown-measure", "measure"));
     } else if (definition.type === "dimension" || definition.type === "dimensions") {
       const described = current === "attributes" || current === "color";
-      splitList11(value).forEach((written) => check(written, described ? dictionaryNames.attributes : dictionaryNames.dimensions, "unknown-dimension", described ? "attribute" : "dimension"));
+      splitList11(value).forEach((written2) => check(written2, described ? dictionaryNames.attributes : dictionaryNames.dimensions, "unknown-dimension", described ? "attribute" : "dimension"));
     }
   }
   function checkTableQuery(tagName, tag, attrs, offset) {
@@ -4235,6 +4304,32 @@ function validateDashboard(html, { setup, dictionary, tables, dateColumns, capab
       const known = [...Object.keys(tables || {}), ...Array.from(viewNames)];
       const hint = tables && /^Unknown table/.test(exception.message) ? known.length || !viewsTaken ? ` The tables are: ${known.join(", ")}.` : " Write a <source-view> of that name." : tables && Object.hasOwn(tables, queryAttrs.table?.trim()) && /^Unknown column/.test(exception.message) ? ` The columns of ${queryAttrs.table.trim()} are: ${tables[queryAttrs.table.trim()].join(", ")}.` : "";
       error("invalid-table-query", offset, tagName, null, `${exception.message}.${hint}`);
+    }
+  }
+  function checkRows(tagName, tag, attrs, offset, offsets) {
+    const name = attrs.table.trim();
+    const refused = attributeProblem2(tagName, attrs);
+    if (refused) {
+      error("static-data", offsets[refused.attribute] ?? offset, tagName, refused.attribute, `${refused.message}.`);
+      return;
+    }
+    const queryAttrs = tag.kind === "filter" ? { table: attrs.table, by: attrs.dimension } : attrs;
+    try {
+      const table = written.get(name);
+      const spec = chartQuery(tagName, buildQuerySpec(queryAttrs, {}, { multi: tag.attributes.measure?.type === "measures" }), queryAttrs);
+      if (table) {
+        checkQuery(name, table, spec);
+      }
+    } catch (exception) {
+      error("static-data", offset, tagName, null, `${exception.message}.`);
+    }
+  }
+  for (const { offset, message } of staticProblems) {
+    error("static-data", offset, STATIC_TAG3, null, message);
+  }
+  for (const name of written.keys()) {
+    if (Object.hasOwn(sources, name) || tables && Object.hasOwn(tables, name)) {
+      warning("static-data", 0, STATIC_TAG3, null, `<static-data name="${name}"> has the name of a table: the components read the rows of the page. Give it another name.`);
     }
   }
   for (const problem of viewProblems(views, { tables: engine?.views?.tables, maxViews: engine?.views?.max_views })) {

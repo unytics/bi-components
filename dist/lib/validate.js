@@ -3,8 +3,8 @@ import {
   decodeEntities,
   scanHtml,
   validateDashboard
-} from "./host-QEGWOWXE.js";
-import "./host-B7IAGU3M.js";
+} from "./host-QNYXL4O2.js";
+import "./host-E5UH7JOA.js";
 export {
   SETUPS,
   decodeEntities,

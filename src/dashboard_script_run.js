@@ -2,6 +2,7 @@
 // (`document`, `dashboard`, a small `window`, plain JavaScript), its clock and its chance, and what it is refused, each
 // with a message that says what to write. This gives one result on both sides; it is no protection: the policy of the
 // frame and QuickJS are.
+import { staticElement } from './static_data.js';
 import { MEMBERS, ONCE, SCREEN, notAvailable } from './dashboard_script.js';
 
 // The names of plain JavaScript a script keeps (Date and Math are its own, below)
@@ -132,6 +133,9 @@ export function start(script, { document, dashboard, day, prepare = null }) {
   const ask = (spec) => {
     if (!spec || typeof spec !== 'object' || Array.isArray(spec)) {
       refuse(`dashboard.query(${JSON.stringify(spec) ?? ''})`, "write the query: dashboard.query({ measures: ['revenue'], dimensions: ['country'] })");
+    }
+    if (staticElement(document, spec.table)) {
+      refuse(`dashboard.query on <static-data name="${spec.table}">`, 'its rows are in the page: JSON.parse(element.textContent), or keep them in a variable');
     }
     return new Promise((resolve, reject) => asked.push({ spec: JSON.parse(JSON.stringify(spec)), resolve, reject }));
   };

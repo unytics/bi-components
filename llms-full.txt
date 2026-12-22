@@ -1500,6 +1500,7 @@ One HTML document holds a dashboard and, after it, one output tag per channel: a
 | [Excel](https://unytics.io/bi-components/examples/playground/chat/outputs-xlsx) | A sheet per component, a detail for the file only | [Code](../code/outputs-xlsx.md) |
 | [PNG](https://unytics.io/bi-components/examples/playground/chat/outputs-png) | One chart as an image | [Code](../code/outputs-png.md) |
 | [Commentary](https://unytics.io/bi-components/examples/playground/chat/outputs-commentary) | A `<bi-markdown>` text with its `<bi-value>` figures, in the email, Teams, Slack and Google Chat | [Text](../../reference/components.md#text) |
+| [Why did revenue move?](https://unytics.io/bi-components/examples/playground/chat/outputs-script) | A script that splits a change into its causes, asks the next question, and writes the conclusion and the subject of the email | [Script](../../guides/outputs.md#dashboard-script) |
 
 ## How it works
 
@@ -4215,7 +4216,7 @@ Address: https://unytics.io/bi-components/guides/generative-ai/
 
 # Generative AI
 
-Language models are good at writing HTML. A model writes a short page with a few of the 27 tags; your application checks it and shows it in the [sandbox](model-in-your-app.md), on real data, with the rights of the person looking at it.
+Language models are good at writing HTML. A model writes a short page with a few of the 28 tags; your application checks it and shows it in the [sandbox](model-in-your-app.md), on real data, with the rights of the person looking at it.
 
 <figure class="dg-figure">
 <svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="384" viewBox="0 0 340 384" role="img" aria-label="A question goes to a model with the reference of the tags and your measures. The model writes a dashboard: a few tags. The validator checks it; its problems go back to the model, at most twice. A dashboard that passes runs in a sandboxed frame with no network, which asks for measures by name; your engine answers with the rights of the viewer.">
@@ -5291,6 +5292,20 @@ A `<script type="dashboard">` asks what it wants and writes the page, in the das
 
 - **Write each value of the data in HTML with `dashboard.escape`.**
 - `param-only-country` is a parameter [your engine declares](../reference/outputs.md#dashboard-script-value). The rest: [the reference](../reference/outputs.md#dashboard-script).
+
+### Draw computed figures { #static-data }
+
+The script writes the rows of a [`<static-data>`](../reference/components.md#static-data):
+
+```html
+<static-data name="baskets"></static-data>
+<bar-chart table="baskets" by="country" measure="basket" format="eur"></bar-chart>
+<script type="dashboard">
+  const { rows } = await dashboard.query({ measures: ['revenue', 'orders'], dimensions: ['country'] });
+  const baskets = rows.map((row) => ({ country: row.country, basket: row.revenue / row.orders }));
+  document.querySelector('static-data').textContent = JSON.stringify(baskets);
+</script>
+```
 
 The outputs run no other script.
 
@@ -7008,6 +7023,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](../g
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<active-filters>` `<url-state>` |
 | [Text](#text) | `<bi-markdown>` |
 | [Layout](#layout) | `<bi-row>` `<tab-group>` |
+| [Rows of the page](#static-data) | `<static-data>` |
 | [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` |
 | [Explore a table](#explore-a-table) | `<measures-explorer>` `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
 | [Outputs](#outputs) | `<output-email>` `<output-teams>` `<output-slack>` `<output-google-chat>` `<output-xlsx>` `<output-png>` |
@@ -8177,6 +8193,31 @@ A dashboard is its tags in reading order. With [layout.css](theme.md#layout), th
 - Without the script (a page that does not load the components), the same HTML reads as sections with their titles.
 - Its look: `--bic-primary`, `--bic-muted`, `--bic-border`, and `::part(tablist)`, `::part(tab)`.
 
+## Rows of the page { #static-data }
+
+`<static-data>` holds rows, in JSON. It shows nothing: any component reads it with `table="its name"`, in the dashboard and in every [output](outputs.md), with no query.
+
+```html
+<static-data name="targets">[{"country": "France", "target": 120000}, {"country": "Italy", "target": 80000}]</static-data>
+<bar-chart table="targets" by="country" measure="target" format="eur"></bar-chart>
+```
+
+Use it for what a [dashboard script](../guides/outputs.md#static-data) computed (a gap, a ranking, two answers joined), or for a few values that are in no database. Figures of the database are queried, never copied here: a copy does not follow the data, the filters or the rights.
+
+- **`by` and `measure` name columns**, never an expression: `measure="target"`, or `measure="target as Target"` for a label. `sort-by` and `limit` work.
+- **The rows are shown as they are**, never aggregated: one row for each value of `by`. A `<score-card>` reads a table of one row.
+- **No filter, no period.** The filters of the page change nothing in it, and a click on it filters nothing. A dashboard script runs again when a filter changes, and writes the rows again.
+- **Refused, with a message**: `time` (write the column of dates in `by`), `compare`, `totals`, `subtotals`, `sparkline`, `where`, `date-column`, `normalized`, `param-*`.
+- **1,000 rows at most**, each value a text, a number, `true`, `false` or `null`.
+- **It is HTML**: write `<` as `&lt;` and `&` as `&amp;`. In a script, `element.textContent = JSON.stringify(rows)` needs nothing; in `innerHTML`, write `${dashboard.escape(JSON.stringify(rows))}`.
+- A component of the page whose rows a script writes: put an empty `<static-data name="...">` in the page, and let the script fill it.
+- `dashboard.query` does not read it in a dashboard script, which has the rows already.
+- Everyone who opens the page can read all its rows.
+
+| Attribute | |
+|---|---|
+| `name` | Required. The name components use in `table`: letters without accents, digits and `_`. |
+
 ## Data sources
 
 Invisible elements that say where the data comes from. A page has one connector: `<source-table>` elements (DuckDB-WASM, in the browser), or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](../guides/model-in-your-app.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](claude-artifacts.md): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` only), and a source tag added later installs its connector. [Who loads what](#who-loads-what-who-runs-the-queries) sums up who answers in each place.
@@ -8695,7 +8736,7 @@ Simplified, and how:
 - **A list of entities**: a `<data-table by="customer, city" limit="20">` without a measure gives its rows in the email and in Teams, as on the page.
 - **Every card**: a `<data-table>` with `breakdown-by` is flattened (the breakdown becomes a column), subtotals are left out; a key figure loses its sparkline.
 
-Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), `<url-state>`, the sources, ordinary scripts. A `<script type="dashboard">` is [run for every output](#dashboard-script).
+Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), `<url-state>`, the sources, ordinary scripts, the rows of a [`<static-data>`](components.md#static-data) (the components that read them are drawn). A `<script type="dashboard">` is [run for every output](#dashboard-script).
 
 A component of your own says what each channel does with it in `outputs` of its [definition](define.md#outputs): without it, a chart is an image of its option in the email and a PNG, and a table of its data in a message. A render on a server draws it once given its module (`--components`, `components=[...]` in Python); one a dashboard defines in its own `<script>` is a table of its data. See [Add your own components](../guides/own-components.md).
 
@@ -8750,6 +8791,8 @@ params:
     type: string
     where: country = {value}
 ```
+
+Or draw rows the script has, with no other query: [`<static-data>`](components.md#static-data).
 
 A query of the script needs no parameter: `dashboard.query({ measures: ['revenue'], filters: { ...dashboard.filters.getAll(), country: row.country } })`.
 
@@ -9919,6 +9962,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `view-name`, `view-too-long`, `view-limit`, `view-date-column` | With an engine that takes views: a `<source-view>` without a plain name, or with the name of a table, a name given twice, more than 20,000 characters, more views than its `max_views`, or a `date-column` that is not a column of the view. |
 | `view-syntax`, `view-not-select`, `view-table`, `view-table-function`, `view-function` | The same, read by the server (Python `Artifact(html=html).validate(engine)`, an engine with views): SQL that does not parse, not one SELECT (a `DELETE`, two statements), a table outside its list, a table function (`read_csv`), a function a view may not call. The browser checks the shape only: the server reads the SQL. |
 | `dashboard-script` | Two `<script type="dashboard">`, one with a `src`, or one that uses what it [does not have](outputs.md#dashboard-script): an event, `toLocaleString`, `localeCompare`, the size of an element. |
+| `static-data` | A [`<static-data>`](components.md#static-data) whose content is not a list of rows, is empty with no dashboard script to fill it, has more than 1,000 rows, a wrong name or one given twice; a component that asks its rows a column they do not have, several rows for one value of `by`, or what they cannot give (`time`, `compare`, `totals`...). |
 | `missing-date-column` | With `table`: `time` on a chart or a `<bar-chart-grid>`, `sparkline` or `compare` on a `<score-card>`, or a `sparkline` column in the `format` of a `<data-table>`, on a table with no date column. The date column is the `date-column` of the component, else of the `<source-table>` or `<source-view>` of that name, else of `dateColumns`. A table the page does not declare is checked only with `dateColumns`. |
 | `markdown-placement`, `markdown-tag`, `markdown-link`, `markdown-size`, `markdown-values` | A [`<bi-markdown>`](components.md#text) inside a paragraph, a heading or a component; an element other than `<bi-value>` in its text (its text is shown as text, a `<script>` is not shown); a link to an address other than `https:`, `http:` or `mailto:` (shown as text); more than 20,000 characters; more than 100 `<bi-value>`. |
 
@@ -10986,7 +11030,7 @@ type Tag = DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & { [attr
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'source-table': Tag; 'source-view': Tag; 'source-api': Tag;
+      'static-data': Tag; 'source-table': Tag; 'source-view': Tag; 'source-api': Tag;
       'score-card': Tag; 'bi-value': Tag;
       'bar-chart': Tag; 'line-chart': Tag; 'area-chart': Tag; 'pie-chart': Tag; 'doughnut-chart': Tag; 'data-table': Tag;
       'value-filter': Tag; 'option-filter': Tag; 'period-filter': Tag;

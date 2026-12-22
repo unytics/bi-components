@@ -4,7 +4,7 @@ import {
   SHARED_ATTRIBUTES,
   bundleManifest,
   componentsReference
-} from "./host-B7IAGU3M.js";
+} from "./host-E5UH7JOA.js";
 export {
   DEFINE_TEXT,
   MANIFEST,

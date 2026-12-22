@@ -4869,6 +4869,10 @@
 <td>Two <code>&lt;script type="dashboard"&gt;</code>, one with a <code>src</code>, or one that uses what it <a href="../outputs/#dashboard-script">does not have</a>: an event, <code>toLocaleString</code>, <code>localeCompare</code>, the size of an element.</td>
 </tr>
 <tr>
+<td><code>static-data</code></td>
+<td>A <a href="../components/#static-data"><code>&lt;static-data&gt;</code></a> whose content is not a list of rows, is empty with no dashboard script to fill it, has more than 1,000 rows, a wrong name or one given twice; a component that asks its rows a column they do not have, several rows for one value of <code>by</code>, or what they cannot give (<code>time</code>, <code>compare</code>, <code>totals</code>...).</td>
+</tr>
+<tr>
 <td><code>missing-date-column</code></td>
 <td>With <code>table</code>: <code>time</code> on a chart or a <code>&lt;bar-chart-grid&gt;</code>, <code>sparkline</code> or <code>compare</code> on a <code>&lt;score-card&gt;</code>, or a <code>sparkline</code> column in the <code>format</code> of a <code>&lt;data-table&gt;</code>, on a table with no date column. The date column is the <code>date-column</code> of the component, else of the <code>&lt;source-table&gt;</code> or <code>&lt;source-view&gt;</code> of that name, else of <code>dateColumns</code>. A table the page does not declare is checked only with <code>dateColumns</code>.</td>
 </tr>

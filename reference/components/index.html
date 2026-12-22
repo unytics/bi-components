@@ -86,7 +86,7 @@
   <script>window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init()</script>
   
 
-    <meta name="bi-components-libraries" content="../../assets/bi-components/f6ee228958ef/">
+    <meta name="bi-components-libraries" content="../../assets/bi-components/3d599e57a99e/">
 </head>
   
   
@@ -3376,6 +3376,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#static-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rows of the page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-sources" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4838,6 +4849,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#static-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rows of the page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-sources" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4969,6 +4991,10 @@
 <tr>
 <td><a href="#layout">Layout</a></td>
 <td><code>&lt;bi-row&gt;</code> <code>&lt;tab-group&gt;</code></td>
+</tr>
+<tr>
+<td><a href="#static-data">Rows of the page</a></td>
+<td><code>&lt;static-data&gt;</code></td>
 </tr>
 <tr>
 <td><a href="#data-sources">Data sources</a></td>
@@ -6466,6 +6492,37 @@ Revenue reached **<span class="p">&lt;</span><span class="nt">bi-value</span> <s
 <li>Without the script (a page that does not load the components), the same HTML reads as sections with their titles.</li>
 <li>Its look: <code>--bic-primary</code>, <code>--bic-muted</code>, <code>--bic-border</code>, and <code>::part(tablist)</code>, <code>::part(tab)</code>.</li>
 </ul>
+<h2 id="static-data">Rows of the page<a class="headerlink" href="#static-data" title="Permanent link">¶</a></h2>
+<p><code>&lt;static-data&gt;</code> holds rows, in JSON. It shows nothing: any component reads it with <code>table="its name"</code>, in the dashboard and in every <a href="../outputs/">output</a>, with no query.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">static-data</span> <span class="na">name</span><span class="o">=</span><span class="s">"targets"</span><span class="p">&gt;</span>[{"country": "France", "target": 120000}, {"country": "Italy", "target": 80000}]<span class="p">&lt;/</span><span class="nt">static-data</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"targets"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"target"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>Use it for what a <a href="../../guides/outputs/#static-data">dashboard script</a> computed (a gap, a ranking, two answers joined), or for a few values that are in no database. Figures of the database are queried, never copied here: a copy does not follow the data, the filters or the rights.</p>
+<ul>
+<li><strong><code>by</code> and <code>measure</code> name columns</strong>, never an expression: <code>measure="target"</code>, or <code>measure="target as Target"</code> for a label. <code>sort-by</code> and <code>limit</code> work.</li>
+<li><strong>The rows are shown as they are</strong>, never aggregated: one row for each value of <code>by</code>. A <code>&lt;score-card&gt;</code> reads a table of one row.</li>
+<li><strong>No filter, no period.</strong> The filters of the page change nothing in it, and a click on it filters nothing. A dashboard script runs again when a filter changes, and writes the rows again.</li>
+<li><strong>Refused, with a message</strong>: <code>time</code> (write the column of dates in <code>by</code>), <code>compare</code>, <code>totals</code>, <code>subtotals</code>, <code>sparkline</code>, <code>where</code>, <code>date-column</code>, <code>normalized</code>, <code>param-*</code>.</li>
+<li><strong>1,000 rows at most</strong>, each value a text, a number, <code>true</code>, <code>false</code> or <code>null</code>.</li>
+<li><strong>It is HTML</strong>: write <code>&lt;</code> as <code>&amp;lt;</code> and <code>&amp;</code> as <code>&amp;amp;</code>. In a script, <code>element.textContent = JSON.stringify(rows)</code> needs nothing; in <code>innerHTML</code>, write <code>${dashboard.escape(JSON.stringify(rows))}</code>.</li>
+<li>A component of the page whose rows a script writes: put an empty <code>&lt;static-data name="..."&gt;</code> in the page, and let the script fill it.</li>
+<li><code>dashboard.query</code> does not read it in a dashboard script, which has the rows already.</li>
+<li>Everyone who opens the page can read all its rows.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>Required. The name components use in <code>table</code>: letters without accents, digits and <code>_</code>.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="data-sources">Data sources<a class="headerlink" href="#data-sources" title="Permanent link">¶</a></h2>
 <p>Invisible elements that say where the data comes from. A page has one connector: <code>&lt;source-table&gt;</code> elements (DuckDB-WASM, in the browser), or one <code>&lt;source-api&gt;</code>, one <code>&lt;source-cube&gt;</code> or one <code>&lt;source-supabase&gt;</code>. A dashboard in a <a href="../../guides/model-in-your-app/">sandbox</a> has none: its Host answers, and neither has a dashboard in a <a href="../claude-artifacts/">Claude artifact</a>: an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by <code>&lt;source-table&gt;</code> only), and a source tag added later installs its connector. <a href="#who-loads-what-who-runs-the-queries">Who loads what</a> sums up who answers in each place.</p>
 <p>A <code>&lt;source-view&gt;</code> is not a connector: it gives its view to the one of the page, whichever it is, and again to each one installed later. With <code>&lt;source-table&gt;</code>, it is a view of the database in the browser. With <code>&lt;source-api&gt;</code> and in a Claude artifact, each table-mode query on its name leaves with its SQL, <code>view: { sql, date_column }</code>, for the server to check and run at each run (<code>ViewRegistry.engine</code> of <code>bi_components.views</code> accepts it; see <a href="../../guides/measures-and-sql/#views-written-by-the-model">Views written by the model</a>). <code>&lt;source-cube&gt;</code> and <code>&lt;source-supabase&gt;</code> have no views: the components that read one say "views are not supported by this source". In a sandbox, the Host keeps the view and the frame never gets its SQL.</p>
@@ -7187,7 +7244,7 @@ Revenue reached **<span class="p">&lt;</span><span class="nt">bi-value</span> <s
 <li><strong>It is read by screen readers</strong>: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See <a href="../theme/#accessibility">Accessibility</a>.</li>
 </ul>
 <p>When no component fits, write the chart yourself: <a href="../../guides/custom-charts/">Custom charts and scripts</a>.</p>
-<script type="module" src="../../assets/bi-components/f6ee228958ef/bi-components.js"></script>
+<script type="module" src="../../assets/bi-components/3d599e57a99e/bi-components.js"></script>
 
 
 

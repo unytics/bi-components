@@ -166,6 +166,16 @@ export const MANIFEST = {
         mode: { type: 'enum', values: ['query', 'hash'], description: 'query (default: ?f.region=North) or hash (#f.region=North), for a server that refuses parameters it does not know.' },
       },
     },
+    'static-data': {
+      kind: 'static',
+      summary: 'Rows of the page, in JSON, for any component with table="gaps" by="country" measure="gap" (column names, no expression): what a <script type="dashboard"> computed, or a few targets. Shown as they are: one row per value of by, no filter, period, compare or total. In innerHTML, dashboard.escape(JSON.stringify(rows)). Figures of the database are queried, never copied here.',
+      example: '<static-data name="gaps">[{"country": "France", "gap": 1200}]</static-data>',
+      content: 'json',
+      requires: [['name']],
+      attributes: {
+        name: { type: 'text', description: 'What table names: letters, digits and _.' },
+      },
+    },
     'source-table': {
       kind: 'source',
       summary: 'Static page: a file queried in the browser, used as table="name"; with measures-file, its named measures too.',
@@ -312,6 +322,7 @@ const KINDS = [
   ['table', 'Tables'],
   ['filter', 'Filters'],
   ['layout', 'Layout'],
+  ['static', 'Rows of the page'],
   ['source', 'Data sources'],
   ['explore', 'Explore a table'],
   ['output', 'Outputs'],

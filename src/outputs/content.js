@@ -20,7 +20,7 @@ import { msg } from '../i18n.js';
 import { elements, textOf, clean } from './tree.js';
 import { selection, allowedIn } from './select.js';
 import { definitionAt, isChart, blockOf, partsOf as partsDrawn, FILTER_TAGS, DEFAULT_ROWS, CHANNEL_ROWS, isContent, verdictOf, componentName } from './kinds.js';
-import { componentQueries } from './plan.js';
+import { componentQueries, rowsOfPage } from './plan.js';
 import { queryKey } from './key.js';
 import { dayText, dateTimeText, selectionLine } from './text.js';
 
@@ -192,20 +192,26 @@ export function buildContent(root, output, options) {
     return { ...options.answers[key], key, spec, ...(attrs ? { attrs } : {}) };
   };
 
+  // The answer of one query of a component: of the rows written in the page (<static-data>), else of the file
+  const answerTo = (node, { spec, attrs }) => {
+    const key = queryKey(spec);
+    const rows = rowsOfPage(node);
+    if (rows) {
+      return { ...rows(spec), written: true, key, spec, ...(attrs ? { attrs } : {}) };
+    }
+    if (options.errors?.[key]) {
+      return { error: options.errors[key].message || 'refused', key, spec };
+    }
+    return options.answers?.[key] ? given(key, spec, attrs) : { missing: true, key, spec };
+  };
+
   // The answer of a query of a component: { columns, rows, meta }, { error }, or null when the answers have none
   const answerOf = (node, role = 'main') => {
     const query = componentQueries(node, options.state).find((one) => one.role === role);
     if (!query) {
       return null;
     }
-    const key = queryKey(query.spec);
-    if (options.errors?.[key]) {
-      return { error: options.errors[key].message || 'refused', key, spec: query.spec };
-    }
-    if (options.answers?.[key]) {
-      return given(key, query.spec, query.attrs);
-    }
-    return { missing: true, key, spec: query.spec };
+    return answerTo(node, query);
   };
   const failed = (node, answer) => {
     if (answer?.missing) {
@@ -213,7 +219,7 @@ export function buildContent(root, output, options) {
       return { type: 'unavailable', ref: options.ref(node), title: node.attrs.title || null, message: msg('output.unavailable', { reason: 'no answer' }, lang) };
     }
     if (answer?.error) {
-      problems.push({ level: options.allowErrors ? 'warning' : 'error', code: 'output-answers', node, message: `${componentName(node)}: the engine did not answer (${answer.error}).` });
+      problems.push({ level: options.allowErrors ? 'warning' : 'error', code: 'output-answers', node, message: answer.written ? `${componentName(node)}: ${answer.error}.` : `${componentName(node)}: the engine did not answer (${answer.error}).` });
       return { type: 'unavailable', ref: options.ref(node), title: node.attrs.title || null, message: msg('output.unavailable', { reason: answer.error }, lang) };
     }
     return null;
@@ -541,9 +547,7 @@ export function buildContent(root, output, options) {
       // The parts drawn in its place: a chart each
       else if (partsDrawn(node)) {
         for (const query of componentQueries(node, options.state)) {
-          const key = queryKey(query.spec);
-          const answer = options.errors?.[key] ? { error: options.errors[key].message, key, spec: query.spec } : options.answers?.[key] ? given(key, query.spec) : { missing: true, key, spec: query.spec };
-          blocks.push(chart(node, { tag: query.tag, attrs: query.attrs }, answer));
+          blocks.push(chart(node, { tag: query.tag, attrs: query.attrs }, answerTo(node, { spec: query.spec })));
         }
       }
       // A chart, or a component of kind table or explore with a query of its own (<leaderboard-table>,

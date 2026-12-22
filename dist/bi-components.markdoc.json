@@ -2177,6 +2177,20 @@
         }
       }
     },
+    "static-data": {
+      "render": "static-data",
+      "description": "Rows of the page, in JSON, for any component with table=\"gaps\" by=\"country\" measure=\"gap\" (column names, no expression): what a <script type=\"dashboard\"> computed, or a few targets. Shown as they are: one row per value of by, no filter, period, compare or total. In innerHTML, dashboard.escape(JSON.stringify(rows)). Figures of the database are queried, never copied here.",
+      "attributes": {
+        "name": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "What table names: letters, digits and _.",
+          "required": true
+        }
+      }
+    },
     "source-table": {
       "render": "source-table",
       "selfClosing": true,

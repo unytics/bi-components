@@ -203,6 +203,12 @@ Revenue reached **<bi-value measure="revenue" format="eur"></bi-value>**, <bi-va
 <bi-row><line-chart measure="revenue"></line-chart><pie-chart measure="revenue" by="region"></pie-chart></bi-row>
 <bi-row>: Side by side, stacked on a narrow screen. Elsewhere, the page lays the tags out in order: no CSS.
 
+## Rows of the page
+
+<static-data name="gaps">[{"country": "France", "gap": 1200}]</static-data>
+<static-data>: Rows of the page, in JSON, for any component with table="gaps" by="country" measure="gap" (column names, no expression): what a <script type="dashboard"> computed, or a few targets. Shown as they are: one row per value of by, no filter, period, compare or total. In innerHTML, dashboard.escape(JSON.stringify(rows)). Figures of the database are queried, never copied here.
+- name: What table names: letters, digits and _.
+
 ## Data sources
 
 <source-table name="orders" url="orders.parquet" date-column="date" measures-file="measures.json"></source-table>

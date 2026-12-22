@@ -5161,7 +5161,7 @@
 <li><strong>A list of entities</strong>: a <code>&lt;data-table by="customer, city" limit="20"&gt;</code> without a measure gives its rows in the email and in Teams, as on the page.</li>
 <li><strong>Every card</strong>: a <code>&lt;data-table&gt;</code> with <code>breakdown-by</code> is flattened (the breakdown becomes a column), subtotals are left out; a key figure loses its sparkline.</li>
 </ul>
-<p>Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), <code>&lt;url-state&gt;</code>, the sources, ordinary scripts. A <code>&lt;script type="dashboard"&gt;</code> is <a href="#dashboard-script">run for every output</a>.</p>
+<p>Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), <code>&lt;url-state&gt;</code>, the sources, ordinary scripts, the rows of a <a href="../components/#static-data"><code>&lt;static-data&gt;</code></a> (the components that read them are drawn). A <code>&lt;script type="dashboard"&gt;</code> is <a href="#dashboard-script">run for every output</a>.</p>
 <p>A component of your own says what each channel does with it in <code>outputs</code> of its <a href="../define/#outputs">definition</a>: without it, a chart is an image of its option in the email and a PNG, and a table of its data in a message. A render on a server draws it once given its module (<code>--components</code>, <code>components=[...]</code> in Python); one a dashboard defines in its own <code>&lt;script&gt;</code> is a table of its data. See <a href="../../guides/own-components/">Add your own components</a>.</p>
 <p>A <code>&lt;histogram-chart table="..."&gt;</code> needs <code>bin-width</code>, and a <code>&lt;bar-chart-grid&gt;</code> needs <code>by</code>, in any output: a static output knows its queries before their answers (only a <a href="#dashboard-script">dashboard script</a> asks after another answer).</p>
 <h2 id="dashboard-script">The dashboard script<a class="headerlink" href="#dashboard-script" title="Permanent link">¶</a></h2>
@@ -5240,6 +5240,7 @@
 <span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">string</span>
 <span class="w">    </span><span class="nt">where</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">country = {value}</span>
 </code></pre></div>
+<p>Or draw rows the script has, with no other query: <a href="../components/#static-data"><code>&lt;static-data&gt;</code></a>.</p>
 <p>A query of the script needs no parameter: <code>dashboard.query({ measures: ['revenue'], filters: { ...dashboard.filters.getAll(), country: row.country } })</code>.</p>
 <h3 id="dashboard-script-plans">If your server runs the queries itself<a class="headerlink" href="#dashboard-script-plans" title="Permanent link">¶</a></h3>
 <p>A page with a script takes several plans: the script is run from its start with the answers known, and the plan gives the queries still missing, until <code>complete</code> is true. <code>Artifact.render</code>, the schedules and the tabs of the outputs do it for you.</p>

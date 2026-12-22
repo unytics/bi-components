@@ -1,14 +1,14 @@
 import {
   dataOf
-} from "./host-MEBFRNSQ.js";
-import "./host-3CKFNWWI.js";
-import "./host-HH4ABV5S.js";
+} from "./host-JLRNSXQ2.js";
+import "./host-HCQLGA4G.js";
+import "./host-ZFPK7RSZ.js";
 import {
   validateDashboard
-} from "./host-QEGWOWXE.js";
+} from "./host-QNYXL4O2.js";
 import {
   MANIFEST
-} from "./host-B7IAGU3M.js";
+} from "./host-E5UH7JOA.js";
 
 // packages/markdoc/index.js
 import Markdoc from "@markdoc/markdoc";
@@ -145,7 +145,7 @@ function markdocTags({ manifest = MANIFEST } = {}) {
     }
     schema.transform = (node, config) => {
       const attributes = htmlAttributes(node.transformAttributes(config));
-      if (definition.content === "sql") {
+      if (["sql", "json"].includes(definition.content)) {
         return new Markdoc.Tag(tag, attributes, [textOf(node)]);
       }
       const children = node.transformChildren(config);

@@ -383,7 +383,7 @@ export function dashboardJsonSchema({ manifest = MANIFEST, layout = LAYOUT_TAGS,
       }
     }
     else if (tag.content) {
-      properties.children = { type: 'array', items: { type: 'string' }, maxItems: 1, description: `What goes between the tags: ${tag.content === 'sql' ? 'the SQL of the view' : tag.content}.` };
+      properties.children = { type: 'array', items: { type: 'string' }, maxItems: 1, description: `What goes between the tags: ${{ sql: 'the SQL of the view', json: 'the rows, in JSON' }[tag.content] || tag.content}.` };
     }
     defs[name] = {
       type: 'object',

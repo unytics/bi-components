@@ -8,6 +8,7 @@
 
 import { buildQuerySpec, displayName, namedIn, selectedValues, splitList } from '../query_spec.js';
 import { isStateResult } from '../state_results.js';
+import { attributeProblem, staticElement } from '../static_data.js';
 import { CSV, PNG, XLSX, exportColumns, exportLabels, fileName, toCsv, toTable } from '../export.js';
 import { answerColumn, formatOf, isVariation, variationFormat } from '../answer.js';
 import { escapeHtml, formatValue, formatVariation, parseFormat, parseFormats, slugify, titleify, unitless } from '../format.js';
@@ -202,11 +203,13 @@ class ChartElement extends Element {
     return true;
   }
 
-  // Frozen figures: the component reads a result of query_data (table="q_...", src/state_results.js). It is not
+  // Frozen figures: the component reads a result of query_data (table="q_...", src/state_results.js), or rows written
+  // in the page (<static-data>, src/static_data.js). It is not
   // interactive: a click filters nothing, nothing shows a pointer or a selection, and the filters of the page
   // change nothing in it (they serve the live components of the page, if any). Hover and tooltips stay.
   get frozen() {
-    return isStateResult(this.getAttribute('table'));
+    const table = this.getAttribute('table');
+    return isStateResult(table) || Boolean(table && staticElement(this.ownerDocument, table));
   }
 
   // The values of `dimension` selected in the page, as text: what the component highlights. None in frozen figures,
@@ -278,6 +281,11 @@ class ChartElement extends Element {
           throw new Error(message);
         }
       }
+    }
+    const table = this.getAttribute('table');
+    const refused = table && staticElement(this.ownerDocument, table) ? attributeProblem(this.localName, this.attributes_map) : null;
+    if (refused) {
+      throw new Error(refused.message);
     }
     checkRules(definitionOf(this.localName)?.query?.check, this.attributes_map);
   }
@@ -757,6 +765,8 @@ class ChartElement extends Element {
       return;
     }
     const token = ++this.render_token;
+    // Asked to read again: true until an answer came, as a render that follows at once (a new title) cancels this one
+    this.outdated ||= force;
     // While the query runs, an error is the answer of the engine (or of the network)
     let querying = false;
     try {
@@ -778,7 +788,7 @@ class ChartElement extends Element {
       // <option-filter option="exclude_discounts" type="toggle">), even though they are not part of the spec.
       const { date_granularity, period_comparison_method, ...host_options } = this.dashboard.filters.getOptions();
       const spec_json = JSON.stringify([spec, host_options]);
-      if (force || spec_json !== this.last_spec_json || !this.last_result) {
+      if (this.outdated || spec_json !== this.last_spec_json || !this.last_result) {
         this.set_state('loading');
         querying = true;
         const result = await this.get_data(spec);
@@ -786,6 +796,7 @@ class ChartElement extends Element {
         if (token !== this.render_token) {
           return;  // a newer render started meanwhile
         }
+        this.outdated = false;
         this.last_result = result;
         this.last_spec_json = spec_json;
       }

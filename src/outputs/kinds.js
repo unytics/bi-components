@@ -7,6 +7,7 @@
 // forgotten by the outputs.
 import { definitionOf, definitions } from '../registry.js';
 import { KINDS, channelVerdicts, isKeyFigure, problemsOf, verdictsOf } from '../verdicts.js';
+import { STATIC_TAG } from '../static_data.js';
 import { elements } from './tree.js';
 import '../components/index.js';
 
@@ -61,7 +62,7 @@ export const LIMITS = Object.freeze({
 export function isContent(node) {
   const tag = node.tag;
   return tag !== '#text' && tag !== '#root' && !Object.hasOwn(OUTPUT_TAGS, tag) && !tag.startsWith('source-')
-    && !['script', 'style', 'template', 'url-state', 'head', 'meta', 'link', 'title', 'noscript', 'example-bar'].includes(tag);
+    && !['script', 'style', 'template', 'url-state', 'head', 'meta', 'link', 'title', 'noscript', 'example-bar', STATIC_TAG].includes(tag);
 }
 
 export const FILTER_TAGS = ['period-filter', 'value-filter', 'option-filter'];
