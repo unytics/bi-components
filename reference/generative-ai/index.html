@@ -5136,8 +5136,8 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 <td>A conversation is shown, never during <code>createChat</code>, nor for the new one it starts with (the start is <code>chat.ready</code>); <strong>New chat</strong> was asked (given, it replaces the new chat of the kit: yours calls <code>chat.open</code>).</td>
 </tr>
 <tr>
-<td><code>onRetry(message)</code>, <code>onWide(wide)</code>, <code>onView(id)</code></td>
-<td>A <strong>Retry</strong> button under each answer, and its click (without it, <strong>Retry</strong> is under the last answer when an error or Stop cut it, and asks its question again); the dashboard alone, or not; the view of the panel (<code>preview</code>, <code>code</code>).</td>
+<td><code>onWide(wide)</code>, <code>onView(id)</code></td>
+<td>The dashboard alone, or not; the view of the panel (<code>preview</code>, <code>code</code>).</td>
 </tr>
 </tbody>
 </table>
@@ -5223,6 +5223,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tbody>
 </table>
 <p>Every address the kit builds (its routes, <code>static/</code>, the bundle, the frames) starts from <code>api</code> and the settings, never from the address of the page: serve the page at <code>base</code> and at every address under it (<code>create_chat_app</code> does, yours with <code>page=</code>). One <code>popstate</code> listener, the kit's: the pages of your shell under <code>base</code> come to <code>onRoute(url)</code>, and <code>chat.navigate(url, { replace })</code> opens one (<code>replace: true</code> for another tab of the same page); <code>openConversation</code>, <code>open</code> and <code>showArtifact</code> from a page of yours add an entry, as a click in the thread does. What stays yours: the addresses of your pages. The draft of each conversation is kept in <code>localStorage</code> (<code>&lt;storageKey&gt;-page</code>, 50 at most). A frame in another frame keeps its own history: the kit writes it all the same.</p>
+<p><strong>Retry</strong> is under the last answer when an error (the model, the server, the network) or Stop cut it, and asks its question again in its place, with nothing to declare. An answer that ended has none. <code>onRetry</code> is gone: <code>createChat</code> refuses it.</p>
 <p>Not yet: an answer still coming when the page is reloaded is lost (the server stops when the page closes): with <code>save</code>, its question is kept, with <strong>Retry</strong>.</p>
 <h3 id="createchat-chat">The chat it returns<a class="headerlink" href="#createchat-chat" title="Permanent link">¶</a></h3>
 <table>

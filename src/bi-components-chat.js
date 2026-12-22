@@ -642,7 +642,7 @@ const thinkingHtml = (text, label) =>
 //   - save: whether each conversation is saved when a question is asked and after its answer (the server, or the browser when it keeps none):
 //     with the sidebar by default;
 //   - onSubmit(question): false to keep the question (a dialog of your own); onNewChat() (in place of a new chat),
-//     onRetry(message) (a Retry button under each answer), onAnswer(conversation, message),
+//     onAnswer(conversation, message),
 //     onSave(conversation) (it is saved), onOpen(conversation) (never for the empty conversation of the start, never
 //     during createChat), onWide(wide) (the artifact alone, full width), onView(id) (the view of the panel).
 // Returns the chat: { root, main, header, title, thread, composer, panel, sidebar, client, conversations (the store
@@ -651,6 +651,9 @@ const thinkingHtml = (text, label) =>
 export function createChat(root, settings = {}) {
   if ('newChatButton' in settings) {
     throw new TypeError('createChat: newChatButton is gone, and so is the + of the composer (it read as attaching a file). New chat is at the top of the sidebar: sidebar: true. A page with its own list of conversations starts one with chat.newChat().');
+  }
+  if ('onRetry' in settings) {
+    throw new TypeError('createChat: onRetry is gone: remove it. Retry is under the last answer when an error or Stop cut it, and asks its question again; an answer that ended has none.');
   }
   if ('labels' in settings) {
     throw new TypeError('createChat: labels is gone: put the words of the panel in texts, with those of the thread (texts: { empty, emptyText, codeText, preview, code... }, see TEXTS).');
@@ -940,14 +943,13 @@ export function createChat(root, settings = {}) {
           <span class="bic-artifact-card-open">${escapeHtml(texts.open)}</span></button></bi-artifact-card>`;
 
   // The last answer, cut by an error (of the model, the server, the network) or by Stop: Retry asks its question again
-  // (a host with onRetry has its own under each answer). A query the model got wrong is no such error: it reads it
-  const retriable = (message, number) => Boolean((message.failed || message.stopped) && !settings.onRetry && number === chat.conversation.messages.length - 1);
+  // in its place. An answer that ended has none, nor one where a query was refused: the model read the refusal
+  const retriable = (message, number) => Boolean(message.failed || message.stopped) && number === chat.conversation.messages.length - 1;
   const retryHtml = () => `<button type="button" class="bic-chat-retry" data-action="retry-question">${icon('retry', 15)}${escapeHtml(texts.retry)}</button>`;
 
   function actionsHtml(number) {
     return `<div class="bic-chat-actions">
       <button type="button" class="bic-chat-icon small" data-action="copy-message" data-number="${number}" title="${escapeHtml(texts.copy)}" aria-label="${escapeHtml(texts.copy)}">${icon('copy', 15)}</button>
-      ${settings.onRetry ? `<button type="button" class="bic-chat-icon small" data-action="retry" data-number="${number}" title="${escapeHtml(texts.retry)}" aria-label="${escapeHtml(texts.retry)}">${icon('retry', 15)}</button>` : ''}
     </div>`;
   }
 
@@ -2154,7 +2156,6 @@ export function createChat(root, settings = {}) {
       const message = chat.conversation.messages[Number(target.dataset.number)];
       copy((message.parts || []).filter((part) => part.type === 'text').map((part) => part.text).join('\n\n'));
     },
-    retry: (target) => settings.onRetry?.(chat.conversation.messages[Number(target.dataset.number)]),
     ...sidebar?.actions,
     // A card of the thread: its artifact in the panel, the same entry of the history
     'show-artifact': (target) => {

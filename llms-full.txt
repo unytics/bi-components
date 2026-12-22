@@ -10569,7 +10569,7 @@ All optional.
 | `onSubmit(question)` | Before a question is sent: `false` keeps it in the composer (a dialog of yours, a sign-in). |
 | `onAnswer(conversation, message)`, `onSave(conversation)` | An answer came (or an error, or Stop); the conversation was saved (on the server or in the browser): your list shows it. |
 | `onOpen(conversation)`, `onNewChat()` | A conversation is shown, never during `createChat`, nor for the new one it starts with (the start is `chat.ready`); **New chat** was asked (given, it replaces the new chat of the kit: yours calls `chat.open`). |
-| `onRetry(message)`, `onWide(wide)`, `onView(id)` | A **Retry** button under each answer, and its click (without it, **Retry** is under the last answer when an error or Stop cut it, and asks its question again); the dashboard alone, or not; the view of the panel (`preview`, `code`). |
+| `onWide(wide)`, `onView(id)` | The dashboard alone, or not; the view of the panel (`preview`, `code`). |
 
 `labels` is gone: `createChat` refuses it, with where its words go (`texts`).
 
@@ -10592,6 +10592,8 @@ With `history: { base }`, the kit keeps the address of what it shows, and reads 
 | `base` itself | `chat/<id>` of `conversation`, else `new` | in place | |
 
 Every address the kit builds (its routes, `static/`, the bundle, the frames) starts from `api` and the settings, never from the address of the page: serve the page at `base` and at every address under it (`create_chat_app` does, yours with `page=`). One `popstate` listener, the kit's: the pages of your shell under `base` come to `onRoute(url)`, and `chat.navigate(url, { replace })` opens one (`replace: true` for another tab of the same page); `openConversation`, `open` and `showArtifact` from a page of yours add an entry, as a click in the thread does. What stays yours: the addresses of your pages. The draft of each conversation is kept in `localStorage` (`<storageKey>-page`, 50 at most). A frame in another frame keeps its own history: the kit writes it all the same.
+
+**Retry** is under the last answer when an error (the model, the server, the network) or Stop cut it, and asks its question again in its place, with nothing to declare. An answer that ended has none. `onRetry` is gone: `createChat` refuses it.
 
 Not yet: an answer still coming when the page is reloaded is lost (the server stops when the page closes): with `save`, its question is kept, with **Retry**.
 
