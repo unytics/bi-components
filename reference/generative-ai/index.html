@@ -5077,7 +5077,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td><code>onRoute(url)</code></td>
-<td>With <code>history</code>: an address under <code>base</code> that is not the kit's (<code>new</code>, <code>chat/&lt;id&gt;</code>, <code>artifact/&lt;id&gt;</code>): a page of your shell. Called at the start, on Back and Forward, and by <code>chat.navigate</code>, with a <code>URL</code>; return <code>true</code> when you show that page, else the kit opens a new conversation in its place. Called with <code>null</code> when the kit shows its own again: hide your page.</td>
+<td>With <code>history</code>: an address under <code>base</code> that is not the kit's (<code>new</code>, <code>chat/&lt;id&gt;</code>, <code>artifact/&lt;id&gt;</code>, <code>skill/&lt;id&gt;</code>): a page of your shell. Called at the start, on Back and Forward, and by <code>chat.navigate</code>, with a <code>URL</code>; return <code>true</code> when you show that page, else the kit opens a new conversation in its place. Called with <code>null</code> when the kit shows its own again: hide your page.</td>
 </tr>
 <tr>
 <td><code>storageKey</code></td>
@@ -5282,7 +5282,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td><code>showSkill(id)</code></td>
-<td>Shows a skill of the person, read from <code>GET &lt;api&gt;/skills/{id}</code>: its name, its description, its instructions. Resolves with it.</td>
+<td>Shows a skill of the person, read from <code>GET &lt;api&gt;/skills/{id}</code>: its name, its description, its instructions. <strong>Use in a new conversation</strong> starts one (<code>onNewChat</code> when you give it) whose question begins with the skill to follow (<code>texts.skillQuestion</code>), the cursor at its end. <strong>Delete</strong> is there when the <code>actions</code> of the skill hold <code>delete</code>: confirmed, it calls <code>DELETE &lt;api&gt;/skills/{id}</code>, goes back to what opened the skill and says so. Resolves with the skill.</td>
 </tr>
 <tr>
 <td><code>navigate(url, { replace })</code></td>
@@ -5443,7 +5443,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td>The sidebar</td>
-<td><code>newChat</code>, <code>sidebar</code>, <code>openSidebar</code>, <code>closeSidebar</code>, <code>conversations</code>, <code>noConversation</code>, <code>artifacts</code>, <code>skills</code>, <code>more</code>, <code>rename</code>, <code>delete</code>, <code>cancel</code>, <code>confirmDelete</code>, <code>untitled</code>, <code>skill</code>, <code>closeSkill</code></td>
+<td><code>newChat</code>, <code>sidebar</code>, <code>openSidebar</code>, <code>closeSidebar</code>, <code>conversations</code>, <code>noConversation</code>, <code>artifacts</code>, <code>skills</code>, <code>more</code>, <code>rename</code>, <code>delete</code>, <code>cancel</code>, <code>confirmDelete</code>, <code>untitled</code>, <code>skill</code>, <code>closeSkill</code>, <code>useSkill</code>, <code>skillQuestion</code> (<code>{name}</code>, <code>{id}</code>), <code>confirmDeleteSkill</code>, <code>skillDeleted</code></td>
 </tr>
 </tbody>
 </table>

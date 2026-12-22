@@ -279,6 +279,10 @@ export const TEXTS = Object.freeze({
   untitled: 'Untitled',
   skill: 'Skill',
   closeSkill: 'Close the skill',
+  useSkill: 'Use in a new conversation',
+  skillQuestion: 'Follow the skill {name} (id {id}): ',   // what the question starts with
+  confirmDeleteSkill: 'Delete this skill?',
+  skillDeleted: 'Skill deleted',
   loadFailed: 'Could not load the list.',
   notSaved: 'The conversation could not be saved.',
   missing: 'No such conversation',
@@ -811,6 +815,7 @@ export function createChat(root, settings = {}) {
   </bi-panel-header>
   <div class="bic-chat-skill-scroll"><div class="bic-chat-skill-page">
     <p class="bic-chat-skill-description"></p>
+    <div class="bic-chat-skill-actions"></div>
     <div class="bic-chat-skill-body bic-chat-text"></div>
   </div></div>
 </section>`;
@@ -893,10 +898,16 @@ export function createChat(root, settings = {}) {
     <button type="button" class="bic-chat-wide-off" data-action="show-chat" title="${escapeHtml(texts.shrinkTitle)}">${icon('chat')}${escapeHtml(texts.shrink)}</button>
     <button type="button" class="bic-chat-icon bic-chat-close" data-action="close-panel" title="${escapeHtml(texts.close)}" aria-label="${escapeHtml(texts.close)}">${icon('close', 18)}</button>`);
 
+  // In the chat; in the page when the host shows a page of its own in place of the chat
+  function placeToast() {
+    const home = root.getClientRects().length ? root : root.ownerDocument.body;
+    if (chat.toastElement?.parentNode !== home) { home.append(chat.toastElement); }
+  }
+
   function toast(text) {
     chat.toastElement?.remove();
     chat.toastElement = Object.assign(root.ownerDocument.createElement('div'), { className: 'bic-chat-toast', textContent: text });
-    root.append(chat.toastElement);
+    placeToast();
     setTimeout(() => chat.toastElement?.remove(), 1600);
   }
 
@@ -1329,10 +1340,54 @@ export function createChat(root, settings = {}) {
     section.hidden = false;
     section.querySelector('bi-panel-title').textContent = name;
     section.querySelector('.bic-chat-skill-description').textContent = description || '';
+    renderSkillActions();
     section.querySelector('.bic-chat-skill-body').innerHTML = textHtml(body || '');
     section.querySelector('.bic-chat-skill-scroll').scrollTop = 0;
     sidebar?.mark();
     tabTitle();
+  }
+
+  // What the person may do with the skill: use it, and delete it when its `actions` say so (its store: never in a
+  // read-only layer), once confirmed
+  function renderSkillActions({ confirm = false } = {}) {
+    const button = (action, style, name, text) => `<button type="button" class="${style}" data-action="${action}">${name ? icon(name, 15) : ''}${escapeHtml(text)}</button>`;
+    $('.bic-chat-skill-actions').innerHTML = skillPage.missing ? '' : confirm
+      ? `<span>${escapeHtml(texts.confirmDeleteSkill)}</span>${button('confirm-delete-skill', 'bic-chat-danger', '', texts.delete)}${button('cancel-delete-skill', 'bic-chat-plain', '', texts.cancel)}`
+      : `${button('use-skill', 'bic-chat-plain', 'chat', texts.useSkill)}${(skillPage.skill.actions || []).includes('delete') ? button('delete-skill', 'bic-chat-plain', 'trash', texts.delete) : ''}`;
+  }
+
+  function askDeleteSkill(confirm) {
+    renderSkillActions({ confirm });
+    $(`.bic-chat-skill-actions [data-action="${confirm ? 'confirm-delete-skill' : 'delete-skill'}"]`)?.focus();
+  }
+
+  // A new conversation (the host's, with onNewChat), its question begun with the skill to follow: the person writes
+  // the rest. A host that opened none (a dialog of its own) keeps the skill on screen
+  async function useSkill() {
+    const { id, skill } = skillPage;
+    await newChat();
+    if (skillPage) { return; }
+    input.value = fill(texts.skillQuestion, { name: skill.name, id });
+    input.dispatchEvent(new view.Event('input', { bubbles: true }));
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
+
+  // Deleted for good, then back to what opened it. One already gone (404) is deleted
+  async function deleteSkill() {
+    const { id } = skillPage;
+    for (const button of $('.bic-chat-skill-actions').querySelectorAll('button')) { button.disabled = true; }
+    try { await client.skills.delete(id); }
+    catch (error) {
+      if (error.status !== 404) {
+        if (skillPage?.id === id) { askDeleteSkill(false); }
+        toast(error.message || texts.failed);
+        return;
+      }
+    }
+    sidebar?.skillDeleted(id);
+    if (skillPage?.id === id) { closeSkill(); }
+    toast(texts.skillDeleted);
   }
 
   function leaveSkill() {
@@ -1487,8 +1542,7 @@ export function createChat(root, settings = {}) {
 
   function newChat() {
     if (settings.onNewChat) {
-      settings.onNewChat();
-      return;
+      return settings.onNewChat();
     }
     show(fresh());
     if (sidebarOn && narrow()) {
@@ -1820,6 +1874,7 @@ export function createChat(root, settings = {}) {
       leaveSkill();
       if (settings.onRoute?.(url) === true) {
         hosting = true;
+        if (chat.toastElement?.isConnected) { placeToast(); }
         sidebar?.mark();
         return;
       }
@@ -2210,6 +2265,10 @@ export function createChat(root, settings = {}) {
         }
       },
       mark,
+      skillDeleted(id) {
+        lists.skills.items = lists.skills.items.filter((item) => item.id !== id);
+        render('skills');
+      },
       // A conversation saved: first in the list; the artifacts again, when it saved one
       saved(conversation) {
         const items = lists.conversations.items.filter((item) => item.id !== conversation.id);
@@ -2232,6 +2291,10 @@ export function createChat(root, settings = {}) {
     expand: () => setWide(true),
     'show-chat': () => setWide(false),
     'close-skill': closeSkill,
+    'use-skill': useSkill,
+    'delete-skill': () => askDeleteSkill(true),
+    'cancel-delete-skill': () => askDeleteSkill(false),
+    'confirm-delete-skill': deleteSkill,
     stop: () => chat.stop?.(),
     'copy-message': (target) => {
       const message = chat.conversation.messages[Number(target.dataset.number)];
