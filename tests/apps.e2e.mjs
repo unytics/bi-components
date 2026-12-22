@@ -486,8 +486,10 @@ if (API_URL && !SITE) {
     await page.waitForTimeout(300);
     assert.equal(asked.length, 1);
     assert.deepEqual([asked[0].title, asked[0].contract], [true, 2]);
-    assert.equal(kept.length, 1);
-    assert.deepEqual([kept[0].title, kept[0].contract, kept[0].metadata.source], ['Revenue by country', 2, 'Sales overview']);
+    // Kept when it is asked (a reload would show it, with Retry), then with its answer, under one id
+    assert.deepEqual(kept.map((item) => [item.id === kept[0].id, item.contract, item.metadata.source, item.messages.at(-1).role]),
+      [[true, 2, 'Sales overview', 'user'], [true, 2, 'Sales overview', 'assistant']]);
+    assert.equal(kept[1].title, 'Revenue by country');
     const mine = page.locator('[data-slot="mine"] .pg-recent');
     assert.deepEqual(await mine.locator('span, small').allTextContents(), ['Revenue by country', 'from Sales overview']);
     assert.match(await page.locator('[data-slot="recents"]').textContent(), /Sales overview/);   // the example stays as it was
