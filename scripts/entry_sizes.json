@@ -1,42 +1,42 @@
 {
   "bi-components/manifest": {
-    "bytes": 69731,
-    "gzip": 23621
+    "bytes": 70507,
+    "gzip": 23992
   },
   "bi-components/validate": {
-    "bytes": 156325,
-    "gzip": 55098
+    "bytes": 154751,
+    "gzip": 54587
   },
   "bi-components/render": {
-    "bytes": 290451,
-    "gzip": 103955
+    "bytes": 286818,
+    "gzip": 102810
   },
   "bi-components/conversation": {
-    "bytes": 166864,
-    "gzip": 59271
+    "bytes": 166214,
+    "gzip": 59174
   },
   "bi-components/dashboard-json": {
-    "bytes": 164430,
-    "gzip": 58014
+    "bytes": 162856,
+    "gzip": 57513
   },
   "bi-components/a2ui": {
-    "bytes": 175924,
-    "gzip": 62003
+    "bytes": 174352,
+    "gzip": 61521
   },
   "bi-components/a2ui/lit": {
-    "bytes": 529715,
-    "gzip": 179542
+    "bytes": 530410,
+    "gzip": 180002
   },
   "bi-components/json-render": {
-    "bytes": 172345,
-    "gzip": 60720
+    "bytes": 170773,
+    "gzip": 60242
   },
   "bi-components/json-render/react": {
-    "bytes": 791411,
-    "gzip": 274106
+    "bytes": 791432,
+    "gzip": 274451
   },
   "bi-components/markdoc": {
-    "bytes": 163109,
-    "gzip": 57511
+    "bytes": 161533,
+    "gzip": 57005
   }
 }

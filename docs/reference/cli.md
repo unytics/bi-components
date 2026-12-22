@@ -139,15 +139,15 @@ Exit code: 1 when a check fails.
 ## `bi-components render` { #render }
 
 ``` text
-bi-components render plan <file.html | -> [--today YYYY-MM-DD] [--timezone zone] [--output id|kind ...]
+bi-components render plan <file.html | -> [--today YYYY-MM-DD] [--timezone zone] [--output id|kind ...] [--answers answers.json]
 bi-components render <file.html | -> --answers answers.json [options]
 bi-components render --stdin
 ```
 
 Renders the [outputs](outputs.md) a document declares, in three steps. It sends nothing: your server delivers.
 
-1. `plan` prints the queries of the outputs, with the filters frozen at their defaults, as JSON: `{ as_of, timezone, state, selection, queries: [{ key, spec, components }], outputs: [{ id, kind, queries }] }`. Each `spec` says its `contract`, as every query. A query the outputs share is in it once.
-2. Your engine answers `plan.queries`, with your credentials, into the [answers file](outputs.md#the-answers-file), with `"contract": 2`. A file of another contract, or without one, is refused with exit code 2.
+1. `plan` prints the queries of the outputs, with the filters frozen at their defaults, as JSON: `{ as_of, timezone, state, selection, complete, queries: [{ key, spec, components }], outputs: [{ id, kind, queries }] }`. Each `spec` says its `contract`, as every query. A query the outputs share is in it once.
+2. Your engine answers `plan.queries`, with your credentials, into the [answers file](outputs.md#the-answers-file), with `"contract": 2`. A file of another contract, or without one, is refused with exit code 2. When `complete` is false (a [dashboard script](outputs.md#dashboard-script)), run `plan` again with `--answers` and the file so far, and add the answers of the queries it gives, until it is true.
 3. Without `plan`, the outputs are written: `email.eml`, `email.html`, `teams.json`, `teams.message.json`, `slack.json`, `google_chat.json`, `<file-name>.xlsx`, `<file-name>.png`, and `report.json`, the verdicts of each output, its size and its messages.
 
 | Option | |
@@ -155,7 +155,7 @@ Renders the [outputs](outputs.md) a document declares, in three steps. It sends 
 | `--today YYYY-MM-DD` | The day the periods are computed from: today in `--timezone` for `plan`, `as_of` of the answers for a render. |
 | `--timezone zone` | The IANA time zone of today and of "Data at" (`UTC`). |
 | `--output id\|kind` | Only this output (repeat it); all by default. |
-| `--answers file.json` | The answers of the plan. |
+| `--answers file.json` | The answers of the plan. With `plan`: those known so far, for the queries still missing. |
 | `--link https://...` | The address of "Open the dashboard" (wins over the `link` attribute). |
 | `--link-host host` | Links only to this host (repeat it). |
 | `--allow-errors` | Render an output whose queries failed, with "Not available" in their place. |

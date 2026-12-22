@@ -5,7 +5,8 @@ import { withViewDefaults } from './view_defaults.js';
 import { parseTree, lineOf } from './tree.js';
 import { readOutputs } from './select.js';
 import { checkOutputs } from './check.js';
-import { frozenState, componentRef, askedOutputs } from './plan.js';
+import { frozenState, componentRef, askedOutputs, languageOf } from './plan.js';
+import { DashboardScriptError } from '../dashboard_script.js';
 import { buildContent } from './content.js';
 import { renderTeams } from './teams.js';
 import { renderSlack } from './slack.js';
@@ -19,7 +20,7 @@ import { flatBlocks } from './content.js';
 import { fillPlaceholders, shortPeriod, dayText, todayIn, dateTimeText } from './text.js';
 import { fileName } from '../export.js';
 import { LIMITS, scopeDocument } from './kinds.js';
-import { CONTRACT, checkContract, showContract } from '../capabilities.js';
+import { checkAnswersFile } from './answers_file.js';
 
 const encoder = new TextEncoder();
 const json = (value) => encoder.encode(`${JSON.stringify(value, null, 2)}\n`);
@@ -29,21 +30,6 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 function computedAt(answers) {
   const times = [answers?.computed_at, ...Object.values(answers?.answers || {}).map((answer) => answer?.computed_at)].filter(Boolean);
   return times.sort()[0] || null;
-}
-
-// The answers file, saved by a host and read again, maybe by another version: its contract checked, and the one of
-// each answer that says one. A file of before ("version": 1, "contract": "1") is refused with the same message.
-export function checkAnswersFile(answers) {
-  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
-    throw new TypeError(`answers file: an object { "contract": ${CONTRACT}, "answers": { key: { "columns", "rows", "meta" } } }`);
-  }
-  checkContract(answers.contract, 'answers file');
-  for (const [key, answer] of Object.entries(answers.answers || {})) {
-    if (answer && typeof answer === 'object' && 'contract' in answer && answer.contract !== CONTRACT) {
-      throw new TypeError(`answers file: contract is ${CONTRACT} (this version of BI Components), not ${showContract(answer.contract)} in the answer ${String(key).slice(0, 20)}`);
-    }
-  }
-  return answers;
 }
 
 // answers: the file of the answers ({ contract, computed_at, as_of, state, answers, errors }), checked by
@@ -64,8 +50,11 @@ export async function renderOutputs(html, answers, options = {}) {
   }
   const now = options.now ? new Date(options.now) : new Date();
   const { state, selection } = frozenState(written, { today });
-  const lang = options.lang || written.children.find((node) => node.tag === 'html')?.attrs.lang || 'en';
-  const root = await applyDashboardScript(written, { page, answers: answers.answers || {}, errors: answers.errors || {}, state, today, lang, run: options.runScript, validate: options.validate, scope });
+  const lang = options.lang || languageOf(written);
+  const { root, missing } = await applyDashboardScript(written, { page, answers: answers.answers, errors: answers.errors, state, today, lang, run: options.runScript, validate: options.validate, scope });
+  if (!root) {
+    throw new DashboardScriptError(`The dashboard script asks ${missing.length === 1 ? 'a query that has' : `${missing.length} queries that have`} no answer (key ${missing.map((query) => query.key).join(', ')}): plan again with these answers, answer the queries it gives, until the plan is complete.`);
+  }
   const all = readOutputs(root);
   const asked = askedOutputs(all, options.outputs);
   const ref = componentRef(root);

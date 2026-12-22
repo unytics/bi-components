@@ -2,31 +2,23 @@
 // (`document`, `dashboard`, a small `window`, plain JavaScript), its clock and its chance, and what it is refused, each
 // with a message that says what to write. This gives one result on both sides; it is no protection: the policy of the
 // frame and QuickJS are.
+import { MEMBERS, ONCE, SCREEN, notAvailable } from './dashboard_script.js';
 
 // The names of plain JavaScript a script keeps (Date and Math are its own, below)
 const LANGUAGE = new Set(['Object', 'Array', 'String', 'Number', 'Boolean', 'Symbol', 'BigInt', 'Map', 'Set', 'WeakMap', 'WeakSet', 'JSON', 'RegExp', 'Error', 'TypeError', 'RangeError',
   'SyntaxError', 'ReferenceError', 'Promise', 'Reflect', 'Proxy', 'Infinity', 'NaN', 'undefined', 'isNaN', 'isFinite', 'parseInt', 'parseFloat', 'encodeURIComponent', 'decodeURIComponent']);
 
-const NETWORK = "it has no network: read the figures already loaded with dashboard.rows('id')";
-const ONCE = 'it runs once, from top to bottom, each time the answers change: write the code directly';
-const SCREEN = 'the outputs have no screen: style the page with CSS';
+const NETWORK = 'it has no network: ask figures with await dashboard.query({ measures, dimensions })';
 const WHY = {
   ...Object.fromEntries(['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'Worker', 'navigator'].map((name) => [name, NETWORK])),
   ...Object.fromEntries(['setTimeout', 'setInterval', 'requestAnimationFrame', 'queueMicrotask', 'addEventListener', 'MutationObserver'].map((name) => [name, ONCE])),
   ...Object.fromEntries(['innerWidth', 'innerHeight', 'getComputedStyle', 'matchMedia', 'screen'].map((name) => [name, SCREEN])),
-  ...Object.fromEntries(['localStorage', 'sessionStorage', 'indexedDB', 'location', 'history'].map((name) => [name, 'it has no address and no storage: it reads the page and the answers'])),
+  ...Object.fromEntries(['localStorage', 'sessionStorage', 'indexedDB', 'location', 'history'].map((name) => [name, 'it has no address and no storage: it reads the page and the figures'])),
   Intl: "write a value with dashboard.format(value, 'eur')",
   console: 'write what you check in the page',
   eval: 'it runs no code made from a text',
   Function: 'it runs no code made from a text',
 };
-
-// What an inert document lacks, or leaves without effect: refused rather than ignored
-const EVENTS = ['addEventListener', 'removeEventListener', 'dispatchEvent', 'click', 'focus', 'blur', 'submit'];
-const LAYOUT = ['getBoundingClientRect', 'getClientRects', 'offsetWidth', 'offsetHeight', 'offsetTop', 'offsetLeft', 'offsetParent', 'clientWidth', 'clientHeight', 'scrollWidth', 'scrollHeight',
-  'scrollTop', 'scrollLeft', 'scrollIntoView', 'scrollTo', 'animate', 'checkVisibility'];
-const HANDLERS = ['onclick', 'onchange', 'oninput', 'onsubmit', 'onload', 'onerror', 'onkeydown', 'onkeyup', 'onmouseover', 'onmouseout', 'onmouseenter', 'onmouseleave', 'onfocus', 'onblur', 'onpointerdown'];
-const DOCUMENT = { write: "document.body.insertAdjacentHTML('beforeend', html)", writeln: "document.body.insertAdjacentHTML('beforeend', html)", open: 'the page as it is', close: 'the page as it is', cookie: 'the page and the answers only', defaultView: 'window' };
 
 const pad = (value, length = 2) => String(value).padStart(length, '0');
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -97,109 +89,99 @@ function mathOf(Real, day) {
   return Object.create(Object.prototype, own);
 }
 
-// The `dashboard` of a script: what window.dashboard reads (dashboardReaders), and nothing it writes or asks.
-// ids: the answers the script loaded; reads: the `reads` of its tag, or null
-function readOnly(dashboard, { ids, reads }, refuse) {
-  const loaded = (id) => {
-    if (!ids.includes(id)) {
-      refuse(`dashboard: the answer of "${id}"`, `the script loaded ${ids.join(', ') || 'no answer'}${reads ? `; add it to reads="${reads.join(' ')}"` : '; it is not a chart, a table or a key figure of the page with this id'}`);
-    }
-    return id;
-  };
-  const answer = (one) => (typeof one === 'string' ? loaded(one) : one);
+// The `dashboard` of a script: query, and what window.dashboard reads (dashboard_read.js); nothing it changes
+function readOnly(dashboard, ask, refuse) {
   const closed = (members, path, why) => new Proxy(Object.freeze(Object.create(null, Object.getOwnPropertyDescriptors(members))), {
     get: (target, name) => (typeof name === 'symbol' ? undefined : Object.hasOwn(target, name) ? target[name] : refuse(`${path}.${name}`, why(name))),
     set: (target, name) => refuse(`${path}.${String(name)} = ...`, 'it is read only'),
   });
-  const filters = closed(Object.fromEntries(Object.entries({ get: 0, getAll: 0, getDateRange: 0, getOptions: 0, getView: 0 }).map(([name]) => [name, (...args) => dashboard.filters[name](...args)])), 'dashboard.filters',
-    () => 'the script reads the selection (get, getAll, getDateRange, getOptions, getView) and never changes it');
+  const filters = closed(Object.fromEntries(FILTERS_MEMBERS.map((name) => [name, (...args) => dashboard.filters[name](...args)])), 'dashboard.filters',
+    () => `the script reads the selection (${FILTERS_MEMBERS.join(', ')}) and never changes it`);
   return closed({
-    rows: (id) => dashboard.rows(loaded(id)),
+    query: ask,
     format: (value, format) => dashboard.format(value, format),
     escape: (text) => dashboard.escape(text),
-    labelOf: (one, name) => dashboard.labelOf(answer(one), name),
-    formatOf: (one, name) => dashboard.formatOf(answer(one), name),
+    labelOf: (answer, name) => dashboard.labelOf(answer, name),
+    formatOf: (answer, name) => dashboard.formatOf(answer, name),
     filters,
     variables: dashboard.variables,
-  }, 'dashboard', (name) => (['query', 'sql'].includes(name) ? "it asks no query: read the rows a component loaded with dashboard.rows('id')" : 'it has rows, format, escape, labelOf, formatOf, filters and variables'));
+  }, 'dashboard', (name) => (name === 'sql' ? 'the outputs have no local database: ask with await dashboard.query({ measures, dimensions })' : `it has ${DASHBOARD_MEMBERS.join(', ')}`));
 }
 
 // The members of its `dashboard`: tests/dashboard_script.test.mjs checks window.dashboard has each
-export const DASHBOARD_MEMBERS = ['rows', 'format', 'escape', 'labelOf', 'formatOf', 'filters', 'variables'];
+export const DASHBOARD_MEMBERS = ['query', 'format', 'escape', 'labelOf', 'formatOf', 'filters', 'variables'];
 export const FILTERS_MEMBERS = ['get', 'getAll', 'getDateRange', 'getOptions', 'getView'];
 
-// Runs `script(scope)` (wrap of dashboard_script.js) on an inert document. day: 'YYYY-MM-DD'. Throws what the script threw, or the
-// first thing it was refused, even inside a try or an async function
-export function runOn(script, { document, dashboard, day, ids, reads }) {
+// Starts `script(scope)` (wrap of dashboard_script.js), an async function, on an inert document. day: 'YYYY-MM-DD'.
+// prepare(refuse): called before the first line runs. Returns { take, answer, state }: nothing in it waits, so that the frame and QuickJS drive it the same way, by waves.
+// - take(): the queries asked since the last call, [spec]
+// - answer(results): theirs, in order: { answer } or { error: message }
+// - state(): { done, error }: what the script threw, or the first thing it was refused, even inside a try
+export function start(script, { document, dashboard, day, prepare = null }) {
   let refused = null;
+  let ended = null;
+  let asked = [];
+  let sent = [];
   const refuse = (what, why) => {
-    const error = new Error(`${what} is not available in a dashboard script: ${why}.`);
+    const error = new Error(notAvailable(what, why));
     // (its line is that of the script, not the one of this module)
     error.refused = true;
     refused ||= error;
     throw error;
   };
-  const RealDate = Date;
+  const ask = (spec) => {
+    if (!spec || typeof spec !== 'object' || Array.isArray(spec)) {
+      refuse(`dashboard.query(${JSON.stringify(spec) ?? ''})`, "write the query: dashboard.query({ measures: ['revenue'], dimensions: ['country'] })");
+    }
+    return new Promise((resolve, reject) => asked.push({ spec: JSON.parse(JSON.stringify(spec)), resolve, reject }));
+  };
   const window = new Proxy(Object.freeze(Object.create(null)), {
     get: (target, name) => (name === 'document' ? document : name === 'dashboard' ? own.dashboard : typeof name === 'symbol' ? undefined : refuse(`window.${name}`, WHY[name] || 'window has document and dashboard only')),
     has: (target, name) => name === 'document' || name === 'dashboard',
     set: (target, name) => refuse(`window.${String(name)} = ...`, 'keep a value in a variable of the script (const)'),
   });
-  const own = { document, dashboard: readOnly(dashboard, { ids, reads }, refuse), window, Date: dateOf(RealDate, day, refuse), Math: mathOf(Math, day) };
+  const own = { document, dashboard: readOnly(dashboard, ask, refuse), window, Date: dateOf(Date, day, refuse), Math: mathOf(Math, day) };
   const scope = new Proxy(Object.create(null), {
     has: (target, name) => typeof name === 'string' && !LANGUAGE.has(name),
     get: (target, name) => (typeof name === 'symbol' ? undefined : Object.hasOwn(own, name) ? own[name] : refuse(name, WHY[name] || 'it has document, dashboard and plain JavaScript; a variable is declared with const or let')),
     set: (target, name) => refuse(`${String(name)} = ...`, 'declare a variable with const or let'),
   });
-  const back = [];
-  const replace = (target, name, descriptor) => {
-    const before = Object.getOwnPropertyDescriptor(target, name);
-    if (before && !before.configurable) {
-      return;
-    }
-    back.push([target, name, before]);
-    Object.defineProperty(target, name, { configurable: true, ...descriptor });
+  prepare?.(refuse);
+  script(scope).then(() => { ended = {}; }, (error) => { ended = { error }; });
+  return {
+    take() {
+      sent = asked;
+      asked = [];
+      return sent.map(({ spec }) => spec);
+    },
+    answer(results) {
+      sent.forEach(({ resolve, reject }, index) => (results[index].error === undefined ? resolve(results[index].answer) : reject(new Error(results[index].error))));
+    },
+    state: () => (refused ? { done: true, error: refused } : ended ? { done: true, error: ended.error } : { done: false }),
   };
-  const refusal = (what, why) => ({ get: () => refuse(what, why), set: () => refuse(what, why) });
-  const fold = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const order = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-  const format = "write a value with dashboard.format(value, 'eur')";
+}
+
+// On a server, what the validator reads in the text of the script (MEMBERS) is refused when it runs too, however it is
+// written: the engine is thrown away after the script. In a page it is not, since the page uses these members itself
+export function refuseMembers(document, refuse) {
   const chain = [];
   for (let proto = Object.getPrototypeOf(document.createElement('div')); proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
     chain.push(proto);
   }
-  const everywhere = (names, why) => names.forEach((name) => {
-    const holders = chain.filter((proto) => Object.hasOwn(proto, name));
-    (holders.length ? holders : chain.slice(-1)).forEach((proto) => replace(proto, name, refusal(name, why)));
-  });
-  try {
-    replace(Number.prototype, 'toLocaleString', { value: () => refuse('toLocaleString()', format) });
-    replace(Array.prototype, 'toLocaleString', { value: () => refuse('toLocaleString()', format) });
-    replace(String.prototype, 'toLocaleUpperCase', { value: () => refuse('toLocaleUpperCase()', 'toUpperCase() is the same everywhere') });
-    replace(String.prototype, 'toLocaleLowerCase', { value: () => refuse('toLocaleLowerCase()', 'toLowerCase() is the same everywhere') });
-    // One order everywhere: without accents and case first, then the texts as they are
-    replace(String.prototype, 'localeCompare', { value(other, locale, options) { return options ? refuse('localeCompare() with options', 'compare the texts or the numbers yourself') : order(fold(String(this)), fold(String(other))) || order(String(this), String(other)); } });
-    everywhere([...EVENTS, ...Array.from(new Set([...HANDLERS, ...chain.flatMap((proto) => Object.getOwnPropertyNames(proto).filter((name) => /^on[a-z]+$/.test(name)))]))], ONCE);
-    everywhere(LAYOUT, SCREEN);
-    everywhere(['attachShadow'], 'write the elements in the page');
-    for (const [name, instead] of Object.entries(DOCUMENT)) {
-      replace(document, name, refusal(`document.${name}`, `use ${instead}`));
-    }
-    ['addEventListener', 'dispatchEvent'].forEach((name) => replace(document, name, refusal(`document.${name}`, ONCE)));
-    script(scope);
-  }
-  finally {
-    for (const [target, name, before] of back.reverse()) {
-      if (before) {
-        Object.defineProperty(target, name, before);
+  const set = (target, name, why) => Object.defineProperty(target, name, { configurable: true, get: () => refuse(`.${name}`, why), set: () => refuse(`.${name}`, why) });
+  for (const { names, why, on } of MEMBERS) {
+    for (const name of names) {
+      if (on === 'document') {
+        set(document, name, why);
+      }
+      else if (on === 'values') {
+        [Number.prototype, String.prototype, Array.prototype].filter((proto) => name in proto).forEach((proto) => set(proto, name, why));
       }
       else {
-        delete target[name];
+        const holders = chain.filter((proto) => Object.hasOwn(proto, name));
+        [...(holders.length ? holders : chain.slice(-1)), ...(name in document ? [document] : [])].forEach((proto) => set(proto, name, why));
       }
     }
-  }
-  if (refused) {
-    throw refused;
   }
 }
 
@@ -251,11 +233,10 @@ export function follow(document) {
 // The number of an element in the page given to the script (outputs/dashboard_script.js), which the script does not see
 const MARK = 'data-bic-n';
 
-// Runs the script on a page whose elements are marked, and marks the page it leaves: input of outputs/dashboard_script.js
-export function runMarked(script, { document, dashboard, input }) {
+// Takes the marks of a page off. Returns a function that puts them on the page the script leaves
+export function unmark(document) {
   const numbers = new Map(Array.from(document.querySelectorAll(`[${MARK}]`), (element) => [element, element.getAttribute(MARK)]));
   numbers.forEach((number, element) => element.removeAttribute(MARK));
   const found = follow(document);
-  runOn(script, { document, dashboard, day: input.day, ids: input.ids, reads: input.reads });
-  found().forEach((original, element) => numbers.has(original) && element.setAttribute(MARK, numbers.get(original)));
+  return () => found().forEach((original, element) => numbers.has(original) && element.setAttribute(MARK, numbers.get(original)));
 }

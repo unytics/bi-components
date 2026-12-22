@@ -21,9 +21,8 @@ const documentation = read('../docs/reference/components.md');
 
 // Names the extraction below takes for attributes and that are not: options of the page given as the second
 // argument of choice() in query_spec.js, with their default
-// (from: a component the dashboard script adds, never one of the page: docs/reference/outputs.md, The dashboard script)
 // (for: an attribute of any element, read by src/components/outputs.js, not of one tag: docs/reference/components.md, Attributes of the output tags)
-const NOT_ATTRIBUTES = new Set(['date_granularity', 'period_comparison_method', 'month', 'for', 'from']);
+const NOT_ATTRIBUTES = new Set(['date_granularity', 'period_comparison_method', 'month', 'for']);
 
 // Every attribute a component reads: getAttribute('x'), hasAttribute('x'), this.attr('x', 'y'), and in
 // query_spec.js get('x', 'y'), flag('x'), choice('x', 'y'). (as tests/components_properties.test.mjs)
@@ -172,8 +171,9 @@ test('docs/reference/components.md mentions every tag and attribute a dashboard 
 // components (view values, the prototype of a composed definition): <leaderboard-table>, <period-table> and
 // <active-filters>, option-filter variable, score-card compact, delta, sets, selected and sparkline-compare: 2,936
 // more (25,028). How a dashboard defines a component of its own when no tag fits is not in it: { define: true } adds it,
-// for a Host that shows such dashboards (1,390 more).
-const REFERENCE_BUDGET = 25028;
+// for a Host that shows such dashboards (1,390 more). The dashboard script, what it asks and what it is refused (1.45.0):
+// 907 more (25,935).
+const REFERENCE_BUDGET = 25935;
 
 test('the reference for a model is short and leaves out what is internal', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });

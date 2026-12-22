@@ -14,7 +14,8 @@ import { msg } from '../i18n.js';
 import { saveFile, PNG, XLSX, EML } from '../export.js';
 import { planOutputs } from './plan.js';
 import { renderOutputs } from './render.js';
-import { originalAttributes, originalChildren, runInPage } from '../dashboard_script_dom.js';
+import { originalAttributes, originalChildren, originalText } from '../dashboard_script_dom.js';
+import { runInPage } from './dashboard_script_page.js';
 import { SCRIPT_TYPE } from '../dashboard_script.js';
 import { readOutputs } from './select.js';
 import { chartPng, browserPlatform } from './png.js';
@@ -212,7 +213,7 @@ export function treeFromDom(body) {
     Object.assign(node.attrs, originalAttributes(element));
     for (const child of originalChildren(element)) {
       if (child.nodeType === 3) {
-        node.children.push({ tag: '#text', text: child.data, offset: nodes.length, parent: node });
+        node.children.push({ tag: '#text', text: originalText(child), offset: nodes.length, parent: node });
       }
       else if (child.nodeType === 1 && !child.classList.contains(UI) && (child.type === SCRIPT_TYPE || !['script', 'style', 'template', 'example-bar'].includes(child.localName))) {
         node.children.push(read(child, node));
@@ -820,11 +821,11 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     const { root, nodes } = treeFromDom(doc.body);
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const today = todayIn(timezone);
-    const plan = planOutputs(root, { today, timezone, bundle });
-    const answers = {};
-    const errors = {};
+    const runScript = (code, input) => runInPage(code, input, { nonce: doc.querySelector(`script[type="${SCRIPT_TYPE}"]`)?.nonce });
+    const file = { contract: CONTRACT, computed_at: new Date().toISOString(), as_of: today, answers: {}, errors: {} };
+    const { answers, errors } = file;
     const engine = dashboard();
-    await Promise.all(plan.queries.map(async (query) => {
+    const ask = (queries) => Promise.all(queries.map(async (query) => {
       try {
         const result = await engine.query(query.spec);
         answers[query.key] = { contract: result?.contract, columns: result?.columns, rows: result?.rows || [], meta: result?.meta || {} };
@@ -833,8 +834,13 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
         errors[query.key] = { message: String(error?.message || error) };
       }
     }));
-    const file = { contract: CONTRACT, computed_at: new Date().toISOString(), as_of: today, answers, errors };
-    const result = await renderOutputs(root, file, { today, timezone, allowErrors: true, png: draw, bundle, runScript: async (code, input) => runInPage(code, input, { nonce: doc.querySelector(`script[type="${SCRIPT_TYPE}"]`)?.nonce }) });
+    // (the dashboard script asks its queries round after round: a plan each)
+    let plan;
+    do {
+      plan = await planOutputs(treeFromDom(doc.body).root, { today, timezone, bundle, answers: file, runScript });
+      await ask(plan.queries);
+    } while (!plan.complete);
+    const result = await renderOutputs(root, file, { today, timezone, allowErrors: true, png: draw, bundle, runScript });
     // The period of the default selection, as the outputs write it ("November 2026"), for the line under a preview
     const range = plan.selection.find((item) => item.kind === 'period')?.range;
     state = { root, nodes, result, timezone, period: range ? shortPeriod(range, lang) : '' };

@@ -157,6 +157,8 @@ What remains yours:
 - **The content of a CSV is written by the dashboard.** A script of the dashboard can send a file of its own, not the one the components write. The Host reads each cell again and puts a leading apostrophe before a cell a spreadsheet would run as a formula (`=`, `+`, `-`, `@`, unless it is a number), as the components do. The rest of the file is what the dashboard wrote: rows it made up, for instance. To refuse or rewrite them, give a function.
 - **A function sees every checked file before it is saved**: `downloads: (file) => { ... }` gets `{ name, type, content }`, to log it, to ask the viewer, or to send it to your own export service. Returning `false` stops there. What it receives was written by the dashboard: keep it private to the viewer, as the rest of what a frame sends.
 
+In the frame, a [dashboard script](outputs.md#dashboard-script) is one more script of the dashboard: the frame is what holds it, not the list of what it is refused, which keeps the page and the outputs the same.
+
 ## Outputs
 
 The outputs (`<output-email>`, `<output-teams>`, `<output-slack>`, `<output-google-chat>`, `<output-xlsx>`, `<output-png>`: [reference](outputs.md)) turn the answers of an engine into messages and files. BI Components renders them and never sends them.
@@ -169,6 +171,7 @@ The outputs (`<output-email>`, `<output-teams>`, `<output-slack>`, `<output-goog
 | A formula in a cell (`=HYPERLINK(...)`) | The Excel file holds values; a text that starts with `=`, `+`, `-` or `@` stays text |
 | A file from a sandboxed dashboard | The frame sends the parts (the HTML and images of the email, the tables of the Excel file, the bytes of a PNG, a card as JSON); the Host cleans the HTML (`sanitizeSnapshot`, `cid:` of its own parts only), checks each image and card, and builds the `.eml` and the `.xlsx` itself. It never takes a ZIP or a MIME message from the frame |
 | Who sees what | An output shows what its queries returned: run a delivery with an identity scoped to its recipients (`Artifact(html=html).render(engine, rights=...)` applies `restrict_filters`, as for a viewer) |
+| The code of the [dashboard script](outputs.md#dashboard-script), on your server | It runs in QuickJS, a JavaScript engine in WebAssembly, in a thread of its own: no file, no network, no process, no environment variable, no code made from a text. 1 second and a bounded memory, then it is stopped. It gets the page and the answers of the queries it asks, which your engine answers as those of a component, with the same rights and limits; 20 at most. The page it leaves is checked (no script, no frame, no `on...` attribute, 20 components added at most) before it is rendered, and each channel escapes it as any page |
 | Secrets | The SMTP password, the Slack token, the URLs of a Teams workflow and of a Google Chat webhook are your server's: never in the document, the page, the files or a prompt. Your server renders and sends ([Sending](#sending)) |
 
 ### Copy the code of a card

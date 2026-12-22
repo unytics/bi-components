@@ -1,12 +1,11 @@
-"""The static checks of the dashboard script (<script type="dashboard">) and of ``from``:
+"""The static checks of the dashboard script (<script type="dashboard">):
 checkDashboardScript of src/dashboard_script.js, message for message. The script itself runs in the page and in the renderer."""
 
 from __future__ import annotations
 
 import re
 
-from ._kinds import component_name, has_answer, is_data
-from ._tree import JS_SPACE, Node, elements
+from ._tree import Node, elements
 
 SCRIPT_TYPE = "dashboard"
 
@@ -16,37 +15,46 @@ _WRITES = r"\s*[?!]?\.\s*(?:(textContent|innerHTML|innerText|outerHTML)\s*\+?=(?
 _ORDINARY = {"", "module", "text/javascript", "application/javascript"}
 
 
-def _words(text: str | None) -> list[str]:
-    return [word for word in re.split(f"[{JS_SPACE},]+", text or "") if word]
-
-
 def _is_script(node: Node) -> bool:
     return node.tag == "script" and (node.attrs.get("type") or "").strip().lower() == SCRIPT_TYPE
 
 
-def check_dashboard_script(root: Node, manifest: dict | None = None) -> list[dict]:
+ONCE = "it runs from top to bottom, again each time the selection changes: write the code directly"
+SCREEN = "the outputs have no screen: style the page with CSS"
+# MEMBERS of src/dashboard_script.js, in its order: the names, how they are written, whether on `document`, why
+_MEMBERS = [
+    ("toLocaleString|toLocaleDateString|toLocaleTimeString|toLocaleUpperCase|toLocaleLowerCase", "call", False, "write a value with dashboard.format(value, 'eur')"),
+    ("localeCompare", "call", False, "compare with <: (a < b ? -1 : 1)"),
+    ("addEventListener|removeEventListener|dispatchEvent|click|focus|blur|submit", "call", False, ONCE),
+    ("onclick|onchange|oninput|onsubmit|onload|onerror|onkeydown|onkeyup|onmouseover|onmouseout|onmouseenter|onmouseleave|onfocus|onblur|onpointerdown", "set", False, ONCE),
+    ("getBoundingClientRect|getClientRects|scrollIntoView|scrollTo|animate|checkVisibility|attachShadow", "call", False, SCREEN),
+    ("offsetWidth|offsetHeight|offsetTop|offsetLeft|offsetParent|clientWidth|clientHeight|scrollWidth|scrollHeight|scrollTop|scrollLeft", "read", False, SCREEN),
+    ("write|writeln", "read", True, "add it with document.body.insertAdjacentHTML('beforeend', html)"),
+    ("cookie|defaultView", "read", True, "it reads the page and the figures only"),
+]
+_AFTER = {"call": r"\s*\(", "set": r"\s*=(?!=)", "read": r"\b"}
+
+
+def check_dashboard_script(root: Node) -> list[dict]:
     """The problems: [{code, offset, tag, attribute, message}]."""
     problems: list[dict] = []
 
-    def add(node: Node, attribute: str | None, message: str) -> None:
-        problems.append({"code": "dashboard-script", "offset": node.offset, "tag": node.tag, "attribute": attribute, "message": message})
+    def add(node: Node, attribute: str | None, message: str, offset: int | None = None) -> None:
+        problems.append({"code": "dashboard-script", "offset": node.offset if offset is None else offset, "tag": node.tag, "attribute": attribute, "message": message})
 
-    nodes = list(elements(root))
-    scripts = [node for node in nodes if _is_script(node)]
+    scripts = [node for node in elements(root) if _is_script(node)]
     for node in scripts[1:]:
         add(node, None, f'Two <script type="{SCRIPT_TYPE}">: one per page. Join them in one script.')
     for node in scripts[:1]:
         if "src" in node.attrs:
             add(node, "src", f'<script type="{SCRIPT_TYPE}"> has no src: its code is written in the page.')
-        for name in _words(node.attrs.get("reads")):
-            target = next((one for one in nodes if one.attrs.get("id") == name), None)
-            if target is None:
-                add(node, "reads", f'reads="{node.attrs["reads"]}": no component has id="{name}".')
-            elif not has_answer(target.tag, manifest):
-                add(node, "reads", f'reads="{node.attrs["reads"]}": {component_name(target)} has no answer of its own to read: name a chart, a table or a key figure.')
-    for node in nodes:
-        if "from" in node.attrs and is_data(node.tag, manifest):
-            add(node, "from", f'from="{node.attrs["from"]}" on {component_name(node)}: only a component the dashboard script adds reuses the answer of another. Here, write its own query.')
+        code = "".join(child.text or "" for child in node.children)
+        start = node.children[0].offset if node.children else node.offset
+        for names, use, on_document, why in _MEMBERS:
+            before = r"\bdocument\s*" if on_document else ""
+            for match in re.finditer(before + r"\.\s*(" + names + ")" + _AFTER[use], code, re.ASCII):
+                name = f"{'document' if on_document else ''}.{match[1]}{'()' if use == 'call' else ''}"
+                add(node, None, f"{name} is not available in a dashboard script: {why}.", start + match.start())
     return problems
 
 

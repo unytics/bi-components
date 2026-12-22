@@ -13,7 +13,7 @@ import { readBundle } from '../src/bundle.js';
 
 export class UsageError extends Error {}
 
-export const USAGE = `Usage: bi-components render plan <file.html | -> [--today YYYY-MM-DD] [--timezone zone] [--output id|kind ...]
+export const USAGE = `Usage: bi-components render plan <file.html | -> [--today YYYY-MM-DD] [--timezone zone] [--output id|kind ...] [--answers answers.json]
        bi-components render <file.html | -> --answers answers.json [options]
        bi-components render --stdin
 
@@ -24,6 +24,8 @@ Renders the outputs a document declares (<output-email>, <output-teams>, <output
 2. The host runs plan.queries with its own engine and credentials, and writes the answers file
    ({ "contract": 2, "computed_at", "as_of", "answers": { key: { "columns", "rows", "meta" } }, "errors": { key: { "message" } } }).
    A file of another contract, or of none, is refused: write it with the version of BI Components that renders it.
+   When plan.complete is false, a <script type="dashboard"> asks more: run "plan" again with --answers and the file
+   so far, and add the answers of the queries it gives, until it is true.
 3. Without "plan", the outputs are written: email.eml, email.html, teams.json, teams.message.json, slack.json,
    google_chat.json, <file-name>.xlsx, <file-name>.png, report.json.
 
@@ -31,7 +33,7 @@ Options:
   --today YYYY-MM-DD     The day the periods are computed from (plan: today in --timezone; render: as_of of the answers)
   --timezone zone        IANA time zone of "today" and of "Data at" (UTC)
   --output id|kind       Only this output (repeat it); all of them by default
-  --answers file.json    The answers of the plan
+  --answers file.json    The answers of the plan (plan: those known so far, for the queries still missing)
   --link https://...     The address of "Open the dashboard" (wins over the link attribute)
   --link-host host       Links only to this host (repeat it)
   --allow-errors         Render an output whose queries failed, with "Not available" in their place
@@ -53,6 +55,15 @@ function readText(file) {
   }
   catch (error) {
     throw new UsageError(`Cannot read ${file === '-' ? 'the standard input' : file}: ${error.message}`);
+  }
+}
+
+function readAnswers(file) {
+  try {
+    return JSON.parse(readText(file));
+  }
+  catch (error) {
+    throw error instanceof UsageError ? error : new UsageError(`${file} is not JSON: ${error.message}`);
   }
 }
 
@@ -141,19 +152,13 @@ export async function renderCommand(args) {
   let result;
   try {
     if (planning) {
-      process.stdout.write(`${JSON.stringify(planOutputs(html, common), null, 2)}\n`);
+      process.stdout.write(`${JSON.stringify(await planOutputs(html, { ...common, answers: options.answers ? readAnswers(options.answers) : null }), null, 2)}\n`);
       return 0;
     }
     if (!options.answers) {
       throw new UsageError('--answers answers.json: the answers of the plan (bi-components render plan)');
     }
-    let answers;
-    try {
-      answers = JSON.parse(readText(options.answers));
-    }
-    catch (error) {
-      throw error instanceof UsageError ? error : new UsageError(`${options.answers} is not JSON: ${error.message}`);
-    }
+    const answers = readAnswers(options.answers);
     const renderOptions = { ...common, link: options.link, linkHosts: options.linkHosts.length ? options.linkHosts : null, allowErrors: options.allowErrors };
     if (options.json) {
       const out = await handleRequest({ command: 'render', html, answers, options: renderOptions });

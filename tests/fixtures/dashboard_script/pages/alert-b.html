@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monthly sales</title>
+<script src="bi-components.js"></script>
+</head>
+<body>
+<div id="alert"></div>
+
+<main>
+<h1>Monthly sales</h1>
+<p id="change"></p>
+<line-chart id="trend" measure="revenue" by="month" title="Revenue by month"></line-chart>
+</main>
+<output-email id="mail" subject="Monthly sales"></output-email>
+
+<script type="dashboard">
+const rows = (await dashboard.query({ measures: ['revenue'], dimensions: ['month'] })).rows
+  .sort((a, b) => (a.month < b.month ? -1 : a.month > b.month ? 1 : 0));
+const last = rows[rows.length - 1];
+const before = rows[rows.length - 2];
+
+const change = (last.revenue - before.revenue) / before.revenue;
+const direction = change >= 0 ? 'up' : 'down';
+document.getElementById('change').textContent =
+  'Revenue in ' + last.month + ' is ' + direction + ' ' + dashboard.format(Math.abs(change), 'pct') +
+  ' from ' + before.month + '.';
+
+if (last.revenue < 100) {
+  let body = '';
+  for (const r of rows) {
+    body += '<tr><td>' + dashboard.escape(r.month) + '</td><td>' + dashboard.format(r.revenue, 'eur') + '</td></tr>';
+  }
+  document.getElementById('alert').innerHTML =
+    '<div class="alert" role="alert"><p>Revenue for ' + dashboard.escape(last.month) + ' is below 100.</p>' +
+    '<table><thead><tr><th>Month</th><th>Revenue</th></tr></thead><tbody>' + body + '</tbody></table></div>';
+  document.getElementById('mail').setAttribute('subject', 'Alert: Monthly sales');
+}
+</script>
+</body>
+</html>

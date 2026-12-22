@@ -30,11 +30,13 @@ In a page, `<source-api>` installs `http-api.js` and `<source-table>` DuckDB-WAS
 
 ## `window.dashboard`
 
-The same members in every setup. See [Custom charts and scripts](../guides/custom-charts.md) for how to use them.
+The same members in every setup. See [Custom charts and scripts](../guides/custom-charts.md) for how to use them. A [`<script type="dashboard">`](outputs.md#dashboard-script), which the outputs run too, has `query`, `format`, `escape`, `labelOf`, `formatOf`, the `get` of `filters` and `variables`.
 
 | Member | Description |
 |---|---|
 | `query(specOrName, { timeoutMs = 30000 })` | Returns `Promise<{ contract, columns, rows, meta }>`, the [answer of the contract](query-contract.md#the-answer), refused with a message when it does not follow it (no `columns`, a name of the query without its column). Takes a [query](query-contract.md#from-a-tag-to-a-query) object, or the name (string) of a named query: a `<source-view>` of a static page, or a query your server or Host defines (`'region_profile'` is short for `{ mode: 'named', name: 'region_profile' }`). When `filters` / `date_range` are omitted, the current selection is used. |
+| `format(value, format)` | A value as the components write it, in the language of the page: `dashboard.format(1234, 'eur')`, `'int'`, `'#,##0.0'`; `'pct'` takes a ratio (`0.5` is 50%). |
+| `escape(text)` | A text made safe to write in HTML. |
 | `labelOf(answer, column)` | The displayed name of a column of an answer: its `label`, else its name. `dashboard.labelOf(answer, 'revenue')` → `"Revenue"`. |
 | `formatOf(answer, column)` | The format of a column: its `format`; the column of the period compared with takes the format of its measure, a variation `pct` (a ratio) or the format of its measure (absolute). `null` when none is said. |
 | `filters.get(dimension)` / `filters.getAll()` | Current selection: `string`, `string[]` or `undefined`. |

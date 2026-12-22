@@ -7311,14 +7311,14 @@
   },
   {
    "name": "a dashboard script",
-   "html": "<h1 id=\"head\">Sales</h1>\n<bar-chart id=\"sales\" measure=\"revenue\" by=\"country\"></bar-chart>\n<script type=\"dashboard\" reads=\"sales\">document.getElementById('head').textContent = dashboard.rows('sales').length</script>\n<output-email></output-email>",
+   "html": "<h1 id=\"head\">Sales</h1>\n<bar-chart id=\"sales\" measure=\"revenue\" by=\"country\"></bar-chart>\n<script type=\"dashboard\">const { rows } = await dashboard.query({ measures: ['revenue'] });\ndocument.getElementById('head').textContent = rows.length; row.click = 1; a.b.focus; document.writes; x.onclick === 1</script>\n<output-email></output-email>",
    "options": {},
    "errors": [],
    "warnings": []
   },
   {
    "name": "two dashboard scripts",
-   "html": "<bar-chart id=\"sales\" measure=\"revenue\" by=\"country\"></bar-chart>\n<script type=\"dashboard\" reads=\"sales\">document.title = ''</script>\n<script type=\"dashboard\" reads=\"sales\">document.title = ''</script>",
+   "html": "<bar-chart id=\"sales\" measure=\"revenue\" by=\"country\"></bar-chart>\n<script type=\"dashboard\">document.title = ''</script>\n<script type=\"dashboard\">document.title = ''</script>",
    "options": {},
    "errors": [
     {
@@ -7331,8 +7331,8 @@
    "warnings": []
   },
   {
-   "name": "a dashboard script that reads what has no answer",
-   "html": "<h1 id=\"head\">Sales</h1><bar-chart-grid id=\"grid\" measure=\"revenue\" dimensions=\"country, region\"></bar-chart-grid>\n<script type=\"dashboard\" src=\"a.js\" reads=\"nope, head grid\"></script>",
+   "name": "a dashboard script and what it is refused",
+   "html": "<p id=\"a\">é</p><bi-markdown>x</bi-markdown>\n<script type=\"dashboard\" src=\"a.js\">\nconst e = document.getElementById('a');\ne.addEventListener('click', () => {}); e\n  .click();\ne.onclick = null;\n(1.5).toLocaleString('fr'); new Date().toLocaleDateString(); ['b'].sort((a, b) => a.localeCompare(b));\ne.getBoundingClientRect(); e?.offsetWidth + 1; document.write('x'); document . cookie;\n</script>",
    "options": {},
    "errors": [
     {
@@ -7344,47 +7344,63 @@
     },
     {
      "code": "dashboard-script",
-     "line": 2,
+     "line": 4,
      "tag": "script",
-     "attribute": "reads",
-     "message": "reads=\"nope, head grid\": no component has id=\"nope\"."
+     "message": ".addEventListener() is not available in a dashboard script: it runs from top to bottom, again each time the selection changes: write the code directly."
     },
     {
      "code": "dashboard-script",
-     "line": 2,
+     "line": 5,
      "tag": "script",
-     "attribute": "reads",
-     "message": "reads=\"nope, head grid\": <h1 id=\"head\"> has no answer of its own to read: name a chart, a table or a key figure."
+     "message": ".click() is not available in a dashboard script: it runs from top to bottom, again each time the selection changes: write the code directly."
     },
     {
      "code": "dashboard-script",
-     "line": 2,
+     "line": 6,
      "tag": "script",
-     "attribute": "reads",
-     "message": "reads=\"nope, head grid\": <bar-chart-grid id=\"grid\"> has no answer of its own to read: name a chart, a table or a key figure."
-    }
-   ],
-   "warnings": [
-    {
-     "code": "unknown-attribute",
-     "line": 1,
-     "tag": "bar-chart-grid",
-     "attribute": "dimensions",
-     "message": "<bar-chart-grid> has no \"dimensions\" attribute: it is ignored. Did you mean \"by\"?"
-    }
-   ]
-  },
-  {
-   "name": "from in the page",
-   "html": "<bar-chart from=\"sales\" measure=\"revenue\" by=\"country\"></bar-chart>\n<p from=\"x\">Text</p>",
-   "options": {},
-   "errors": [
+     "message": ".onclick is not available in a dashboard script: it runs from top to bottom, again each time the selection changes: write the code directly."
+    },
     {
      "code": "dashboard-script",
-     "line": 1,
-     "tag": "bar-chart",
-     "attribute": "from",
-     "message": "from=\"sales\" on <bar-chart>: only a component the dashboard script adds reuses the answer of another. Here, write its own query."
+     "line": 7,
+     "tag": "script",
+     "message": ".toLocaleString() is not available in a dashboard script: write a value with dashboard.format(value, 'eur')."
+    },
+    {
+     "code": "dashboard-script",
+     "line": 7,
+     "tag": "script",
+     "message": ".toLocaleDateString() is not available in a dashboard script: write a value with dashboard.format(value, 'eur')."
+    },
+    {
+     "code": "dashboard-script",
+     "line": 7,
+     "tag": "script",
+     "message": ".localeCompare() is not available in a dashboard script: compare with <: (a < b ? -1 : 1)."
+    },
+    {
+     "code": "dashboard-script",
+     "line": 8,
+     "tag": "script",
+     "message": ".getBoundingClientRect() is not available in a dashboard script: the outputs have no screen: style the page with CSS."
+    },
+    {
+     "code": "dashboard-script",
+     "line": 8,
+     "tag": "script",
+     "message": ".offsetWidth is not available in a dashboard script: the outputs have no screen: style the page with CSS."
+    },
+    {
+     "code": "dashboard-script",
+     "line": 8,
+     "tag": "script",
+     "message": "document.write is not available in a dashboard script: add it with document.body.insertAdjacentHTML('beforeend', html)."
+    },
+    {
+     "code": "dashboard-script",
+     "line": 8,
+     "tag": "script",
+     "message": "document.cookie is not available in a dashboard script: it reads the page and the figures only."
     }
    ],
    "warnings": []

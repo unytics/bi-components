@@ -480,7 +480,7 @@ test('outputs send ordinary queries: nothing to add to the conformance suite', a
   const answersSchema = JSON.parse(readFileSync(new URL('../schema/answers.schema.json', import.meta.url), 'utf8'));
   for (const name of ['weekly', 'every']) {
     const html = readFileSync(new URL(`fixtures/outputs/${name}.html`, import.meta.url), 'utf8');
-    const plan = planOutputs(html, { today: '2026-12-01' });
+    const plan = await planOutputs(html, { today: '2026-12-01' });
     assert.ok(plan.queries.length > 0, name);
     for (const { spec } of plan.queries) {
       assert.ok(validator('query')(spec), `${name}: ${JSON.stringify(spec)}`);

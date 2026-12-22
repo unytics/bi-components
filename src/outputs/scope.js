@@ -26,7 +26,7 @@ const inlineDefinition = ({ tag, manifest, query }) => ({
 const bundleDefinition = (tag, entry, component) => ({
   tag, type: component.type, builtin: false,
   manifest: { kind: entry.kind, attributes: {}, requires: [] },
-  query: { multi: true, check: component.check, none: component.asks === false },
+  query: { multi: true, check: component.check },
   outputs: { verdicts: component.verdicts, shape: component.shape, block: component.block ?? undefined, problems: component.problems },
 });
 

@@ -57,11 +57,74 @@ Simplified, and how:
 - **A list of entities**: a `<data-table by="customer, city" limit="20">` without a measure gives its rows in the email and in Teams, as on the page.
 - **Every card**: a `<data-table>` with `breakdown-by` is flattened (the breakdown becomes a column), subtotals are left out; a key figure loses its sparkline.
 
-Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), `<url-state>`, the sources, scripts.
+Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), `<url-state>`, the sources, ordinary scripts. A `<script type="dashboard">` is [run for every output](#dashboard-script).
 
 A component of your own says what each channel does with it in `outputs` of its [definition](define.md#outputs): without it, a chart is an image of its option in the email and a PNG, and a table of its data in a message. A render on a server draws it once given its module (`--components`, `components=[...]` in Python); one a dashboard defines in its own `<script>` is a table of its data. See [Add your own components](../guides/own-components.md).
 
 A `<histogram-chart table="...">` needs `bin-width`, and a `<bar-chart-grid>` needs `by`, in any output: a static output asks its queries once.
+
+## The dashboard script { #dashboard-script }
+
+One `<script type="dashboard">` per page, run by the dashboard and by every output: [the example of the guide](../guides/outputs.md#dashboard-script). It is the body of an `async` function: `await` works at its top level. An error of the script fails the render, with its line; in the dashboard, it is shown at the top of the page, left as it was written.
+
+| It has | |
+|---|---|
+| `dashboard` | `query(spec)`: any [query](query-contract.md#from-a-tag-to-a-query), with the selection of the page when `filters` or `date_range` is omitted, answered `{ contract, columns, rows, meta }`. `format(value, format)`, `escape(text)`, `labelOf(answer, column)`, `formatOf(answer, column)`, `filters.get`, `getAll`, `getDateRange`, `getOptions`, `getView`, and `variables`. The members of [`window.dashboard`](window-dashboard.md#windowdashboard), read only. |
+| `document` | The page as it was written, before any script: read it, write texts and HTML, set attributes (`subject` and `title` of an output included), add, move and remove elements. An element removed or hidden (`hidden`, `display: none`) is in no output. A chart, a table or a key figure it adds asks its own query. |
+| `window` | `window.document` and `window.dashboard`, nothing else. |
+| JavaScript | The whole language. `new Date()` and `Date.now()` give the day of the render at 00:00 UTC, and local times are UTC, whatever the machine; `Math.random()` gives the same sequence all day. The dashboard and the outputs then write the same page. |
+
+Ask together the queries that do not depend on one another: `await Promise.all([dashboard.query(...), dashboard.query(...)])`. A value of the data written in HTML, in a text or in an attribute, goes through `dashboard.escape`; `textContent` and `setAttribute` need nothing.
+
+A query the engine refuses throws its message at the `await`: `try { ... } catch (error) { ... }` around it, or it fails the script. On a server the message is the one of the [answers file](#the-answers-file), "Query failed" with the Python engine.
+
+| Limit | |
+|---|---|
+| 5 rounds of queries | Those asked together, with `Promise.all`, are one round. |
+| 20 different queries asked by the script | The same query asked twice counts once, and is answered once. |
+| 20 charts, tables and key figures added | |
+| 1 second on a server | In a browser, a loop that never ends blocks the dashboard. |
+
+Refused, each with a message that says what to write instead (most are found by the validator, `dashboard-script`):
+
+- the network, timers, events (`addEventListener`, `onclick`), the size of the screen, storage, the address;
+- a [named query](query-contract.md#from-a-tag-to-a-query), `dashboard.sql`, `subscribe`, a change of filter;
+- `Intl`, `toLocaleString`, `localeCompare` and the like, which depend on the machine: `dashboard.format(value, 'eur')`, `a < b`;
+- adding a script of any type, an `<iframe>`, a style sheet, an `on...` attribute, a `javascript:` address, a filter, a source or an output;
+- changing the query of a filter or a source, and removing an output.
+
+It runs again from the top each time the selection changes. The page stays as it is until the new result is ready, and then changes only where the result differs: a chart that did not change stays drawn, a field keeps its focus, and what an ordinary script wrote since is kept. A run made obsolete by another change of filter is dropped.
+
+### A component on one value { #dashboard-script-value }
+
+No attribute of a component filters on a value by itself. Declare a parameter in your engine, here in the [file of measures](measures-file.md), and write it on the component: `param-only-country="${dashboard.escape(row.country)}"`. The engine gives the value to the database as a query parameter, never as SQL. In a sandboxed dashboard, [`sanitizeParams`](query-contract.md#your-own-parameters) must accept it. Do not write a value in `where` or in a `measure`: those are SQL.
+
+``` yaml
+params:
+  only_country:
+    type: string
+    where: country = {value}
+```
+
+A query of the script needs no parameter: `dashboard.query({ measures: ['revenue'], filters: { ...dashboard.filters.getAll(), country: row.country } })`.
+
+### If your server runs the queries itself { #dashboard-script-plans }
+
+A page with a script takes several plans: the script is run from its start with the answers known, and the plan gives the queries still missing, until `complete` is true. `Artifact.render`, the schedules and the tabs of the outputs do it for you.
+
+```js
+const answers = { contract: 2, as_of: today, computed_at: new Date().toISOString(), answers: {}, errors: {} };
+let plan;
+do {
+  plan = await planOutputs(html, { today, answers });
+  for (const { key, spec } of plan.queries) {
+    answers.answers[key] = await engine.query(spec);   // with the rights of whoever the output is for
+  }
+} while (!plan.complete);
+const { files } = await renderOutputs(html, answers);
+```
+
+In Node, the script needs `quickjs-emscripten-core` and `@jitl/quickjs-wasmfile-release-sync`, optional dependencies npm installs with the package; the Python package has them.
 
 ## The validator
 
@@ -122,6 +185,7 @@ A `<histogram-chart table="...">` needs `bin-width`, and a `<bar-chart-grid>` ne
 # 1. The queries, with the filters frozen at their defaults
 bi-components render plan page.html --today 2026-12-14 --timezone Europe/Paris > plan.json
 # 2. Your engine answers plan.queries, with your credentials, into answers.json (below)
+#    While plan.complete is false (a dashboard script): the same command with --answers answers.json, and answer the rest
 # 3. The outputs
 bi-components render page.html --answers answers.json --link https://example.com/dashboards/sales --out outputs/
 ```
@@ -153,7 +217,7 @@ The frozen block of a dashboard: the answer of each query by its key. JSON Schem
 ```js
 import { planOutputs, renderOutputs } from 'bi-components/render';
 
-const plan = planOutputs(html, { today: '2026-12-14', timezone: 'Europe/Paris' });
+const plan = await planOutputs(html, { today: '2026-12-14', timezone: 'Europe/Paris' });
 // ... your engine answers plan.queries, into answers
 const { ok, files, report, results } = await renderOutputs(html, answers, { link: 'https://example.com/dashboards/sales' });
 ```
@@ -162,9 +226,9 @@ Charts as images need `echarts` and `@resvg/resvg-wasm`, optional dependencies o
 
 | Export | |
 |---|---|
-| `planOutputs(html, { today, timezone, outputs })` | The plan: `{ as_of, today, timezone, state, selection, queries: [{ key, spec, components }], outputs }`. |
+| `planOutputs(html, { today, timezone, outputs, answers })` | Resolves to the plan: `{ as_of, today, timezone, state, selection, complete, queries: [{ key, spec, components }], outputs }`. `answers`: the answers file so far; `queries` are those it does not have. `complete` is false while a [dashboard script](#dashboard-script) asks more: plan again with the answers. |
 | `renderOutputs(html, answers, { today, timezone, outputs, link, linkHosts, allowErrors, lang, now })` | Resolves to `{ ok, files, report, results }`. `files`: `[{ name, type, bytes }]`. `results`: each output by name, as data (the card, the HTML of the email and its images). |
-| `checkAnswersFile(answers)` | Throws a `TypeError` for an answers file of another contract, or without one. `renderOutputs` calls it first. |
+| `checkAnswersFile(answers)` | Throws a `TypeError` for an answers file of another contract, or without one. `planOutputs` and `renderOutputs` call it first. |
 | `checkOutputs(root)` | The problems of the output tags of a tree, as the [validator](#the-validator) reports them. |
 | `parseTree(html)` | The tree the outputs read: `{ tag, attrs, children, offset }`, without a DOM. |
 | `toEml(email, { date })` | The bytes of an `.eml` from the email of `results`. |
@@ -187,4 +251,4 @@ A value of the data, a label or a title becomes inert text in every channel; eac
 - **Google Chat**: `<`, `>` and `&` escaped (its format is a few HTML tags); no `<users/...>` mention can be formed.
 - **Links**: `link` and `--link` must be https; `--link-host` limits them to your hosts.
 
-Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. The host delivers, with its own credentials (SMTP or Microsoft Graph, a Slack bot token, a Teams workflow, a Google Chat webhook). The queries of a render are those of the dashboard with its default filters, asked once, by the host, with the rights of whoever the output is for (`rights` in Python, `restrictFilters` in JavaScript).
+Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. The host delivers, with its own credentials (SMTP or Microsoft Graph, a Slack bot token, a Teams workflow, a Google Chat webhook). The queries of a render are those of the dashboard with its default filters, and those of its [dashboard script](#dashboard-script), asked once, by the host, with the rights of whoever the output is for (`rights` in Python, `restrictFilters` in JavaScript).

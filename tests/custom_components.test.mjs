@@ -70,8 +70,8 @@ test('custom components: the validator accepts the example pages and reports wha
   ]);
 });
 
-test('custom components: the queries they ask, in the plan of the outputs', () => {
-  const plan = planOutputs(`
+test('custom components: the queries they ask, in the plan of the outputs', async () => {
+  const plan = await planOutputs(`
     <my-beeswarm id="s" measure="revenue" by="country" time="week"></my-beeswarm>
     <my-bubble-map id="b" measure="revenue" by="city" lat="lat" lon="lon"></my-bubble-map>
     <output-email include="#s, #b"></output-email>`, { today: '2026-12-01' });
@@ -96,7 +96,7 @@ test('custom components: what the outputs do with each', async () => {
     <output-slack include="#map, #bubbles, #targets, #tiles"></output-slack>
     <output-email include="#map, #bubbles, #swarm, #targets, #tiles"></output-email>
     <output-png include="#map"></output-png>`;
-  const rendered = await renderOutputs(html, answersOf(planOutputs(html, { today: '2026-12-01' })), { now: '2026-12-01T07:00:00Z' });
+  const rendered = await renderOutputs(html, answersOf(await planOutputs(html, { today: '2026-12-01' })), { now: '2026-12-01T07:00:00Z' });
   const file = (name) => rendered.files.find((one) => one.name === name);
   // Slack: a table of the map (an echarts definition without outputs.block) and of the bubbles and the tile map, bars
   // of the targets (outputs.block: Slack draws them)
@@ -149,7 +149,7 @@ test('the choropleth of type echarts is an image of its option, its map register
 
 test('outputs: a definition of kind table is written, as <leaderboard-table>', async () => {
   const html = '<leaderboard-table id="l" measure="revenue" by="country"></leaderboard-table><output-slack include="#l"></output-slack>';
-  const rendered = await renderOutputs(html, answersOf(planOutputs(html, { today: '2026-12-01' })), { now: '2026-12-01T07:00:00Z' });
+  const rendered = await renderOutputs(html, answersOf(await planOutputs(html, { today: '2026-12-01' })), { now: '2026-12-01T07:00:00Z' });
   const slack = JSON.parse(new TextDecoder().decode(rendered.files.find((one) => one.name === 'slack.json').bytes));
   assert.ok(slack.blocks.some((block) => block.type === 'data_visualization'));
 });

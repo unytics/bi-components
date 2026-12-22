@@ -264,7 +264,7 @@ export function checkOutputs(root, { bundle = null, defined = null } = {}) {
       if (kind === 'slack' && isSlackChart(node)) {
         slackCharts += 1;
         // One the dashboard script added is drawn as a table (slack.js): `include` cannot name it before it exists
-        if (slackCharts > LIMITS.slackCharts && node.answer) {
+        if (slackCharts > LIMITS.slackCharts && node.added) {
           add('warning', 'output-limit', node, `${componentName(node)}: Slack shows ${LIMITS.slackCharts} charts per message: this one is a table there.`, { output: name });
         }
         else if (slackCharts > LIMITS.slackCharts) {

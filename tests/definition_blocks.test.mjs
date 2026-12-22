@@ -66,7 +66,7 @@ test('definition blocks: the outputs made on a server draw a table of their data
 <my-bars id="bars" measure="revenue" by="country"></my-bars>
 <output-email include="#bars"></output-email>
 <output-png include="#bars"></output-png>`;
-  const plan = planOutputs(html, { today: '2026-12-14' });
+  const plan = await planOutputs(html, { today: '2026-12-14' });
   assert.deepEqual(plan.queries.map((query) => [query.spec.measures, query.spec.dimensions]), [[['revenue'], ['country']]]);
   const problems = checkOutputs(parseTree(html));
   assert.deepEqual(problems.map((problem) => `${problem.level} ${problem.code} ${problem.message}`), [

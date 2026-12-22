@@ -5,6 +5,7 @@ import { parentPort, workerData } from 'node:worker_threads';
 import { newQuickJSWASMModuleFromVariant, newVariant, shouldInterruptAfterDeadline } from 'quickjs-emscripten-core';
 import { formatValue } from '../format.js';
 import { SOURCE_NAME, failure, tooLong, wrap } from '../dashboard_script.js';
+import { replay } from './dashboard_script_replay.js';
 
 const MEMORY = 96e6;
 const STACK = 512 * 1024;
@@ -16,8 +17,8 @@ async function open(variant, wasm) {
   const QuickJS = await newQuickJSWASMModuleFromVariant(wasm ? newVariant(variant, { wasmBinary: wasm }) : variant);
   const text = JSON.stringify(input);
   const runtime = QuickJS.newRuntime();
-  // (the page and the rows are copied several times: the text, the values, the document, those the script makes)
-  runtime.setMemoryLimit(MEMORY + text.length * 24);
+  // (the page is copied several times: the text, the document, those the script makes; and the rows)
+  runtime.setMemoryLimit(MEMORY + (text.length + JSON.stringify(workerData.answers).length) * 24);
   runtime.setMaxStackSize(STACK);
   const vm = runtime.newContext();
   const take = (result, ms = null) => {
@@ -38,20 +39,40 @@ async function open(variant, wasm) {
     }
   });
   const given = take(vm.evalCode(`(${text.replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')})`));
-  return ({ code, ms }) => {
+  return ({ code, ms, answers, errors }) => {
     runtime.setInterruptHandler(shouldInterruptAfterDeadline(Date.now() + ms));
     const script = take(vm.evalCode(wrap(code), SOURCE_NAME), ms);
-    return vm.getString(take(vm.callFunction(vm.getProp(vm.global, 'runDashboardScript'), vm.undefined, script, given, format), ms));
+    const run = take(vm.callFunction(vm.getProp(vm.global, 'openDashboardScript'), vm.undefined, script, given, format), ms);
+    const call = (name, ...args) => vm.dump(take(vm.callFunction(vm.getProp(run, name), run, ...args.map((arg) => vm.newString(arg))), ms));
+    const { asked, respond } = replay({ answers, errors, state: input.state });
+    for (;;) {
+      const jobs = runtime.executePendingJobs();
+      if (jobs.error) {
+        take(jobs, ms);
+      }
+      const { done, error } = JSON.parse(call('state'));
+      if (error) {
+        throw error.message === 'interrupted' ? tooLong(ms) : failure(error);
+      }
+      if (done) {
+        return { asked: asked(), html: call('html') };
+      }
+      const { missing, results } = respond(JSON.parse(call('take')));
+      if (missing) {
+        return { asked: asked(), missing };
+      }
+      call('answer', JSON.stringify(results));
+    }
   };
 }
 
-// The thread answers 'ready' once the engine and the document are loaded (the deadline runs from there), then { html } or
+// The thread answers 'ready' once the engine and the document are loaded (the deadline runs from there), then { result } or
 // { error }. Nothing is freed: the thread ends with the script. wasm: the engine, when it is not read from node_modules
 export async function serve(variant, wasm = null) {
   try {
     const run = await open(variant, wasm);
     parentPort.postMessage('ready');
-    parentPort.postMessage({ html: run(workerData) });
+    parentPort.postMessage({ result: run(workerData) });
   }
   catch (error) {
     parentPort.postMessage({ error: error.name === 'DashboardScriptError' ? error.message : failure(error).message });

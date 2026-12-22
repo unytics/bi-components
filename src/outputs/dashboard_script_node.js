@@ -13,13 +13,14 @@ const START_MS = 15000;
 // The document of the script (linkedom), bundled by scripts/build.mjs
 const LIBRARY = new URL('../../dist/dashboard-script-vm.js', import.meta.url);
 
-// (code, { html, day, lang, reads, ids, answers, state }) -> the HTML it leaves; throws a DashboardScriptError
+// (code, { html, day, lang, state, answers, errors }) -> { asked, html } with the answers it needs, else { asked, missing }: the
+// queries to answer, [{ key, spec }], before it is run again from the start. Throws a DashboardScriptError
 export async function runDashboardScript(code, input, { ms = SCRIPT_MS } = {}) {
   const { Worker } = await import('node:worker_threads');
   const bundled = globalThis.__BIC_RENDER_ASSETS__?.dashboardScript;
-  const { lang, ...given } = input;
+  const { lang, answers, errors, ...given } = input;
   const library = globalThis.__BIC_RENDER_ASSETS__?.dashboardScriptVm ?? await readFile(LIBRARY, 'utf8');
-  const options = { workerData: { library, code, input: given, lang, ms }, env: {}, resourceLimits: { maxOldGenerationSizeMb: 512 } };
+  const options = { workerData: { library, code, input: given, answers, errors, lang, ms }, env: {}, resourceLimits: { maxOldGenerationSizeMb: 512 } };
   const worker = bundled ? new Worker(bundled, { ...options, eval: true }) : new Worker(new URL('./dashboard_script_worker.js', import.meta.url), options);
   let timer;
   try {
@@ -37,7 +38,7 @@ export async function runDashboardScript(code, input, { ms = SCRIPT_MS } = {}) {
           reject(new DashboardScriptError(message.error));
         }
         else {
-          resolve(message.html);
+          resolve(message.result);
         }
       });
       worker.on('error', (error) => reject(error.code === 'ERR_MODULE_NOT_FOUND'

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cities against target</title>
+</head>
+<body>
+  <div id="report">
+    <h1>Cities against target</h1>
+    <data-table id="cities" measure="revenue, target" by="city"></data-table>
+    <div id="ranking"></div>
+  </div>
+  <div id="all-reached"></div>
+
+  <output-email id="mail" subject="Cities against target"></output-email>
+
+  <script type="dashboard">
+    const rows = (await dashboard.query({ measures: ['revenue', 'target'], dimensions: ['city'] })).rows;
+    const under = rows
+      .filter(row => row.revenue < row.target)
+      .map(row => ({ ...row, gap: row.target - row.revenue }))
+      .sort((a, b) => b.gap - a.gap);
+
+    if (rows.length > 0 && under.length === 0) {
+      document.getElementById('report').remove();
+      document.getElementById('all-reached').innerHTML = '<p>All targets reached</p>';
+    } else if (under.length > 0) {
+      const ranking = under.slice(0, 3).map((row, index) => `
+        <h3>${index + 1}. ${dashboard.escape(row.city)}</h3>
+        <p><strong>Gap: ${dashboard.format(row.gap, 'eur')}</strong></p>
+        <p>${dashboard.escape(row.city)} made ${dashboard.format(row.revenue, 'eur')} against a target of ${dashboard.format(row.target, 'eur')}.</p>
+      `).join('');
+
+      const lines = under.map(row => `
+        <tr>
+          <td>${dashboard.escape(row.city)}</td>
+          <td align="right">${dashboard.format(row.revenue, 'eur')}</td>
+          <td align="right">${dashboard.format(row.target, 'eur')}</td>
+          <td align="right">${dashboard.format(row.gap, 'eur')}</td>
+        </tr>`).join('');
+
+      const total = key => under.reduce((sum, row) => sum + row[key], 0);
+
+      document.getElementById('ranking').innerHTML = `
+        <h2>Furthest below target</h2>
+        ${ranking}
+        <h2>Cities under target</h2>
+        <table>
+          <thead>
+            <tr><th>City</th><th>Revenue</th><th>Target</th><th>Gap</th></tr>
+          </thead>
+          <tbody>${lines}</tbody>
+          <tfoot>
+            <tr>
+              <th>Total</th>
+              <th align="right">${dashboard.format(total('revenue'), 'eur')}</th>
+              <th align="right">${dashboard.format(total('target'), 'eur')}</th>
+              <th align="right">${dashboard.format(total('gap'), 'eur')}</th>
+            </tr>
+          </tfoot>
+        </table>`;
+    }
+  </script>
+</body>
+</html>

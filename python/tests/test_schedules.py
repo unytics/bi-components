@@ -166,6 +166,20 @@ class RunTest(Base):
         self.assertEqual(len(self.run_it(at("2026-12-23T08:01:00"))), 1)
         self.assertRaises(NotFound, lambda: run_schedule("none", engine(), self.schedules, self.known))
 
+    def test_a_dashboard_script_asks_with_the_rights_of_the_author(self):
+        script = "<h1 id='head'>Sales</h1><script type='dashboard'>const { rows } = await dashboard.query({ measures: ['%s'] }); document.getElementById('head').textContent = 'Total ' + rows.length;</script>"
+        self.saved = ArtifactAccess(self.caller("ana")).save(replace(self.saved, html=script % "revenue" + PAGE))
+        self.plan()
+        [run] = self.run_it()
+        self.assertEqual((run.error, len(self.people["ana"].sent), self.asked), (None, 1, [{"country": ["ana"]}] * len(self.asked)))
+        self.assertEqual(len(self.asked), 2)
+        self.assertIn("Total 1", json.dumps(self.people["ana"].sent[0].payload))
+        # Refused by the engine: nothing is sent
+        self.saved = ArtifactAccess(self.caller("ana")).save(replace(self.saved, html=script % "salary" + PAGE))
+        self.plan()
+        self.assertTrue(all(run.error for run in self.run_it(at("2026-12-23T08:01:00"))))
+        self.assertEqual(len(self.people["ana"].sent), 1)
+
     def test_two_schedulers_at_once_send_once(self):
         kept = self.plan()
         self.schedules.claim(kept.id, "2026-12-22T08:00:00Z")   # the other has it

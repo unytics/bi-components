@@ -78,7 +78,7 @@ The validator, the reference and the outputs read the manifest everywhere:
 | Where | How |
 |---|---|
 | Command line | `bi-components validate page.html --bundle bi-components-acme.manifest.json`, the same for `reference` and `render`. The manifest holds data, not what draws: to draw an image of one of your components (email, PNG), `render` takes its module too, `--components acme-components.mjs`, as `components=[...]` of `Artifact.render` in Python. |
-| JavaScript | `validateDashboard(html, { bundle })`, `componentsReference(bundleManifest(bundle))`, `planOutputs(html, { bundle })` of `bi-components/render`. |
+| JavaScript | `validateDashboard(html, { bundle })`, `componentsReference(bundleManifest(bundle))`, `await planOutputs(html, { bundle })` of `bi-components/render`. |
 | Python | `components=` takes the manifest of a bundle as that of `bi-components manifest`: `Artifact(html).validate(components="bi-components-acme.manifest.json")`, `engine.reference(components=...)`. The apps of a conversation draw with the bundle too: [below](#in-a-conversation). |
 
 A tag of the library the bundle does not hold is an error, `not-in-bundle`: "`<bar-chart>` is not available in this

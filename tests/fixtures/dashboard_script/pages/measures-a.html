@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Countries: revenue, orders and stock</title>
+</head>
+<body>
+  <h1>Countries: revenue, orders and stock</h1>
+
+  <data-table id="countries" measure="revenue, orders, stock" by="country"></data-table>
+
+  <div id="charts"></div>
+  <div id="low-stock"></div>
+
+  <output-email id="mail" subject="Countries: revenue, orders and stock"></output-email>
+
+  <script type="dashboard">
+    const rows = (await dashboard.query({ measures: ['stock'], dimensions: ['country'] })).rows;
+
+    const measures = [
+      { name: 'revenue', label: 'Revenue' },
+      { name: 'orders', label: 'Orders' },
+      { name: 'stock', label: 'Stock' }
+    ];
+
+    const charts = document.getElementById('charts');
+    for (const measure of measures) {
+      const chart = document.createElement('bar-chart');
+      chart.setAttribute('measure', measure.name);
+      chart.setAttribute('by', 'country');
+      chart.setAttribute('title', `${measure.label} by country`);
+      charts.appendChild(chart);
+    }
+
+    const low = rows.filter(row => row.stock !== null && row.stock < 20);
+    if (low.length > 0) {
+      const items = low
+        .map(row => `<li>${dashboard.escape(row.country)}: ${dashboard.format(row.stock, 'integer')} in stock</li>`)
+        .join('');
+      document.getElementById('low-stock').innerHTML = `
+        <section>
+          <h2>Low stock</h2>
+          <ul>${items}</ul>
+        </section>`;
+    }
+  </script>
+</body>
+</html>

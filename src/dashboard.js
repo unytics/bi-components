@@ -13,7 +13,7 @@ import { isEmptyCondition } from './query_spec.js';
 import { isStateResult, readState, answerFromState } from './state_results.js';
 import { CONTRACT, showContract } from './capabilities.js';
 import { checkAnswer } from './answer.js';
-import { dashboardReaders } from './dashboard_read.js';
+import { dashboardReaders, wholeQuery } from './dashboard_read.js';
 import { formatValue } from './format.js';
 import { localeOf, msg } from './i18n.js';
 
@@ -117,10 +117,9 @@ export function createDashboard(engine, initialState = {}) {
     });
   }
 
-  // What a script reads: rows, format, escape, labelOf, formatOf (dashboard_read.js, the same for a dashboard script)
+  // What a script reads: format, escape, labelOf, formatOf (dashboard_read.js, the same for a dashboard script)
   const read = dashboardReaders({
     state: () => state,
-    answerOf: (id) => doc?.getElementById(id)?.last_result ?? null,
     formatText: (value, format) => formatValue(value, format, { locale: localeOf(doc?.documentElement) }),
   });
 
@@ -229,18 +228,6 @@ export function createDashboard(engine, initialState = {}) {
     }
   }
 
-  // Custom scripts can omit `filters` / `date_range`: the current global state is used. Every query says the
-  // contract of this library, unless the script names one itself: the engine refuses one it does not answer.
-  function withState(spec) {
-    return {
-      ...spec,
-      contract: Object.hasOwn(spec, 'contract') ? spec.contract : CONTRACT,
-      mode: spec.mode || (spec.table ? 'table' : 'semantic'),
-      filters: spec.filters === undefined ? clone(state.filters) : spec.filters,
-      date_range: spec.date_range === undefined ? clone(state.dateRange) : spec.date_range,
-    };
-  }
-
   // Resolved when the connector knows the initial state (first STATE_SYNC of a Host).
   // Queries wait for it, so that they never run with a stale state.
   const whenReady = Promise.resolve(engine.whenReady);
@@ -282,7 +269,7 @@ export function createDashboard(engine, initialState = {}) {
     whenReady,
     query(specOrQueryId, options = {}) {
       return whenReady.then(() => {
-        const spec = typeof specOrQueryId === 'string' ? specOrQueryId : withState(specOrQueryId);
+        const spec = typeof specOrQueryId === 'string' ? specOrQueryId : wholeQuery(specOrQueryId, state);
         // A result of query_data (table="q_..."): read from its entry of state in the page (state_results.js),
         // never from the engine. Without its entry, the figures were not kept: no query in its place.
         if (spec && spec.mode === 'table' && isStateResult(spec.table)) {
@@ -306,7 +293,6 @@ export function createDashboard(engine, initialState = {}) {
       });
     },
     filters,
-    rows: read.rows,
     format: read.format,
     escape: read.escape,
     labelOf: read.labelOf,

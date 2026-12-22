@@ -184,10 +184,6 @@ export function buildContent(root, output, options) {
 
   // The answer of a query of a component: { columns, rows, meta }, { error }, or null when the answers have none
   const answerOf = (node, role = 'main') => {
-    // A component the dashboard script added: the answer it reuses (dashboard_script.js)
-    if (node.answer) {
-      return role === 'main' ? node.answer : null;
-    }
     const query = componentQueries(node, options.state).find((one) => one.role === role);
     if (!query) {
       return null;

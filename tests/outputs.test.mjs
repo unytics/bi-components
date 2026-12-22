@@ -136,8 +136,8 @@ test('the key of a query: the cases of tests/fixtures/frozen_keys.json, which Py
   assert.notEqual(queryKey({ measures: ['a', 'b'] }), queryKey({ measures: ['b', 'a'] }));
 });
 
-test('the plan: filters frozen at their default, one query once, the outputs that need each', () => {
-  const plan = planOutputs(WEEKLY, { today: '2026-12-01' });
+test('the plan: filters frozen at their default, one query once, the outputs that need each', async () => {
+  const plan = await planOutputs(WEEKLY, { today: '2026-12-01' });
   assert.equal('version' in plan, false);
   assert.ok(plan.queries.every((query) => query.spec.contract === 2), 'every query says its contract');
   assert.equal(plan.as_of, '2026-12-01');
@@ -151,10 +151,10 @@ test('the plan: filters frozen at their default, one query once, the outputs tha
   const teams = plan.outputs.find((one) => one.kind === 'teams');
   assert.ok(teams.queries.every((key) => keys.includes(key)));
   // Only some outputs: fewer queries
-  const slack = planOutputs(WEEKLY, { today: '2026-12-01', outputs: ['slack'] });
+  const slack = await planOutputs(WEEKLY, { today: '2026-12-01', outputs: ['slack'] });
   assert.deepEqual(slack.outputs.map((one) => one.kind), ['slack']);
   assert.ok(slack.queries.length < plan.queries.length);
-  assert.throws(() => planOutputs(WEEKLY, { today: '1 December' }), /today is a day/);
+  await assert.rejects(planOutputs(WEEKLY, { today: '1 December' }), /today is a day/);
 });
 
 test('render: every output of the weekly document, with a report', async () => {
@@ -335,7 +335,7 @@ test('an injection in the data and the titles reaches no channel as markup', asy
 <output-teams include="#countries"></output-teams>
 <output-slack include="#countries"></output-slack>
 <output-google-chat include="#countries"></output-google-chat>`;
-  const plan = planOutputs(html, { today: '2026-12-01' });
+  const plan = await planOutputs(html, { today: '2026-12-01' });
   const evil = ['<script>alert(1)</script>', '<!channel>', '[x](javascript:alert(1))', '<users/all>', '*bold*'];
   const answers = { contract: 2, computed_at: NOW, answers: Object.fromEntries(plan.queries.map((query) => [query.key, { columns: [{ name: 'country' }, { name: 'revenue' }], rows: evil.map((country, index) => ({ country, revenue: 10 - index })), meta: {} }])) };
   const { files } = await renderOutputs(html, answers, { now: NOW, png: async () => ({ bytes: new Uint8Array([137, 80, 78, 71]), width: 600, height: 300, alt: 'chart' }) });
@@ -418,7 +418,7 @@ test('every component in every output: tests/fixtures/outputs/every.html, with t
   const html = read('tests/fixtures/outputs/every.html');
   const answers = JSON.parse(read('tests/fixtures/outputs/every.answers.json'));
   // The answers were recorded for this plan: a change of a query shows here first
-  assert.deepEqual(planOutputs(html, { today: '2026-12-01' }).queries.map((query) => query.key).sort(), Object.keys(answers.answers).sort());
+  assert.deepEqual((await planOutputs(html, { today: '2026-12-01' })).queries.map((query) => query.key).sort(), Object.keys(answers.answers).sort());
   const { ok, files, report } = await renderOutputs(html, answers, { now: NOW });
   assert.equal(ok, true, JSON.stringify(report.messages.filter((one) => one.level === 'error')));
   const out = Object.fromEntries(files.map((one) => [one.name, one]));
@@ -553,7 +553,7 @@ const commentaryAnswers = (plan, values = {}) => ({
 });
 
 test('the note of a comparison (columns[i].note) is in no output: a tooltip of the page, never a text', async () => {
-  const plan = planOutputs(COMMENTARY, { today: '2026-12-01' });
+  const plan = await planOutputs(COMMENTARY, { today: '2026-12-01' });
   const answers = commentaryAnswers(plan);
   for (const answer of Object.values(answers.answers)) {
     answer.columns = answer.columns.map((column) => (column.role ? { ...column, note: 'Comparable days, constant scope' } : column));
@@ -574,7 +574,7 @@ test('the note of a comparison (columns[i].note) is in no output: a tooltip of t
 });
 
 test('commentary: one query per distinct value, the text in every message, the values formatted', async () => {
-  const plan = planOutputs(COMMENTARY, { today: '2026-12-01' });
+  const plan = await planOutputs(COMMENTARY, { today: '2026-12-01' });
   // The card and two values ask the same revenue: one query; orders: one
   assert.equal(plan.queries.length, 2);
   const { ok, files, report } = await renderOutputs(COMMENTARY, commentaryAnswers(plan), { now: NOW, png: async () => ({ bytes: new Uint8Array([137, 80, 78, 71]), width: 600, height: 300, alt: 'chart' }) });
@@ -618,13 +618,13 @@ test('commentary: one query per distinct value, the text in every message, the v
   assert.ok(report.outputs.find((one) => one.kind === 'xlsx').messages.some((one) => one.level === 'warning' && /leaves its text out/.test(one.message)));
 });
 
-test('a <bi-value compare> with table asks the period compared, as a key figure does, and shares its queries', () => {
+test('a <bi-value compare> with table asks the period compared, as a key figure does, and shares its queries', async () => {
   const html = `<source-table name="orders" url="orders.csv" date-column="date"></source-table>
 <period-filter default="last_week"></period-filter>
 <score-card table="orders" measure="sum(revenue)" compare="previous"></score-card>
 <bi-markdown>Revenue: <bi-value table="orders" measure="sum(revenue)" compare="previous"></bi-value></bi-markdown>
 <output-email></output-email>`;
-  const plan = planOutputs(html, { today: '2026-12-01' });
+  const plan = await planOutputs(html, { today: '2026-12-01' });
   assert.equal(plan.queries.length, 2);
   assert.notDeepEqual(plan.queries[0].spec.date_range, plan.queries[1].spec.date_range);
 });
@@ -632,7 +632,7 @@ test('a <bi-value compare> with table asks the period compared, as a key figure 
 test('a chart by a date column is described as a time series: with a null period, and with timestamps', async () => {
   const html = `<line-chart id="daily" measure="revenue" by="day"></line-chart>
 <output-slack include="#daily"></output-slack>`;
-  const plan = planOutputs(html, { today: '2026-12-01' });
+  const plan = await planOutputs(html, { today: '2026-12-01' });
   const described = async (days) => {
     const answers = { contract: 2, computed_at: NOW, answers: Object.fromEntries(plan.queries.map((query) => [query.key, { contract: 2, columns: [{ name: 'day' }, { name: 'revenue' }], rows: days.map((day, index) => ({ day, revenue: 10 + index })), meta: {} }])) };
     const { files } = await renderOutputs(html, answers, { now: NOW, png: async () => ({ bytes: new Uint8Array([137, 80, 78, 71]), width: 600, height: 300, alt: 'chart' }) });
@@ -655,8 +655,8 @@ const COMPARED = `<score-card id="rate" measure="placement_rate" compare="year">
 <output-xlsx id="data" include="#rate, #stores" file-name="rates"></output-xlsx>`;
 
 // The answers of a plan: the columns a query asks, with `describe` for the measure and the roles of a comparison
-const comparedAnswers = (html, measure, describe, values) => {
-  const plan = planOutputs(html, { today: '2026-12-01' });
+const comparedAnswers = async (html, measure, describe, values) => {
+  const plan = await planOutputs(html, { today: '2026-12-01' });
   return {
     contract: 2,
     computed_at: NOW,
@@ -669,7 +669,7 @@ const comparedAnswers = (html, measure, describe, values) => {
 };
 
 test('a rate read in points: the email, Teams and the Excel file show +2.0 pts, as the page does', async () => {
-  const answers = comparedAnswers(COMPARED, 'placement_rate', { label: 'Placement rate', format: 'pct', variation: 'absolute' }, { placement_rate: 0.32, placement_rate_ly: 0.30 });
+  const answers = await comparedAnswers(COMPARED, 'placement_rate', { label: 'Placement rate', format: 'pct', variation: 'absolute' }, { placement_rate: 0.32, placement_rate_ly: 0.30 });
   const { ok, files, report } = await renderOutputs(COMPARED, answers, { now: NOW });
   assert.ok(ok, JSON.stringify(report.messages));
   const out = Object.fromEntries(files.map((one) => [one.name, one]));
@@ -689,7 +689,7 @@ test('a rate read in points: the email, Teams and the Excel file show +2.0 pts, 
 });
 
 test('a column of variation is authoritative: Teams shows its +1.5 %, never the +6.7 % of the previous value', async () => {
-  const answers = comparedAnswers(COMPARED.replaceAll('placement_rate', 'revenue'), 'revenue', { label: 'Revenue', format: 'eur' }, { revenue: 1067, revenue_ly: 1000, revenue_lfl: 0.015 });
+  const answers = await comparedAnswers(COMPARED.replaceAll('placement_rate', 'revenue'), 'revenue', { label: 'Revenue', format: 'eur' }, { revenue: 1067, revenue_ly: 1000, revenue_lfl: 0.015 });
   const { ok, files } = await renderOutputs(COMPARED.replaceAll('placement_rate', 'revenue'), answers, { now: NOW });
   assert.ok(ok);
   for (const name of ['teams.json', 'email.html']) {
@@ -703,7 +703,7 @@ test('a column of variation is authoritative: Teams shows its +1.5 %, never the 
 });
 
 test('an answer without columns, or with the meta of contract 1, is an error of its query, with what to write', async () => {
-  const plan = planOutputs(COMPARED, { today: '2026-12-01' });
+  const plan = await planOutputs(COMPARED, { today: '2026-12-01' });
   const answers = { contract: 2, computed_at: NOW, answers: Object.fromEntries(plan.queries.map((query) => [query.key, { rows: [{ placement_rate: 0.3 }], meta: { formats: { placement_rate: 'pct' } } }])) };
   const { ok, report } = await renderOutputs(COMPARED, answers, { now: NOW });
   assert.equal(ok, false);
@@ -714,7 +714,7 @@ test('a time series names its periods by their grain: the alt text, the head of 
   const html = `<line-chart id="co2" measure="co2" time="month"></line-chart>
 <output-slack include="#co2"></output-slack>
 <output-xlsx include="#co2"></output-xlsx>`;
-  const plan = planOutputs(html, { today: '2026-12-01' });
+  const plan = await planOutputs(html, { today: '2026-12-01' });
   const answersOf = (date) => Object.fromEntries(plan.queries.map((query) => [query.key, { contract: 2, columns: [date, { name: 'co2', label: 'CO2' }], rows: [{ date: '2026-10-01', co2: 3 }, { date: '2026-11-01', co2: 5 }], meta: {} }]));
   const chartOf = (date, lang) => {
     const root = parseTree(html);

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Monthly sales</title>
+</head>
+<body>
+  <div id="alert"></div>
+
+  <h1>Monthly sales</h1>
+  <p id="change"></p>
+
+  <line-chart id="trend" measure="revenue" by="month" title="Revenue by month"></line-chart>
+
+  <output-email id="mail" subject="Monthly sales"></output-email>
+
+  <script type="dashboard">
+    const rows = (await dashboard.query({ measures: ['revenue'], dimensions: ['month'] })).rows.sort((a, b) => (a.month < b.month ? -1 : 1));
+    const last = rows[rows.length - 1];
+    const previous = rows[rows.length - 2];
+
+    if (previous && previous.revenue !== 0) {
+      const change = (last.revenue - previous.revenue) / previous.revenue;
+      let sentence;
+      if (change > 0) {
+        sentence = `Revenue in ${last.month} was up ${dashboard.format(change, 'pct')} from ${previous.month}.`;
+      } else if (change < 0) {
+        sentence = `Revenue in ${last.month} was down ${dashboard.format(-change, 'pct')} from ${previous.month}.`;
+      } else {
+        sentence = `Revenue in ${last.month} was unchanged from ${previous.month}.`;
+      }
+      document.getElementById('change').textContent = sentence;
+    }
+
+    if (last && last.revenue < 100) {
+      const alert = document.getElementById('alert');
+      alert.innerHTML = `
+        <div role="alert" style="border: 2px solid #b91c1c; background: #fef2f2; padding: 12px;">
+          <strong>Alert: revenue in ${dashboard.escape(last.month)} is ${dashboard.format(last.revenue, 'eur')}, below ${dashboard.format(100, 'eur')}.</strong>
+          <data-table measure="revenue" by="month"></data-table>
+        </div>`;
+      document.getElementById('mail').setAttribute('subject', 'Alert: revenue below 100 in ' + last.month);
+    }
+  </script>
+</body>
+</html>

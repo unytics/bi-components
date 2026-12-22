@@ -77,10 +77,10 @@ test('define: the validator checks the new tag as any other, with its own checks
   assert.deepEqual(wrong.warnings.map((warning) => warning.message), ['<acme-gauge> has no "maxx" attribute: it is ignored. Did you mean "max"?']);
 });
 
-test('define: its query is the same in the page and in the plan of the outputs', () => {
+test('define: its query is the same in the page and in the plan of the outputs', async () => {
   const attrs = { measure: 'nps', max: '10' };
   assert.deepEqual(queryOf(definitionOf('acme-gauge'), attrs, {}), queryOf(GAUGE, attrs, {}));
-  const plan = planOutputs('<acme-gauge id="g" measure="nps"></acme-gauge><output-email include="#g"></output-email>', { today: '2026-12-01' });
+  const plan = await planOutputs('<acme-gauge id="g" measure="nps"></acme-gauge><output-email include="#g"></output-email>', { today: '2026-12-01' });
   assert.equal(plan.queries.length, 1);
   assert.deepEqual(plan.queries[0].spec.measures, ['nps']);
   assert.deepEqual(plan.queries[0].components, ['#g']);
@@ -97,7 +97,7 @@ test('define: the outputs draw it with the defaults of its type', async () => {
 <acme-big-number id="b" measure="revenue" format="eur"></acme-big-number>
 <output-slack include="#g, #b"></output-slack>
 <output-png include="#g"></output-png>`;
-  const plan = planOutputs(html, { today: '2026-12-01' });
+  const plan = await planOutputs(html, { today: '2026-12-01' });
   const answers = { contract: 2, computed_at: '2026-12-01T06:00:00Z', as_of: '2026-12-01', answers: {} };
   for (const query of plan.queries) {
     answers.answers[query.key] = query.spec.measures[0] === 'nps'

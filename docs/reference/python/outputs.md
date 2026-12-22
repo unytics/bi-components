@@ -42,6 +42,9 @@ Query(key, spec, components)
 ``` python
 plan = Artifact(html=html).plan(today="2026-12-14", timezone="Europe/Paris")
 answers = plan.answers(engine, rights=rights)   # or plan.answers_from(run), or plan.answers_from_results({key: result}, errors={key: message})
+while not plan.complete:                        # a page with a dashboard script asks more
+    plan = plan.next(answers)
+    answers = plan.answers(engine, rights=rights)
 result = plan.render(answers, link="https://example.com/dashboards/sales")
 smtp.send_message(result.email.to_mime(sender="reports@example.com", to=["team@example.com"]))
 requests.post(teams_workflow_url, json=result.teams.payload)
@@ -53,9 +56,10 @@ requests.post(teams_workflow_url, json=result.teams.payload)
 |---|---|
 | `artifact.plan(*, outputs=None, today=None, timezone=None, components=())` | A `Plan` (the outputs named in `outputs`, or all): `as_of`, `timezone`, `state` (the selection frozen at its defaults), `queries` (each a `Query(key, spec, components)`, the [key](../outputs.md#the-answers-file) of its spec and the ids of the components that ask it), `outputs`. `components`: the modules of [components of your own](../define.md) the renderer loads (`--components`), kept by the plan for its render. |
 | `plan.answers(engine, *, rights, frozen_by=None, computed_at=None)` | The [answers file](../outputs.md#the-answers-file), each query answered by `engine.query(spec, rights=rights)`. `plan.answers_from(run)`: from your function `run(spec) -> {"columns", "rows", "meta"}`, which applies the rights itself; `plan.answers_from_results(results, errors=...)`: from your own results by key, and your own `errors` by key (messages a reader may see). A query that fails is written "Query failed" (what the outputs show); the exception goes to the log (logger `bi_components`). |
+| `plan.complete`, `plan.next(answers)` | A page with a [dashboard script](../outputs.md#dashboard-script) takes several plans: while `complete` is false, `plan = plan.next(answers)` gives the queries that follow, and its `answers` hold every answer so far. |
 | `plan.render(answers, *, outputs=None, link=None, link_hosts=None, allow_errors=False, today=None, timezone=None, lang=None, now=None)` | The `RenderResult`, with the options of [`bi-components render`](../cli.md#render). |
 | `RenderResult` | `ok`, `files` (each a `File(name, type, data)`), `report` (the verdicts of each output), `outputs` and `messages`; `email`, `teams`, `slack`, `google_chat`, the output of that kind or `None`; `file(name)`; `write(folder)` writes every file; `send(deliveries)` sends them ([channels](#channels)). |
-| `artifact.render(engine, *, rights, outputs=None, ...)` | Plan, answer with the engine and `rights`, handed to `engine.query` as they are: those of whoever the output is for, the owner of a scheduled send, each recipient in turn, or the author of a shared artifact (see [Rights](engines.md#rights)), and render. The outputs say "Query failed"; `result.query_errors` gives the host each exception, by query key. `artifact.outputs` lists the outputs a dashboard declares. |
+| `artifact.render(engine, *, rights, outputs=None, ...)` | Plan, answer with the engine and `rights`, handed to `engine.query` as they are: those of whoever the output is for, the owner of a scheduled send, each recipient in turn, or the author of a shared artifact (see [Rights](engines.md#rights)), again for each round of queries of a [dashboard script](../outputs.md#dashboard-script), and render. The outputs say "Query failed"; `result.query_errors` gives the host each exception, by query key. `artifact.outputs` lists the outputs a dashboard declares. |
 | `EmailOutput` | `result.email`: `name`, `subject`, `preheader`, `html`, `text`, `images`, `attachments`, `eml`; `to_mime(sender=, to=, cc=, reply_to=)` (an `email.message.EmailMessage` for `smtplib`), `to_eml(...)` (its bytes, with those addresses), `to_graph_message(to=, cc=, save_to_sent_items=True)` (the JSON of Microsoft Graph `sendMail`). |
 | `CardOutput` | `result.teams`, `slack`, `google_chat`: `name`, `kind`, `card`, `payload` (what to post), `size`; `to_json()`. |
 | `XlsxOutput`, `PngOutput` | `name`, `filename`, `data` (the bytes of the workbook), `sheets`; `name`, `images`. |

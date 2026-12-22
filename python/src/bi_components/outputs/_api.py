@@ -140,6 +140,7 @@ class Query:
 @dataclass(frozen=True)
 class Plan:
     """The queries of the outputs of a dashboard, with the filters frozen at their defaults (``Artifact.plan``).
+    ``complete``: with their answers, the outputs can be rendered; otherwise ``next`` gives the queries that follow.
     ``raw`` is the JSON of the plan. ``answers`` gives the answers file, ``render`` the outputs.
     Extension points: none (a value)."""
 
@@ -152,6 +153,16 @@ class Plan:
     raw: dict = field(repr=False)
     html: str = field(default="", repr=False)
     components: tuple = field(default=(), repr=False)
+    complete: bool = True
+    known: dict = field(default_factory=dict, repr=False)
+    asked: tuple | None = field(default=None, repr=False)
+
+    def next(self, answers: dict) -> Plan:
+        """The plan after ``answers`` (the answers file of this one), while it is not ``complete``: a
+        ``<script type="dashboard">`` asks its queries round after round, then the outputs ask those of the page it
+        leaves. Its ``queries`` are the ones still to answer, and the file its ``answers`` gives holds every answer so
+        far. For the same outputs, day, timezone and components."""
+        return _plan(self.html, self.asked, today=self.as_of, timezone=self.timezone, components=self.components, known=answers)
 
     def answers(self, engine: Any, *, rights: Rights, frozen_by: str | None = None,
                 computed_at: datetime | str | None = None) -> dict:
@@ -208,14 +219,15 @@ def _day(value: date | str | None) -> str | None:
 
 
 def _plan(html: str, output: str | Iterable[str] | None = None, *, today: date | str | None = None, timezone: str | None = None,
-          components: Iterable[str | os.PathLike] = ()) -> Plan:
+          components: Iterable[str | os.PathLike] = (), known: dict | None = None) -> Plan:
     """The plan of a document: the queries its outputs need, once each. ``output``: only this one, or these (an
     id, or a kind: email, teams, slack, google_chat, xlsx, png); all by default. ``today`` (today in ``timezone`` by
     default) is the day the periods are computed from. ``components``: the modules of the components defined outside
     the library, which the renderer loads (``bi-components render --components``); kept for ``Plan.render``."""
-    components = tuple(components)
-    options = {key: value for key, value in {"today": _day(today), "timezone": timezone, "outputs": _asked(output)}.items() if value}
-    raw = _call({"command": "plan", "html": html, "options": options}, components)["plan"]
+    components, asked = tuple(components), _asked(output)
+    options = {key: value for key, value in {"today": _day(today), "timezone": timezone, "outputs": asked}.items() if value}
+    request = {"command": "plan", "html": html, "options": options}
+    raw = _call({**request, "answers": known} if known else request, components)["plan"]
     return Plan(
         as_of=raw["as_of"],
         timezone=raw["timezone"],
@@ -226,6 +238,9 @@ def _plan(html: str, output: str | Iterable[str] | None = None, *, today: date |
         raw=raw,
         html=html,
         components=components,
+        complete=raw["complete"],
+        known=known or {},
+        asked=tuple(asked) if asked else None,
     )
 
 
@@ -250,12 +265,13 @@ def _answers(the_plan: Plan, results: dict[str, dict], *, computed_at: datetime 
         "as_of": the_plan.as_of,
         "timezone": the_plan.timezone,
         "state": the_plan.state,
-        "answers": {key: _clean(answer, specs[key]) for key, answer in results.items()},
+        "answers": {**the_plan.known.get("answers", {}), **{key: _clean(answer, specs[key]) for key, answer in results.items()}},
     }
     if frozen_by:
         out["frozen_by"] = frozen_by
-    if errors:
-        out["errors"] = {key: {"message": str(message)} for key, message in errors.items()}
+    failed = {**the_plan.known.get("errors", {}), **{key: {"message": str(message)} for key, message in (errors or {}).items()}}
+    if failed:
+        out["errors"] = failed
     return out
 
 

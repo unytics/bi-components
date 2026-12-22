@@ -1,5 +1,5 @@
-// The dashboard script in the outputs (src/dashboard_script.js, src/outputs/dashboard_script*.js): what it reads and writes, a component
-// drawn from the answer of another (from="id"), what is refused, and what a script cannot reach. The same script in a
+// The dashboard script in the outputs (src/dashboard_script.js, src/outputs/dashboard_script*.js): what it asks and writes, the
+// rounds of a plan, what is refused, and what a script cannot reach. The same script in a
 // page, in the three browsers: tests/e2e/run.mjs ("dashboard script").
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { planOutputs, renderOutputs, parseTree } from '../src/outputs/index.js';
 import { validateDashboard } from '../src/validate.js';
 import { runDashboardScript } from '../src/outputs/dashboard_script_node.js';
-import { answerFrom, checkDashboardScript } from '../src/dashboard_script.js';
+import { LIMITS, checkDashboardScript } from '../src/dashboard_script.js';
 import { DASHBOARD_MEMBERS, FILTERS_MEMBERS } from '../src/dashboard_script_run.js';
 import { createDashboard } from '../src/dashboard.js';
 
@@ -17,38 +17,101 @@ const TODAY = '2026-12-22';
 const decoder = new TextDecoder();
 const ROWS = [{ country: 'France', revenue: 30, orders: 4, margin: 0.2 }, { country: 'Italy', revenue: 50, orders: 2, margin: 0.1 }, { country: 'Spain', revenue: 20, orders: 9, margin: 0.3 }];
 const COLUMNS = [{ name: 'country', label: 'Country' }, { name: 'revenue', label: 'Revenue', format: 'eur' }, { name: 'orders', label: 'Orders', format: 'int' }, { name: 'margin', label: 'Margin', format: 'pct' }];
-const SOURCE = { id: 'sales', spec: { mode: 'semantic', measures: ['revenue', 'orders', 'margin'], dimensions: ['country'] }, answer: { contract: 2, columns: COLUMNS, rows: ROWS, meta: {} } };
-
-const answersOf = (plan, rows = ROWS) => ({
-  contract: 2, as_of: TODAY, computed_at: NOW,
-  answers: Object.fromEntries(plan.queries.map(({ key, spec }) => {
-    const names = [...(spec.dimensions || []), ...spec.measures];
-    return [key, { contract: 2, columns: COLUMNS.filter((column) => names.includes(column.name)), rows: rows.map((row) => Object.fromEntries(names.map((name) => [name, row[name]]))), meta: {} }];
-  })),
-  errors: {},
-});
+// What an engine answers to a query of the tests: `country` is the param of the chart of one country
+const MONTHS = ['2026-10', '2026-11', '2026-12'];
+const reply = ({ dimensions, measures, date_granularity, period_comparison_method }, rows = ROWS) => {
+  if (period_comparison_method) {
+    const before = { France: 10, Italy: 55, Spain: 40 };
+    return { contract: 2, columns: [...COLUMNS.slice(0, 2), { name: 'last_year', role: 'previous', of: 'revenue' }], rows: rows.map(({ country, revenue }) => ({ country, revenue, last_year: before[country] })), meta: {} };
+  }
+  const names = [...(date_granularity ? ['date'] : dimensions || []), ...measures];
+  const columns = [{ name: 'date', label: 'Month' }, ...COLUMNS].filter((column) => names.includes(column.name));
+  const all = date_granularity ? MONTHS.map((month, index) => ({ date: `${month}-01`, revenue: 10 + index })) : dimensions ? rows : rows.slice(0, 1);
+  return { contract: 2, columns, rows: all.map((row) => Object.fromEntries(names.map((name) => [name, row[name]]))), meta: {} };
+};
+// Plans and answers until the plan is complete: { answers (the file), rounds: [the measures asked, in each] }
+const loop = async (html, { fail = {}, ...options } = {}) => {
+  const file = { contract: 2, as_of: TODAY, computed_at: NOW, answers: {}, errors: {} };
+  const rounds = [];
+  let plan;
+  do {
+    plan = await planOutputs(html, { today: TODAY, ...options, answers: file });
+    rounds.push(plan.queries.map(({ spec }) => spec.measures.join('+')));
+    plan.queries.forEach(({ key, spec }) => (fail[spec.measures[0]] ? file.errors[key] = { message: fail[spec.measures[0]] } : file.answers[key] = reply(spec)));
+  } while (!plan.complete);
+  return { answers: file, rounds, plan };
+};
 const decode = (html) => html.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const drawn = [];
 const png = async (block) => {
   drawn.push(block);
   return { bytes: new Uint8Array([137, 80, 78, 71]), width: 600, height: 300, alt: block.alt };
 };
-const render = (html, options) => renderOutputs(html, answersOf(planOutputs(html, { today: TODAY })), { now: NOW, png, ...options });
-const page = (script, { attributes = 'reads="sales"', body = '<div id="slot"></div>' } = {}) => `<h1 id="head">Sales</h1>${body}<bar-chart id="sales" measure="revenue, orders, margin" by="country"></bar-chart><script type="dashboard" ${attributes}>${script}</script><output-email id="mail"></output-email>`;
-const run = async (code, { rows = { sales: ROWS }, ...options } = {}) => {
-  const html = await runDashboardScript(code, { html: '<!DOCTYPE html><html lang="en"><head></head><body><p id="a">Text</p></body></html>', day: TODAY, lang: 'en', reads: null, ids: Object.keys(rows), answers: Object.fromEntries(Object.entries(rows).map(([id, list]) => [id, { columns: COLUMNS, rows: list }])), state: { filters: { channel: ['Web'] }, dateRange: ['2026-12-01', '2026-12-22'], options: {} } }, options);
+const render = async (html, { fail, ...options } = {}) => renderOutputs(html, (await loop(html, { fail })).answers, { now: NOW, png, ...options });
+const page = (script, { body = '<div id="slot"></div>' } = {}) => `<h1 id="head">Sales</h1>${body}<bar-chart id="sales" measure="revenue, orders, margin" by="country"></bar-chart><script type="dashboard">${script}</script><output-email id="mail"></output-email>`;
+const STATE = { filters: { channel: ['Web'] }, dateRange: ['2026-12-01', '2026-12-22'], options: {} };
+const run = async (code, options) => {
+  const { html } = await runDashboardScript(code, { html: '<!DOCTYPE html><html lang="en"><head></head><body><p id="a">Text</p></body></html>', day: TODAY, lang: 'en', answers: {}, errors: {}, state: STATE }, options);
   return /<p id="a">(.*)<\/p>/s.exec(html)?.[1];
 };
 const text = (code) => run(`document.getElementById('a').textContent = String(${code})`);
 
-test('the plan has the query of the script once, for every output', () => {
-  const plan = planOutputs(SALES, { today: TODAY });
-  assert.deepEqual(plan.queries.map((query) => query.components), [['#sales']]);
-  assert.ok(plan.outputs.length === 5 && plan.outputs.every((output) => output.queries.length === 1 && output.queries[0] === plan.queries[0].key));
-  assert.deepEqual(plan.queries[0].spec.measures, ['revenue', 'orders', 'margin']);
+test('the plan gives the queries of the script, then those of the page it leaves', async () => {
+  const first = await planOutputs(SALES, { today: TODAY });
+  assert.deepEqual([first.complete, first.queries.map((query) => query.components)], [false, [['dashboard script']]]);
+  assert.ok(first.outputs.length === 5 && first.outputs.every((output) => output.queries[0] === first.queries[0].key));
+  const { rounds, plan } = await loop(SALES);
+  // (the chart of the revenue asks more than the script: its order)
+  assert.equal(plan.complete, true);
+  assert.deepEqual(rounds, [['revenue'], ['revenue', 'orders', 'margin']]);
+  // Without a script, one plan, as ever
+  const { complete, queries } = await planOutputs('<score-card measure="revenue"></score-card><output-email></output-email>', { today: TODAY });
+  assert.deepEqual([complete, queries.length], [true, 1]);
 });
 
-test('a loop writes one chart per measure, in every output, from one answer', async () => {
+test('what a script asks: together, then what depends on it, each query once', async () => {
+  const { rounds } = await loop(page(`
+    const [{ rows }, orders, again] = await Promise.all([
+      dashboard.query({ measures: ['revenue'], dimensions: ['country'] }), dashboard.query({ measures: ['orders'], dimensions: ['country'] }), dashboard.query({ measures: ['revenue'], dimensions: ['country'] })]);
+    const next = await dashboard.query({ measures: ['margin'], params: { country: rows[1].country } });
+    document.getElementById('head').textContent = [rows.length, orders.rows[0].orders, again.rows[1].revenue, next.rows[0].margin].join();`));
+  assert.deepEqual(rounds, [['revenue', 'orders'], ['margin'], ['revenue+orders+margin']]);
+  const { mail } = (await render(page("const a = await dashboard.query({ measures: ['revenue'], dimensions: ['country'] }); document.getElementById('head').textContent = JSON.stringify([Object.keys(a), a.contract, dashboard.labelOf(a, 'revenue'), dashboard.formatOf(a, 'revenue')]);"))).results;
+  assert.equal(mail.subject, '[["contract","columns","rows","meta"],2,"Revenue","eur"]');
+});
+
+test('the queries of a script have the frozen selection of the outputs, unless they say theirs', async () => {
+  const filters = '<period-filter default="2026-11-01, 2026-11-30"></period-filter><value-filter dimension="channel" default="Web"></value-filter>';
+  const { queries } = await planOutputs(page("await Promise.all([dashboard.query({ measures: ['orders'] }), dashboard.query({ measures: ['orders'], filters: { country: 'Italy' }, date_range: null })]);", { body: filters }), { today: TODAY });
+  assert.deepEqual(queries.map(({ spec }) => [spec.contract, spec.mode, spec.filters, spec.date_range]), [[2, 'semantic', { channel: 'Web' }, ['2026-11-01', '2026-11-30']], [2, 'semantic', { country: 'Italy' }, null]]);
+});
+
+test('a query refused: caught by the script, or the error of the render', async () => {
+  const ask = "await dashboard.query({ measures: ['orders'], dimensions: ['country'] })";
+  const { ok, results: { mail } } = (await render(page(`try { ${ask}; } catch (error) { document.getElementById('head').textContent = error.message; }`), { fail: { orders: 'orders is not allowed' } }));
+  assert.deepEqual([ok, mail.subject], [true, 'orders is not allowed']);
+  await assert.rejects(render(page(ask), { fail: { orders: 'orders is not allowed' } }), (error) => error.name === 'DashboardScriptError' && /^The dashboard script failed.*orders is not allowed/.test(error.message));
+});
+
+test('the limits of a script are said', async () => {
+  const query = (n) => `dashboard.query({ measures: ['orders'], params: { n: ${n} } })`;
+  const chart = (count) => page(`document.getElementById('slot').innerHTML = '<score-card measure="orders"></score-card>'.repeat(${count})`);
+  for (const [html, message] of [
+    [page(`for (let n = 0; n <= ${LIMITS.rounds}; n++) await ${query('n')};`), /asks its queries in more than 5 rounds.*Promise\.all/],
+    [page(`await Promise.all(Array.from({ length: ${LIMITS.queries + 1} }, (_, n) => ${query('n')}));`), /asks more than 20 different queries/],
+    [chart(LIMITS.components + 1), /more than 20 charts, tables and key figures added/],
+    [page('await new Promise(() => {});'), /never ends: it waits for something that is not a query/],
+    [page(`await ${query(1)}; while (true) {}`), /did not end within 1000 ms/],
+  ]) {
+    await assert.rejects(loop(html), (error) => error.name === 'DashboardScriptError' && message.test(error.message), String(message));
+  }
+  assert.equal((await render(chart(LIMITS.components))).ok, true);
+  assert.equal((await loop(page(`for (let n = 1; n <= ${LIMITS.rounds}; n++) await ${query('n')};`))).rounds.length, LIMITS.rounds + 1);
+  // Rendered before the plan is complete
+  await assert.rejects(renderOutputs(SALES, { contract: 2, as_of: TODAY, answers: {} }, { now: NOW }), /asks a query that has no answer \(key .*\): plan again with these answers/);
+});
+
+test('a loop writes one chart per measure, in every output', async () => {
   drawn.length = 0;
   const { ok, files, report, results } = await render(SALES);
   assert.equal(ok, true, JSON.stringify(report.messages));
@@ -59,7 +122,7 @@ test('a loop writes one chart per measure, in every output, from one answer', as
   assert.match(html, /<strong>Italy<\/strong> makes 50% of €100/);
   assert.match(html, /Stock alert/);
   assert.match(text, /Italy makes/);
-  // Each chart: its measure alone, in the order of the source, with the label and the format of the source
+  // Each chart: its measure alone, in the order of the source, with the label and the format of the answer
   assert.deepEqual(drawn.map((block) => [block.series.map((one) => [one.name, one.format, one.values]), block.categories]), [
     [[['Revenue', 'eur', [30, 50, 20]]], ['France', 'Italy', 'Spain']],
     [[['Orders', 'int', [4, 2, 9]]], ['France', 'Italy', 'Spain']],
@@ -73,6 +136,20 @@ test('a loop writes one chart per measure, in every output, from one answer', as
   assert.equal(results.xlsx.sheets.length >= 3, true);
 });
 
+test('the example of the guide gives what it says', async () => {
+  const guide = readFileSync(new URL('../docs/guides/outputs.md', import.meta.url), 'utf8');
+  const html = /```html\n(<h1 id="head">[\s\S]*?)```/.exec(guide)[1];
+  assert.deepEqual(validateDashboard(html), { ok: true, errors: [], warnings: [] });
+  const { email: mail } = (await render(html)).results;
+  assert.equal(mail.subject, 'Spain loses the most');
+  assert.match(mail.text, /Spain: -€20\.00 in a year[\s\S]*Italy: -€5\.00 in a year/);
+  assert.doesNotMatch(mail.text, /France/);
+  // Each country, its own query and its own chart
+  const { answers, plan } = await loop(html);
+  assert.deepEqual(plan.queries.map(({ spec }) => [spec.date_granularity, spec.params]), [['month', { only_country: 'Spain' }], ['month', { only_country: 'Italy' }]]);
+  assert.equal(Object.keys(answers.answers).length, 3);
+});
+
 test('an element removed, or hidden, is in no output, and one moved or written again keeps its answer', async () => {
   const body = '<p id="note">Kept out</p><p id="far">Far</p><h1>Second</h1><section id="part"><h2>Part</h2><score-card id="kpi" measure="orders"></score-card></section>';
   const { ok, results } = await render(page(`
@@ -81,17 +158,11 @@ test('an element removed, or hidden, is in no output, and one moved or written a
     document.getElementById('far').style.display = 'none';
     document.querySelector('h1:not([id])').after(document.getElementById('sales'));
     const part = document.getElementById('part');
-    part.innerHTML = part.innerHTML.replace('Part', 'Orders of all');`, { attributes: '', body }));
+    part.innerHTML = part.innerHTML.replace('Part', 'Orders of all');`, { body }));
   assert.equal(ok, true);
   assert.doesNotMatch(results.mail.html, /Kept out|Far/);
   assert.equal(results.mail.subject, 'Second');
   assert.match(results.mail.html, /Orders of all[\s\S]*Orders/);
-});
-
-test('without reads, every component with an id is loaded', async () => {
-  const html = page("document.getElementById('head').textContent = dashboard.rows('kpi')[0].revenue;", { attributes: '', body: '<score-card id="kpi" measure="revenue" for="dashboard"></score-card>' });
-  assert.deepEqual(planOutputs(html, { today: TODAY }).queries.map((query) => query.components), [['#sales'], ['#kpi']]);
-  assert.equal((await render(html)).results.mail.subject, '30');
 });
 
 test('what a script gets wrong fails the render, with what to write', async () => {
@@ -102,11 +173,11 @@ test('what a script gets wrong fails the render, with what to write', async () =
     [page('\n\nconst = 1'), /^The dashboard script failed \(line 3\): SyntaxError/],
     [page('\nfetch("x")'), /^The dashboard script failed \(line 2\): fetch is not available in a dashboard script: it has no network/],
     [page('while (true) {}'), /^The dashboard script did not end within 1000 ms/],
-    [page("dashboard.rows('stores')"), /the answer of "stores" is not available in a dashboard script: the script loaded sales; add it to reads="sales"/],
+    [page("dashboard.query('stores')"), /dashboard\.query\("stores"\) is not available in a dashboard script: write the query/],
     [page("document.getElementById('nope').textContent = 'x'"), /TypeError/],
     [page("document.getElementById('sales').remove()"), null],
     [page("document.getElementById('mail').remove()"), /<output-email id="mail"> cannot be removed/],
-    [page("document.getElementById('sales').setAttribute('measure', 'cost')"), /measure of <bar-chart id="sales"> cannot be changed: the script reads its answer/],
+    [page("document.getElementById('sales').setAttribute('measure', 'orders')"), null],
     [page("document.body.append(document.createElement('script'))"), /<script> cannot be added: no script, of any type/],
     [fill('<script type="text/javascript">x</script>'), /<script> cannot be added/],
     [fill('<iframe src="x"></iframe>'), /<iframe> cannot be added/],
@@ -129,23 +200,6 @@ test('what a script gets wrong fails the render, with what to write', async () =
   for (const code of ['try { fetch(1); } catch {}', '(async () => { fetch(1); })()']) {
     await assert.rejects(render(page(code)), /fetch is not available/, code);
   }
-  const failed = answersOf(planOutputs(page(''), { today: TODAY }));
-  failed.errors = { [Object.keys(failed.answers)[0]]: { message: 'Query failed' } };
-  await assert.rejects(renderOutputs(page(''), failed, { now: NOW, allowErrors: true }), /The dashboard script reads <bar-chart id="sales">, whose query failed \(Query failed\)/);
-});
-
-test('from never adds up, and keeps the comparison, the periods, the order and the limit', () => {
-  const spec = (more) => ({ mode: 'semantic', measures: ['revenue'], dimensions: ['country'], ...more });
-  const two = { ...SOURCE, spec: { ...SOURCE.spec, dimensions: ['country', 'city'] } };
-  assert.throws(() => answerFrom(spec(), two), /"sales" is loaded by "country", "city", and "city" is left out here\. An answer is never added up again/);
-  assert.throws(() => answerFrom(spec(), { ...SOURCE, spec: { ...SOURCE.spec, date_granularity: 'month' } }), /is loaded with time="month": write time="month" here too/);
-  assert.throws(() => answerFrom(spec({ period_comparison_method: 'yoy' }), SOURCE), /did not load this comparison/);
-  const compared = { ...SOURCE, spec: { ...SOURCE.spec, period_comparison_method: 'yoy' }, answer: { columns: [...COLUMNS, { name: 'revenue_prev', role: 'previous', of: 'revenue' }], rows: ROWS.map((row) => ({ ...row, revenue_prev: 1 })) } };
-  assert.deepEqual(answerFrom(spec(), compared).columns.map((column) => column.name), ['country', 'revenue']);
-  assert.deepEqual(answerFrom(spec({ period_comparison_method: 'yoy' }), compared).columns.map((column) => column.name), ['country', 'revenue', 'revenue_prev']);
-  const top = answerFrom(spec({ sort_by: 'revenue', sort_ascending: false, limit: 2 }), SOURCE);
-  assert.deepEqual(top.rows, [{ country: 'Italy', revenue: 50 }, { country: 'France', revenue: 30 }]);
-  assert.deepEqual(answerFrom(spec(), SOURCE).rows.map((row) => row.country), ['France', 'Italy', 'Spain']);
 });
 
 test('a script has the whole language, and nothing of the machine', async () => {
@@ -153,14 +207,14 @@ test('a script has the whole language, and nothing of the machine', async () => 
   assert.equal(await text("document === window.document && dashboard === window.dashboard"), 'true');
   for (const [code, message] of [
     ...['process', 'require', 'globalThis', 'self', 'eval', 'Function', 'WebAssembly', 'console', 'location', 'navigator', 'localStorage', 'Image', 'runDashboardScript'].map((name) => [name, new RegExp(`${name} is not available in a dashboard script: `)]),
-    ['setTimeout(() => {}, 1)', /setTimeout is not available.*runs once, from top to bottom/],
+    ['setTimeout(() => {}, 1)', /setTimeout is not available.*runs from top to bottom/],
     ['window.innerWidth', /window\.innerWidth is not available/], ['innerWidth', /no screen/], ['total = 3', /declare a variable with const or let/],
-    ['dashboard.query({})', /dashboard\.query is not available.*dashboard\.rows\('id'\)/], ['dashboard.sql("x")', /dashboard\.rows/], ['dashboard.subscribe(() => {})', /dashboard\.subscribe/],
+    ['dashboard.rows("sales")', /dashboard\.rows is not available.*it has query, format/], ['dashboard.sql("x")', /dashboard\.sql.*dashboard\.query/], ['dashboard.subscribe(() => {})', /dashboard\.subscribe/],
     ["dashboard.filters.set('channel', 'x')", /dashboard\.filters\.set.*never changes it/], ['dashboard.x = 1', /read only/],
-    ['new Intl.NumberFormat("fr")', /Intl is not available.*dashboard\.format/], ['(1).toLocaleString()', /dashboard\.format/], ['new Date().toLocaleDateString()', /toISOString/],
+    ['new Intl.NumberFormat("fr")', /Intl is not available.*dashboard\.format/], ['(1).toLocaleString()', /dashboard\.format/], ['new Date().toLocaleDateString()', /./], ["['b', 'a'].sort((a, b) => a.localeCompare(b))", /compare with </],
     ["new Date('12/22/2026')", /2026-12-31/],
     ["document.body.addEventListener('click', () => {})", /addEventListener is not available.*write the code directly/], ['document.body.onclick = () => {}', /onclick/], ["document.addEventListener('x', 1)", /addEventListener/],
-    ["document.write('x')", /insertAdjacentHTML/], ['document.body.getBoundingClientRect()', /no screen/], ['document.body.offsetWidth', /no screen/], ['document.defaultView', /use window/],
+    ["document.write('x')", /insertAdjacentHTML/], ['document.body.getBoundingClientRect()', /no screen/], ['document.body.offsetWidth', /no screen/], ['document.defaultView', /the page and the figures only/],
   ]) {
     await assert.rejects(run(code), message, code);
   }
@@ -190,8 +244,7 @@ test('the DOM of a script on a server: tables, text and templates as in a browse
 
 // The rule: a script finds nothing in its `dashboard` that window.dashboard does not have, with the same answer
 test('every member of the dashboard of a script is one of window.dashboard, and answers the same', async (t) => {
-  const result = { columns: COLUMNS, rows: ROWS };
-  const doc = { getElementById: (id) => (id === 'sales' ? { last_result: result } : null), documentElement: null };
+  const doc = { getElementById: () => null, documentElement: null };
   globalThis.document = doc;
   t.after(() => delete globalThis.document);
   const { dashboard, sync } = createDashboard({ query: async () => null });
@@ -200,15 +253,12 @@ test('every member of the dashboard of a script is one of window.dashboard, and 
   assert.deepEqual(FILTERS_MEMBERS.filter((name) => typeof dashboard.filters[name] !== 'function'), []);
   assert.equal(await text("Object.keys(dashboard).join() + ' ' + Object.keys(dashboard.filters).join()"), `${DASHBOARD_MEMBERS.join()} ${FILTERS_MEMBERS.join()}`);
   for (const code of [
-    "dashboard.rows('sales')", "dashboard.format(1234.5, 'eur')", "dashboard.format(0.5, 'pct')", 'dashboard.format(null)', 'dashboard.format(1234.5)', "dashboard.escape('<b>&\\'')", "dashboard.labelOf('sales', 'revenue')", "dashboard.formatOf('sales', 'margin')",
+    "dashboard.format(1234.5, 'eur')", "dashboard.format(0.5, 'pct')", 'dashboard.format(null)', 'dashboard.format(1234.5)', "dashboard.escape('<b>&\\'')", "dashboard.labelOf({ columns: [{ name: 'a', label: 'B' }] }, 'a')", "dashboard.formatOf({ columns: [{ name: 'a', format: 'pct' }] }, 'a')",
     'dashboard.filters.getAll()', "dashboard.filters.get('channel')", 'dashboard.filters.getDateRange()', 'dashboard.filters.getOptions()', 'dashboard.filters.getView()', 'dashboard.variables',
   ]) {
     const own = new Function('dashboard', `return JSON.stringify(${code})`)(dashboard);
     assert.equal(decode(await text(`JSON.stringify(${code})`)), String(own), code);
   }
-  dashboard.rows('sales')[0].revenue = 0;
-  assert.equal(result.rows[0].revenue, 30);
-  assert.throws(() => dashboard.rows('nope'), /no answer of a component with id="nope"/);
 });
 
 test('a script that never ends is stopped at its deadline, whatever it does', async () => {

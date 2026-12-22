@@ -4,7 +4,7 @@
 import './dashboard_script_globals.js';
 import { parseHTML } from 'linkedom';
 import { dashboardReaders } from '../dashboard_read.js';
-import { runMarked } from '../dashboard_script_run.js';
+import { refuseMembers, start, unmark } from '../dashboard_script_run.js';
 
 // What linkedom lacks of the DOM a script writes with
 function complete(document, HTMLElement) {
@@ -65,10 +65,23 @@ function complete(document, HTMLElement) {
   define('deleteCell', { value(index) { this.cells.at(index).remove(); } });
 }
 
-// input: { html, day, reads, ids, answers: { id: { columns, rows } }, state: { filters, dateRange, options, variables } }. Returns the HTML it leaves
-globalThis.runDashboardScript = (script, input, formatText) => {
+// input: { html, day, state: { filters, dateRange, options } }. Returns what drives the script (start of
+// dashboard_script_run.js), in JSON texts, and html(), the page it leaves
+globalThis.openDashboardScript = (script, input, formatText) => {
   const { document, HTMLElement } = parseHTML(input.html);
   complete(document, HTMLElement);
-  runMarked(script, { document, dashboard: dashboardReaders({ state: () => input.state, answerOf: (id) => input.answers[id] ?? null, formatText }), input });
-  return document.toString();
+  const mark = unmark(document);
+  const run = start(script, { document, dashboard: dashboardReaders({ state: () => input.state, formatText }), day: input.day, prepare: (refuse) => refuseMembers(document, refuse) });
+  return {
+    take: () => JSON.stringify(run.take()),
+    answer: (results) => run.answer(JSON.parse(results)),
+    state() {
+      const { done, error } = run.state();
+      return JSON.stringify({ done, ...(error === undefined ? {} : { error: error !== null && typeof error === 'object' ? { name: error.name, message: String(error.message), stack: String(error.stack) } : { message: String(error) } }) });
+    },
+    html() {
+      mark();
+      return document.toString();
+    },
+  };
 };

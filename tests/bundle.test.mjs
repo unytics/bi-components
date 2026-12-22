@@ -63,7 +63,7 @@ test('bundle: the components the entry imports, its own, and a manifest the vali
   // The outputs: a component of the library it does not hold is asked nothing, and drawn nowhere (its own, an
   // element without an image of its own, is drawn by the live page only)
   const document = `${html}\n<output-email></output-email>`;
-  const plan = planOutputs(document, { today: '2026-12-14', bundle: manifest });
+  const plan = await planOutputs(document, { today: '2026-12-14', bundle: manifest });
   assert.deepEqual(plan.queries.flatMap((query) => query.components), ['score-card:1']);
   assert.deepEqual(checkOutputs(parseTree(document), { bundle: manifest }).filter((problem) => problem.code === 'not-in-bundle').map((problem) => problem.tag), ['bar-chart']);
 });

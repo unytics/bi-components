@@ -171,7 +171,7 @@ export function verdictTable() {
 
 // What the outputs do with each component, as data, for the Python package (bi_components.outputs): { tag: { type,
 // verdicts (the entry of each channel, src/verdicts.js), shape, block ('kpi', 'value', 'table' or 'chart'), parts
-// (true when the outputs draw other components in its place), asks (false for a component without a query of its own), problems, check (query.check: what it cannot draw,
+// (true when the outputs draw other components in its place), problems, check (query.check: what it cannot draw,
 // src/checks.js) } }, the layout tags with their verdicts only.
 // The manifest of dist/ writes it for the library, `bi-components manifest --components` for components of a page.
 export function componentsData(list = definitions(), { layout = true } = {}) {
@@ -186,7 +186,6 @@ export function componentsData(list = definitions(), { layout = true } = {}) {
       parts: typeof parts === 'function',
       problems,
       check: definition.query?.check ?? [],
-      ...(definition.query?.none ? { asks: false } : {}),
     };
   }
   return data;

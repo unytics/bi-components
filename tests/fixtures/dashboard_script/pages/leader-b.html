@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revenue by country</title>
+<script src="bi-components.js"></script>
+</head>
+<body>
+<main>
+<h1 id="headline">Revenue by country</h1>
+<p id="lead"></p>
+<bar-chart id="sales" measure="revenue, orders" by="country" title="Revenue by country"></bar-chart>
+</main>
+<output-email id="mail" subject="Revenue by country"></output-email>
+
+<script type="dashboard">
+const rows = (await dashboard.query({ measures: ['revenue'], dimensions: ['country'] })).rows;
+let total = 0;
+let leader = rows[0];
+for (const r of rows) {
+  total += r.revenue;
+  if (r.revenue > leader.revenue) leader = r;
+}
+const share = leader.revenue / total;
+const title = leader.country + ' leads with ' + dashboard.format(leader.revenue, 'eur');
+
+document.getElementById('headline').textContent = title;
+document.getElementById('lead').textContent =
+  leader.country + ' makes ' + dashboard.format(share, 'pct') + ' of the total revenue of ' + dashboard.format(total, 'eur') + '.';
+document.getElementById('mail').setAttribute('subject', title);
+</script>
+</body>
+</html>

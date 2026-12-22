@@ -112,11 +112,6 @@ def is_data(tag: str, manifest: dict | None = None) -> bool:
     return _kind(tag, manifest) in _DATA_KINDS and _component(tag, manifest) is not None
 
 
-def has_answer(tag: str, manifest: dict | None = None) -> bool:
-    """A component with one answer of its own: not one made of others (<bar-chart-grid>)."""
-    return is_data(tag, manifest) and (_component(tag, manifest) or {}).get("asks") is not False
-
-
 def is_layout(tag: str, manifest: dict | None = None) -> bool:
     return (_component(tag, manifest) or {}).get("type") == "layout"
 

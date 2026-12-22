@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales by country</title>
+<script src="bi-components.js"></script>
+</head>
+<body>
+<main>
+<h1>Sales by country</h1>
+<data-table id="detail" measure="revenue, orders, stock" by="country"></data-table>
+
+<div id="charts"></div>
+<div id="low"></div>
+</main>
+<output-email id="mail" subject="Sales by country"></output-email>
+
+<script type="dashboard">
+const rows = (await dashboard.query({ measures: ['stock'], dimensions: ['country'] })).rows;
+const measures = ['revenue', 'orders', 'stock'];
+const labels = { revenue: 'Revenue', orders: 'Orders', stock: 'Stock' };
+
+let charts = '';
+for (const m of measures) {
+  charts += '<bar-chart measure="' + m + '" by="country" title="' + labels[m] + ' by country"></bar-chart>\n';
+}
+document.getElementById('charts').innerHTML = charts;
+
+const low = rows.filter(r => r.stock < 20);
+if (low.length > 0) {
+  let items = '';
+  for (const r of low) {
+    items += '<li>' + dashboard.escape(r.country) + ': ' + r.stock + ' in stock</li>';
+  }
+  document.getElementById('low').innerHTML =
+    '<section><h2>Low stock</h2><ul>' + items + '</ul></section>';
+}
+</script>
+</body>
+</html>

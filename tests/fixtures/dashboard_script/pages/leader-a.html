@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Revenue by country</title>
+</head>
+<body>
+  <h1 id="headline">Revenue by country</h1>
+  <p id="share"></p>
+
+  <bar-chart id="sales" measure="revenue" by="country" title="Revenue by country"></bar-chart>
+
+  <output-email id="mail" subject="Revenue by country"></output-email>
+
+  <script type="dashboard">
+    const rows = (await dashboard.query({ measures: ['revenue'], dimensions: ['country'] })).rows;
+
+    if (rows.length > 0) {
+      const leader = rows.reduce((best, row) => (row.revenue > best.revenue ? row : best));
+      const total = rows.reduce((sum, row) => sum + row.revenue, 0);
+      const headline = `${leader.country} leads with ${dashboard.format(leader.revenue, 'eur')} of revenue`;
+
+      document.getElementById('headline').textContent = headline;
+      document.getElementById('mail').setAttribute('subject', headline);
+
+      if (total > 0) {
+        document.getElementById('share').textContent =
+          `${leader.country} accounts for ${dashboard.format(leader.revenue / total, 'pct')} of the total revenue of ${dashboard.format(total, 'eur')}.`;
+      }
+    }
+  </script>
+</body>
+</html>

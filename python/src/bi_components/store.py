@@ -258,12 +258,22 @@ class Artifact:
 
         A query that fails is "Not available" in the outputs, with a message that says nothing of the failure; the
         exception itself is in `RenderResult.query_errors` (and the log). The steps one by one: `plan`,
-        `Plan.answers`, `Plan.render`."""
-        from .outputs._api import _answers_with_errors
+        `Plan.answers` (and `Plan.next`, while the plan is not `complete`), `Plan.render`."""
+        from .outputs._api import RenderError, _answers_with_errors
 
         plan = self.plan(outputs=outputs, today=today, timezone=timezone, components=components)
+        failures: dict[str, Exception] = {}
         with _serving("render", artifact=self.id, version=self.version):
-            answers, failures = _answers_with_errors(plan, engine, rights=rights, frozen_by=frozen_by, computed_at=computed_at)
+            while True:
+                answers, failed = _answers_with_errors(plan, engine, rights=rights, frozen_by=frozen_by, computed_at=computed_at)
+                failures.update(failed)
+                if plan.complete:
+                    break
+                try:
+                    plan = plan.next(answers)
+                except RenderError as error:
+                    # A query the dashboard script asked, refused by the engine: the message says "Query failed", its cause why
+                    raise error from next(iter(failures.values()), None)
         result = plan.render(answers, outputs=outputs, timezone=timezone, link=link, link_hosts=link_hosts,
                              allow_errors=allow_errors, lang=lang, now=now)
         return replace(result, query_errors=failures)

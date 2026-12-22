@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cities below target</title>
+<script src="bi-components.js"></script>
+</head>
+<body>
+<main id="main">
+<h1>Cities below target</h1>
+<data-table id="cities" measure="revenue, target" by="city"></data-table>
+<div id="ranking"></div>
+</main>
+<output-email id="mail" subject="Cities below target"></output-email>
+
+<script type="dashboard">
+const rows = (await dashboard.query({ measures: ['revenue', 'target'], dimensions: ['city'] })).rows;
+const under = [];
+for (const r of rows) {
+  if (r.revenue < r.target) {
+    under.push({ city: r.city, revenue: r.revenue, target: r.target, gap: r.target - r.revenue });
+  }
+}
+
+const main = document.getElementById('main');
+if (under.length === 0) {
+  main.innerHTML = '<p>All targets reached</p>';
+} else {
+  under.sort((a, b) => b.gap - a.gap);
+
+  let top = '';
+  const n = Math.min(3, under.length);
+  for (let i = 0; i < n; i++) {
+    const c = under[i];
+    top += '<article><h2>' + (i + 1) + '. ' + dashboard.escape(c.city) + '</h2>' +
+      '<p>' + dashboard.format(c.gap, 'eur') + ' below target.</p>' +
+      '<p>' + dashboard.escape(c.city) + ' reached ' + dashboard.format(c.revenue, 'eur') +
+      ' against a target of ' + dashboard.format(c.target, 'eur') + '.</p></article>';
+  }
+
+  let body = '';
+  let totalRevenue = 0;
+  let totalTarget = 0;
+  let totalGap = 0;
+  for (const c of under) {
+    totalRevenue += c.revenue;
+    totalTarget += c.target;
+    totalGap += c.gap;
+    body += '<tr><td>' + dashboard.escape(c.city) + '</td><td>' + dashboard.format(c.revenue, 'eur') +
+      '</td><td>' + dashboard.format(c.target, 'eur') + '</td><td>' + dashboard.format(c.gap, 'eur') + '</td></tr>';
+  }
+
+  const table = '<table><thead><tr><th>City</th><th>Revenue</th><th>Target</th><th>Gap</th></tr></thead>' +
+    '<tbody>' + body + '</tbody>' +
+    '<tfoot><tr><td>Total</td><td>' + dashboard.format(totalRevenue, 'eur') + '</td><td>' +
+    dashboard.format(totalTarget, 'eur') + '</td><td>' + dashboard.format(totalGap, 'eur') + '</td></tr></tfoot></table>';
+
+  document.getElementById('ranking').innerHTML =
+    top + '<h2>All cities under target</h2>' + table;
+}
+</script>
+</body>
+</html>

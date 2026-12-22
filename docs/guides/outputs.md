@@ -42,7 +42,33 @@ A [`<bi-markdown>`](../reference/components.md#text) goes into every message as 
 
 `max-rows` changes the number of rows. The [reference](../reference/outputs.md) has every attribute, component and limit.
 
-## 2. See them in the page
+## 2. Write what depends on the figures { #dashboard-script }
+
+A `<script type="dashboard">` asks what it wants and writes the page, in the dashboard and in every output. Here, the three countries that lose the most, each with its chart:
+
+```html
+<h1 id="head">Sales by country</h1>
+<period-filter default="90d"></period-filter>
+<div id="charts"></div>
+<script type="dashboard">
+  const { rows, columns } = await dashboard.query({ measures: ['revenue'], dimensions: ['country'], period_comparison_method: 'yoy' });
+  const before = columns.find((column) => column.role === 'previous').name;
+  const change = (row) => row.revenue - row[before];
+  const worst = rows.filter((row) => change(row) < 0).sort((a, b) => change(a) - change(b)).slice(0, 3);
+  document.getElementById('charts').innerHTML = worst.map((row) => `
+    <h2>${dashboard.escape(row.country)}: ${dashboard.format(change(row), 'eur')} in a year</h2>
+    <line-chart measure="revenue" time="month" param-only-country="${dashboard.escape(row.country)}"></line-chart>`).join('');
+  if (worst.length) document.getElementById('head').textContent = `${worst[0].country} loses the most`;
+</script>
+<output-email></output-email>
+```
+
+- **Write each value of the data in HTML with `dashboard.escape`.**
+- `param-only-country` is a parameter [your engine declares](../reference/outputs.md#dashboard-script-value). The rest: [the reference](../reference/outputs.md#dashboard-script).
+
+The outputs run no other script.
+
+## 3. See them in the page
 
 A page with two outputs or more shows a tab bar: **Dashboard · Email · Teams · Slack · Chat · Excel · PNG**. Each tab renders its output from the answers of the page, the same way for every output: the preview first; under it, one line, « Approximate preview · November 2026 (default selection) »; one row of actions (the official tool; the files: `.eml`, `.xlsx`, `.png`); then a status line, « ✓ 6 checks · 3.0 KB of 28.0 KB ». What the channel refuses stays in view; its warnings (the experimental charts of Slack and Teams) and each check are in **Details**. The Excel tab draws the file as a spreadsheet: a grid per sheet, the sheet tabs at the bottom, the value of the cell you click. In a sandboxed dashboard (`embedDashboard`), the Host checks and saves them. The [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-complete) shows each output: [the examples](../examples/outputs/README.md).
 
@@ -58,7 +84,7 @@ In a sandboxed dashboard (the playground, `embedDashboard`), the Host copies for
 
 The order of the tabs: in a published dashboard, **Dashboard** comes first and opens. In a preview, `<meta name="bi-components-outputs" content="preview">` (or `embedDashboard({ outputs: 'preview' })`, as the playground does), the messages (email, Teams, Slack, Chat) come first in the order of the page, then Dashboard, then the files (Excel, PNG); the first tab opens.
 
-## 3. Render them on a server
+## 4. Render them on a server
 
 A render has three steps: the **plan** (the queries of the outputs, with the filters at their defaults), the **answers** (your engine runs the queries, with the rights of whoever receives the output), the **render** (the files).
 
@@ -72,9 +98,9 @@ message = result.email.to_mime(sender="reports@example.com", to=["team@example.c
 post_to_teams(result.teams.payload)          # your workflow URL, your secret
 ```
 
-In Node, `npx bi-components render plan page.html` writes the plan; your server answers it, then `npx bi-components render page.html --answers answers.json --out out/` writes the files and `report.json`.
+In Node, `npx bi-components render plan page.html` writes the plan; your server answers it (again while `complete` is false, when the page has a dashboard script), then `npx bi-components render page.html --answers answers.json --out out/` writes the files and `report.json`.
 
-## 4. Send them
+## 5. Send them
 
 Sending is the job of your server:
 

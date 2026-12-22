@@ -1303,14 +1303,14 @@ def _validate_dashboard(
             if problem.get("output"):
                 (errors if problem["level"] == "error" else warnings)[-1]["output"] = problem["output"]
 
-    # The dashboard script and from (outputs/_dashboard_script.py)
-    if re.search(r"<script|\sfrom\s*=", text, re.IGNORECASE):
+    # The dashboard script (outputs/_dashboard_script.py)
+    if re.search(r"<script", text, re.IGNORECASE):
         from .outputs._dashboard_script import check_dashboard_script, check_ordinary_scripts
         from .outputs._tree import line_of, parse_tree
 
         tree = parse_tree(text)
         _with_view_defaults(tree)
-        for problem in check_dashboard_script(tree, the_manifest):
+        for problem in check_dashboard_script(tree):
             report(errors, problem["code"], line_of(text, problem["offset"]), problem["tag"], problem["attribute"], problem["message"])
         for problem in check_ordinary_scripts(tree):
             report(warnings, problem["code"], line_of(text, problem["offset"]), problem["tag"], None, problem["message"])

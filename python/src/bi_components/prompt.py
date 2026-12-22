@@ -97,6 +97,18 @@ def _html_system_prompt(*, instructions: str = DEFAULT_INSTRUCTIONS, reference: 
 # The reference of the tags for a model: a port of componentsReference (src/manifest.js), for the capabilities of an
 # engine. Without them, it is `components-reference.txt`. python/tests/test_prompt.py compares the two.
 _KINDS = (("chart", "Charts"), ("value", "Key figures"), ("table", "Tables"), ("filter", "Filters"), ("layout", "Layout"), ("source", "Data sources"), ("explore", "Explore a table"), ("output", "Outputs"))
+# SCRIPT_INTRO of src/manifest.js
+_SCRIPT_INTRO = (
+    'Text, lists, charts or sections that depend on the figures: one <script type="dashboard">, run by the '
+    "dashboard and by every output (they ignore any other script). The body of an async function, plain JavaScript "
+    "with two objects. `dashboard`, read only: const { rows, columns } = await dashboard.query({ measures: "
+    "['revenue'], dimensions: ['country'], sort_by: 'revenue', limit: 5 }), with the filters of the page "
+    "(Promise.all for several; 5 rounds, 20 queries at most); format(value, 'eur'), 'pct' takes a ratio; "
+    "escape(text), for each value written in innerHTML; filters.get(name). `document`, the standard DOM: "
+    "textContent, innerHTML (components too: each asks its query, 20 at most; none filters on a value by itself, "
+    "but by a param-* the engine has), remove(), setAttribute('subject', ...) on an output. Refused: fetch, "
+    "timers, events, Intl, toLocaleString, localeCompare. new Date() is today at 00:00 UTC."
+)
 # The words of the Outputs group, before its tags (OUTPUTS_INTRO of src/manifest.js)
 _OUTPUTS_INTRO = (
     "One page, several outputs: the content first, ids on what an output takes, then one output tag per channel at the end of the page. "
@@ -206,7 +218,7 @@ def _components_reference(manifest: dict | None = None, *, capabilities: dict | 
                 attribute for attribute, definition in first.items()
                 if all(attribute in tag["attributes"] and key_of(attribute, tag["attributes"][attribute]) == key_of(attribute, definition) for _, tag in group)
             ]
-            lines += ["", _OUTPUTS_INTRO, "Every output tag takes:", *(key_of(attribute, first[attribute]) for attribute in same)]
+            lines += ["", _OUTPUTS_INTRO, _SCRIPT_INTRO, "Every output tag takes:", *(key_of(attribute, first[attribute]) for attribute in same)]
             for name, tag in group:
                 lines += ["", tag["example"], f"<{name}>: {tag['summary']}"]
                 lines += [key_of(attribute, definition) for attribute, definition in tag["attributes"].items() if attribute not in same]
