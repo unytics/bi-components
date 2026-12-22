@@ -154,7 +154,7 @@ class RenderTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"SECRET_KEY": "s3cret", "NODE_OPTIONS": "--no-such-option"}), mock.patch("subprocess.run", run):
             self.assertTrue(render(WEEKLY, ANSWERS, "teams", now=NOW).ok)
         self.assertIn("PATH", ran[0])
-        self.assertLessEqual(set(ran[0]), {"PATH", "LD_LIBRARY_PATH", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR"})
+        self.assertLessEqual(set(ran[0]), {"PATH", "LD_LIBRARY_PATH", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR", "TZ"})
 
     def test_a_list_of_entities_in_the_email_and_in_teams(self):
         html = """<source-measures src="x.json"></source-measures><output-email id="mail" to="a@b.c"></output-email><output-teams id="card"></output-teams>

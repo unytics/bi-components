@@ -40,4 +40,4 @@ A new version of an artifact gives the version it was written from: `save_artifa
 
 ### Changed: the renderer of the outputs no longer receives the environment of the server
 
-Of the variables of your server, `render` gives its renderer `PATH`, `LD_LIBRARY_PATH`, `SYSTEMROOT`, `TEMP`, `TMP` and `TMPDIR` only. A module of `components` that read another one takes it from its attributes instead.
+Of the variables of your server, `render` gives its renderer `PATH`, `LD_LIBRARY_PATH`, `SYSTEMROOT`, `TEMP`, `TMP`, `TMPDIR` and `TZ` only. A module of `components` that read another one takes it from its attributes instead.

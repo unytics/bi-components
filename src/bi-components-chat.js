@@ -943,7 +943,7 @@ export function createChat(root, settings = {}) {
   panel.header.insertAdjacentHTML('afterbegin', `<button type="button" class="bic-chat-back" data-action="close-panel" title="${escapeHtml(texts.backTitle)}" aria-label="${escapeHtml(texts.backTitle)}">${icon('left', 18)}<span class="bic-chat-back-label">${escapeHtml(texts.back)}</span></button>`);
   if (barred) { panel.header.insertAdjacentHTML('afterbegin', sidebarButtonHtml()); }
   panel.actions.insertAdjacentHTML('beforeend', `<button type="button" class="bic-chat-icon" data-action="artifact-versions" title="${escapeHtml(texts.versions)}" aria-label="${escapeHtml(texts.versions)}" hidden>${icon('clock', 17)}</button>
-    <button type="button" data-action="share-artifact" title="${escapeHtml(texts.share)}" hidden>${icon('share')}<span class="bic-long">${escapeHtml(texts.share)}</span></button>
+    <button type="button" class="bic-chat-icon" data-action="share-artifact" title="${escapeHtml(texts.share)}" aria-label="${escapeHtml(texts.share)}" hidden>${icon('share', 17)}</button>
     <button type="button" class="bic-chat-wide-on" data-action="expand" title="${escapeHtml(texts.expandTitle)}">${icon('expand')}${escapeHtml(texts.expand)}</button>
     <button type="button" class="bic-chat-wide-off" data-action="show-chat" title="${escapeHtml(texts.shrinkTitle)}">${icon('chat')}${escapeHtml(texts.shrink)}</button>
     <button type="button" class="bic-chat-icon bic-chat-close" data-action="close-panel" title="${escapeHtml(texts.close)}" aria-label="${escapeHtml(texts.close)}">${icon('close', 18)}</button>`);

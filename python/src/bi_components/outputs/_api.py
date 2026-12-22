@@ -94,8 +94,8 @@ def _renderer_command() -> list[str]:
 
 
 # What the renderer is given of the environment of the host: where its programs, its libraries and its temporary files
-# are, never a credential
-ENVIRONMENT = ("PATH", "LD_LIBRARY_PATH", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR")
+# are, and its time zone; never a credential
+ENVIRONMENT = ("PATH", "LD_LIBRARY_PATH", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR", "TZ")
 
 
 def _call(request: dict, components: Iterable[str | os.PathLike] = ()) -> dict:

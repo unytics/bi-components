@@ -66,7 +66,7 @@ requests.post(teams_workflow_url, json=result.teams.payload)
 
 The render runs a small renderer: a wheel of your platform (Linux x64 and arm64, macOS arm64 and x64, Windows x64 and arm64) carries it as one executable, so there is no Node to install; the pure wheel uses the system's `node` (18 or later), and `BIC_RENDER_BIN` names one of your own. Each call starts it and waits for it to exit. The tags, the verdict of each channel and the limits: [Outputs](../outputs.md). An example host: [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py).
 
-The renderer receives the HTML and the answers on its standard input, and nothing else of your server: of its environment, only `PATH`, `LD_LIBRARY_PATH`, `SYSTEMROOT`, `TEMP`, `TMP` and `TMPDIR` are given to it, so no secret kept in a variable. It reads no file of yours, but the [`components`](#outputs) you name.
+The renderer receives the HTML and the answers on its standard input, and nothing else of your server: of its environment, only `PATH`, `LD_LIBRARY_PATH`, `SYSTEMROOT`, `TEMP`, `TMP`, `TMPDIR` and `TZ` are given to it, so no secret kept in a variable. It reads no file of yours, but the [`components`](#outputs) you name.
 
 ## Send them: channels { #channels }
 
