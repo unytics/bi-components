@@ -10,6 +10,7 @@
 //   iframe -> Host : OPEN_REQ, a link to open in a new tab, only for a Host that said it takes them
 //   Host -> iframe : PRINT_REQ, answered with PRINT_RES { html }: a static copy of the page, which the Host
 //                    checks and prints. Only for a Host that said it prints (`capabilities.print`).
+//   iframe -> Host : SIDEBAR_KEY, Ctrl+B (Cmd+B on a Mac) pressed in the frame, only for a Host that said it takes it
 //   iframe -> Host : SIZE { height }, the height of the dashboard, used by a Host with the `autoHeight` option
 //
 // Every message, both ways, says its contract (`contract: 2`): the frame and the Host may load different versions of
@@ -207,6 +208,7 @@ export function createIframeBridge(win = window) {
   // A frame cannot print (no `allow-modals`): it gives the Host a copy of itself, once its components have
   // their answers (5 s at most). The copy is taken in the frame, with the drawings of its charts.
   let printing = false;
+  let sidebarKey = false;
   async function answerPrint(reqId) {
     await whenSettled(win.document, 5000);
     let html = '';
@@ -251,6 +253,7 @@ export function createIframeBridge(win = window) {
         return;
       }
       printing = event.data.payload?.capabilities?.print === true;
+      sidebarKey = event.data.payload?.capabilities?.sidebarKey === true;
       // `dashboard.download` exists only for a Host that accepts downloads: the components show no button otherwise
       const accepted = event.data.payload?.capabilities?.downloads === true;
       // `dashboard.open` too, for a Host that accepts links: the tables draw them as text otherwise
@@ -281,6 +284,14 @@ export function createIframeBridge(win = window) {
       }
       markSynced();
     }
+  });
+  // Ctrl+B (Cmd+B on a Mac, where Ctrl+B moves in a text), for a Host whose page shows and hides its sidebar with it
+  const mac = /Mac|iPhone|iPad/.test(win.navigator?.userAgent || '');
+  win.addEventListener('keydown', (event) => {
+    if (!sidebarKey || event.key?.toLowerCase() !== 'b' || !(mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) || event.altKey
+      || event.shiftKey || event.defaultPrevented || event.target?.isContentEditable) { return; }
+    event.preventDefault();
+    if (!event.repeat) { post({ type: 'SIDEBAR_KEY' }); }
   });
   win.addEventListener('error', (event) => {
     post({ type: 'RUNTIME_ERROR', message: String(event.message), line: event.lineno, stack: String(event.error?.stack || '') });

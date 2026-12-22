@@ -85,6 +85,7 @@ A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboar
 | `DOWNLOAD_REQ` | frame → Host | `{ file: { name, type, content } }`: a file to save. Ignored unless the Host passed `downloads`; nothing is answered. |
 | `PRINT_REQ` | Host → frame | `{ reqId }`: asks for a copy of the dashboard to print. Sent only with the `print` option. |
 | `PRINT_RES` | frame → Host | `{ reqId, html }`: the copy, as HTML. Ignored unless it answers a pending `PRINT_REQ`; the Host [cleans it](security-controls.md#print) before printing. |
+| `SIDEBAR_KEY` | frame → Host | Ctrl+B (⌘B on a Mac) was pressed in the dashboard. Sent only to a Host that passed `onSidebarKey` (`capabilities: { sidebarKey: true }`), ignored otherwise. |
 | `SIZE` | frame → Host | `{ height }`: the height of the content, in pixels, when it changes. Ignored unless the Host passed `autoHeight`. |
 
 - **Another contract**: the Host answers a query of a frame of another contract, or of none, with an error, and reports the first `BRIDGE_READY` as a runtime error: `The dashboard frame speaks contract 1, this Host speaks contract 2: load the same version of BI Components in both.` The frame fails a `QUERY_RES` of another contract and ignores the other messages. An answer of `resolveQuery` of another contract is refused too.

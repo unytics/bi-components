@@ -1,6 +1,6 @@
 import { ChartElement, escapeHtml, formatValue, titleify } from './base_chart.js';
 import { sparklinePoints } from './sparkline.js';
-import { isNumberFormat, localizeDigits, readVariation, ruleOf, splitRules, variationBetween } from '../format.js';
+import { figureFormat, isNumberFormat, localizeDigits, readVariation, ruleOf, variationBetween } from '../format.js';
 import { answerColumn, comparisonNote, formatOf, labelKey, previousColumn, variationFormat } from '../answer.js';
 import { localeOf } from '../i18n.js';
 import { previousRange } from '../periods.js';
@@ -27,9 +27,9 @@ class ValueElement extends ChartElement {
     return false;
   }
 
-  // format="pct:bad<0.1:good>=0.3": the format, and the rules that color the value
+  // format="pct:bad<0.1:good>=0.3" (or "margin_rate:pct"): the format, and the rules that color the value
   get format_rules() {
-    return splitRules(this.getAttribute('format'));
+    return figureFormat(this.getAttribute('format'), this.getAttribute('measure'));
   }
 
   // The class of the value: the level of the first rule it matches

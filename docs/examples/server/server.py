@@ -26,7 +26,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Body, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -303,6 +303,19 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             if request.headers.get("if-none-match") == config_etag:
                 return Response(status_code=304, headers=headers)
             return Response(config_body, media_type="application/json", headers=headers)
+
+        kit_artifact = next(route.endpoint for route in kit.routes if getattr(route, "path", "") == "/api/artifacts/{artifact}" and "GET" in route.methods)
+
+        @router.get("/api/artifacts/{artifact}")
+        async def artifact_opened(artifact: str, request: Request) -> Response:
+            """The route of the kit, with the example a recorded dashboard comes from (its Show conversation): the
+            examples are in the page, not among the conversations of the user, where the kit looks."""
+            answer = await kit_artifact(request)
+            example = playground.example_of(artifact)
+            if answer.status_code != 200 or example is None:
+                return answer
+            opened = json.loads(answer.body)
+            return JSONResponse({**opened, "conversation": opened["conversation"] or example})
 
         sends = RateLimit()
         # How a scheduled run and "Send now" render a dashboard: with the Python package, on this server

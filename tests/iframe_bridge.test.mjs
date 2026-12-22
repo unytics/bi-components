@@ -384,3 +384,20 @@ test('a STATE_SYNC with a key of another version is not read, and the frame says
   receive({ type: 'STATE_SYNC', payload: { variables: { admin: true }, view: { tab: 'b' }, capabilities: { later: true } } });
   assert.equal(dashboard.variables.admin, true);
 });
+
+test('Ctrl+B goes to a Host that takes it, and no other key', () => {
+  const { posted, receive, listeners } = setup();
+  const press = (keys) => {
+    let prevented = false;
+    listeners.keydown.forEach((callback) => callback({ key: 'b', ctrlKey: true, target: {}, preventDefault() { prevented = true; }, ...keys }));
+    return prevented;
+  };
+  const sent = () => posted.filter((message) => message.type === 'SIDEBAR_KEY').length;
+  assert.deepEqual([press({}), sent()], [false, 0]);   // a Host that did not ask: the frame keeps the key
+  receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities: { sidebarKey: true } } });
+  assert.deepEqual([press({}), sent()], [true, 1]);
+  for (const other of [{ key: 'c' }, { ctrlKey: false }, { shiftKey: true }, { altKey: true }, { metaKey: true }, { target: { isContentEditable: true } }, { defaultPrevented: true }]) {
+    assert.deepEqual([press(other), sent()], [false, 1], JSON.stringify(other));
+  }
+  assert.deepEqual([press({ repeat: true }), sent()], [true, 1]);
+});

@@ -15,6 +15,7 @@
 // lives in the frame of embedDashboard: its HTML is never written in the page (the Code view shows it as text).
 import { embedDashboard } from './bi-components-host.js';
 import { extractViews } from './views.js';
+import { withoutPageTags } from './page_tags.js';
 
 // What a tag of a visual that cites no result shows: a visual asks nothing (as the MCP App)
 export const FROZEN_MESSAGE = 'A visual of the conversation shows the results of query_data only (table="q_..."): ask for a live dashboard.';
@@ -64,6 +65,9 @@ const LABELS = {
   version: 'Version',
   of: 'of',
 };
+
+// The HTML the Code view shows and copies: without the lines that load the library, which the frame already has
+const codeOf = (artifact) => withoutPageTags(artifact?.html).trim();
 
 // The SQL of each <source-view> of a dashboard, by name: it stays in the Host, and goes with each query on its view
 function viewsOf(html) {
@@ -141,7 +145,7 @@ export function mountArtifactPanel(element, settings = {}) {
       : '';
     part('bi-versions [data-step="-1"]').disabled = !artifact || index <= 0;
     part('bi-versions [data-step="1"]').disabled = !artifact || index >= versions.length - 1;
-    part('bi-code-view[data-view="code"] > pre').innerHTML = artifact ? highlightHtml(String(artifact.html || '').trim()) : '';
+    part('bi-code-view[data-view="code"] > pre').innerHTML = artifact ? highlightHtml(codeOf(artifact)) : '';
     for (const button of part('bi-segmented').children) {
       button.setAttribute('aria-pressed', String(button.dataset.view === shown));
     }
@@ -183,7 +187,7 @@ export function mountArtifactPanel(element, settings = {}) {
   }
 
   function copy() {
-    const text = String(current.artifact?.html || '').trim();
+    const text = codeOf(current.artifact);
     if (settings.onCopy) {
       settings.onCopy(text);
     }

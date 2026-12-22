@@ -13,7 +13,7 @@ import { OLD_DEFINITION, definitionBlocks, oldDefinitions, readBlock } from './d
 import { decodeEntities } from './entities.js';
 import { viewReference } from './view.js';
 import { withViewDefaults } from './outputs/view_defaults.js';
-import { RULE_LEVELS, WIDTH_UNITS, currencyProblem, isNumberFormat, parseFormat, splitRules } from './format.js';
+import { RULE_LEVELS, WIDTH_UNITS, NAMED_FORMATS, currencyProblem, figureFormat, isNumberFormat, isPattern, parseFormat } from './format.js';
 import { isStateResult } from './state_results.js';
 import { isSafeLink, linkNames, pickColumns } from './components/table_helpers.js';
 import { COMPARISONS, COMPARISON_NAME, buildQuerySpec, splitAlias, splitList, parseSort } from './query_spec.js';
@@ -740,10 +740,17 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       }
       else if (definition.type === 'format') {
         // A key figure: its format, then rules (pct:bad<0.1)
-        const { format: own, rules } = splitRules(value);
+        const { format: own, rules } = figureFormat(value, attrs.measure);
         const problem = currencyProblem(own);
         if (problem) {
           error('invalid-value', at, name, attribute, `"${own}" in ${attribute}: ${problem}.`);
+        }
+        else if (own && !isNumberFormat(own) && !isPattern(own)) {
+          const figure = splitList(attrs.measure).map((one) => splitAlias(one).alias || one)[0] || 'revenue';
+          const last = own.slice(own.lastIndexOf(':') + 1).trim();
+          const other = own.includes(':') && (isNumberFormat(last) || isPattern(last));
+          const suggestion = other ? last : closest(last, NAMED_FORMATS);
+          error('invalid-value', at, name, attribute, `${attribute}="${value}" is not a format of <${name}>${other ? `, which has one measure, ${figure}` : ''}. Write ${attribute}="${suggestion || 'eur'}" (or "${figure}:${suggestion || 'eur'}"): ${NAMED_FORMATS.join(', ')}, a currency (usd, gbp, currency:USD) or a spreadsheet pattern (#,##0.0).`);
         }
         checkRules(name, attribute, rules, at);
       }

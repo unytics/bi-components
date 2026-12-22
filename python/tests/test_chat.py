@@ -38,6 +38,7 @@ DATA = ROOT / "docs" / "examples" / "data"
 MEASURES = ROOT / "docs" / "examples" / "server" / "engines" / "measures.yaml"
 FROZEN = '<bar-chart table="$q1" by="country" measure="revenue"></bar-chart>'
 LIVE = '<bar-chart measure="revenue" by="country"></bar-chart>'
+SCRIPT = '<script src="https://cdn.jsdelivr.net/npm/bi-components@1.20.0/dist/bi-components.js" defer></script>\n'
 
 
 def call(app, method: str, path: str, body=None, headers=()) -> tuple[int, dict, bytes]:
@@ -75,8 +76,8 @@ class ChatAppTest(unittest.TestCase):
         self.store = FileSystemArtifactStore(folder.name)
         self.engine = load_engine(measures=str(MEASURES), data=[str(DATA / "orders.csv")])
 
-    def app(self, model, rights=lambda request: None):
-        return create_chat_app(self.engine, {"Recorded": model} if model else None, caller=lambda request: Caller(rights=rights(request), artifacts=self.store))
+    def app(self, model, rights=lambda request: None, **options):
+        return create_chat_app(self.engine, {"Recorded": model} if model else None, caller=lambda request: Caller(rights=rights(request), artifacts=self.store), **options)
 
     def test_the_rights_of_whoever_sent_the_request(self):
         # caller(request): the tools of api/ask and api/queries read with the rights of the request that called them
@@ -126,7 +127,7 @@ class ChatAppTest(unittest.TestCase):
         model = recorded_model([
             {"calls": [{"name": "query_data", "arguments": {"measures": ["revenue"], "by": ["country"]}}]},
             {"calls": [{"name": "query_data", "arguments": {"measures": ["revenue"]}}]},
-            {"calls": [{"name": "save_artifact", "arguments": {"title": "Countries", "html": LIVE}}]},
+            {"calls": [{"name": "save_artifact", "arguments": {"title": "Countries", "html": SCRIPT + LIVE}}]},
             {"text": "Done."},
         ])
         app = create_chat_app(self.engine, model, caller=caller)
@@ -135,6 +136,8 @@ class ChatAppTest(unittest.TestCase):
         self.assertEqual(made, ["/api/ask"])   # three tools, one caller
         saved = [part for part in json.loads(body)["parts"] if part["type"] == "artifact"][0]
         self.assertEqual(self.store.get(saved["id"]).owner, "ana")
+        # Kept without the line that loads the library, if the model writes it all the same
+        self.assertEqual((saved["html"], self.store.get(saved["id"]).html), (LIVE, LIVE))
         # Something else than a Caller: refused at once
         with self.assertRaises(TypeError):
             call(create_chat_app(self.engine, None, caller=lambda request: {"country": ["France"]}), "POST", "/api/queries", {"queries": {}})
@@ -151,8 +154,13 @@ class ChatAppTest(unittest.TestCase):
         self.assertIn("await createClient({ api: `${base}api` }).settings()", page)
         self.assertIn("createChat(root, { api: `${base}api`, sidebar: true, ...settings })", page)  # New chat, the conversations, the artifacts and the skills of the caller
         self.assertNotIn("newChatButton", page)  # gone: no + in the composer
-        # The same page at each address of the kit: a new conversation, a conversation, an artifact
-        for address in ("/new", "/chat/c-1", "/artifact/a-1"):
+        # In English unless lang= says otherwise: the frames of the visuals and of the dashboards follow it
+        self.assertIn('<html lang="en">', page)
+        self.assertIn('<html lang="fr">', call(self.app(None, lang="fr"), "GET", "/")[2].decode())
+        with self.assertRaisesRegex(TypeError, "lang is the language of the page"):
+            self.app(None, lang="fr\" onload=")
+        # The same page at each address of the kit: a new conversation, a conversation, an artifact, a skill
+        for address in ("/new", "/chat/c-1", "/artifact/a-1", "/skill/s-1"):
             self.assertEqual(call(self.app(None), "GET", address)[2].decode(), page)
         # Any other address a browser opens is the page too; an unknown one of the API or of a file is not found
         browser = [(b"accept", b"text/html,*/*;q=0.8")]

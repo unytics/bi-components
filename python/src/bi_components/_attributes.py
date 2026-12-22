@@ -258,6 +258,29 @@ def split_rules(raw: Any) -> dict:
     return {"format": trim(":".join(words)) or None, "rules": rules}
 
 
+def figure_format(raw: Any, measure: Any) -> dict:
+    """The same, for a key figure of `measure`, which may be named first, as in a chart or a table: "revenue:eur" for
+    measure="revenue" or "sum(amount) as revenue" -> {"format": "eur", "rules": []} (`figureFormat` of src/format.js)."""
+    text, written = trim("" if raw is None else str(raw)), trim("" if measure is None else str(measure))
+    names = [written, display_name(written), _split_alias(written)["expression"]] if written else []
+    name = next((one for one in names if text.startswith(f"{one}:")), None)
+    return split_rules(text[len(name) + 1:] if name else text)
+
+
+_LITERAL = re.compile(r'"[^"]*"|\\.|\[[^\]]*\]')
+_DATE_PATTERN = re.compile(r"(?:am/pm|a/p|[ymdhs]|[^a-z])*", re.IGNORECASE)
+
+
+def is_pattern(fmt: Any) -> bool:
+    """Whether a text is a spreadsheet pattern: #,##0.0, $#,##0.0,"k", h:mm, dd/mm/yyyy. Not a word (euros), nor a
+    pattern after the name of a measure (orders:#,##0) (`isPattern` of src/format.js)."""
+    bare = _LITERAL.sub(lambda part: "h" if re.fullmatch(r"\[[hms]+\]", part[0], re.IGNORECASE) else "", "" if fmt is None else str(fmt))
+    if re.search(r"[ymdhs]", bare, re.IGNORECASE) and _DATE_PATTERN.fullmatch(bare):
+        return True
+    head = bare.split(":", 1)[0] if ":" in bare else ""
+    return bool(re.search(r"[0#?]", bare)) and not re.search(r"[a-z_]{3}", bare, re.IGNORECASE) and not re.search(r"[a-z_]", head, re.IGNORECASE)
+
+
 WIDTH_UNITS = ["em", "rem", "ch", "px", "%"]
 _WIDTH = re.compile(r"[0-9]+(\.[0-9]+)?(em|rem|ch|px|%)", re.IGNORECASE)
 SERIES_STYLES = ["line", "right"]

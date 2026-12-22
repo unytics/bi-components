@@ -3497,8 +3497,8 @@ const problems = (page) => page.problems.filter((problem) => !/ERR_ABORTED|Load 
 
 // The sidebar of the chat kit (tests/e2e/pages/chat_sidebar.html: the routes of bi_components.chat answered by the
 // page): New chat at its top, never a + in the composer; the conversations of the server, opened, saved after each
-// answer (with contract), renamed and deleted; an artifact opened in the panel, in its conversation when the server
-// says which; the skills, read in a dialog; on a narrow screen, collapsed, with a button of the header for each.
+// answer (with contract), renamed and deleted; an artifact opened alone, with its conversation behind Show conversation;
+// the skills, read in a view of their own; on a narrow screen, collapsed, with a button of the header for each.
 await checkInEachBrowser('chat kit: the sidebar: New chat, the conversations of the server opened, saved, renamed and deleted, an artifact in the panel, the skills, collapsed on a phone', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/chat_sidebar.html`);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -3578,8 +3578,8 @@ await checkInEachBrowser('chat kit: the sidebar: New chat, the conversations of 
   assert.equal(await nav.locator('[aria-current="page"]').textContent(), 'Margins');
   assert.match((await requests()).filter((one) => one.startsWith('PUT')).at(-1), /^PUT \/conversations\/[0-9a-f]{16}$/);
 
-  // An artifact in no conversation: alone, on the whole width (the sidebar hidden); closed, the conversation of before.
-  // One of a conversation: that conversation, and the artifact in its panel
+  // An artifact of the list: alone, on the whole width; closed, the conversation of before. One of a conversation:
+  // alone too, and Show conversation opens it, the artifact in its panel
   await nav.getByRole('button', { name: 'Weekly <i>sales</i>', exact: true }).click();
   await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'Weekly <i>sales</i>' }).waitFor({ timeout: 5000 });
   // The chart of the panel, drawn with the figures of <api>/queries (before the next one replaces its frame)
@@ -3596,17 +3596,28 @@ await checkInEachBrowser('chat kit: the sidebar: New chat, the conversations of 
   assert.equal(await page.locator('.bic-chat').getAttribute('data-panel'), 'closed');
   await nav.getByRole('button', { name: 'Countries', exact: true }).click();
   await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'Countries' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('.bic-chat').getAttribute('data-wide'), 'true');
+  assert.equal(await nav.locator('[aria-current="page"]').textContent(), 'Countries');
+  // Its code: without the line that loads the library, which the artifact was saved with
+  await page.locator('bi-artifact-panel [data-view="code"]').first().click();
+  assert.equal(await page.locator('bi-code-view[data-view="code"] pre').textContent(), '<bar-chart measure="revenue" by="country"></bar-chart>');
+  await page.locator('bi-artifact-panel [data-view="preview"]').first().click();
+  await page.getByRole('button', { name: 'Show conversation' }).click();
+  await page.waitForFunction(() => document.querySelector('.bic-chat').dataset.wide === 'false');
   assert.equal(await page.locator('[data-slot="title"]').textContent(), 'Revenue <b>by country</b>');
   assert.equal(await page.locator('[data-action="show-artifact"][aria-current="true"]').getAttribute('data-id'), 'a-linked');
   await drawn();
 
-  // A skill, to read: its instructions in a dialog, Escape closes it
+  // A skill, to read: a view in place of the conversation, the sidebar beside it; closed, the conversation is back
   await nav.getByRole('button', { name: 'churn-analysis', exact: true }).click();
-  const skill = page.getByRole('dialog', { name: 'churn-analysis' });
+  const skill = page.getByRole('region', { name: 'Skill', exact: true });
   await skill.waitFor({ timeout: 5000 });
   assert.deepEqual([await skill.locator('.bic-chat-skill-description').textContent(), await skill.locator('strong').textContent()], ['How to read churn', 'churn']);
-  await page.keyboard.press('Escape');
+  assert.deepEqual([await skill.locator('bi-panel-title').textContent(), await page.locator('.bic-chat-main').isVisible(), await page.locator('bi-artifact-panel').isVisible(), await nav.isVisible()], ['churn-analysis', false, false, true]);
+  assert.equal(await nav.locator('[aria-current="page"]').textContent(), 'churn-analysis');
+  await skill.getByRole('button', { name: 'Close the skill' }).click();
   await skill.waitFor({ state: 'hidden', timeout: 5000 });
+  assert.deepEqual([await page.locator('.bic-chat-main').isVisible(), await page.locator('bi-artifact-panel').isVisible()], [true, true]);
 
   // A phone: the sidebar collapsed; the header opens it and starts a new chat; Escape closes it, a conversation chosen too
   await page.setViewportSize({ width: 420, height: 800 });
@@ -3948,6 +3959,78 @@ await checkInEachBrowser('chat kit: the sidebar shows and hides the same way in 
   assert.deepEqual([await host.evaluate(() => window.sidebar), await opener.count()], [[false, true], 0]);
   assert.deepEqual(problems(host), []);
   await host.close();
+});
+
+// A skill is a view as the artifact alone and the conversation: its address, Back and Forward, a reload, the button
+// that shows the sidebar first in its header, Ctrl+B
+await checkInEachBrowser('chat kit: history: a skill has its address, as the other views, and the sidebar beside it', async () => {
+  const page = await historyPage('/hist/chat/c-other', { storageKey: 'hist-skill' });
+  await titled(page, 'Orders');
+  const keys = await page.evaluate(() => (/Mac/.test(navigator.userAgent) ? 'Meta+b' : 'Control+b'));
+  const skill = page.getByRole('region', { name: 'Skill', exact: true });
+  const bar = page.locator('.bic-chat-sidebar');
+  await page.locator('[data-action="open-skill"]').click();
+  await skill.locator('strong', { hasText: 'churn' }).waitFor({ timeout: 5000 });
+  assert.deepEqual([await where(page), await entries(page), await page.title(), await bar.isVisible()], ['/hist/skill/churn', 2, 'churn-analysis — Test', true]);
+  await page.reload();
+  await skill.locator('strong', { hasText: 'churn' }).waitFor({ timeout: 5000 });
+  await page.getByRole('button', { name: 'Hide sidebar' }).click();
+  const show = page.getByRole('button', { name: 'Show sidebar' });
+  assert.deepEqual([await bar.isVisible(), await show.count(), await page.evaluate(() => document.querySelector('.bic-chat-skill bi-panel-header').firstElementChild.dataset.bicSidebar)], [false, 1, 'show']);
+  await page.keyboard.press(keys);
+  assert.deepEqual([await bar.isVisible(), await show.count()], [true, 0]);
+  await page.goBack();
+  await titled(page, 'Orders');
+  assert.deepEqual([await where(page), await skill.isVisible(), await page.locator('.bic-chat-main').isVisible()], ['/hist/chat/c-other', false, true]);
+  await page.goForward();
+  await skill.locator('strong', { hasText: 'churn' }).waitFor({ timeout: 5000 });
+  // To an artifact alone, and back; closed: what opened it
+  await page.evaluate(() => window.chat.showArtifact('a-other'));
+  assert.deepEqual([await where(page), await skill.isVisible(), await page.locator('bi-artifact-panel').isVisible()], ['/hist/artifact/a-other', false, true]);
+  await page.goBack();
+  await skill.waitFor({ timeout: 5000 });
+  assert.deepEqual([await where(page), await page.locator('bi-artifact-panel').isVisible()], ['/hist/skill/churn', false]);
+  await skill.getByRole('button', { name: 'Close the skill' }).click();
+  await page.waitForFunction(() => location.pathname === '/hist/chat/c-other');
+  await skill.waitFor({ state: 'hidden', timeout: 5000 });
+  // By an address nobody has: said, the address kept
+  await page.goto(`${url}/hist/skill/nothing-here`);
+  await skill.locator('bi-panel-title', { hasText: 'Page not found' }).waitFor({ timeout: 5000 });
+  assert.equal(await where(page), '/hist/skill/nothing-here');
+  assert.deepEqual(problems(page), []);
+  await page.close();
+});
+
+// showArtifact opens an artifact alone, the one of the conversation on screen too; its card in the thread, in the panel.
+// The frames are in the language of the page, and send it Ctrl+B
+await checkInEachBrowser('chat kit: history: showArtifact opens it alone, its frame in the language of the page, Ctrl+B pressed in it', async () => {
+  const page = await historyPage('/hist/chat/c-old', { storageKey: 'hist-alone', lang: 'fr' });
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Done.' }).waitFor({ timeout: 5000 });
+  await page.waitForFunction(() => location.search === '?artifact=a-other');
+  await page.evaluate(() => window.chat.showArtifact('a-linked', 1));
+  assert.deepEqual([await where(page), await page.locator('.bic-chat').getAttribute('data-wide')], ['/hist/artifact/a-linked?version=1', 'true']);
+  const frame = await dashboardFrame(page);
+  await frame.waitForFunction(() => document.querySelector('bar-chart')?.dataset.state === 'ready', null, { timeout: 30000 });
+  assert.equal(await frame.evaluate(() => document.documentElement.lang), 'fr');
+  const mac = await page.evaluate(() => /Mac/.test(navigator.userAgent));
+  const bar = page.locator('.bic-chat-sidebar');
+  const press = (key) => frame.evaluate(([key, mac]) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: !mac, metaKey: mac, bubbles: true, cancelable: true })), [key, mac]);
+  assert.equal(await press('b'), false);   // taken: the frame does nothing else of it
+  await bar.waitFor({ state: 'hidden', timeout: 5000 });
+  assert.equal(await press('k'), true);
+  await press('b');
+  await bar.waitFor({ state: 'visible', timeout: 5000 });
+  // A new entry: Back is the conversation, its panel as it was
+  await page.goBack();
+  await page.waitForFunction(() => location.href.endsWith('/hist/chat/c-old?artifact=a-other'));
+  await page.goForward();
+  await page.waitForFunction(() => location.href.endsWith('/hist/artifact/a-linked?version=1') && document.querySelector('.bic-chat').dataset.wide === 'true');
+  await page.getByRole('button', { name: 'Show conversation' }).click();
+  await page.waitForFunction(() => location.href.endsWith('/hist/chat/c-old?artifact=a-linked&version=1'));
+  await page.locator('[data-action="show-artifact"][data-id="a-other"]').click();
+  assert.deepEqual([await where(page), await page.locator('.bic-chat').getAttribute('data-wide')], ['/hist/chat/c-old?artifact=a-other', 'false']);
+  assert.deepEqual(problems(page), []);
+  await page.close();
 });
 
 await checkInEachBrowser('chat kit: a question whose answer a reload cut is kept, said interrupted, with Retry', async () => {
@@ -7000,7 +7083,7 @@ await check('custom bundle · the chat kit: a visual of the thread and the dashb
       { role: 'user', text: 'Revenue against the targets?' },
       { role: 'assistant', parts: [{ type: 'visual', title: 'Targets', html: visual }, { type: 'artifact', id: 'a1b2', version: 1, title: 'Targets', html: artifact, url: '' }] },
     ] });
-    window.chat.showArtifact('a1b2', 1);
+    window.chat.setPanel(true);
   }, [BUNDLE_VISUAL, BUNDLE_ARTIFACT]);
   const frames = await dashboardFramesWith(page, 'my-target-bars', 2);
   for (const frame of frames) {

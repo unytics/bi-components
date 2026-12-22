@@ -2363,6 +2363,116 @@
    "warnings": []
   },
   {
+   "name": "format: <score-card measure=\"revenue\" format=\"revenue:eur\"></score-card>",
+   "html": "<score-card measure=\"revenue\" format=\"revenue:eur\"></score-card>",
+   "options": "dictionary",
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "format: <score-card measure=\"revenue\" format=\"revenue:pct:bad<0.1\"></score-card>",
+   "html": "<score-card measure=\"revenue\" format=\"revenue:pct:bad<0.1\"></score-card>",
+   "options": "dictionary",
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "format: <score-card measure=\"revenue as CA 2025\" format=\"CA 2025:#,##0.0\"></score-card>",
+   "html": "<score-card measure=\"revenue as CA 2025\" format=\"CA 2025:#,##0.0\"></score-card>",
+   "options": "dictionary",
+   "errors": [
+    {
+     "code": "unknown-measure",
+     "line": 1,
+     "tag": "score-card",
+     "attribute": "measure",
+     "message": "\"revenue as CA 2025\" is not a measure the server knows. The measures are: revenue, orders."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "format: <score-card measure=\"revenue\" format=\"orders:eur\"></score-card>",
+   "html": "<score-card measure=\"revenue\" format=\"orders:eur\"></score-card>",
+   "options": "dictionary",
+   "errors": [
+    {
+     "code": "invalid-value",
+     "line": 1,
+     "tag": "score-card",
+     "attribute": "format",
+     "message": "format=\"orders:eur\" is not a format of <score-card>, which has one measure, revenue. Write format=\"eur\" (or \"revenue:eur\"): eur, pct, int, dec, a currency (usd, gbp, currency:USD) or a spreadsheet pattern (#,##0.0)."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "format: <score-card measure=\"revenue\" format=\"orders:#,##0\"></score-card>",
+   "html": "<score-card measure=\"revenue\" format=\"orders:#,##0\"></score-card>",
+   "options": "dictionary",
+   "errors": [
+    {
+     "code": "invalid-value",
+     "line": 1,
+     "tag": "score-card",
+     "attribute": "format",
+     "message": "format=\"orders:#,##0\" is not a format of <score-card>, which has one measure, revenue. Write format=\"#,##0\" (or \"revenue:#,##0\"): eur, pct, int, dec, a currency (usd, gbp, currency:USD) or a spreadsheet pattern (#,##0.0)."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "format: <score-card measure=\"revenue\" format=\"euros\"></score-card>",
+   "html": "<score-card measure=\"revenue\" format=\"euros\"></score-card>",
+   "options": "dictionary",
+   "errors": [
+    {
+     "code": "invalid-value",
+     "line": 1,
+     "tag": "score-card",
+     "attribute": "format",
+     "message": "format=\"euros\" is not a format of <score-card>. Write format=\"eur\" (or \"revenue:eur\"): eur, pct, int, dec, a currency (usd, gbp, currency:USD) or a spreadsheet pattern (#,##0.0)."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "format: <bi-value measure=\"revenue\" format=\"revenue:euros\"></bi-value>",
+   "html": "<bi-value measure=\"revenue\" format=\"revenue:euros\"></bi-value>",
+   "options": "dictionary",
+   "errors": [
+    {
+     "code": "invalid-value",
+     "line": 1,
+     "tag": "bi-value",
+     "attribute": "format",
+     "message": "format=\"revenue:euros\" is not a format of <bi-value>. Write format=\"eur\" (or \"revenue:eur\"): eur, pct, int, dec, a currency (usd, gbp, currency:USD) or a spreadsheet pattern (#,##0.0)."
+    }
+   ],
+   "warnings": [
+    {
+     "code": "value-placement",
+     "line": 1,
+     "tag": "bi-value",
+     "message": "<bi-value> alone in the page: a value goes in a sentence (<bi-markdown>, <p>, <li>). A <score-card> gives a figure its label."
+    }
+   ]
+  },
+  {
+   "name": "format: <score-card measure=\"revenue\" format=\"dd/mm/yyyy\"></score-card>",
+   "html": "<score-card measure=\"revenue\" format=\"dd/mm/yyyy\"></score-card>",
+   "options": "dictionary",
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "format: <score-card measure=\"revenue\" format=\"[Red]#,##0;(#,##0)\"></score-card>",
+   "html": "<score-card measure=\"revenue\" format=\"[Red]#,##0;(#,##0)\"></score-card>",
+   "options": "dictionary",
+   "errors": [],
+   "warnings": []
+  },
+  {
    "name": "link=https://shop.example.com/{region}?city={city}&amp;r={Revenue}",
    "html": "<data-table by=\"region\" attributes=\"city\" measure=\"revenue\" link=\"https://shop.example.com/{region}?city={city}&amp;r={Revenue}\"></data-table>",
    "errors": [],

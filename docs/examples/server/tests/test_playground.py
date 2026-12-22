@@ -172,7 +172,7 @@ class InterfaceTest(unittest.TestCase):
         self.assertIn("chat.visuals.push(mountVisual(", kit)
         self.assertIn("resolveQuery: () => Promise.reject(new Error(FROZEN_MESSAGE)),", host)
         self.assertIn("dashboard.load(artifact?.html || '', ", host)
-        self.assertIn("highlightHtml(String(artifact.html || '').trim())", host)
+        self.assertIn("highlightHtml(codeOf(artifact))", host)
         self.assertIn("return escapeHtml(source)", host)
         self.assertIn("{ ...spec, view: views[spec.table] }", host)  # the SQL of a view, read by the page, goes with its query
 
@@ -1257,6 +1257,9 @@ class ModelTest(unittest.TestCase):
         first = CLIENT.get(f"/api/artifacts/{shown[0]['id']}", params={"version": 1}).json()
         self.assertEqual(first["html"], shown[0]["html"])
         self.assertEqual(CLIENT.get("/api/artifacts/0000000000000000").status_code, 404)
+        # The example it comes from: its Show conversation, on the page of the dashboard alone
+        holder = next(item["conversation"] for item in CLIENT.get("/api/config").json()["artifacts"] if item["id"] == shown[0]["id"])
+        self.assertEqual((latest["conversation"], first["conversation"]), (holder, holder))
         self.assertEqual(CLIENT.get("/api/artifacts/..%2Fx").status_code, 404)
 
     def test_the_recorded_conversations_are_kept_in_a_conversation_store(self):

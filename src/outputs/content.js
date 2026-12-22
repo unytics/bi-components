@@ -7,7 +7,7 @@
 // · divider. A list of a <bi-markdown> may have a second level: sub[i] is the list inside its item i, or null.
 // A part of a text: { text, strong, em, code, href, mailto, tone } (tone: good, bad or neutral, of a change)
 import { namedIn, splitList } from '../query_spec.js';
-import { columnLabel, formatValue, formatVariation, isDateColumn, parseFormat, parseFormats, readVariation, ruleOf, splitRules, variationBetween } from '../format.js';
+import { columnLabel, figureFormat, formatValue, formatVariation, isDateColumn, parseFormat, parseFormats, readVariation, ruleOf, variationBetween } from '../format.js';
 import { checkAnswer, formatOf as columnFormat, previousColumn, variationColumn, variationFormat } from '../answer.js';
 import { readMarkdown, isSafeMarkdownLink } from '../markdown.js';
 import { sourceOfNode } from '../markdown_check.js';
@@ -218,7 +218,7 @@ export function buildContent(root, output, options) {
   const figure = (node, answer) => {
     const measure = answer.spec.measures[0];
     const row = answer.rows?.[0];
-    const { format, rules } = splitRules(node.attrs.format);
+    const { format, rules } = figureFormat(node.attrs.format, node.attrs.measure);
     const used = format || columnFormat(answer, measure) || undefined;
     const compared = present(node.attrs, 'compare');
     const attr = node.attrs.variation;

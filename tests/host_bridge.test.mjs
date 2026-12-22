@@ -1572,6 +1572,21 @@ test('print document: whatever the copy, the output holds only the allowlist', (
   assert.equal(cleanCss('a { b: url(x) }'), 'a { b: blocked-url(x) }');
 });
 
+test('SIDEBAR_KEY: only with onSidebarKey, which the frame is told in capabilities', async () => {
+  const off = setup();
+  await off.receive({ type: 'BRIDGE_READY' });
+  assert.equal(off.sent.at(-1).payload.capabilities?.sidebarKey, undefined);
+  assert.equal(await off.receive({ type: 'SIDEBAR_KEY' }), false);
+  let pressed = 0;
+  const { sent, receive } = setup({ onSidebarKey: () => { pressed += 1; } });
+  await receive({ type: 'BRIDGE_READY' });
+  assert.equal(sent.at(-1).payload.capabilities.sidebarKey, true);
+  assert.equal(await receive({ type: 'SIDEBAR_KEY' }), true);
+  await receive({ type: 'SIDEBAR_KEY' }, { postMessage() {} });   // another window
+  assert.equal(pressed, 1);
+  assert.throws(() => setup({ onSidebarKey: true }), /onSidebarKey must be a function/);
+});
+
 test('SIZE: ignored without autoHeight, as any unknown message', async () => {
   const { sent, receive, bridge } = setup();
   bridge.iframe.style = {};

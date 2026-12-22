@@ -286,6 +286,10 @@ class Playground:
         return [{**item.to_dict(), "conversation": holders[item.id], "certified": holders[item.id]["id"] in certified}
                 for item in self.artifacts.list() if item.id in holders]
 
+    def example_of(self, artifact: str) -> dict | None:
+        """The recorded conversation an artifact comes from, {id, title}; None for any other artifact."""
+        return next((item["conversation"] for item in self.recorded_artifacts if item["id"] == artifact), None)
+
     def config(self) -> dict:
         """What the interface shows and never changes during a visit (GET /api/config), besides what the routes of the
         kit give (api/settings, api/skills). Never the rules of a viewer."""

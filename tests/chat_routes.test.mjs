@@ -26,6 +26,9 @@ test('each resource has its address under the base', () => {
   assert.deepEqual(at('/app/chat/c-1?version=3&v.tab=x'), { page: 'chat', id: 'c-1', artifact: null, version: null, view: {} });
   assert.deepEqual(at('/app/artifact/a1'), { page: 'artifact', id: 'a1', version: null, view: {} });
   assert.deepEqual(at('/app/artifact/a1?version=2&v.measures-explorer.dimension=country'), { page: 'artifact', id: 'a1', version: 2, view: { 'measures-explorer.dimension': 'country' } });
+  assert.deepEqual(at('/app/skill/churn'), { page: 'skill', id: 'churn' });
+  assert.equal(at('/app/skill/').id, null);
+  assert.deepEqual(at('/app/skills/churn'), { page: 'host', path: 'skills/churn' });
   // A version that is not a number from 1 is none
   assert.equal(at('/app/artifact/a1?version=0').version, null);
   assert.equal(at('/app/artifact/a1?version=two').version, null);
@@ -58,9 +61,10 @@ test('an address is written as it is read', () => {
       assert.deepEqual(at(address), route, address);
     }
   }
+  assert.equal(formatAddress({ page: 'skill', id: 'churn' }, '/app/'), '/app/skill/churn');
   // An id is a segment of the path, encoded
   assert.equal(formatAddress({ page: 'chat', id: 'a b/c', artifact: null }, '/'), '/chat/a%20b%2Fc');
-  assert.throws(() => formatAddress({ page: 'other' }, '/'), /new, chat, artifact or host/);
+  assert.throws(() => formatAddress({ page: 'other' }, '/'), /new, chat, artifact, skill or host/);
   assert.equal(exported, formatAddress);
   assert.equal(exportedParse, parseAddress);
 });
@@ -68,6 +72,8 @@ test('an address is written as it is read', () => {
 test('a new entry of the history when the page changes, the same entry when its state changes', () => {
   const chat = (id, artifact = null, version = null, view = {}) => ({ page: 'chat', id, artifact, version, view });
   const alone = (id, version = null, view = {}) => ({ page: 'artifact', id, version, view });
+  assert.equal(historyMode(chat('c1'), { page: 'skill', id: 's' }, '/'), 'push');
+  assert.equal(historyMode({ page: 'skill', id: 's' }, { page: 'skill', id: 't' }, '/'), 'push');
   const cases = [
     [null, { page: 'new' }, 'replace'],                      // the start
     [{ page: 'new' }, { page: 'new' }, 'none'],

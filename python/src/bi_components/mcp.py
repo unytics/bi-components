@@ -94,6 +94,7 @@ from .engine import Engine
 from ._components import read_components
 from ._mcp_app import RESOURCE_URI, _artifact_problems, _bundle_url, _data_text, _library_version, _mcp_app_page, _reference_text, _resource_domains, _result_problems
 from ._state import _cited_results, _with_state, _without_state
+from .validate import _without_page_tags
 from .caller import Caller
 from .origin import _serving
 from .errors import ArtifactError, BIComponentsError, Forbidden, NotFound, SkillError
@@ -848,7 +849,7 @@ def _server(
         )
         def save(
             title: Annotated[str, Field(description="The title of the artifact")],
-            html: Annotated[str, Field(description="The HTML of the live dashboard: its script line and its tags")],
+            html: Annotated[str, Field(description="The HTML of the live dashboard")],
             artifact: Annotated[str | None, Field(description="The id of an artifact saved before, to save a new version of it")] = None,
         ) -> ToolResult:
             """Saves a live dashboard in the store of the caller (description: above)."""
@@ -861,7 +862,8 @@ def _server(
                 return _refused("save_artifact needs a title.")
             if not isinstance(html, str) or not html.strip() or len(html) > limits.max_html:
                 return _refused(f"html must be the HTML of the artifact, of at most {limits.max_html} characters.")
-            written = _without_state(html)
+            # A chat page opens it in a frame that has the library: the line that loads one, of the version of the day, is not kept
+            written = _without_state(html) if "run_queries" in chosen else _without_page_tags(_without_state(html))
             checked = Artifact(html=written).validate(engine, setup="sandbox", figures=True, components=components)
             problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in TOOL_WARNINGS), *_artifact_problems(written)]
             if problems:

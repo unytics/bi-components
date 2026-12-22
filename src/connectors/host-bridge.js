@@ -361,6 +361,12 @@ function checkClipboardOption(options) {
   }
 }
 
+function checkSidebarKeyOption(options) {
+  if (options?.onSidebarKey !== undefined && typeof options.onSidebarKey !== 'function') {
+    fail('onSidebarKey must be a function, called when the viewer presses Ctrl+B (Cmd+B on a Mac) in the dashboard');
+  }
+}
+
 // The text a frame asks to copy, or throws: a string of 1 MB at most that is a JSON object or list
 export function sanitizeCopy(text) {
   if (typeof text !== 'string' || text.length > MAX_COPY_CHARS) {
@@ -774,6 +780,8 @@ export class HostBridge {
   //   address, which returns true to open it. Without it, the links of the dashboard are drawn as text.
   // - clipboard: false to ignore the texts the dashboard asks to copy (COPY_REQ: Copy JSON under a card of the outputs,
   //   a JSON text of 1 MB at most, copied only right after a click of the viewer); true by default
+  // - onSidebarKey(): the viewer pressed Ctrl+B (Cmd+B on a Mac) in the dashboard, whose keys the page does not see:
+  //   for a page that shows and hides its sidebar with it. Without it, the frame keeps the key. No other key is sent
   // - print: true to let `requestPrint()` ask the frame for a copy of itself (PRINT_REQ); false by default
   // - autoHeight: true to set the height of the iframe to the height of the dashboard (SIZE), at most 5,000 px,
   //   or that bound in pixels (false: SIZE is ignored)
@@ -788,6 +796,7 @@ export class HostBridge {
     checkLinksOption(options);
     checkAutoHeightOption(options);
     checkClipboardOption(options);
+    checkSidebarKeyOption(options);
     checkNowOption(options);
     Object.assign(this, { state: {}, target: globalThis.window, maxPendingQueries: 200, now: () => Date.now() }, options);
     // The whole design relies on this attribute: scripts only. With allow-same-origin the dashboard
@@ -845,6 +854,7 @@ export class HostBridge {
       ...(this.print === true ? { print: true } : {}),
       ...(this.acceptsLinks() ? { links: true } : {}),
       ...(this.acceptsCopies() ? { copy: true } : {}),
+      ...(this.onSidebarKey ? { sidebarKey: true } : {}),
     };
     this.post({ type: 'STATE_SYNC', payload: Object.keys(capabilities).length ? { ...this.state, capabilities } : this.state });
   }
@@ -942,6 +952,13 @@ export class HostBridge {
           return false;
         }
         await this.handleCopy(message);
+        break;
+      case 'SIDEBAR_KEY':
+        // Without the `onSidebarKey` option the message does not exist, as for any unknown type
+        if (!this.onSidebarKey) {
+          return false;
+        }
+        this.onSidebarKey();
         break;
       case 'PRINT_RES':
         // Only the answer to a request of the Host: the frame cannot start a print
@@ -1340,7 +1357,7 @@ const BRIDGE_OPTIONS = [
   'resolveQuery', 'state', 'valuesMeasure',
   'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'onReady', 'onStateChange', 'onRuntimeError', 'onLog',
-  'downloads', 'print', 'autoHeight', 'links', 'clipboard',
+  'downloads', 'print', 'autoHeight', 'links', 'clipboard', 'onSidebarKey',
   'onEvent', 'dashboardId', 'now',
 ];
 
@@ -1431,10 +1448,11 @@ export function embedDashboard(container, options = {}) {
       checkAutoHeightOption(rules);
       checkLinksOption(rules);
       checkClipboardOption(rules);
+      checkSidebarKeyOption(rules);
       checkNowOption(rules);
       Object.assign(bridge, rules);
-      if ('downloads' in rules || 'print' in rules || 'links' in rules || 'clipboard' in rules) {
-        bridge.setState();  // the frame learns whether its components may show their download button, its links, print or copy
+      if ('downloads' in rules || 'print' in rules || 'links' in rules || 'clipboard' in rules || 'onSidebarKey' in rules) {
+        bridge.setState();  // the frame learns whether its components may show their download button, its links, print, copy or send Ctrl+B
       }
     },
     // A copy of the dashboard as it is shown (each chart as a drawing, each table with every row it loaded),

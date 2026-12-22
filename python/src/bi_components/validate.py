@@ -132,6 +132,22 @@ def _is_page_tag(name: str, attributes: list[dict]) -> bool:
     return False
 
 
+_EMPTY_SCRIPT = re.compile(r"<script\b([^>]*)>\s*</script\s*>[^\S\n]*\n?", re.IGNORECASE)
+_LINK = re.compile(r"<link\b([^>]*?)/?>[^\S\n]*\n?", re.IGNORECASE)
+_WRITTEN = re.compile(r"""([^\s=/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?""")
+
+
+def _without_page_tags(text: Any) -> str:
+    """The HTML without the lines that load the library, and the line break that follows each (withoutPageTags of
+    src/page_tags.js): the dashboards of a chat page go in a frame that has it."""
+    def dropped(name: str) -> Any:
+        def replace(found: re.Match) -> str:
+            attributes = [{"name": one[1], "value": next((value for value in one.groups()[1:] if value is not None), "")} for one in _WRITTEN.finditer(found[1])]
+            return "" if _is_page_tag(name, attributes) else found[0]
+        return replace
+    return _LINK.sub(dropped("link"), _EMPTY_SCRIPT.sub(dropped("script"), str(text or "")))
+
+
 # The content of these tags is not HTML
 RAW_TEXT = ("script", "style")
 # Elements that never have content: no closing tag
@@ -1156,10 +1172,18 @@ def _validate_dashboard(
             elif definition.get("type") == "formats":
                 check_formats(name, attribute, definition, value, at)
             elif definition.get("type") == "format":
-                split = A.split_rules(value)
-                problem = A.currency_problem(split["format"])
+                split = A.figure_format(value, attrs.get("measure"))
+                own = split["format"]
+                problem = A.currency_problem(own)
                 if problem:
-                    error("invalid-value", at, name, attribute, f'"{split["format"]}" in {attribute}: {problem}.')
+                    error("invalid-value", at, name, attribute, f'"{own}" in {attribute}: {problem}.')
+                elif own and not A.is_number_format(own) and not A.is_pattern(own):
+                    figure = next((A.display_name(one) for one in A.split_list(attrs.get("measure") or "")), "revenue")
+                    last = trim(own.rsplit(":", 1)[-1])
+                    other = ":" in own and (A.is_number_format(last) or A.is_pattern(last))
+                    word = (last if other else _closest(last, A.NAMED_FORMATS)) or "eur"
+                    error("invalid-value", at, name, attribute, f'{attribute}="{value}" is not a format of <{name}>{f", which has one measure, {figure}" if other else ""}. '
+                          f'Write {attribute}="{word}" (or "{figure}:{word}"): {", ".join(A.NAMED_FORMATS)}, a currency (usd, gbp, currency:USD) or a spreadsheet pattern (#,##0.0).')
                 check_rules(name, attribute, split["rules"], at)
             elif tag["kind"] == "chart" and current in CHART_SETTINGS:
                 try:

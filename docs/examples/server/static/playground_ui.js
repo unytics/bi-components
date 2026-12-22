@@ -327,7 +327,7 @@ function create(root, data, { api, request, client, settings, auth }) {
       offline: "No model connected",
       empty: "No dashboard yet",
       emptyText: "No dashboard yet. Ask for one to filter, explore or keep: the model saves it with save_artifact, and it opens here.",
-      codeText: "The HTML the model gave save_artifact: the same as a Claude artifact.",
+      codeText: "The HTML the model gave save_artifact.",
     },
     // The frames load the bundle of the app, if api/settings gives one (`visual`, `dashboard`)
     visual: { ...settings.visual, resources: RESOURCES, lang: "en" },
@@ -349,7 +349,9 @@ function create(root, data, { api, request, client, settings, auth }) {
     },
     // Another dashboard: the selection is reset; theme, viewer and engine are kept
     state(artifact, current) {
-      engineOfOpened(chat?.conversation);
+      // Alone (from the Artifacts page, by its address): the engine of the conversation it comes from
+      const holds = (one) => one && artifactsOf(one).has(artifact.id);
+      engineOfOpened(holds(chat?.conversation) ? chat.conversation : conversations.find(holds) || chat?.conversation);
       periodDefault = hasDefaultPeriod(artifact.html);
       return { dateRange: periodDefault ? null : rangeOf(ui.engine), variables: { ...current.variables, profile: ui.profile, engine: ui.engine } };
     },
@@ -1007,21 +1009,14 @@ function create(root, data, { api, request, client, settings, auth }) {
     slot("artifacts-item").setAttribute("aria-current", "false");
   }
 
-  // A card: its conversation, the dashboard in the panel; one of no conversation, on its own
+  // A card: its dashboard alone, on the whole width (artifact/<id>); Show conversation opens the one it comes from. One
+  // not saved yet is only in its conversation, on this page: opened from there
   async function openArtifact(id) {
-    const { mine, all } = librarySections();
-    const item = all.find((card) => card.id === id);
+    const item = librarySections().all.find((card) => card.id === id);
     if (!item) { return; }
-    let conversation = item.conversation && conversations.find((one) => one.id === item.conversation.id);
-    if (item.conversation && !conversation && mine.includes(item)) {
-      conversation = { id: item.conversation.id, title: item.conversation.title, live: true, mine: true, stub: true, messages: [], history: [] };
-      conversations.unshift(conversation);
-    }
-    // In no conversation: alone, on the whole width (artifact/<id>)
-    if (!conversation) { chat.showArtifact(id).catch(() => chat.toast("This dashboard is no longer on the server")); return; }
-    if (!await openConversation(conversation)) { return; }
-    const version = artifactsOf(chat.conversation).get(id)?.at(-1)?.version;
-    if (version !== undefined) { chat.showArtifact(id, version); }
+    const conversation = item.local && conversations.find((one) => one.id === item.conversation?.id);
+    if (conversation && !await openConversation(conversation)) { return; }
+    chat.showArtifact(id).catch(() => chat.toast("This dashboard is no longer on the server"));
   }
 
   // ---------------------------------------------------------------- the Skills view

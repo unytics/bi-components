@@ -11,8 +11,8 @@ Or in Python, an ASGI app (Starlette, which FastMCP brings):
     # Caller(rights=None) reads every row with the engines of this package
 
 A page and the routes of the kit: the page (`createChat` of bi-components-chat.js, chat.css, with the settings of
-api/settings), served at /, new, chat/{id} and artifact/{id}, the address the kit gives each new conversation, each
-conversation and each artifact (`/` opens a new one, under `new`), the library at the version of this package (`static_dir()`, under static/), and the routes below.
+api/settings), served at /, new, chat/{id}, artifact/{id} and skill/{id}, the address the kit gives each new conversation, each
+conversation, each artifact and each skill (`/` opens a new one, under `new`), the library at the version of this package (`static_dir()`, under static/), and the routes below.
 Their contract, each in detail, `api/ask` first: docs/reference/python/conversation.md#routes.
 
 - GET api/settings -> {contract, title, models, note, history, visual?, dashboard?}: the settings of `createChat` the
@@ -123,14 +123,14 @@ def _base_of(request: Request) -> str:
     return request.scope.get("root_path", "").rstrip("/") + "/"
 
 
-def _page_html(title: str, base: str) -> str:
-    """The page of the kit, the same at /, new, chat/{id} and artifact/{id}: chat.css, and createChat on the routes of
+def _page_html(title: str, base: str, lang: str = "en") -> str:
+    """The page of the kit, the same at /, new, chat/{id}, artifact/{id} and skill/{id}: chat.css, and createChat on the routes of
     the app, with the settings of GET api/settings (read by the page, as the page of a host reads them): the page is
     the first reader of that route. Every address in it starts at `base`, never at the address of the page, which
     changes with the conversation and the artifact shown."""
     script = json.dumps(base).replace("<", "\\u003c")
     return f"""<!doctype html>
-<html lang="en">
+<html lang="{html.escape(lang)}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -213,7 +213,7 @@ def create_chat_server(engine: Any, *, caller: Callable[[Any], Caller], artifact
 def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[..., Any]] | None, *, caller: Callable[[Request], Caller],
                     tools: Iterable[str | HostTool] | None = None, instructions: str = "", title: str = "BI Components chat",
                     max_steps: int = 12, bundle: str | Path | None = None, page: str | Callable[[Request], Any] | None = None,
-                    **server_options: Any) -> Starlette:
+                    lang: str = "en", **server_options: Any) -> Starlette:
     """The app of the kit on `engine` (an `Engine`: one of this package, or yours with `query(spec, *, rights)` and `capabilities()`).
 
     - `model`: `ask(*, system, messages, tools)` (see `bi_components.agent`), whose name the page shows; or
@@ -237,12 +237,14 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
       the instructions of the MCP server, which the model reads as its system prompt, with the skills of whoever
       asks when the server has get_skill (`caller_instructions`);
     - `title`: the title of the page;
+    - `lang`: the language of the kit's page (`<html lang>`), "en" by default: that of the visuals and of the
+      dashboards too (createChat reads it). The words of the kit are its `texts`, in a page of yours (`page`);
     - `bundle`: the path of a bundle of your own, `bi-components-acme.js` as `bi-components bundle` writes it, its
       manifest beside it (`bi-components-acme.manifest.json`). The app serves it and the files it loads from its
       folder (bundle/), the visuals of the thread and the dashboards of the panel load it in place of
       bi-components.js, and the server reads its manifest (`components`: not given too);
     - `page`: the page of your own shell in place of the kit's, served wherever the kit serves its own (`/`, `new`,
-      `chat/{id}`, `artifact/{id}`, and any other address a browser opens under the app, your own pages included:
+      `chat/{id}`, `artifact/{id}`, `skill/{id}`, and any other address a browser opens under the app, your own pages included:
       `onRoute` of `createChat`): its HTML, or `page(request)` (async or not), which returns the HTML or a Starlette
       `Response`. Write its addresses from the path of the app (`request.scope["root_path"]`), never relative;
     - `server_options` go to `create_chat_server` (limits, results...)."""
@@ -254,6 +256,8 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
     if page is not None and not callable(page) and not (isinstance(page, str) and "<" in page):
         raise TypeError("page is the HTML of your page (a text), or a function: page(request) returns the HTML or a Response "
                         f"(a file: page=Path(...).read_text()), not {page!r:.80}")
+    if not isinstance(lang, str) or not re.fullmatch(r"[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*", lang):
+        raise TypeError(f'lang is the language of the page, as <html lang> takes it ("en", "fr", "fr-CA"), not {lang!r:.80}')
     models = _models(model)
     served = _bundle(bundle, server_options) if bundle is not None else None
     if served is not None:
@@ -282,7 +286,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
     agents = {name: Agent(ask, server, max_steps=max_steps) for name, ask in models.items()}
     names = list(models)
     async def index(request: Request) -> Response:
-        content: Any = _page_html(title, _base_of(request)) if page is None else page
+        content: Any = _page_html(title, _base_of(request), lang) if page is None else page
         if callable(content):
             content = await content(request) if inspect.iscoroutinefunction(content) else await run_in_threadpool(content, request)
         if isinstance(content, Response):
@@ -491,11 +495,12 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         return FileResponse(path, headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "no-cache"})
 
     app = Starlette(routes=[
-        # The page, at each address the kit gives (history: {base}): a conversation, an artifact, a new conversation
+        # The page, at each address the kit gives (history: {base}): a conversation, an artifact, a skill, a new conversation
         Route("/", index),
         Route("/new", index),
         Route("/chat/{conversation}", index),
         Route("/artifact/{artifact}", index),
+        Route("/skill/{skill}", index),
         Route("/api/settings", settings_endpoint),
         Route("/api/ask", ask, methods=["POST"]),
         Route("/api/queries", queries_endpoint, methods=["POST"]),

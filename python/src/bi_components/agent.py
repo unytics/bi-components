@@ -84,6 +84,7 @@ if TYPE_CHECKING:
     from fastmcp import Client
 
 from ._state import _without_state
+from .validate import _without_page_tags
 from .contract import CONTRACT, _is_contract, _show_contract
 
 __all__ = [
@@ -257,9 +258,9 @@ async def _called(client: Client, call: dict, offered: list[str], parts: list[Pa
         parts.append({"type": "visual", "title": str(arguments.get("title") or "").strip()[:200] or None,
                       "html": structured["html"], "version": structured.get("version")})
     if not error and structured and name == "save_artifact":
-        # What save_artifact keeps: the HTML without entries of state, under its title (bi_components.mcp)
+        # What save_artifact keeps: the HTML without entries of state nor the line that loads the library, under its title (bi_components.mcp)
         parts.append({"type": "artifact", "id": structured["id"], "version": structured["version"],
-                      "title": str(arguments.get("title") or "").strip()[:200], "html": _without_state(arguments.get("html")),
+                      "title": str(arguments.get("title") or "").strip()[:200], "html": _without_page_tags(_without_state(arguments.get("html"))),
                       "url": structured.get("url", "")})
     return {"role": "tool", "tool_call_id": call["id"], "name": name, "content": text, "is_error": error}
 

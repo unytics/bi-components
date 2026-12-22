@@ -140,6 +140,12 @@ class ReferenceTest(unittest.TestCase):
         # Short: it goes in a prompt
         self.assertLess(len(text) - len(reference_text(CAPABILITIES, tools=tools)), 900)
 
+    def test_a_chat_page_has_the_library_its_dashboards_load_none(self):
+        text = reference_text(CAPABILITIES, tools=["query_data", "show_dashboard"], artifact=True, save_tool="save_artifact")
+        self.assertIn("no <script> that loads the library", text)
+        self.assertNotIn("bi-components.js", text)
+        self.assertNotIn("<script src", text)
+
     def test_what_a_live_dashboard_may_not_hold(self):
         html = """<period-filter default="this_month"></period-filter>
 <bar-chart table="q_1a2b3c4d" by="region" measure="revenue"></bar-chart>

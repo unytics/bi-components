@@ -609,7 +609,7 @@ With named measures the tags are shorter, and your server computes the compariso
     | `selected` | Marks the card as the one chosen, without a view value. |
     | `sparkline-compare` | With `sparkline`, `compare` and named measures: the period compared too, dashed behind the line. |
 
-    `format` also takes a spreadsheet pattern here: `format="#,##0.0"`.
+    `format` also takes a spreadsheet pattern here: `format="#,##0.0"`. The measure may be named first, as in a chart: `format="revenue:eur"`. The [validator](validate.md) refuses another measure, and a format it cannot read (`euros`).
 
     Rules color the value, as in a [data table](#data-table): `good`, `bad` or `warn`, an operator and a number, after the format. `format="pct:bad<0.1:warn<0.2:good>=0.3"`: the first rule that matches gives its color. Only the words at the end that are rules are taken off, so a pattern with a colon (`h:mm`) stays whole. `<bi-value>` takes them too.
 

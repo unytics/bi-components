@@ -535,7 +535,7 @@ if (API_URL && !SITE) {
   // Artifacts, in the sidebar under New chat: a card per dashboard (theirs, then the examples), a search box that
   // filters the titles, and a card opens its conversation with the dashboard in the panel. Signed out, the examples;
   // signed in, theirs too (api/artifacts of the kit), whose conversation is read from the server when opened
-  await check('playground: Artifacts lists the dashboards, filters them by title and by output and opens one in its conversation', async () => {
+  await check('playground: Artifacts lists the dashboards, filters them by title and by output and opens one alone, its conversation a click away', async () => {
     const page = await context.newPage();
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
@@ -636,14 +636,16 @@ if (API_URL && !SITE) {
     await page.keyboard.press('Enter');
     assert.equal(await filter.locator('[aria-pressed="true"]').getAttribute('data-output'), '');
     assert.equal(await cards.count(), config.artifacts.length);
-    // By the keyboard: a card opens its conversation, the dashboard in the panel (past the chips)
+    // By the keyboard: a card opens its dashboard alone (past the chips); Show conversation, the one it comes from
     await search.fill('slack');
     for (let step = 0; step < 10 && !await page.evaluate(() => document.activeElement.classList.contains('bic-card-open')); step++) { await page.keyboard.press('Tab'); }
     assert.equal(await page.evaluate(() => document.activeElement.classList.contains('bic-card-open')), true);
     await page.keyboard.press('Enter');
     const slack = config.artifacts.find((card) => card.title.toLowerCase().includes('slack'));
-    await page.waitForFunction((id) => location.pathname === `/chat/${id}`, slack.conversation.id, { timeout: 10000 });
+    await page.waitForFunction((id) => location.pathname === `/artifact/${id}`, slack.id, { timeout: 10000 });
     assert.equal(await view.isHidden(), true);
+    await page.getByRole('button', { name: 'Show conversation' }).click();
+    await page.waitForFunction((id) => location.pathname === `/chat/${id}`, slack.conversation.id, { timeout: 10000 });
     await page.locator('bi-artifact-panel', { hasText: slack.title }).first().waitFor({ timeout: 15000 });
     assert.equal(await page.locator('.pg-recent[aria-current="true"]').textContent().then((text) => text.trim()), slack.conversation.title);
     await page.close();
@@ -676,6 +678,7 @@ if (API_URL && !SITE) {
       return route.fulfill({ json: { artifacts: [{ id: mine.id, title: 'My revenue', version: 2, created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-02T10:00:00Z',
         conversation: { id: 'c-ana', title: 'Revenue by country' }, outline: [['kpi', 'kpi'], ['line']], outputs: ['email', 'xlsx'] }], next_cursor: null } });
     });
+    await signed.route(`**/api/artifacts/${mine.id}`, (route) => route.fulfill({ json: { id: mine.id, version: 2, title: 'My revenue', html: mine.html, owner: 'ana', author: 'ana', versions: [1, 2], conversation: { id: 'c-ana', title: 'Revenue by country' } } }));
     await signed.route('**/api/conversations/c-ana', (route) => route.fulfill({ json: { contract: 2, id: 'c-ana', title: 'Revenue by country', messages: [
       { role: 'user', text: 'Revenue by country?' }, { role: 'assistant', parts: [{ type: 'text', text: 'Here it is.' }, draft, mine] }], history: [], model: null, metadata: { engine: null, source: null } } }));
     await signed.goto(`${API_URL}/artifacts`);
@@ -687,7 +690,9 @@ if (API_URL && !SITE) {
     assert.equal(await yours.first().locator('xpath=..').locator('[data-action="request-certification"]').count(), 1);
     await yours.first().click();
     await signed.locator('bi-artifact-panel', { hasText: 'My revenue' }).first().waitFor({ timeout: 15000 });
-    assert.equal(new URL(signed.url()).pathname, '/chat/c-ana');
+    assert.equal(new URL(signed.url()).pathname, `/artifact/${mine.id}`);
+    await signed.getByRole('button', { name: 'Show conversation' }).click();
+    await signed.waitForFunction(() => location.pathname === '/chat/c-ana', null, { timeout: 10000 });
     assert.equal(await signed.locator('[data-slot="mine"] .pg-recent[aria-current="true"] span').textContent(), 'Revenue by country');
     // Back in the view: the draft of that conversation is a card too, its outputs read from its HTML; Slack keeps it
     await signed.locator('.pg-nav [data-action="artifacts"]').click();
@@ -730,13 +735,15 @@ if (API_URL && !SITE) {
     await page.goForward();
     await page.locator('[data-slot="library"]').waitFor({ timeout: 10000 });
     assert.equal(await page.locator('[data-slot="library-filter"] [aria-pressed="true"]').getAttribute('data-output'), 'email');
-    // A card: its conversation and its dashboard; reloaded, the same
+    // A card: its dashboard alone; reloaded, the same; Show conversation, the example it comes from
     await page.locator('[data-slot="library"] .bic-card-open').first().click();
-    await page.waitForFunction(() => location.pathname.startsWith('/chat/') && new URLSearchParams(location.search).has('artifact'));
+    await page.waitForFunction(() => location.pathname.startsWith('/artifact/'));
     const opened = addressOf(page);
     await page.reload();
     await dashboardFrame(page, 60000);
     assert.equal(addressOf(page), opened);
+    await page.getByRole('button', { name: 'Show conversation' }).click();
+    await page.waitForFunction(() => location.pathname.startsWith('/chat/') && new URLSearchParams(location.search).has('artifact'));
     assert.equal(await page.locator('.bic-chat').getAttribute('data-panel'), 'open');
     // The skills by their address, and a conversation by its address
     await page.goto(`${API_URL}/skills`);

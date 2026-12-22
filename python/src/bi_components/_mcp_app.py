@@ -182,8 +182,9 @@ def _artifact_script(version: str | None = None) -> str:
 def _artifact_text(script: str | None = None, tool: str | None = "run_queries", save_tool: str | None = None) -> str:
     """A live dashboard, for the model: a page whose figures are given to whoever opens it, with their own rights. In
     a Claude artifact, through the tool `tool` of this connector (None: the server of a chat page, which has no
-    Claude artifact and opens the dashboards saved with `save_tool` in its panel). The page is the tags and one script line (`script`, _artifact_script() by
-    default, or the address of a bundle of your own): in Claude, bi-components.js asks the first connector of the page that has `tool`
+    Claude artifact and opens the dashboards saved with `save_tool` in its panel). The page is the tags and, in Claude,
+    one script line first (`script`, _artifact_script() by default, or the address of a bundle of your own; none in a
+    chat page, whose frame has the library): bi-components.js asks the first connector of the page that has `tool`
     (src/connectors/claude-mcp.js). `save_tool`: the tool that saves the artifact in the application, when the
     server has one."""
     script = script or _artifact_script()
@@ -201,14 +202,16 @@ def _artifact_text(script: str | None = None, tool: str | None = "run_queries", 
             "Only when asked for a dashboard to filter, explore or keep: a page with no figure in it, whose components ask",
             "the server when it is opened, with the rights of the viewer. There is no Claude artifact in this page.",
         ]
-    lines += [
-        'Named measures, no table="q_...", and this line first, with no source tag:',
-        "",
-        f'<script src="{script}" defer></script>',
-        "",
-    ]
     if tool:
+        lines += [
+            'Named measures, no table="q_...", and this line first, with no source tag:',
+            "",
+            f'<script src="{script}" defer></script>',
+            "",
+        ]
         lines.append(f'Declare the capability {{"mcp": {{"servers": [{{"server": "NAME", "tools": ["{tool}"]}}]}}}}, NAME: this connector as named in Claude.')
+    else:
+        lines.append('The tags only: named measures, no table="q_...", no source tag, no <script> that loads the library (the page has it).')
     lines += [
         "A <source-view> only for what the measures cannot say (its SQL is checked at each run), with no date in it.",
         'The period: a <period-filter> with the relative default of the question (default="this_month" for "this month";',

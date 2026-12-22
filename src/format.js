@@ -1,6 +1,6 @@
 // Value formatting helpers shared by the components. Pure functions (browser + Node).
 import { answerColumn, labelKey, previousColumn, variationColumn, variationFormat } from './answer.js';
-import { displayName } from './query_spec.js';
+import { displayName, splitAlias } from './query_spec.js';
 import { MESSAGES, msg } from './i18n_core.js';
 
 // Numbers follow `variables.locale`, else the language of the page (<html lang>), else English. A component
@@ -94,6 +94,26 @@ export function splitRules(raw) {
     rules.unshift(parseRule(words.pop()));
   }
   return { format: words.join(':').trim() || null, rules };
+}
+
+// The same, for a key figure of `measure`, which may be named first, as in a chart or a table: "revenue:eur" for
+// measure="revenue" or "sum(amount) as revenue" -> { format: "eur", rules: [] }
+export function figureFormat(raw, measure) {
+  const text = String(raw ?? '').trim();
+  const written = String(measure ?? '').trim();
+  const name = written && [written, displayName(written), splitAlias(written).expression].find((one) => text.startsWith(`${one}:`));
+  return splitRules(name ? text.slice(name.length + 1) : text);
+}
+
+// Whether a text is a spreadsheet pattern: #,##0.0 or $#,##0.0,"k" (a digit: 0, # or ?), h:mm, [h]:mm, dd/mm/yyyy (the
+// letters of a date only). Not a word (euros), nor a pattern after the name of a measure (orders:#,##0)
+export function isPattern(format) {
+  const bare = String(format ?? '').replace(/"[^"]*"|\\.|\[[^\]]*\]/g, (part) => (/^\[[hms]+\]$/i.test(part) ? 'h' : ''));
+  if (/[ymdhs]/i.test(bare) && /^(?:am\/pm|a\/p|[ymdhs]|[^a-z])*$/i.test(bare)) {
+    return true;
+  }
+  const head = bare.includes(':') ? bare.slice(0, bare.indexOf(':')) : '';
+  return /[0#?]/.test(bare) && !/[a-z_]{3}/i.test(bare) && !/[a-z_]/i.test(head);
 }
 
 // The width of a column: a number and a unit, format="store:14em"
