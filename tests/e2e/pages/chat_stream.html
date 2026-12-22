@@ -19,6 +19,7 @@
     window.queried = [];
     const realFetch = window.fetch;
     window.fetch = async (url, options = {}) => {
+      if (/\/fake-api\/artifacts\//.test(url)) { return new Response('{}', { status: 404 }); }   // no artifact is kept here
       if (String(url).endsWith('/fake-api/queries')) {   // the queries of the panel: what the page sends, one answer
         const sent = JSON.parse(options.body);
         window.queried.push(sent);

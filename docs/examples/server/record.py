@@ -715,7 +715,7 @@ CONVERSATIONS = [
             ),
             user("Can I see the trend by week instead?"),
             assistant(
-                step("", call("save_artifact", title="Sales overview", html=OVERVIEW_V3, artifact="$a1")),
+                step("", call("save_artifact", title="Sales overview", html=OVERVIEW_V3, artifact="$a1", expected_version=1)),
                 step("Version 2: the trend is weekly. Everything else is unchanged."),
             ),
         ],
@@ -774,7 +774,7 @@ CONVERSATIONS = [
             ),
             user("Next to the tabs, rank the countries by their share of revenue, with a bar for each. And add a note on how the figures are computed."),
             assistant(
-                step("", call("save_artifact", title="Executive report", html=REPORT_V2, artifact="$a1")),
+                step("", call("save_artifact", title="Executive report", html=REPORT_V2, artifact="$a1", expected_version=1)),
                 step("No component draws a ranking like this, so version 2 has a short script: a list with a bar per "
                      "country, which filters the report on a click. The note at the bottom opens on click."),
             ),
@@ -793,7 +793,7 @@ CONVERSATIONS = [
             ),
             user("Make the bars clickable so they filter the rest of the page, and add the key figures on top."),
             assistant(
-                step("", call("save_artifact", title="Category mix", html=MIX_V2, artifact="$a1")),
+                step("", call("save_artifact", title="Category mix", html=MIX_V2, artifact="$a1", expected_version=1)),
                 step("A click on a bar filters the page on that category (Ctrl or Cmd + click selects several), and "
                      "three key figures and a monthly trend show the filter at work."),
             ),
@@ -812,7 +812,7 @@ CONVERSATIONS = [
             ),
             user("Our weeks start on Monday: a year before, the same date is not the same weekday. Compare the same weekdays instead, and let me switch."),
             assistant(
-                step("", call("save_artifact", title="Weekly sales", html=CUBE_V2, artifact="$a1")),
+                step("", call("save_artifact", title="Weekly sales", html=CUBE_V2, artifact="$a1", expected_version=1)),
                 step("Cube compares each day with the same weekday 52 weeks before (364 days): it is the default of "
                      "version 2. The switch at the top goes back to the same dates, or to the period just before."),
             ),

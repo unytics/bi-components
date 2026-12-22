@@ -54,6 +54,7 @@ Simplified, and how:
 - **Email**: tabs are stacked sections; a sparkline of a key figure is left out.
 - **Excel**: a `<bi-markdown>` leaves its text out of the file; its values are in the sheet "Key figures".
 - **Text** (`<bi-markdown>`): each channel writes it with its own format, the values formatted as in the dashboard and coloured by their change where the channel can: the email in HTML, Teams in TextBlocks, Slack in `mrkdwn`, Google Chat in its HTML subset. A quote is a quote in the email and Slack, a container in Teams, italics in Google Chat; a list inside an item is indented. Every character of the text and of the data is escaped for the channel, and a link keeps `https:`, `http:` or `mailto:` only.
+- **A list of entities**: a `<data-table by="customer, city" limit="20">` without a measure gives its rows in the email and in Teams, as on the page.
 - **Every card**: a `<data-table>` with `breakdown-by` is flattened (the breakdown becomes a column), subtotals are left out; a key figure loses its sparkline.
 
 Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), `<url-state>`, the sources, scripts.

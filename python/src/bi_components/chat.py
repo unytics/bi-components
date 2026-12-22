@@ -84,10 +84,10 @@ from ._components import read_components
 from .caller import Caller
 from .contract import CONTRACT, _is_contract, _show_contract
 from .agent import STREAM_HEADERS, Agent, Turn, model_input, sse
-from .errors import Forbidden, NotFound
+from .errors import Conflict, Forbidden, NotFound
 from .mcp import HostTool, _refuse_gone, _server
 from .origin import QueryOrigin, query_origin_set
-from .skills import SkillSummary
+from .policy import ArtifactAccess, Policy, SkillAccess
 from .store import ID, Conversation, FileSystemArtifactStore, _check_id
 from .validate import LIBRARY_SCRIPT, static_dir
 
@@ -372,10 +372,14 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         Invalid and any other ValueError 400); 404 when the caller has no such store (the page hides that section)."""
         who = await run_in_threadpool(caller_of, request)
         store = getattr(who, kind)
+        if store is not None and kind in ACCESS:
+            store = ACCESS[kind](who)   # as this person sees it: their policy decides
         if store is None:
             return JSONResponse({"detail": f"No {STORES[kind]} store: the host keeps no {kind} for this person (Caller.{kind} is None)"}, status_code=404)
         try:
             answer = await run_in_threadpool(work, store, who)
+        except Conflict as error:
+            return JSONResponse({"detail": str(error), "latest": {"version": error.version, "author": error.author, "created_at": error.created_at}}, status_code=409)
         except Forbidden as error:
             return JSONResponse({"detail": str(error) or f"This {STORES[kind]} is not yours"}, status_code=403)
         except NotFound as error:
@@ -401,13 +405,69 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
     async def artifact(request: Request) -> Response:
         def read(store: Any, who: Caller) -> dict:
             artifact_id = _check_id(request.path_params["artifact"])
-            saved = found(store.get(artifact_id, _version_of(request)), "artifact")
-            # The numbers of its versions, the first first: each is what ?version= takes; the conversation that holds
-            # it (its Show conversation, on the page of the artifact alone)
+            saved = store.get(artifact_id, _version_of(request))
+            # The conversation that holds it: its Show conversation, on the page of the artifact alone
             return {"id": saved.id, "version": saved.version, "title": saved.title, "html": saved.html, "owner": saved.owner, "author": saved.author,
-                    "created_at": saved.created_at, "versions": store.version_numbers(artifact_id), "conversation": holders(who).get(saved.id)}
+                    "created_at": saved.created_at, "conversation": holders(who).get(saved.id), **about(store, artifact_id)}
 
         return await on_store(request, "artifacts", read)
+
+    def about(store: ArtifactAccess, artifact_id: str) -> dict:
+        """What the frame of an artifact shows around it: its versions, the first first, and what the person may do."""
+        return {"versions": store.history(artifact_id), "actions": list(store.summary(artifact_id).actions)}
+
+    async def artifact_versions(request: Request) -> Response:
+        """GET: the versions of an artifact (who, when) and what the caller may do with it. POST `{version,
+        expected_version}`: that version again, as a new one (restore)."""
+        body = await _json_body(request) if request.method == "POST" else {}
+        if isinstance(body, Response):
+            return body
+
+        def work(store: ArtifactAccess, _who: Caller) -> dict:
+            artifact_id = _check_id(request.path_params["artifact"])
+            if request.method == "POST":
+                fields = _fields(body, version=int, expected_version=int)
+                store.restore(artifact_id, fields["version"], expected_version=fields["expected_version"])
+            return {"id": artifact_id, **about(store, artifact_id)}
+
+        return await on_store(request, "artifacts", work)
+
+    async def sharing(request: Request) -> Response:
+        """GET api/{artifacts|skills}/{id}/sharing: `{owner, shares, levels, directory, actions}`; POST `{principal,
+        level}`: shared at that level; DELETE ?principal=: not any more; PUT `{owner}`: transferred."""
+        kind = request.url.path.rsplit("/", 3)[1]   # artifacts or skills: the two routes
+        body = await _json_body(request) if request.method in ("POST", "PUT") else {}
+        if isinstance(body, Response):
+            return body
+
+        def work(store: Any, who: Caller) -> dict:
+            object_id = _check_id(request.path_params["id"])
+            if request.method == "POST":
+                kept = store.share(object_id, **_fields(body, principal=str, level=str))
+            elif request.method == "DELETE":
+                kept = store.unshare(object_id, request.query_params.get("principal", ""))
+            elif request.method == "PUT":
+                kept = store.transfer(object_id, **_fields(body, owner=str))
+            else:
+                kept = store.sharing(object_id)
+            try:
+                summary = store.summary(object_id)
+            except NotFound:   # transferred by an admin whose policy gives nothing any more
+                return {"actions": []}
+            if "share" not in summary.actions:   # transferred: the shares are the new owner's to see
+                return {"actions": list(summary.actions)}
+            return {**{key: value for key, value in kept.to_dict().items() if key != "contract"}, "actions": list(summary.actions),
+                    "levels": [{"id": level.id, "label": level.label} for level in who.policy.levels(summary)],
+                    "directory": type(who.policy).directory is not Policy.directory}
+
+        return await on_store(request, kind, work)
+
+    async def directory(request: Request) -> Response:
+        """The people and groups whose name matches `?q=`, as the policy of the caller gives them (`Policy.directory`)."""
+        who = await run_in_threadpool(caller_of, request)
+        query = request.query_params.get("q", "").strip()[:200]
+        entries = await run_in_threadpool(who.policy.directory, who, query) if query else []
+        return JSONResponse({"entries": [{key: str(entry.get(key) or "") for key in ("id", "label", "kind")} for entry in entries or []][:20]})
 
     async def artifacts(request: Request) -> Response:
         """The artifacts of the caller, the most recent first, each with its outline and the kinds of its outputs (read
@@ -416,7 +476,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         def read(store: Any, who: Caller) -> dict:
             page = store.list(**_page_of(request))
             held = holders(who)
-            return {"artifacts": [{**item.to_dict(), "conversation": held.get(item.id)} for item in page], "next_cursor": page.next_cursor}
+            return {"artifacts": [{**_shown(item), "conversation": held.get(item.id)} for item in page], "next_cursor": page.next_cursor}
 
         return await on_store(request, "artifacts", read)
 
@@ -454,7 +514,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         return await on_store(request, "conversations", work)
 
     async def skills(request: Request) -> Response:
-        return await on_store(request, "skills", lambda store, _who: {"skills": [item.to_dict() for item in store.list()]})
+        return await on_store(request, "skills", lambda store, _who: {"skills": [_shown(item) for item in store.list()]})
 
     async def skill(request: Request) -> Response:
         def read(store: Any, _who: Caller) -> dict:
@@ -462,9 +522,9 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
                 if not store.delete(_check_id(request.path_params["skill"])):
                     raise NotFound("No such skill")
                 return {"deleted": True}
-            found_skill = found(store.get(_check_id(request.path_params["skill"])), "skill")
+            found_skill = store.get(_check_id(request.path_params["skill"]))
             return {"id": found_skill.id, "name": found_skill.name, "description": found_skill.description, "updated_at": found_skill.updated_at,
-                    "owner": found_skill.owner, "metadata": found_skill.metadata, "actions": list(store.actions(SkillSummary.of(found_skill))),
+                    "owner": found_skill.owner, "metadata": found_skill.metadata, "actions": list(store.summary(found_skill.id).actions),
                     "markdown": found_skill.markdown, "body": found_skill.body}
 
         return await on_store(request, "skills", read)
@@ -506,6 +566,10 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         Route("/api/queries", queries_endpoint, methods=["POST"]),
         Route("/api/artifacts", artifacts),
         Route("/api/artifacts/{artifact}", artifact),
+        Route("/api/artifacts/{artifact}/versions", artifact_versions, methods=["GET", "POST"]),
+        Route("/api/artifacts/{id}/sharing", sharing, methods=["GET", "POST", "PUT", "DELETE"]),
+        Route("/api/skills/{id}/sharing", sharing, methods=["GET", "POST", "PUT", "DELETE"]),
+        Route("/api/directory", directory),
         Route("/api/conversations", conversations_list),
         Route("/api/conversations/{conversation}", conversation, methods=["GET", "PUT", "PATCH", "DELETE"]),
         Route("/api/skills", skills),
@@ -562,6 +626,21 @@ def _page_of(request: Request) -> dict:
     if limit is not None and (not limit.isdigit() or not 1 <= int(limit) <= MAX_PAGE):
         raise ValueError(f"limit is a number of summaries, from 1 to {MAX_PAGE}")
     return {"limit": int(limit) if limit is not None else PAGE_SIZE, "cursor": cursor or None}
+
+
+ACCESS = {"artifacts": ArtifactAccess, "skills": SkillAccess}
+
+
+def _shown(summary: Any) -> dict:
+    """A summary as a page reads it: with what the person may do, without whom it is shared with (GET .../sharing)."""
+    return {key: value for key, value in summary.to_dict().items() if key != "shares"}
+
+
+def _fields(body: Any, **types: type) -> dict:
+    """The fields of a body, each of its type, and no other. Raises ValueError."""
+    if not isinstance(body, dict) or set(body) != set(types) or any(type(body[name]) is not kind for name, kind in types.items()):
+        raise ValueError("The body is {%s}" % ", ".join(f'"{name}": {"a number" if kind is int else "a text"}' for name, kind in types.items()))
+    return body
 
 
 def _version_of(request: Request) -> int | None:

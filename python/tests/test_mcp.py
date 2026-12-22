@@ -493,8 +493,17 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(saved.content[0].text, f'Artifact "Countries" saved, version 1: {content["url"]}')
         saved_one = self.artifacts.get(content["id"])
         self.assertEqual((saved_one.author, saved_one.owner), ("ada@example.com", "ada@example.com"))
-        again = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT, "artifact": content["id"]}).structured_content
+        again = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT, "artifact": content["id"], "expected_version": 1}).structured_content
         self.assertEqual(again["version"], 2)
+        # Without the version it was written from: refused. Written from an older one than the latest: refused, with
+        # the HTML to write the change on
+        blind = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT, "artifact": content["id"]})
+        self.assertIn("expected_version is missing", blind.content[0].text)
+        self.artifacts.save(Artifact(html="<p>Bob's</p>", title="Countries", id=content["id"], author="bob@example.com"))
+        late = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT, "artifact": content["id"], "expected_version": 2})
+        self.assertTrue(late.is_error)
+        self.assertRegex(late.content[0].text, r"Version 3 was saved by bob@example.com at .*, after version 2\. .* expected_version=3:\n<p>Bob's</p>")
+        self.assertEqual(len(self.artifacts.versions(content["id"])), 3)
         unknown = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT, "artifact": "f00d"})
         self.assertTrue(unknown.is_error)
         self.assertIn("leave artifact out", unknown.content[0].text)
@@ -521,7 +530,7 @@ class ServerTest(unittest.TestCase):
         store.save(Artifact(html=ARTIFACT, title="Certified", id="certified"))
         store.locked = {"certified"}   # read-only for this caller
         mcp = self.server(caller=lambda request: Caller(rights=None, user="bob", artifacts=store))
-        refused = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT, "artifact": "certified"})
+        refused = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT, "artifact": "certified", "expected_version": 1})
         self.assertTrue(refused.is_error)
         self.assertEqual(refused.content[0].text, "The artifact was not saved: This artifact is certified: it is read-only. "
                                                   "Leave artifact out to save a copy of it of your own.")

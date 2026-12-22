@@ -93,13 +93,19 @@ def _renderer_command() -> list[str]:
     )
 
 
+# What the renderer is given of the environment of the host: where its programs, its libraries and its temporary files
+# are, never a credential
+ENVIRONMENT = ("PATH", "LD_LIBRARY_PATH", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR")
+
+
 def _call(request: dict, components: Iterable[str | os.PathLike] = ()) -> dict:
     """One request to the renderer. `components`: the modules of components defined outside the library, which it
     loads first (`--components`)."""
     modules = [str(Path(module).resolve()) for module in components]
     command = [*_renderer_command(), *(argument for module in modules for argument in ("--components", module)), "--stdin"]
     try:
-        done = subprocess.run(command, input=json.dumps(request).encode("utf-8"), capture_output=True, timeout=TIMEOUT, check=False)
+        done = subprocess.run(command, input=json.dumps(request).encode("utf-8"), capture_output=True, timeout=TIMEOUT, check=False,
+                              env={name: os.environ[name] for name in ENVIRONMENT if name in os.environ})
     except subprocess.TimeoutExpired as error:
         raise RenderError(f"The renderer did not answer in {TIMEOUT} s") from error
     except OSError as error:

@@ -317,7 +317,8 @@ class KitRoutesOfAUserTest(unittest.TestCase):
         self.assertEqual(listed[0]["outputs"], [])
         self.assertNotIn("html", listed[0])
         # Its versions, in one request
-        self.assertEqual(self.client.get(f"/api/artifacts/{first.id}?version=1", headers=alice).json()["versions"], [1, 2])
+        opened = self.client.get(f"/api/artifacts/{first.id}?version=1", headers=alice).json()
+        self.assertEqual([one["version"] for one in opened["versions"]], [1, 2])
         # Renamed, the conversation keeps its dashboards; Bob sees none of them
         self.client.patch("/api/conversations/c-1", headers=alice, json={"title": "Countries"})
         self.assertEqual(self.client.get("/api/artifacts", headers=alice).json()["artifacts"][1]["conversation"]["title"], "Countries")

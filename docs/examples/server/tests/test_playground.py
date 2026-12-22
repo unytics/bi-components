@@ -1316,7 +1316,7 @@ class ModelTest(unittest.TestCase):
         self.assertEqual([part["version"] for part in shown], [1, 2])
         # The route of the chat kit: the latest version, or the one asked, with the numbers of all (the page says "of 2")
         latest = CLIENT.get(f"/api/artifacts/{shown[0]['id']}").json()
-        self.assertEqual((latest["version"], latest["html"], latest["versions"]), (2, shown[1]["html"], [1, 2]))
+        self.assertEqual((latest["version"], latest["html"], [one["version"] for one in latest["versions"]]), (2, shown[1]["html"], [1, 2]))
         first = CLIENT.get(f"/api/artifacts/{shown[0]['id']}", params={"version": 1}).json()
         self.assertEqual(first["html"], shown[0]["html"])
         self.assertEqual(CLIENT.get("/api/artifacts/0000000000000000").status_code, 404)

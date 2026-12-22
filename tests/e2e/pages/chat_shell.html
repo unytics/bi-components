@@ -61,6 +61,7 @@
         return reply({ answers });
       }
       if (path === '/artifacts') { return reply({ artifacts, next_cursor: null }); }
+      if (path.endsWith('/versions')) { return reply({ detail: 'No such artifact' }, 404); }
       if (path === '/artifacts/a-alone') { return reply({ id: 'a-alone', version: Number(address.searchParams.get('version') || 2), title: 'Ventes', html: LIVE, owner: null, author: null }); }
       if (path === '/conversations') {
         return reply({ conversations: [...conversations.values()].map(({ id, title, created_at, updated_at, messages }) => ({ id, title, created_at, updated_at, message_count: messages.length, artifacts: [] })), next_cursor: null });

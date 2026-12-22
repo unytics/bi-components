@@ -120,9 +120,8 @@ class StoreTest(unittest.TestCase):
         self.assertRegex(saved.updated_at, r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
         churn = store.save(Skill.write("churn", "Churn.", "1. Churn."))
         self.assertEqual(store.get(saved.id), saved)
-        self.assertEqual(store.list(), [SkillSummary(churn.id, "churn", "Churn.", churn.updated_at, churn.owner, actions=("edit", "delete")),
-                                        SkillSummary(saved.id, "margins", "Margins per product.", saved.updated_at, saved.owner,
-                                                     actions=("edit", "delete"))])
+        self.assertEqual(store.list(), [SkillSummary(churn.id, "churn", "Churn.", churn.updated_at, churn.owner),
+                                        SkillSummary(saved.id, "margins", "Margins per product.", saved.updated_at, saved.owner)])
         self.assertNotIn("body", store.list()[0].to_dict())
         # Two skills of one name coexist; a save with an id replaces that skill, its owner kept
         twin = store.save(Skill.write("margins", "Other margins.", "3. Other."))
@@ -158,8 +157,8 @@ class StoreTest(unittest.TestCase):
         store = certified_folder(self.root, CHURN)
         (self.root / "churn-analysis" / "scripts.py").write_text("print()")   # other files of a skill: unread
         (self.root / "notes").mkdir()                                         # a folder without SKILL.md: no skill
-        self.assertEqual([(summary.id, summary.name, summary.label, summary.actions) for summary in store.list()],
-                         [("churn-analysis", "churn-analysis", "Certified", ())])
+        self.assertEqual([(summary.id, summary.name, summary.label) for summary in store.list()],
+                         [("churn-analysis", "churn-analysis", "Certified")])
         self.assertEqual(store.get("churn-analysis").markdown, CHURN)
         with self.assertRaisesRegex(Forbidden, "read-only"):
             store.save(Skill.write("margins", "Margins.", "Body"))
@@ -213,12 +212,11 @@ class LayeredTest(unittest.TestCase):
         # A skill of the same name as a reviewed one: both kept, each by its id
         saved = skills.save(replace(Skill.write("churn-analysis", "Mine.", "Body"), owner="ana"))
         self.assertEqual(mine.get(saved.id).description, "Mine.")
-        self.assertEqual(sorted((summary.id, summary.label, summary.actions) for summary in skills.list()),
-                         sorted([("git.churn-analysis", "Certified", ()), (saved.id, "", ("edit", "delete"))]))
+        self.assertEqual(sorted((summary.id, summary.label) for summary in skills.list()),
+                         sorted([("git.churn-analysis", "Certified"), (saved.id, "")]))
         self.assertEqual(skills.get("git.churn-analysis").markdown, CHURN)
-        # The actions of one skill read alone (the page of a skill): those of its layer
-        self.assertEqual(skills.actions(SkillSummary.of(skills.get(saved.id))), ("edit", "delete"))
-        self.assertEqual(skills.actions(SkillSummary.of(skills.get("git.churn-analysis"))), ())
+        # Only the last layer is written
+        self.assertEqual((skills.writable(saved.id), skills.writable("git.churn-analysis")), (True, False))
         # A reviewed skill is not written here: save a copy of it, under a new id
         with self.assertRaisesRegex(Forbidden, "read-only: save it as a new skill"):
             skills.save(Skill.write("churn-analysis", "Changed.", "Body", id="git.churn-analysis"))

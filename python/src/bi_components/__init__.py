@@ -28,7 +28,8 @@
   writable one).
 - `Caller` is who sends a request: their `rights` (opaque, for the engine), `user`, and the stores of what they see
   (`artifacts`, `skills`). The host makes one per request (`caller(request)`) for `create_chat_app` and
-  `create_mcp_server`, which hand it to every tool.
+  `create_mcp_server`, which hand it to every tool. Its `Policy` decides what they may do with each artifact and
+  skill (edit, share, transfer...); `ArtifactAccess(caller)` and `SkillAccess(caller)` read the stores through it.
 - `query_origin()` tells your engine where the query it answers comes from, a `QueryOrigin`: the tool, the page (and
   the artifact it shows) or the render (and its artifact) the library is serving; None outside of a call of the
   library (`bi_components.origin`).
@@ -74,8 +75,11 @@ from .store import (
     MemoryResultStore,
     Page,
     ResultStore,
+    Share,
+    Sharing,
 )
 from .caller import Caller
+from .policy import ArtifactAccess, Level, Policy, SkillAccess
 from .origin import QueryOrigin, query_origin, query_origin_set
 from .skills import FileSystemSkillStore, LayeredSkillStore, MemorySkillStore, Skill, SkillStore, SkillSummary
 from .validate import static_dir
@@ -106,6 +110,7 @@ __all__ = [
     "ConversationStore", "FileSystemConversationStore", "MemoryConversationStore",
     "ResultStore", "MemoryResultStore",
     "Skill", "SkillSummary", "SkillStore", "FileSystemSkillStore", "MemorySkillStore", "LayeredSkillStore", "Caller",
+    "Policy", "Level", "Share", "Sharing", "ArtifactAccess", "SkillAccess",
     "QueryOrigin", "query_origin", "query_origin_set",
     "static_dir",
     "columns_for", "label_of", "format_of", "check_answer",

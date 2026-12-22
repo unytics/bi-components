@@ -46,7 +46,7 @@ from accounts import Spaces, Vault
 from auth import Auth
 from engines import Viewing
 
-from stores import SharedArtifacts, seeded_conversation_store, shown_skills, usage_log, user_spaces
+from stores import OwnSpace, SharedArtifacts, seeded_conversation_store, shown_skills, usage_log, user_spaces
 from usage import Usage
 
 HERE = Path(__file__).resolve().parent
@@ -253,7 +253,7 @@ class Playground:
         user = self.auth.optional_user(request.headers.get("authorization"))
         space = self.spaces.of(user) if user is not None else None
         engine_id = self.engines.get(body.get("engine"))[0]
-        return Caller(rights=Viewing(engine_id, self.identity.rights(body.get("profile"))), user=user.email if user is not None else None,
+        return Caller(rights=Viewing(engine_id, self.identity.rights(body.get("profile"))), user=user.email if user is not None else None, policy=OwnSpace(),
                       conversations=space.conversations if space is not None else None,
                       artifacts=SharedArtifacts(space.artifacts if space is not None else None, self.artifacts),
                       skills=shown_skills(self.certified_skills, self.demo_skills, space.skills if space is not None else None))

@@ -17,7 +17,7 @@ reads one by its id (`get_skill`). The model is told the name, id, label and des
 asks (`bi_components.agent`), and reads the whole document with `get_skill` when a question calls for it.
 
 No rights here, and no notion of certification: the host gives each request the store of what that person reads
-(`bi_components.Caller`), and its primitives apply its policy (`Forbidden` for what they may not write). A label
+(`bi_components.Caller`); what they may do with each skill is decided by `Caller.policy` (`SkillAccess`). A label
 (`metadata["label"]`: "Certified", "Promoted for ...") is the host's, shown as it is. `LayeredSkillStore` reads
 several stores as one: read-only layers, then the writable one.
 
@@ -35,13 +35,13 @@ import os
 import re
 import tempfile
 import threading
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
 from .errors import Forbidden, Invalid, SkillError
-from .store import ID, _check_id, _new_id, _now
+from .store import ID, SHARING, Share, Sharing, _check_id, _new_id, _now, _read_sharing, _Shared, _write
 
 __all__ = ["Skill", "SkillSummary", "SkillStore", "MemorySkillStore", "FileSystemSkillStore", "LayeredSkillStore",
            "SKILL_FILE", "skill_lines", "skills_instructions"]
@@ -185,8 +185,8 @@ class Skill:
 @dataclass(frozen=True)
 class SkillSummary:
     """What `list()` gives of a skill, without its body: its `id`, `name`, `description`, `updated_at`, `owner`, the
-    `metadata` of the host (`label`, shown as it is) and `actions`: what the person who reads the list may do with it
-    (`edit`, `delete`), as the store gives them (`SkillStore.actions`).
+    `metadata` of the host (`label`, shown as it is), its `shares` and `actions`: what the person who reads the list may
+    do with it, as their `Policy` gives them (set by `SkillAccess`, empty from a store).
     Extension points: none (a value)."""
 
     id: str
@@ -196,9 +196,10 @@ class SkillSummary:
     owner: str | None = None
     metadata: dict = field(default_factory=dict)
     actions: tuple = ()
+    shares: tuple[Share, ...] = ()
 
     def to_dict(self) -> dict:
-        return {"id": self.id, "name": self.name, "description": self.description, "updated_at": self.updated_at,
+        return {"id": self.id, "name": self.name, "shares": [share.to_dict() for share in self.shares], "description": self.description, "updated_at": self.updated_at,
                 "owner": self.owner, "metadata": self.metadata, "actions": list(self.actions)}
 
     @property
@@ -208,13 +209,14 @@ class SkillSummary:
         return " ".join(label.split()) if isinstance(label, str) else ""
 
     @classmethod
-    def of(cls, skill: Skill) -> SkillSummary:
+    def of(cls, skill: Skill, sharing: Sharing | None = None) -> SkillSummary:
         if skill.id is None:
             raise ValueError("Only a saved skill (with its id) has a summary")
-        return cls(skill.id, skill.name, skill.description, skill.updated_at, skill.owner, dict(skill.metadata))
+        return cls(skill.id, skill.name, skill.description, skill.updated_at,
+                   sharing.owner if sharing is not None else skill.owner, dict(skill.metadata), shares=sharing.shares if sharing is not None else ())
 
 
-class SkillStore(ABC):
+class SkillStore(_Shared):
     """The skills a person reads: those of a folder, of a person, of a database, or several of them in layers
     (`LayeredSkillStore`), the latest text of each, by id. The methods of the store (`get`, `save`, `list`,
     `delete`) are written once, here: they check the ids, give a new skill its id and its owner, refuse to write in
@@ -223,12 +225,10 @@ class SkillStore(ABC):
 
     Extension points, the primitives a subclass writes: `read`, `write`, `ids`, `remove`; `summaries` (every
     summary, read from each skill by default: override it to read an index); `read_only` (True: `save` and `delete`
-    raise `Forbidden`); `actions(summary)`, what the person of the store may do with a skill; `new_id`, the id of a
+    raise `Forbidden`); `writable(id)`, for one skill; to share them, `read_sharing` and `write_sharing`; `new_id`, the id of a
     new skill; and `now`, the time of a save, to override for fixed ids and times (tests, recordings).
 
-    The policy of the host (what this person reads, what they may write) is in its primitives: `write` and `remove`
-    raise `Forbidden` for what they may not write. Give each request the store of whoever sends it
-    (`bi_components.Caller`): making one reads nothing."""
+    A store keeps, it decides nothing: what a person sees and does is decided by `Caller.policy` (`SkillAccess`)."""
 
     read_only: bool = False
 
@@ -240,10 +240,8 @@ class SkillStore(ABC):
         """The time of a save (`updated_at`), in UTC to the second: `2026-12-13T09:30:00Z`."""
         return _now()
 
-    def actions(self, summary: SkillSummary) -> tuple[str, ...]:
-        """What the person of this store may do with the skill of `summary`: none in a read-only store,
-        `("edit", "delete")` otherwise. `list()` sets the `actions` of each summary with it."""
-        return () if self.read_only else ("edit", "delete")
+    def writable(self, skill_id: str) -> bool:
+        return not self.read_only
 
     # --- the primitives: what a subclass writes ---
 
@@ -265,13 +263,20 @@ class SkillStore(ABC):
 
     def summaries(self) -> list[SkillSummary]:
         """A summary of each skill, in any order: read from each skill by default."""
-        return [SkillSummary.of(skill) for skill in (self.read(skill_id) for skill_id in self.ids() if ID.fullmatch(skill_id)) if skill]
+        return [SkillSummary.of(skill, self.read_sharing(skill.id)) for skill in (self.read(skill_id) for skill_id in self.ids() if ID.fullmatch(skill_id)) if skill]
 
     # --- the methods of the store ---
 
     def get(self, skill_id: str) -> Skill | None:
         """The skill, or None. Raises `Invalid` for a text that is no id."""
-        return self.read(_check_id(skill_id))
+        found = self.read(_check_id(skill_id))
+        sharing = self.read_sharing(skill_id) if found is not None else None
+        return replace(found, owner=sharing.owner) if sharing is not None else found
+
+    def summary(self, skill_id: str) -> SkillSummary | None:
+        """The summary of a skill, with its owner and its shares; None when there is none."""
+        found = self.read(_check_id(skill_id))
+        return SkillSummary.of(found, self.read_sharing(skill_id)) if found is not None else None
 
     def save(self, skill: Skill) -> Skill:
         """Saves the skill and returns it with its `id`, `owner` and `updated_at`: a new skill under a new id when its
@@ -289,17 +294,15 @@ class SkillStore(ABC):
             owner = skill.owner
         else:
             skill_id = _check_id(skill.id)
-            current = self.read(skill_id)
+            current = self.get(skill_id)
             owner = current.owner if current is not None else skill.owner
         saved = replace(skill, id=skill_id, owner=owner, updated_at=self.now())
         self.write(saved)
-        return self.read(skill_id) or saved   # as the store keeps it (a folder gives its own owner and metadata)
+        return self.get(skill_id) or saved   # as the store keeps it (a folder gives its own owner and metadata)
 
     def list(self) -> list[SkillSummary]:
-        """A summary of each skill (`SkillSummary`: no body, with its `actions`), by name, then id. `get()` reads the
-        document."""
-        return [replace(summary, actions=tuple(self.actions(summary)))
-                for summary in sorted(self.summaries(), key=lambda summary: (summary.name, summary.id))]
+        """A summary of each skill (`SkillSummary`: no body), by name, then id. `get()` reads the document."""
+        return sorted(self.summaries(), key=lambda summary: (summary.name, summary.id))
 
     def delete(self, skill_id: str) -> bool:
         """Deletes the skill. False when there was none; `Forbidden` in a read-only store."""
@@ -316,6 +319,7 @@ class MemorySkillStore(SkillStore):
 
     def __init__(self, skills: tuple[Skill, ...] | list[Skill] = (), *, read_only: bool = False):
         self._skills: dict[str, Skill] = {}
+        self._sharing: dict[str, Sharing] = {}
         self._lock = threading.Lock()
         for skill in skills:
             self.write(replace(skill, id=skill.id or skill.name, updated_at=skill.updated_at or self.now()))
@@ -331,8 +335,16 @@ class MemorySkillStore(SkillStore):
     def ids(self) -> list[str]:
         return list(self._skills)
 
+    def read_sharing(self, skill_id: str) -> Sharing | None:
+        return self._sharing.get(skill_id)
+
+    def write_sharing(self, skill_id: str, sharing: Sharing) -> None:
+        with self._lock:
+            self._sharing[skill_id] = sharing
+
     def remove(self, skill_id: str) -> bool:
         with self._lock:
+            self._sharing.pop(skill_id, None)
             return self._skills.pop(skill_id, None) is not None
 
 
@@ -341,6 +353,7 @@ class FileSystemSkillStore(SkillStore):
     its `SKILL.md`.
 
         <root>/<id>/SKILL.md      the front matter (name, description), then the instructions
+        <root>/<id>/sharing.json  {"contract", "owner", "shares"}: whose it is when it is not `owner`, once shared
 
     A folder kept in Git names its skills itself: `skills/weekly-review/SKILL.md` is the skill `weekly-review` (give
     the store a prefix of ids with `prefix="git."`: its id is then `git.weekly-review`); a skill saved without an id
@@ -409,6 +422,15 @@ class FileSystemSkillStore(SkillStore):
         except BaseException:
             Path(temporary).unlink(missing_ok=True)
             raise
+        if skill.owner not in (None, self.owner) and self.read_sharing(skill.id) is None:
+            self.write_sharing(skill.id, Sharing(skill.owner))   # a folder of several people: SKILL.md has no owner
+
+    def read_sharing(self, skill_id: str) -> Sharing | None:
+        path = self._path(skill_id)
+        return _read_sharing(path.with_name(SHARING)) if path is not None else None
+
+    def write_sharing(self, skill_id: str, sharing: Sharing) -> None:
+        _write(self._path(skill_id).with_name(SHARING), sharing.to_dict())
 
     def new_id(self) -> str:
         return f"{self.prefix}{_new_id()}"
@@ -427,6 +449,7 @@ class FileSystemSkillStore(SkillStore):
             path.unlink()
         except FileNotFoundError:
             return False
+        path.with_name(SHARING).unlink(missing_ok=True)
         try:
             path.parent.rmdir()   # only when nothing else is left in it
         except OSError:
@@ -439,21 +462,21 @@ class LayeredSkillStore(SkillStore):
     layer that has its id; `list` gives the skills of every layer (the first one of an id). The last layer, when it is
     writable, is where `save` writes; a skill of an id a read-only layer holds is not written (`Forbidden`: save it
     as a new one). Read-only layers first (a folder kept in Git, demos), then the writable one (the person's own).
-    The actions of a skill are those of its layer.
+    A skill is changed and shared only in the writable layer.
     Extension points: those of `SkillStore`; the layers are yours."""
 
     def __init__(self, *layers: SkillStore):
         if not layers or not all(isinstance(layer, SkillStore) for layer in layers):
             raise TypeError("LayeredSkillStore takes SkillStores: the read-only ones, then the writable one")
         self.layers = layers
-        self.writable = None if layers[-1].read_only else layers[-1]
-        self.read_only = self.writable is None
+        self.writable_store = None if layers[-1].read_only else layers[-1]
+        self.read_only = self.writable_store is None
 
     def _layer(self, skill_id: str) -> SkillStore | None:
         return next((layer for layer in self.layers if layer.read(skill_id) is not None), None)
 
     def new_id(self) -> str:
-        return self.writable.new_id() if self.writable is not None else _new_id()
+        return self.writable_store.new_id() if self.writable_store is not None else _new_id()
 
     def read(self, skill_id: str) -> Skill | None:
         for layer in self.layers:
@@ -464,9 +487,14 @@ class LayeredSkillStore(SkillStore):
 
     def write(self, skill: Skill) -> None:
         layer = self._layer(skill.id)
-        if self.writable is None or (layer is not None and layer is not self.writable):
+        if self.writable_store is None or (layer is not None and layer is not self.writable_store):
             raise Forbidden(f"The skill {skill.id} is read-only: save it as a new skill (without its id)")
-        self.writable.write(skill)
+        self.writable_store.write(skill)
+
+    def writable_layer(self, skill_id: str) -> SkillStore | None:
+        """The layer where this skill can be changed, or None."""
+        layer = self._layer(skill_id)
+        return layer if layer is self.writable_store else None
 
     def ids(self) -> list[str]:
         return list(dict.fromkeys(skill_id for layer in self.layers for skill_id in layer.ids()))
@@ -475,7 +503,7 @@ class LayeredSkillStore(SkillStore):
         layer = self._layer(skill_id)
         if layer is None:
             return False
-        if layer is not self.writable:
+        if layer is not self.writable_store:
             raise Forbidden(f"The skill {skill_id} is read-only: it cannot be deleted here")
         return layer.remove(skill_id)
 
@@ -483,21 +511,25 @@ class LayeredSkillStore(SkillStore):
         found: dict[str, SkillSummary] = {}
         for layer in self.layers:
             for summary in layer.summaries():
-                if summary.id not in found:
-                    found[summary.id] = replace(summary, actions=tuple(layer.actions(summary)))
+                found.setdefault(summary.id, summary)
         return list(found.values())
 
-    def list(self) -> list[SkillSummary]:
-        # Each summary has the actions of its layer already (summaries): no layer is read again
-        return sorted(self.summaries(), key=lambda summary: (summary.name, summary.id))
+    def writable(self, skill_id: str) -> bool:
+        return self.writable_layer(skill_id) is not None
 
-    def actions(self, summary: SkillSummary) -> tuple[str, ...]:
-        """Those of the layer of the skill: set on the summaries of `list()`; asked of its layer for any other
-        (`SkillSummary.of(skill)`)."""
-        if summary.actions:
-            return summary.actions
-        layer = self._layer(summary.id)
-        return tuple(layer.actions(summary)) if layer is not None else ()
+    @property
+    def shareable(self) -> bool:
+        return self.writable_store is not None and self.writable_store.shareable
+
+    def read_sharing(self, skill_id: str) -> Sharing | None:
+        layer = self._layer(skill_id)
+        return layer.read_sharing(skill_id) if layer is not None else None
+
+    def write_sharing(self, skill_id: str, sharing: Sharing) -> None:
+        layer = self.writable_layer(skill_id)
+        if layer is None:
+            raise Forbidden(f"The skill {skill_id} is read-only: it cannot be shared here")
+        layer.write_sharing(skill_id, sharing)
 
 
 def skill_lines(summaries: list[SkillSummary]) -> list[str]:

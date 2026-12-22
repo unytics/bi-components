@@ -143,6 +143,29 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(base64.b64decode(attachments[2]["contentBytes"]), email.attachments[0].data)
         self.assertTrue(graph["saveToSentItems"])
 
+    def test_the_renderer_receives_no_variable_of_the_server(self):
+        ran = []
+
+        def run(command, **options):
+            ran.append(options["env"])
+            return real(command, **options)
+
+        real = subprocess.run
+        with mock.patch.dict(os.environ, {"SECRET_KEY": "s3cret", "NODE_OPTIONS": "--no-such-option"}), mock.patch("subprocess.run", run):
+            self.assertTrue(render(WEEKLY, ANSWERS, "teams", now=NOW).ok)
+        self.assertIn("PATH", ran[0])
+        self.assertLessEqual(set(ran[0]), {"PATH", "LD_LIBRARY_PATH", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR"})
+
+    def test_a_list_of_entities_in_the_email_and_in_teams(self):
+        html = """<source-measures src="x.json"></source-measures><output-email id="mail" to="a@b.c"></output-email><output-teams id="card"></output-teams>
+<data-table by="country, city" limit="2"></data-table>"""
+        engine = MeasuresEngine({"contract": 2, "table": "places", "measures": [{"name": "n", "sql": "count(*)"}], "dimensions": [{"name": "country"}, {"name": "city"}]},
+                                lambda sql, params: [{"country": "France", "city": "Lille"}, {"country": "Spain", "city": "Bilbao"}])
+        result = Artifact(html=html).render(engine, rights=None)
+        for output in result.outputs:
+            with self.subTest(output.kind):
+                self.assertRegex(str(output), "Lille(.|\n)*Bilbao")
+
     def test_the_excel_file_opens(self):
         data = self.result.outputs["data"].data
         names = zipfile.ZipFile(io.BytesIO(data)).namelist()

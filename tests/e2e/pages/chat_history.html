@@ -87,7 +87,26 @@
         return reply({ next_cursor: null, artifacts: [['a-linked', 'Countries, v2'], ['a-other', 'Other'], ['a-alone', 'Weekly sales'], ['a-old', 'Old']]
           .map(([id, title], index) => ({ id, title, version: 1, updated_at: new Date(Date.now() - (index + 2) * 3600e3).toISOString(), outline: [['kpi', 'kpi'], ['bar']] })) });
       }
-      if (path === '/artifacts/a-alone') { return reply({ id: 'a-alone', version: 1, title: 'Weekly sales', html: LIVE, owner: null, author: null, versions: [1], conversation: null }); }
+      // The versions and the sharing of a-linked: its owner is the person (window.kept: what this server keeps of it)
+      window.kept ??= { restored: [], sharing: { owner: 'ana@x.com', shares: [], actions: ['view', 'edit', 'restore', 'delete', 'share', 'transfer'], directory: true,
+        levels: [{ id: 'edit', label: 'Editor' }, { id: 'read', label: 'Reader' }] } };
+      const dated = (version, index) => ({ version, author: index ? 'bob@x.com' : 'ana@x.com', created_at: `2026-12-0${index + 1}T08:00:00Z` });
+      const about = (id, parts) => ({ versions: [...new Set(parts.map((one) => one.version)), ...(id === 'a-linked' ? kept.restored : [])].sort((a, b) => a - b).map(dated),
+        actions: id === 'a-linked' ? kept.sharing.actions : ['view'] });
+      if (path === '/directory') { return reply({ entries: 'sales team'.includes(address.searchParams.get('q')) ? [{ id: 'sales', label: 'Sales team', kind: 'group' }] : [] }); }
+      if (path.endsWith('/sharing')) {
+        window.shared = [...(window.shared || []), [method, path, body, address.searchParams.get('principal')]];
+        const { sharing } = kept;
+        if (method === 'POST') {
+          if (body.principal === 'out@x.com') { return reply({ detail: 'This person cannot open the app' }, 400); }
+          sharing.shares = [...sharing.shares.filter((one) => one.principal !== body.principal), { ...body, label: body.principal === 'sales' ? 'Sales team' : '', kind: body.principal === 'sales' ? 'group' : '' }];
+        }
+        if (method === 'DELETE') { sharing.shares = sharing.shares.filter((one) => one.principal !== address.searchParams.get('principal')); }
+        if (method === 'PUT') { sharing.actions = ['view', 'edit', 'restore']; return reply({ actions: sharing.actions }); }
+        return reply(sharing);
+      }
+      if (path === '/artifacts/a-alone/versions') { return reply({ id: 'a-alone', versions: [dated(1, 0)], actions: ['view'] }); }
+      if (path === '/artifacts/a-alone') { return reply({ id: 'a-alone', version: 1, title: 'Weekly sales', html: LIVE, owner: null, author: null, versions: [{ version: 1, author: 'Ana', created_at: '2026-12-01T08:00:00Z' }], actions: ['view'], conversation: null }); }
       if (path === '/skills/churn' && method === 'DELETE') { return window.refuseDelete ? reply({ detail: 'This skill is read-only' }, 403) : reply({ deleted: true }); }
       if (path === '/skills') { return reply({ skills: [{ id: 'churn', name: 'churn-analysis', description: 'How to read churn' }] }); }
       if (path === '/skills/churn') { return reply({ id: 'churn', name: 'churn-analysis', description: 'How to read churn', body: 'Read **churn** by month.', actions: ['edit', 'delete'] }); }
@@ -100,8 +119,18 @@
         const holder = Object.values(all).find((one) => one.messages.some((message) => (message.parts || []).some((part) => part.type === 'artifact' && part.id === id)));
         const parts = holder ? holder.messages.flatMap((message) => (message.parts || []).filter((part) => part.type === 'artifact' && part.id === id)) : [];
         const part = address.searchParams.get('version') ? parts.find((one) => one.version === Number(address.searchParams.get('version'))) : parts.at(-1);
+        if (path.endsWith('/versions')) {
+          if (!parts.length) { return reply({ detail: 'No such artifact' }, 404); }
+          const latest = about(id, parts).versions.at(-1);
+          if (method === 'POST' && (window.late || body.expected_version !== latest.version)) { return reply({ detail: 'Changed', latest }, 409); }
+          if (method === 'POST') { kept.restored.push(latest.version + 1); }
+          return reply({ id, ...about(id, parts) });
+        }
+        if (id === 'a-linked' && kept.restored.length && !address.searchParams.get('version')) {
+          return reply({ id, version: kept.restored.at(-1), title: 'Restored', html: LIVE, owner: null, author: null, ...about(id, parts), conversation: { id: holder.id, title: holder.title } });
+        }
         if (!part) { return reply({ detail: 'No such artifact' }, 404); }
-        return reply({ id, version: part.version, title: part.title, html: part.html, owner: null, author: null, versions: parts.map((one) => one.version), conversation: { id: holder.id, title: holder.title } });
+        return reply({ id, version: part.version, title: part.title, html: part.html, owner: null, author: null, ...about(id, parts), conversation: { id: holder.id, title: holder.title } });
       }
       if (path === '/conversations') {
         return reply({ conversations: Object.values(all).map(({ id, title, created_at, updated_at, messages, metadata }) => ({ id, title, created_at, updated_at, message_count: messages.length, metadata })), next_cursor: null });

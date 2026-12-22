@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from bi_components import (Artifact, ArtifactStore, FileSystemArtifactStore, FileSystemConversationStore, FileSystemSkillStore, LayeredSkillStore,
-                           SkillStore)
+                           Policy, SkillStore)
 from bi_components.errors import Forbidden
 
 
@@ -117,20 +117,33 @@ def usage_log(*, limits: dict, prices: dict | None = None) -> Any:
     return Usage(store_folder("admin"), limits=limits, prices=prices)
 
 
+class OwnSpace(Policy):
+    """The policy of the playground (`Caller.policy`): each user has stores of their own (accounts.py), so everything
+    in them is theirs, whichever viewer the page showed when it was saved. Nothing is shared between two users."""
+
+    def actions(self, person: Any, obj: Any) -> tuple[str, ...]:
+        return tuple(action for action in self.every(obj) if action not in ("share", "transfer"))
+
+
 class SharedArtifacts(ArtifactStore):
     """The dashboards a person of the playground opens (`Caller.artifacts` of the routes of the chat kit, GET
     api/artifacts/{id}): theirs first when signed in (`own`: a copy of a recorded one they scheduled is theirs), then
-    the recorded ones, everyone's (`shared`). Read-only: save_artifact writes in their own store (agent.py), never
-    here. `list()` gives theirs, or the recorded ones signed out."""
+    the recorded ones, everyone's (`shared`), read-only. `list()` gives theirs, or the recorded ones signed out."""
 
     def __init__(self, own: ArtifactStore | None, shared: ArtifactStore):
+        self.own = own
         self.layers = [store for store in (own, shared) if store is not None]
 
     def _layer(self, artifact_id: str) -> ArtifactStore | None:
         return next((store for store in self.layers if store.version_numbers(artifact_id)), None)
 
-    def actions(self, summary: Any) -> tuple[str, ...]:
-        return ()
+    def writable(self, artifact_id: str) -> bool:
+        return self.own is not None and self._layer(artifact_id) is self.own
+
+    def _writable(self, artifact_id: str) -> ArtifactStore:
+        if not self.writable(artifact_id):
+            raise Forbidden("The recorded dashboards are read-only")
+        return self.own
 
     def read_version(self, artifact_id: str, version: int) -> Artifact | None:
         layer = self._layer(artifact_id)
@@ -144,13 +157,13 @@ class SharedArtifacts(ArtifactStore):
         return self.layers[0].summaries()
 
     def write_version(self, artifact: Artifact, *, replace: bool = False) -> bool:
-        raise Forbidden("The dashboards are saved in the store of their author")
+        return self._writable(artifact.id).write_version(artifact, replace=replace)
 
     def set_summary(self, artifact_id: str, summary: Any, *, keep_order: bool = False) -> None:
-        raise Forbidden("The dashboards are saved in the store of their author")
+        self._writable(artifact_id).set_summary(artifact_id, summary, keep_order=keep_order)
 
     def remove(self, artifact_id: str) -> bool:
-        raise Forbidden("The dashboards are saved in the store of their author")
+        return self._writable(artifact_id).remove(artifact_id)
 
 
 def find_artifact(store: Any, artifact: str, version: int | None = None) -> Any:

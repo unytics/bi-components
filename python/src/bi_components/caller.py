@@ -15,15 +15,16 @@ The library reads the request once, through this function, and nothing of it aft
 `caller.rights` (opaque: whatever your engine reads, a dict of allowed values, a user object, a token), `save_artifact`,
 `get_skill` and `save_skill` go to `caller.artifacts` and `caller.skills`, the conversations of the chat app to
 `caller.conversations`, the tools of the host get the whole caller.
-What the person may see and write is in the stores the host gives here: their primitives apply it (`Forbidden`).
+What the person may do with what the stores keep is decided by `policy` (bi_components.policy).
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from ._rights import Rights
+from .policy import Policy
 
 if TYPE_CHECKING:
     from .skills import SkillStore
@@ -45,6 +46,9 @@ class Caller:
     - `conversations`: the `ConversationStore` of their conversations, which the chat app lists, opens, saves after
       each answer, renames and deletes (None: the page keeps them in the browser). Whose conversations it holds is
       the store's: give each person theirs;
+    - `groups`: the groups they are in (texts), which an artifact or a skill can be shared with;
+    - `policy`: the `Policy` that decides what they may do with each object: by default its owner everything, whoever it
+      is shared with the actions of their level, the others nothing;
     - `context`: anything else of the host (a dict, an object), for its own tools: the library never reads it.
     Extension points: none (a value); the stores are yours."""
 
@@ -54,6 +58,8 @@ class Caller:
     skills: SkillStore | None = None
     conversations: ConversationStore | None = None
     context: Any = None
+    groups: tuple[str, ...] = ()
+    policy: Policy = field(default_factory=Policy)
 
     def __post_init__(self) -> None:
         from .skills import SkillStore
@@ -61,9 +67,19 @@ class Caller:
 
         if self.user is not None and not isinstance(self.user, str):
             raise TypeError("user is a text (an email, an id), or None")
+        if isinstance(self.groups, str) or not all(isinstance(group, str) for group in self.groups):
+            raise TypeError("groups is a list of texts: the groups of the person")
+        object.__setattr__(self, "groups", tuple(self.groups))
+        if not isinstance(self.policy, Policy):
+            raise TypeError("policy is a Policy (bi_components.Policy, or a subclass of yours), an instance")
         if self.artifacts is not None and not isinstance(self.artifacts, ArtifactStore):
             raise TypeError("artifacts is an ArtifactStore (FileSystemArtifactStore, MemoryArtifactStore, yours), or None")
         if self.skills is not None and not isinstance(self.skills, SkillStore):
             raise TypeError("skills is a SkillStore (FileSystemSkillStore, LayeredSkillStore, yours), or None")
         if self.conversations is not None and not isinstance(self.conversations, ConversationStore):
             raise TypeError("conversations is a ConversationStore (FileSystemConversationStore, MemoryConversationStore, yours), or None")
+
+    @property
+    def principals(self) -> frozenset[str]:
+        """Who they are, for a share: their `user` and their `groups`."""
+        return frozenset((*self.groups, *((self.user,) if self.user is not None else ())))

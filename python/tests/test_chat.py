@@ -28,7 +28,8 @@ try:
 
     from bi_components import (Artifact, Caller, Conversation, FileSystemArtifactStore, FileSystemConversationStore, MemoryArtifactStore,
                                MemoryConversationStore, MemorySkillStore, Skill)
-    from bi_components.errors import Forbidden
+    from bi_components import Policy
+    from bi_components.errors import Forbidden, Invalid
     from bi_components.testing import recorded_model
     from bi_components.chat import _guess_measures as guess_measures, _load_engine as load_engine, _main as main, create_chat_app
 except ImportError:  # pragma: no cover - the tests are skipped
@@ -460,6 +461,48 @@ class SidebarRoutesTest(unittest.TestCase):
                 "messages": [{"role": "user", "text": "Revenue?"}, {"role": "assistant", "parts": [
                     {"type": "text", "text": "Here."}, {"type": "artifact", "id": "a1", "version": 2, "title": "Revenue", "html": LIVE}]}], **more}
 
+    def test_shared_transferred_and_restored(self):
+        who = {"user": "ana@x.com"}
+
+        class Rules(Policy):
+            def validate_share(self, person, obj, principal, level):
+                if principal == "out@x.com":
+                    raise Invalid("This person cannot open the app")
+
+            def directory(self, person, query):
+                return [{"id": "sales", "label": "Sales team", "kind": "group", "secret": "x"}]
+
+        self.app = create_chat_app(self.engine, None, caller=lambda request: Caller(rights=None, artifacts=self.artifacts, skills=self.skills, policy=Rules(), **who))
+        saved = self.artifacts.save(Artifact(html="1", title="Sales", author="ana@x.com"))
+        base = f"/api/artifacts/{saved.id}"
+        self.assertEqual(self.json("GET", f"{base}/sharing"), {
+            "owner": "ana@x.com", "shares": [], "actions": ["view", "edit", "restore", "delete", "share", "transfer"], "directory": True,
+            "levels": [{"id": "edit", "label": "Editor"}, {"id": "read", "label": "Reader"}]})
+        self.assertEqual(self.json("GET", "/api/directory?q=sal"), {"entries": [{"id": "sales", "label": "Sales team", "kind": "group"}]})
+        shared = self.json("POST", f"{base}/sharing", {"principal": "bob@x.com", "level": "read"})
+        self.assertEqual(shared["shares"], [{"principal": "bob@x.com", "level": "read", "label": "", "kind": ""}])
+        self.assertEqual(self.json("POST", f"{base}/sharing", {"principal": "out@x.com", "level": "read"}, 400)["detail"], "This person cannot open the app")
+        self.assertIn("The body is", self.json("POST", f"{base}/sharing", {"principal": "bob@x.com"}, 400)["detail"])
+        who["user"] = "bob@x.com"   # a reader: seen, neither changed nor told whom it is shared with
+        listed = self.json("GET", "/api/artifacts")["artifacts"][0]
+        self.assertEqual((listed["actions"], "shares" in listed), (["view"], False))
+        self.json("GET", f"{base}/sharing", status=403)
+        self.json("POST", f"{base}/versions", {"version": 1, "expected_version": 1}, 403)
+        who["user"] = "eve@x.com"
+        for method, path, body in (("GET", base, None), ("GET", f"{base}/versions", None), ("GET", f"{base}/sharing", None), ("PUT", f"{base}/sharing", {"owner": "eve@x.com"})):
+            self.json(method, path, body, 404)
+        who["user"] = "ana@x.com"
+        self.artifacts.save(Artifact(html="2", title="Sales", id=saved.id, author="bob@x.com"))
+        late = self.json("POST", f"{base}/versions", {"version": 1, "expected_version": 1}, 409)
+        self.assertEqual((late["latest"]["version"], late["latest"]["author"]), (2, "bob@x.com"))
+        again = self.json("POST", f"{base}/versions", {"version": 1, "expected_version": 2})
+        self.assertEqual([one["author"] for one in again["versions"]], ["ana@x.com", "bob@x.com", "ana@x.com"])
+        self.assertEqual(self.json("DELETE", f"{base}/sharing?principal=bob%40x.com")["shares"], [])
+        self.assertEqual(self.json("PUT", f"{base}/sharing", {"owner": "bob@x.com"}), {"actions": ["view", "edit", "restore"]})
+        self.assertEqual(self.artifacts.get(saved.id).owner, "bob@x.com")
+        self.assertEqual(call(self.app, "GET", "/api/conversations/x/sharing", None)[0], 404)
+        self.json("GET", "/api/skills/churn/sharing", status=403)   # saved with nobody signed in: not shared
+
     def test_a_conversation_saved_listed_opened_renamed_and_deleted(self):
         self.assertEqual(self.json("GET", "/api/conversations"), {"conversations": [], "next_cursor": None})
         answer = self.json("PUT", "/api/conversations/c1", self.saved())
@@ -537,7 +580,7 @@ class SidebarRoutesTest(unittest.TestCase):
         self.assertEqual([(item["id"], item["name"], item["description"]) for item in skills], [("churn", "churn-analysis", "How to read churn")])
         skill = self.json("GET", "/api/skills/churn")
         self.assertEqual(skill["body"], "Read the churn by month.")
-        self.assertEqual(skill["actions"], ["edit", "delete"])   # what the caller may do with it, as the store says
+        self.assertEqual(skill["actions"], ["view", "edit", "delete"])   # what the caller may do with it, as their policy says
         self.assertTrue(skill["markdown"].startswith("---\nname: churn-analysis"))
         self.json("GET", "/api/skills/missing", status=404)
         self.json("GET", "/api/skills/Bad%20id", status=400)
@@ -578,8 +621,8 @@ class SidebarRoutesTest(unittest.TestCase):
         # Its versions, as ?version= takes them
         self.artifacts.save(Artifact(html=LIVE, title="Weekly", id=saved.id))
         opened = self.json("GET", f"/api/artifacts/{saved.id}?version=1")
-        self.assertEqual((opened["version"], opened["versions"]), (1, [1, 2]))
-        self.assertEqual(self.json("GET", f"/api/artifacts/{saved.id}?version={opened['versions'][-1]}")["html"], LIVE)
+        self.assertEqual((opened["version"], [one["version"] for one in opened["versions"]]), (1, [1, 2]))
+        self.assertEqual(self.json("GET", f"/api/artifacts/{saved.id}?version={opened['versions'][-1]['version']}")["html"], LIVE)
         self.assertEqual(self.json("GET", "/api/artifacts")["artifacts"][0]["outline"], [["bar"]])   # the latest version's
 
     def test_a_skill_is_deleted_in_a_layer_the_caller_may_write(self):
@@ -589,7 +632,7 @@ class SidebarRoutesTest(unittest.TestCase):
         own = MemorySkillStore([Skill.write("mine", "Mine", "Mine.", id="mine")])
         app = create_chat_app(self.engine, None, caller=lambda request: Caller(rights=None, skills=LayeredSkillStore(certified, own)))
         status, _, body = call(app, "DELETE", "/api/skills/cohorts")
-        self.assertEqual((status, json.loads(body)["detail"]), (403, "The skill cohorts is read-only: it cannot be deleted here"))
+        self.assertEqual((status, json.loads(body)["detail"]), (403, "This skill is read-only"))
         self.assertEqual(call(app, "DELETE", "/api/skills/mine")[:3:2], (200, b'{"deleted":true}'))
         self.assertIsNone(own.get("mine"))
         self.assertEqual(call(app, "DELETE", "/api/skills/mine")[0], 404)

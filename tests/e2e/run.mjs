@@ -12,6 +12,7 @@
 //   CHECKS=browser npm run test:e2e      the checks of what each browser does its own way (checkInEachBrowser) only
 //   node scripts/e2e_timings.mjs ...     refreshes timings.json from the logs of runs (see the script)
 
+import { createServer } from 'node:http';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -1476,7 +1477,42 @@ await checkInEachBrowser('sandbox: the iframe cannot navigate itself away, and f
   await page.waitForTimeout(800);
   assert.deepEqual(outside, []);
   assert.ok(page.problems.length > 0 && page.problems.every((problem) => BLOCKED.test(problem)), page.problems.join('\n'));
+  // Every other way out: a link, a refresh, then what sends without navigating (downloads, a form, a ping, hints, the
+  // network). Each on a page of its own, since a refused navigation ends the document, and counted by a server
+  // that would receive them: a browser also announces the requests its policy refuses
+  const received = [];
+  const sink = createServer((request, response) => { received.push(request.url); response.end(); });
+  await new Promise((resolve) => sink.listen(0, '127.0.0.1', resolve));
+  const address = `http://127.0.0.1:${sink.address().port}/`;
+  await page.evaluate((to) => fetch(`${to}?control`, { mode: 'no-cors' }), address);
+  assert.deepEqual(received, ['/?control']);   // the page of the Host does reach it
   await page.close();
+  await Promise.all(['link', 'refresh', 'quiet'].map(async (way) => {
+    const own = await open(context, `${url}/docs/examples/sandbox-direct-queries/index.html`);
+    await own.waitForFunction(() => document.getElementById('log').childElementCount > 0);
+    await (await dashboardFrame(own)).evaluate(({ how, to }) => {
+      const leak = (name) => `${to}?leak=${name}`;
+      const add = (html) => document.body.insertAdjacentHTML('beforeend', html);
+      const attacks = {
+        link() { add(`<a id="leak" href="${leak('link')}">x</a>`); document.getElementById('leak').click(); },
+        refresh() { document.head.insertAdjacentHTML('beforeend', `<meta http-equiv="refresh" content="0;url=${leak('refresh')}">`); },
+        quiet() {
+          add(`<link rel="prefetch" href="${leak('prefetch')}"><link rel="preload" as="image" href="${leak('preload')}"><img src="${leak('img')}">
+            <form action="${leak('form')}"></form><a id="ping" href="#" ping="${leak('ping')}">x</a><a id="download" href="${leak('download')}" download="x">x</a>
+            <svg width="9" height="9"><a id="svg" href="${leak('svg')}" download="x"><text>x</text></a></svg>`);
+          fetch(leak('fetch')).catch(() => {});
+          document.forms[document.forms.length - 1].submit();
+          for (const id of ['ping', 'download', 'svg']) { document.getElementById(id).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }
+        },
+      };
+      setTimeout(attacks[how], 0);   // after this answer: the document may end with it
+    }, { how: way, to: address });
+    await own.waitForTimeout(800);
+    assert.ok(own.problems.length > 0, `${way}: refused, so said by the browser`);
+    await own.close();
+  }));
+  assert.deepEqual(received, ['/?control']);
+  sink.close();
 });
 
 // What a score card shows, read in its shadow root
@@ -3743,6 +3779,60 @@ await checkInEachBrowser('chat kit: history: reload on a conversation and on its
   await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'This artifact is no longer available' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('bi-message[from="assistant"]', { hasText: 'Done.' }).count(), 1);
   assert.equal(await where(page), '/hist/chat/c-old?artifact=gone');
+  assert.deepEqual(problems(page), []);
+  await page.close();
+});
+
+await checkInEachBrowser('chat kit: history: an artifact shared, transferred, and one of its versions restored', async () => {
+  const page = await historyPage('/hist/chat/c-old', { storageKey: 'hist-share' });
+  await page.waitForFunction(() => location.search === '?artifact=a-other');
+  const share = page.locator('[data-action="share-artifact"]');
+  const history = page.locator('[data-action="artifact-versions"]');
+  assert.deepEqual([await share.isVisible(), await history.isVisible()], [false, false]);   // read only, one version
+  await page.locator('[data-action="show-artifact"][data-id="a-linked"][data-version="1"]').click();
+  await share.click();
+  const dialog = page.getByRole('dialog', { name: 'Share “Countries”' });
+  const field = dialog.getByLabel('Person or group');
+  assert.equal(await dialog.locator('form select').inputValue(), 'read');   // the lowest level
+  // Refused by the server: said in the window, what was typed is kept
+  await field.fill('out@x.com');
+  await field.press('Enter');
+  await dialog.getByRole('alert').filter({ hasText: 'This person cannot open the app' }).waitFor();
+  assert.equal(await field.inputValue(), 'out@x.com');
+  await field.fill('sal');
+  await dialog.locator('datalist option[value="sales"]').waitFor({ state: 'attached' });
+  await field.fill('sales');
+  await dialog.getByRole('button', { name: 'Share', exact: true }).click();
+  const people = dialog.locator('.bic-chat-people li');
+  await people.filter({ hasText: 'Sales team' }).waitFor();
+  assert.deepEqual([await dialog.getByRole('alert').count(), await field.inputValue()], [0, '']);
+  await people.nth(1).locator('select').selectOption({ label: 'Editor' });
+  await page.waitForFunction(() => window.kept.sharing.shares[0].level === 'edit');
+  assert.equal(await people.nth(1).locator('option[value="transfer"]').count(), 0);   // a group owns nothing
+  await people.nth(1).locator('select').selectOption({ label: 'Remove access' });
+  await page.waitForFunction(() => window.kept.sharing.shares.length === 0);
+  // Given to someone else, once confirmed: no longer shared from here
+  await field.fill('bob@x.com');
+  await dialog.getByRole('button', { name: 'Share', exact: true }).click();
+  await people.nth(1).locator('select').selectOption({ label: 'Make owner' });
+  assert.equal(await page.evaluate(() => window.shared.at(-1)[0]), 'POST');
+  await dialog.getByRole('button', { name: 'Make owner' }).click();
+  await dialog.waitFor({ state: 'detached' });
+  assert.deepEqual(await page.evaluate(() => window.shared.at(-1).slice(0, 3)), ['PUT', '/artifacts/a-linked/sharing', { owner: 'bob@x.com' }]);
+  assert.equal(await share.isVisible(), false);
+  // Its versions, the latest first, with who saved them; changed meanwhile: said, with Reload
+  await history.click();
+  const versions = page.getByRole('dialog', { name: 'Versions of “Countries”' });
+  assert.match(await versions.locator('li').first().textContent(), /Version 2bob@x\.com · Dec 2, 2026/);
+  assert.equal(await versions.locator('li').first().getByRole('button', { name: 'Restore' }).count(), 0);
+  await page.evaluate(() => { window.late = true; });
+  await versions.getByRole('button', { name: 'Restore' }).click();
+  await versions.getByRole('alert').filter({ hasText: /^Changed by bob@x\.com on Dec 2, 2026/ }).waitFor();
+  await page.evaluate(() => { window.late = false; });
+  await versions.getByRole('button', { name: 'Reload' }).click();
+  await versions.getByRole('button', { name: 'Restore' }).click();
+  await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'Restored' }).waitFor({ timeout: 5000 });
+  await page.keyboard.press('Escape');
   assert.deepEqual(problems(page), []);
   await page.close();
 });

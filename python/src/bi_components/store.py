@@ -50,12 +50,12 @@ from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Iterable, Mapping
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Mapping
 
 from ._outline import outline, output_kinds
 from ._rights import Rights
 from .contract import CONTRACT, _is_contract, _show_contract
-from .errors import Invalid, NotFound
+from .errors import Conflict, Invalid, NotFound
 from .origin import _serving
 
 log = logging.getLogger("bi_components")
@@ -67,7 +67,7 @@ if TYPE_CHECKING:  # imported for the annotations only: the engine and the outpu
 __all__ = [
     "Artifact", "ArtifactSummary", "ArtifactStore", "FileSystemArtifactStore", "MemoryArtifactStore",
     "Conversation", "ConversationSummary", "ConversationStore", "FileSystemConversationStore", "MemoryConversationStore", "Page",
-    "ResultStore", "MemoryResultStore",
+    "ResultStore", "MemoryResultStore", "Share", "Sharing",
 ]
 
 ID = re.compile(r"[a-z0-9](?:[a-z0-9._-]{0,126}[a-z0-9_-])?")
@@ -134,7 +134,7 @@ def _paged(entries: list[tuple[int, Any]], limit: int | None, cursor: str | None
 
 # The format of the index of a folder (FileSystemArtifactStore, FileSystemConversationStore): an index of another
 # format is a cache of another version, rebuilt from the files (2: the summaries carry `outline`, `outputs` and `metadata`)
-INDEX_FORMAT = 2
+INDEX_FORMAT = 3
 
 
 def _read_index(path: Path, key: str) -> dict | None:
@@ -282,11 +282,97 @@ class Artifact:
 
 
 @dataclass(frozen=True)
+class Share:
+    """A share: with whom (`principal`: an email, a group, a text of the host), at which `level` (the id of a `Level`
+    of the policy), and what the directory of the host said of them (`label`, `kind`: "user" or "group").
+    Extension points: none (a value)."""
+
+    principal: str
+    level: str
+    label: str = ""
+    kind: str = ""
+
+    def to_dict(self) -> dict:
+        return {"principal": self.principal, "level": self.level, "label": self.label, "kind": self.kind}
+
+
+@dataclass(frozen=True)
+class Sharing:
+    """Whose an artifact or a skill is, and with whom it is shared. Extension points: none (a value)."""
+
+    owner: str | None = None
+    shares: tuple[Share, ...] = ()
+
+    def without(self, principal: str) -> tuple[Share, ...]:
+        return tuple(share for share in self.shares if share.principal != principal)
+
+    def to_dict(self) -> dict:
+        """As a store keeps it: `{"contract", "owner", "shares": [{"principal", "level", "label", "kind"}]}`."""
+        return {"contract": CONTRACT, "owner": self.owner, "shares": [share.to_dict() for share in self.shares]}
+
+    @classmethod
+    def from_dict(cls, data: dict) -> Sharing:
+        """From `to_dict`. Raises `Invalid` for another contract."""
+        if not isinstance(data, dict) or not _is_contract(data.get("contract")):
+            found = data.get("contract") if isinstance(data, dict) else None
+            raise Invalid(f"A sharing kept with contract {_show_contract(found)[:50]}: this version of BI Components reads contract {CONTRACT}")
+        return cls(data.get("owner"), _shares(data.get("shares")))
+
+
+def _shares(values: Any) -> tuple[Share, ...]:
+    return tuple(Share(str(one["principal"]), str(one["level"]), str(one.get("label") or ""), str(one.get("kind") or "")) for one in values or [])
+
+
+class _Shared(ABC):
+    """What the stores of artifacts and of skills keep of the sharing of an object: two primitives, optional."""
+
+    def __init_subclass__(cls, **options: Any) -> None:
+        super().__init_subclass__(**options)
+        if "actions" in cls.__dict__:
+            raise TypeError(f"{cls.__name__}.actions is not read any more: what a person may do is decided by "
+                            "Policy.actions(person, obj) (Caller(policy=...)), and writable(id) says what a store may not write")
+
+    def read_sharing(self, object_id: str) -> Sharing | None:
+        """The owner and the shares written by `write_sharing`, or None: never shared nor transferred."""
+        return None
+
+    def write_sharing(self, object_id: str, sharing: Sharing) -> None:
+        """Keeps the owner and the shares of an object (`Sharing.to_dict` is its JSON). A store without it shares nothing."""
+        raise NotImplementedError
+
+    @property
+    def shareable(self) -> bool:
+        """Whether this store keeps shares: it writes `write_sharing`."""
+        return type(self).write_sharing is not _Shared.write_sharing
+
+    def writable(self, object_id: str) -> bool:
+        """Whether this store can change that object: False, and a person only views it, whatever the policy says."""
+        return True
+
+    @abstractmethod
+    def summary(self, object_id: str) -> Any:
+        """The summary of an object, with its owner and its shares, or None."""
+
+    def sharing(self, object_id: str) -> Sharing:
+        """The owner and the shares of an object. Raises `NotFound` when there is none."""
+        summary = self.summary(object_id)
+        if summary is None:
+            raise NotFound(f"Nothing is kept under {object_id}")
+        return Sharing(summary.owner, tuple(summary.shares))
+
+    def change_sharing(self, object_id: str, change: Callable[[Sharing], Sharing]) -> Sharing:
+        """Writes what `change` makes of the sharing of an object, and returns it."""
+        changed = change(self.sharing(object_id))
+        self.write_sharing(object_id, changed)
+        return changed
+
+
+@dataclass(frozen=True)
 class ArtifactSummary:
     """What `ArtifactStore.list()` gives of an artifact, without its HTML: its `id`, the `title`, `version`, `author`
     and `metadata` of its latest version, its `owner`, `created_at` (its first version) and `updated_at` (its
-    latest), and `actions`: what the person who reads the list may do with it (`edit`, `delete`), as the store gives
-    them (`ArtifactStore.actions`). `metadata["label"]`, when the host writes one ("Certified"), is shown as it is.
+    latest), its `shares`, and `actions`: what the person who reads the list may do with it, as their `Policy` gives
+    them (set by `ArtifactAccess`, empty from a store). `metadata["label"]`, when the host writes one ("Certified"), is shown as it is.
     The card of a page of artifacts: `outline`, the rows of the components of its latest version, each the kinds of
     their glyphs (`[["kpi", "kpi"], ["line", "bar"]]`, at most 4 rows of 4), and `outputs`, the kinds of the outputs it
     declares (email, teams, slack, google_chat, xlsx, png), both read from its HTML once, when the version is saved.
@@ -303,9 +389,10 @@ class ArtifactSummary:
     actions: tuple = ()
     outline: list = field(default_factory=list)
     outputs: list = field(default_factory=list)
+    shares: tuple[Share, ...] = ()
 
     def to_dict(self) -> dict:
-        return {"id": self.id, "title": self.title, "version": self.version, "author": self.author, "owner": self.owner,
+        return {"id": self.id, "title": self.title, "version": self.version, "shares": [share.to_dict() for share in self.shares], "author": self.author, "owner": self.owner,
                 "created_at": self.created_at, "updated_at": self.updated_at, "metadata": self.metadata,
                 "actions": list(self.actions), "outline": self.outline, "outputs": self.outputs}
 
@@ -314,7 +401,8 @@ class ArtifactSummary:
         return cls(id=_check_id(data["id"]), title=str(data.get("title") or ""), version=int(data["version"]),
                    author=data.get("author"), owner=data.get("owner"), created_at=str(data.get("created_at") or ""),
                    updated_at=str(data.get("updated_at") or ""), metadata=dict(data.get("metadata") or {}),
-                   actions=tuple(data.get("actions") or ()), outline=list(data.get("outline") or []), outputs=list(data.get("outputs") or []))
+                   actions=tuple(data.get("actions") or ()), outline=list(data.get("outline") or []), outputs=list(data.get("outputs") or []),
+                   shares=_shares(data.get("shares")))
 
 
 def _with_library_version(metadata: dict) -> dict:
@@ -327,24 +415,34 @@ def _with_library_version(metadata: dict) -> dict:
     return {**metadata, "library_version": _library_version()}
 
 
+SHARING = "sharing.json"
+_SHARING_LOCK = threading.RLock()
+
+
+def _read_sharing(path: Path) -> Sharing | None:
+    try:
+        return Sharing.from_dict(json.loads(path.read_text(encoding="utf-8")))
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+
+
 def _is_version(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 1
 
 
-class ArtifactStore(ABC):
+class ArtifactStore(_Shared):
     """The artifacts of an application and their versions. The methods of the store (`save`, `get`, `versions`,
     `list`, `update_metadata`, `delete`) are written once, here: they check the ids, number the versions, page the
     summaries. Subclass it for another storage with six primitives on stored records, never called with an unchecked
     id, and never called by an application (they skip the checks of the methods of the store).
 
     Extension points, the primitives a subclass writes: `read_version`, `version_numbers`, `write_version`,
-    `summaries`, `set_summary`, `remove`; `limit` (the most artifacts kept); `actions(summary)`, what the person of
-    the store may do with an artifact; and `new_id` and `now`, the id of a new artifact and the time of a save, to
+    `summaries`, `set_summary`, `remove`; to share them, `read_sharing` and `write_sharing`; `limit` (the most artifacts
+    kept); `writable(id)`; `history(id)`, to read it from an index; and `new_id` and `now`, the id of a new artifact and the time of a save, to
     override for fixed ids and times (tests, recordings).
 
-    The policy of the host (what this person sees, what they may write) is in its primitives: `summaries` and
-    `read_version` give only what they see, `write_version` and `remove` raise `Forbidden` for what they may not
-    write. Give each request the store of whoever sends it (`bi_components.Caller`): making one reads nothing."""
+    A store keeps, it decides nothing: one store may serve everyone, what each person sees and does being decided by
+    `Caller.policy` (`ArtifactAccess`). `summaries` may give fewer of them (a query on a database, for one person)."""
 
     limit: int | None = None
 
@@ -355,12 +453,6 @@ class ArtifactStore(ABC):
     def now(self) -> str:
         """The time of a save (`created_at`), in UTC to the second: `2026-12-13T09:30:00Z`."""
         return _now()
-
-    def actions(self, summary: ArtifactSummary) -> tuple[str, ...]:
-        """What the person of this store may do with the artifact of `summary`: `("edit", "delete")` by default.
-        Override it to give fewer (`()` for a read-only one); later `share`, `transfer`. `list()` sets the `actions`
-        of each summary with it. A page shows the buttons of these actions only; the primitives refuse the others."""
-        return ("edit", "delete")
 
     # --- the primitives: what a subclass writes ---
 
@@ -393,13 +485,13 @@ class ArtifactStore(ABC):
 
     # --- the methods of the store ---
 
-    def save(self, artifact: Artifact) -> Artifact:
+    def save(self, artifact: Artifact, *, expected_version: int | None = None) -> Artifact:
         """Saves `artifact`: a new artifact under a new id when its `id` is None, else a new version of `artifact.id`
         (its first when the store has none). Its `html`, `title`, `author` and `metadata` are kept; its `version` and
         `created_at` are the store's; its `owner` is that of the artifact (that of its first version: the `owner`
         given, else the `author`). Returns what was saved. Its metadata records the version of the library it was
-        written for, `library_version` (the version this package carries), unless it has one. A primitive may raise
-        `Forbidden`: this person may not write it."""
+        written for, `library_version` (the version this package carries), unless it has one. `expected_version`: the
+        version it was written from; when another was saved since, `Conflict`, and nothing is written."""
         if not isinstance(artifact, Artifact):
             raise TypeError("save takes an Artifact: Artifact(html=..., title=...), with id=... for a new version")
         if not isinstance(artifact.html, str) or not isinstance(artifact.title, str):
@@ -411,18 +503,34 @@ class ArtifactStore(ABC):
             artifact_id = _check_id(self.new_id())
         numbers = self.version_numbers(artifact_id)
         number = (numbers[-1] if numbers else 0) + 1
+        if expected_version is not None and expected_version != number - 1:
+            raise self._conflict(artifact_id, expected_version)
         first = self.read_version(artifact_id, numbers[0]) if numbers else None
         owner = first.owner if first is not None else artifact.owner if artifact.owner is not None else artifact.author
         while True:
             saved = replace(artifact, id=artifact_id, version=number, created_at=self.now(), metadata=metadata, owner=owner)
             if self.write_version(saved):
                 break
+            if expected_version is not None:   # another writer took that number in the meantime
+                raise self._conflict(artifact_id, expected_version)
             number += 1
-        self.set_summary(artifact_id, self._summary(artifact_id))
+        self.set_summary(artifact_id, self.summary(artifact_id))
         if new and self.limit is not None:
             for old in self.list()[self.limit:]:
                 self.delete(old.id)
-        return saved
+        return self._owned(saved)
+
+    def _conflict(self, artifact_id: str, expected: int) -> Conflict:
+        latest = self.get(artifact_id)
+        if latest is None:
+            raise NotFound(f"No artifact is kept under {artifact_id}")
+        return Conflict(f"Version {latest.version} was saved by {latest.author or 'someone'} at {latest.created_at}, after version {expected}",
+                        version=latest.version, author=latest.author, created_at=latest.created_at)
+
+    def _owned(self, artifact: Artifact | None) -> Artifact | None:
+        """The artifact with its owner of now: a transfer changes no version."""
+        sharing = self.read_sharing(artifact.id) if artifact is not None else None
+        return replace(artifact, owner=sharing.owner) if sharing is not None else artifact
 
     def get(self, artifact_id: str, version: int | None = None) -> Artifact | None:
         """The latest version, or `version`; None when there is none."""
@@ -432,23 +540,31 @@ class ArtifactStore(ABC):
             if not numbers:
                 return None
             version = numbers[-1]
-        return self.read_version(artifact_id, version) if _is_version(version) else None
+        return self._owned(self.read_version(artifact_id, version)) if _is_version(version) else None
 
     def versions(self, artifact_id: str) -> list[Artifact]:
         """Every version, the first first; empty when the store has no such artifact."""
         _check_id(artifact_id)
         return [saved for saved in (self.read_version(artifact_id, number) for number in self.version_numbers(artifact_id)) if saved]
 
-    def list(self, *, limit: int | None = None, cursor: str | None = None, owner: str | None = None) -> Page:
-        """A summary of each artifact (`ArtifactSummary`: no HTML, with its `actions`), the most recently saved first:
+    def history(self, artifact_id: str) -> list[dict]:
+        """Who saved each version and when, the first first: `[{"version", "author", "created_at"}]`. Reads every
+        version by default: override it to read an index."""
+        return [{"version": saved.version, "author": saved.author, "created_at": saved.created_at} for saved in self.versions(artifact_id)]
+
+    def list(self, *, limit: int | None = None, cursor: str | None = None, owner: str | None = None,
+             seen: Callable[[Iterable[ArtifactSummary]], Iterable[ArtifactSummary]] | None = None) -> Page:
+        """A summary of each artifact (`ArtifactSummary`: no HTML), the most recently saved first:
         `limit` of them at most, after `cursor` (the `next_cursor` of the page before), only those of `owner` when it
-        is given. `get()` reads the HTML."""
+        is given, and only what `seen(summaries)` keeps (`ArtifactAccess.list`). `get()` reads the HTML."""
         _checked_page(limit, cursor)
         entries = sorted(self.summaries(), key=lambda entry: entry[0], reverse=True)
         if owner is not None:
             entries = [entry for entry in entries if entry[1].owner == owner]
-        page = _paged(entries, limit, cursor)
-        return Page((replace(summary, actions=tuple(self.actions(summary))) for summary in page), page.next_cursor)
+        if seen is not None:
+            kept = {summary.id: summary for summary in seen(summary for _, summary in entries)}
+            entries = [(order, kept[summary.id]) for order, summary in entries if summary.id in kept]
+        return _paged(entries, limit, cursor)
 
     def update_metadata(self, artifact_id: str, version: int, changes: dict) -> Artifact:
         """Merges `changes` into the metadata of a version (a key set to None is removed). Its HTML does not change.
@@ -460,7 +576,7 @@ class ArtifactStore(ABC):
         metadata = {key: value for key, value in {**current.metadata, **changes}.items() if value is not None}
         updated = replace(current, metadata=metadata)
         self.write_version(updated, replace=True)
-        self.set_summary(artifact_id, self._summary(artifact_id), keep_order=True)
+        self.set_summary(artifact_id, self.summary(artifact_id), keep_order=True)
         return updated
 
     def delete(self, artifact_id: str) -> bool:
@@ -469,15 +585,21 @@ class ArtifactStore(ABC):
         self.set_summary(artifact_id, None)
         return found
 
-    def _summary(self, artifact_id: str) -> ArtifactSummary | None:
-        """The summary of an artifact, read from its first version and its latest."""
-        numbers = self.version_numbers(artifact_id)
+    def change_sharing(self, artifact_id: str, change: Callable[[Sharing], Sharing]) -> Sharing:
+        changed = super().change_sharing(artifact_id, change)
+        self.set_summary(artifact_id, self.summary(artifact_id), keep_order=True)
+        return changed
+
+    def summary(self, artifact_id: str) -> ArtifactSummary | None:
+        """The summary of an artifact, read from its first version, its latest and its sharing; None when there is none."""
+        numbers = self.version_numbers(_check_id(artifact_id))
         latest = self.read_version(artifact_id, numbers[-1]) if numbers else None
         if latest is None:
             return None
         first = self.read_version(artifact_id, numbers[0]) if numbers[0] != latest.version else latest
+        sharing = self.read_sharing(artifact_id) or Sharing((first or latest).owner)
         return ArtifactSummary(latest.id, latest.title, latest.version, latest.author,
-                               (first or latest).created_at, latest.created_at, dict(latest.metadata), owner=(first or latest).owner,
+                               (first or latest).created_at, latest.created_at, dict(latest.metadata), owner=sharing.owner, shares=sharing.shares,
                                outline=outline(latest.html), outputs=output_kinds(latest.html))
 
 
@@ -489,6 +611,7 @@ class MemoryArtifactStore(ArtifactStore):
     def __init__(self, *, limit: int | None = None):
         self.limit = limit
         self._versions: dict[str, dict[int, Artifact]] = {}
+        self._sharing: dict[str, Sharing] = {}
         self._summaries: dict[str, tuple[int, ArtifactSummary]] = {}
         self._order = 0
         self._lock = threading.Lock()
@@ -520,8 +643,16 @@ class MemoryArtifactStore(ArtifactStore):
                 self._order += 1
                 self._summaries[artifact_id] = (self._order, summary)
 
+    def read_sharing(self, artifact_id: str) -> Sharing | None:
+        return self._sharing.get(artifact_id)
+
+    def write_sharing(self, artifact_id: str, sharing: Sharing) -> None:
+        with self._lock:
+            self._sharing[artifact_id] = sharing
+
     def remove(self, artifact_id: str) -> bool:
         with self._lock:
+            self._sharing.pop(artifact_id, None)
             return self._versions.pop(artifact_id, None) is not None
 
 
@@ -530,6 +661,7 @@ class FileSystemArtifactStore(ArtifactStore):
 
         <root>/<artifact id>/1.json    {"id", "version", "title", "html", "author", "owner", "created_at", "metadata"}
         <root>/<artifact id>/2.json
+        <root>/<artifact id>/sharing.json   {"contract", "owner", "shares"}: once shared or transferred
         <root>/.index.json             the summary of each artifact, for list(): rebuilt from the files when missing
 
     A version is written to a temporary file, then linked to its name only if no other writer took that number (the
@@ -580,7 +712,7 @@ class FileSystemArtifactStore(ArtifactStore):
             index = self._load_index()
             entries = index["artifacts"]
             # Read again under the lock: another thread may have saved a version since
-            summary = self._summary(artifact_id) if summary is not None else None
+            summary = self.summary(artifact_id) if summary is not None else None
             if summary is None:
                 entries.pop(artifact_id, None)
             elif keep_order and artifact_id in entries:
@@ -589,6 +721,16 @@ class FileSystemArtifactStore(ArtifactStore):
                 index["seq"] += 1
                 entries[artifact_id] = {**summary.to_dict(), "seq": index["seq"]}
             _write(self.root / INDEX, index)
+
+    def read_sharing(self, artifact_id: str) -> Sharing | None:
+        return _read_sharing(self._folder(artifact_id) / SHARING)
+
+    def write_sharing(self, artifact_id: str, sharing: Sharing) -> None:
+        _write(self._folder(artifact_id) / SHARING, sharing.to_dict())
+
+    def change_sharing(self, artifact_id: str, change: Callable[[Sharing], Sharing]) -> Sharing:
+        with _SHARING_LOCK:   # two shares at once in this process: both are kept
+            return super().change_sharing(artifact_id, change)
 
     def remove(self, artifact_id: str) -> bool:
         folder = self._folder(artifact_id)
@@ -607,7 +749,7 @@ class FileSystemArtifactStore(ArtifactStore):
         found = []
         for folder in self.root.iterdir():
             if folder.is_dir() and ID.fullmatch(folder.name):
-                summary = self._summary(folder.name)
+                summary = self.summary(folder.name)
                 if summary is not None:
                     found.append(summary)
         found.sort(key=lambda summary: (summary.updated_at, summary.id))

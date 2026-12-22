@@ -1,0 +1,261 @@
+"""Who may do what: `Policy`, the one class where the host writes its rules, and the stores read through it.
+
+    class Rules(Policy):
+        artifact_levels = (Level("edit", "Editor", ("view", "edit", "restore")), Level("read", "Reader", ("view",)))
+
+        def actions(self, person, obj):                       # an admin of everything, without being in the shares
+            return self.every(obj) if "admins" in person.groups else super().actions(person, obj)
+
+        def validate_share(self, person, obj, principal, level):
+            if not principal.endswith("@example.com"):
+                raise Invalid("Only people of the company")
+
+    Caller(rights=..., user="ana@example.com", groups=("sales",), artifacts=store, policy=Rules())
+
+The library gives the buttons, the routes, the storage and the names of the actions; the policy decides. A summary
+carries its `actions`: a page shows the button of an action it holds, and the route asks the policy again.
+
+The stores only keep: a route or a tool never calls them directly, it reads them as a person, with `ArtifactAccess`
+and `SkillAccess`. A tool of the host does the same: `ArtifactAccess(caller).get(artifact_id)`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Any, Iterable
+
+from .errors import Forbidden, Invalid, NotFound
+
+if TYPE_CHECKING:
+    from .caller import Caller
+    from .skills import Skill
+    from .store import Artifact, Page, Sharing
+
+__all__ = ["ArtifactAccess", "Level", "Policy", "SkillAccess"]
+
+# What may be done, by kind of object: the words between the page, the routes and the policy
+ARTIFACT_ACTIONS = ("view", "edit", "restore", "delete", "share", "transfer")
+SKILL_ACTIONS = ("view", "edit", "delete", "share", "transfer")
+MAX_PRINCIPAL = 200
+
+
+@dataclass(frozen=True)
+class Level:
+    """A level of sharing: its `id` (kept with each share), its `label` (what the page shows) and the `actions` it
+    gives in the reference policy. Extension points: none (a value)."""
+
+    id: str
+    label: str
+    actions: tuple[str, ...] = ("view",)
+
+
+class Policy:
+    """What a person may do, one method per decision, each with a default: one owner, and the people and groups the
+    object is shared with, at a level. Subclass it and override what differs.
+
+    `person` is the `Caller`: its `user`, its `groups`, its `context` (never a request: a schedule has none).
+    `obj` is the summary of the object (`ArtifactSummary`, `SkillSummary`): its `owner`, its `shares`, its `metadata`.
+    Extension points: `artifact_levels`, `skill_levels`, and every method."""
+
+    artifact_levels: tuple[Level, ...] = (Level("edit", "Editor", ("view", "edit", "restore")), Level("read", "Reader", ("view",)))
+    skill_levels: tuple[Level, ...] = (Level("edit", "Editor", ("view", "edit")), Level("read", "Reader", ("view",)))
+
+    def levels(self, obj: Any) -> tuple[Level, ...]:
+        """The levels `obj` can be shared at, the first the highest (what a former owner keeps). (): no sharing."""
+        return self.skill_levels if _is_skill(obj) else self.artifact_levels
+
+    @staticmethod
+    def every(obj: Any) -> tuple[str, ...]:
+        """Every action there is on an object of this kind."""
+        return SKILL_ACTIONS if _is_skill(obj) else ARTIFACT_ACTIONS
+
+    def actions(self, person: Caller, obj: Any) -> tuple[str, ...]:
+        """What `person` may do with `obj`; without `view`, it does not exist for them. By default: everything for its
+        owner, the actions of its levels for whoever it is shared with, nothing for the others. An object without an
+        owner (saved with nobody signed in) belongs to whoever the store gives it to; it is not shared."""
+        if obj.owner is None:
+            return tuple(action for action in self.every(obj) if action not in ("share", "transfer"))
+        if person.user is not None and obj.owner == person.user:
+            return self.every(obj)
+        held = {share.level for share in obj.shares if share.principal in person.principals}
+        given = {action for level in self.levels(obj) if level.id in held for action in level.actions}
+        return tuple(action for action in self.every(obj) if action in given) + tuple(sorted(given - set(self.every(obj))))
+
+    def validate_share(self, person: Caller, obj: Any, principal: str, level: str | None) -> None:
+        """Refuses a share with `principal` (an email, a group: a text the library never reads) at `level`, or a
+        transfer to them (`level` None): raise `Invalid` with a message, shown under the field."""
+
+    def validate_save(self, person: Caller, current: Any, draft: Any) -> None:
+        """Refuses to save `draft` (an `Artifact` or a `Skill`) as a new version of `current` (its summary; None: a new
+        object): raise `Forbidden` or `Invalid` with a message, shown to the person or to the model."""
+
+    def directory(self, person: Caller, query: str) -> list[dict] | None:
+        """The people and groups whose name matches `query`: `[{"id", "label", "kind"}]`, `kind` "user" or "group"
+        (`id`: the `principal` of a share). None (the default): no directory, the page has a plain field."""
+        return None
+
+
+def _is_skill(obj: Any) -> bool:
+    from .skills import Skill, SkillSummary
+
+    return isinstance(obj, (Skill, SkillSummary))
+
+
+class _Access:
+    """What the two have in common: the summary of an object with its actions, and its sharing."""
+
+    what = ""
+
+    def __init__(self, person: Caller, store: Any):
+        if store is None:
+            raise NotFound(f"No {self.what} is kept here for this person")
+        self.person, self.store, self.policy = person, store, person.policy
+
+    def actions(self, summary: Any) -> tuple[str, ...]:
+        """What the person may do with it: what the policy gives, less what the store cannot do."""
+        given = tuple(self.policy.actions(self.person, summary))
+        if not self.store.writable(summary.id):
+            return tuple(action for action in given if action == "view")
+        if not self.store.shareable or not self.policy.levels(summary):
+            return tuple(action for action in given if action not in ("share", "transfer"))
+        return given
+
+    def _seen(self, summaries: Iterable[Any]) -> list[Any]:
+        return [replace(summary, actions=actions) for summary, actions in ((one, self.actions(one)) for one in summaries) if "view" in actions]
+
+    def summary(self, object_id: str, action: str = "view") -> Any:
+        """Its summary with its `actions`. Raises `NotFound` when there is none for this person, `Forbidden` when they
+        may not do `action`."""
+        found = self._seen(filter(None, [self.store.summary(object_id)]))
+        if not found:
+            raise NotFound(f"No such {self.what}")
+        if action not in found[0].actions:
+            raise Forbidden(f"You may not {action} this {self.what}" if self.store.writable(object_id) else f"This {self.what} is read-only")
+        return found[0]
+
+    def delete(self, object_id: str) -> bool:
+        """Deletes it (`delete`)."""
+        self.summary(object_id, "delete")
+        return self.store.delete(object_id)
+
+    def sharing(self, object_id: str) -> Sharing:
+        """Its owner and its shares, for whoever may change them (`share`)."""
+        self.summary(object_id, "share")
+        return self.store.sharing(object_id)
+
+    def _principal(self, principal: Any) -> tuple[str, dict]:
+        """A principal, and what the directory says of it (its label, its kind), never what the page says."""
+        text = principal.strip() if isinstance(principal, str) else ""
+        if not text or len(text) > MAX_PRINCIPAL:
+            raise Invalid("Who? An email or a group")
+        known = next((entry for entry in self.policy.directory(self.person, text) or [] if entry.get("id") == text), {})
+        return text, known
+
+    def share(self, object_id: str, principal: str, level: str) -> Sharing:
+        """Shares it with `principal` at `level` (`share`); shared already, their level changes."""
+        from .store import Share
+
+        summary = self.summary(object_id, "share")
+        if level not in {one.id for one in self.policy.levels(summary)}:
+            raise Invalid(f"The levels are {', '.join(one.id for one in self.policy.levels(summary))}")
+        principal, known = self._principal(principal)
+        if principal == summary.owner:
+            raise Invalid(f"{principal} is the owner")
+        self.policy.validate_share(self.person, summary, principal, level)
+        share = Share(principal, level, label=str(known.get("label") or ""), kind=str(known.get("kind") or ""))
+        return self.store.change_sharing(object_id, lambda sharing: replace(sharing, shares=(*sharing.without(principal), share)))
+
+    def unshare(self, object_id: str, principal: str) -> Sharing:
+        """Stops sharing it with `principal` (`share`)."""
+        self.summary(object_id, "share")
+        return self.store.change_sharing(object_id, lambda sharing: replace(sharing, shares=sharing.without(principal)))
+
+    def transfer(self, object_id: str, owner: str) -> Sharing:
+        """Gives it to another owner (`transfer`), a person: the former one keeps the first level."""
+        from .store import Share
+
+        summary = self.summary(object_id, "transfer")
+        owner, known = self._principal(owner)
+        if known.get("kind") == "group":
+            raise Invalid("The owner is a person, not a group")
+        if owner == summary.owner:
+            raise Invalid(f"{owner} is the owner already")
+        self.policy.validate_share(self.person, summary, owner, None)
+        first = self.policy.levels(summary)[0].id
+
+        def given(sharing: Sharing) -> Sharing:
+            kept = tuple(share for share in sharing.without(owner) if share.principal != sharing.owner)
+            return replace(sharing, owner=owner, shares=kept if sharing.owner is None else (Share(sharing.owner, first, kind="user"), *kept))
+
+        return self.store.change_sharing(object_id, given)
+
+
+class ArtifactAccess(_Access):
+    """The artifacts of `caller.artifacts` as that person sees them: `ArtifactAccess(caller)`. Each method asks
+    `caller.policy` first, and raises `NotFound` (nothing for this person), `Forbidden`, `Invalid` or `Conflict`.
+    Extension points: none (the policy is)."""
+
+    what = "artifact"
+
+    def __init__(self, person: Caller):
+        super().__init__(person, person.artifacts)
+
+    def list(self, *, limit: int | None = None, cursor: str | None = None, owner: str | None = None) -> Page:
+        """The summaries of what they may view, each with its `actions` (`ArtifactStore.list`)."""
+        return self.store.list(limit=limit, cursor=cursor, owner=owner, seen=self._seen)
+
+    def get(self, artifact_id: str, version: int | None = None) -> Artifact:
+        """The latest version, or `version` (`view`)."""
+        self.summary(artifact_id)
+        found = self.store.get(artifact_id, version)
+        if found is None:
+            raise NotFound("No such artifact")
+        return found
+
+    def history(self, artifact_id: str) -> list[dict]:
+        """Its versions, the first first: `[{"version", "author", "created_at"}]` (`view`)."""
+        self.summary(artifact_id)
+        return self.store.history(artifact_id)
+
+    def save(self, artifact: Artifact, *, expected_version: int | None = None) -> Artifact:
+        """Saves a new artifact, theirs (its `id` None), or a new version of one they may `edit`. `expected_version`:
+        the version they worked on; `Conflict` when another was saved since."""
+        current = self.summary(artifact.id, "edit") if artifact.id is not None else None
+        self.policy.validate_save(self.person, current, artifact)
+        return self.store.save(replace(artifact, author=self.person.user, owner=self.person.user), expected_version=expected_version)
+
+    def restore(self, artifact_id: str, version: int, *, expected_version: int | None = None) -> Artifact:
+        """A new version, theirs, with the content of `version` (`restore`): the history keeps every version."""
+        current = self.summary(artifact_id, "restore")
+        old = self.get(artifact_id, version)
+        draft = replace(old, author=self.person.user)
+        self.policy.validate_save(self.person, current, draft)
+        return self.store.save(draft, expected_version=expected_version)
+
+
+class SkillAccess(_Access):
+    """The skills of `caller.skills` as that person sees them: `SkillAccess(caller)`, as `ArtifactAccess`.
+    Extension points: none (the policy is)."""
+
+    what = "skill"
+
+    def __init__(self, person: Caller):
+        super().__init__(person, person.skills)
+
+    def list(self) -> list:
+        """The summaries of what they may view, each with its `actions`, by name."""
+        return self._seen(self.store.list())
+
+    def get(self, skill_id: str) -> Skill:
+        """The skill (`view`)."""
+        self.summary(skill_id)
+        found = self.store.get(skill_id)
+        if found is None:
+            raise NotFound("No such skill")
+        return found
+
+    def save(self, skill: Skill) -> Skill:
+        """Saves a new skill, theirs (its `id` None), or replaces one they may `edit`."""
+        current = self.summary(skill.id, "edit") if skill.id is not None else None
+        self.policy.validate_save(self.person, current, skill)
+        return self.store.save(replace(skill, owner=self.person.user))

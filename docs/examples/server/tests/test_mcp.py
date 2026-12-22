@@ -341,7 +341,7 @@ def test_save_artifact_saves_a_live_dashboard_and_its_versions():
     kept = server.artifacts.get(saved["id"])
     assert kept.title == "Countries" and kept.html == ARTIFACT and kept.author is None and kept.created_at
     # The same artifact again: a new version, the latest shown; another call without id: another artifact
-    again = save(title="Countries, by channel", artifact=saved["id"]).structured_content
+    again = save(title="Countries, by channel", artifact=saved["id"], expected_version=1).structured_content
     assert (again["id"], again["version"]) == (saved["id"], 2)
     assert server.artifacts.get(saved["id"]).title == "Countries, by channel"
     assert server.artifacts.get(saved["id"], 1).title == "Countries"
@@ -424,7 +424,7 @@ def test_the_page_of_a_saved_artifact_is_a_host_that_embeds_it_in_a_sandboxed_fr
     assert "httpResolver(data.queries)" in script.text and "setTimeout" not in script.text   # one request per query
     assert client.get("/mcp/static/bi-components-host.js").status_code == 200
     # Versions
-    call("save_artifact", {"title": "Countries, v2", "html": ARTIFACT, "artifact": saved["id"]})
+    call("save_artifact", {"title": "Countries, v2", "html": ARTIFACT, "artifact": saved["id"], "expected_version": 1})
     first = client.get(f"/mcp/artifacts/{saved['id']}?version=1")
     assert first.status_code == 200 and "Version 1 of 2" in first.text and f'href="/mcp/artifacts/{saved["id"]}"' in first.text
     assert artifact_data(first.text)["html"] == html

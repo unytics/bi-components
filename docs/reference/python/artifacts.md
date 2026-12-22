@@ -118,26 +118,78 @@ conversations.save(conversation)
 ``` python
 # bi_components; FileSystemArtifactStore(root, *, limit=None), MemoryArtifactStore(*, limit=None)
 class ArtifactStore:
-    def save(self, artifact: Artifact) -> Artifact
+    def save(self, artifact: Artifact, *, expected_version=None) -> Artifact   # Conflict: another one is the latest
     def get(self, artifact_id, version=None) -> Artifact | None
     def versions(self, artifact_id) -> list[Artifact]
+    def history(self, artifact_id) -> list[dict]                  # [{"version", "author", "created_at"}], the first first
+    def summary(self, artifact_id) -> ArtifactSummary | None
     def list(self, *, limit=None, cursor=None, owner=None) -> Page[ArtifactSummary]
     def update_metadata(self, artifact_id, version, changes) -> Artifact   # NotFound: no such version
     def delete(self, artifact_id) -> bool
     # the extension points: read_version, version_numbers, write_version, summaries, set_summary, remove;
-    # actions(summary); new_id() and now(), for fixed ids and times
+    # read_sharing, write_sharing, writable(id); new_id() and now(), for fixed ids and times
 ```
 
 <div class="py-sig" markdown>
 
 | | |
 |---|---|
-| `save(artifact)` | Saves an `Artifact` (its `html`, `title`, `author`, `metadata`) as a new version of `artifact.id` (its first if it has none), or as a new artifact under a random id when `id` is `None`; returns it saved, with its `id`, `version`, `created_at` and `owner` (that of its first version). Its `metadata` records `library_version`, the version of the library of the package, unless you give one. A primitive may raise `Forbidden`: this person may not write it. |
+| `save(artifact)` | Saves an `Artifact` (its `html`, `title`, `author`, `metadata`) as a new version of `artifact.id` (its first if it has none), or as a new artifact under a random id when `id` is `None`; returns it saved, with its `id`, `version`, `created_at` and `owner` (that of its first version). Its `metadata` records `library_version`, the version of the library of the package, unless you give one. With `expected_version`, the version your page was written from, nothing is saved when another one is the latest: [`Conflict`](errors.md), with its `version`, `author` and `created_at`. |
 | `get(id, version=None)`, `versions(id)`, `delete(id)` | The latest or one version, every version, and deletion. |
-| `list(*, limit=None, cursor=None, owner=None)` | A summary of each artifact (with `owner`: only theirs), the most recently saved first, without its HTML: an `ArtifactSummary` (`id`, `title`, `version` and `author` of its latest version, `owner`, `created_at` of its first version, `updated_at` of its latest, `metadata`, `outline` and `outputs` of its latest version, and `actions`: what the person of the store may do with it, `actions(summary)`, `("edit", "delete")` by default). `outline` draws its layout in a few rows of kinds, `[["kpi", "kpi"], ["line"]]` (at most 4 rows of 4: `kpi`, `line`, `bar`, `pie`, `scatter`, `table`, `text`; the same as [`artifactOutline`](../generative-ai.md#createchat-cards) of the page), computed once when it is saved; `outputs` the outputs it declares (`email`, `teams`, `slack`, `google_chat`, `xlsx`, `png`). A summary saved by an older version is computed again from the file. `metadata["label"]`, when you write one ("Certified"), is shown as it is. `get()` reads the HTML. |
+| `list(*, limit=None, cursor=None, owner=None)` | A summary of each artifact (with `owner`: only theirs), the most recently saved first, without its HTML: an `ArtifactSummary` (`id`, `title`, `version` and `author` of its latest version, `owner`, `created_at` of its first version, `updated_at` of its latest, `metadata`, `outline` and `outputs` of its latest version, `shares`, and `actions`: what a person may do with it, set by [`ArtifactAccess`](#policy) and empty from the store). `outline` draws its layout in a few rows of kinds, `[["kpi", "kpi"], ["line"]]` (at most 4 rows of 4: `kpi`, `line`, `bar`, `pie`, `scatter`, `table`, `text`; the same as [`artifactOutline`](../generative-ai.md#createchat-cards) of the page), computed once when it is saved; `outputs` the outputs it declares (`email`, `teams`, `slack`, `google_chat`, `xlsx`, `png`). A summary saved by an older version is computed again from the file. `metadata["label"]`, when you write one ("Certified"), is shown as it is. `get()` reads the HTML. |
 | `update_metadata(id, version, changes)` | A status, a pull request, a review: merged into the `metadata` of a version (a key set to `None` is removed). Raises `NotFound` when there is no such version. |
 
 </div>
+
+### Policy: who may do what { #policy }
+
+``` python
+# bi_components
+class Policy:                              # Caller(policy=MyPolicy()); every method has a default
+    artifact_levels = (Level("edit", "Editor", ("view", "edit", "restore")), Level("read", "Reader", ("view",)))
+    skill_levels = (Level("edit", "Editor", ("view", "edit")), Level("read", "Reader", ("view",)))
+    def actions(self, person: Caller, obj) -> Iterable[str]
+    def validate_share(self, person, obj, principal, level) -> None     # raise Invalid; level None: a transfer
+    def validate_save(self, person, current, draft) -> None             # raise Forbidden
+    def directory(self, person, query) -> list[dict]                    # [{"id", "label", "kind": "user" | "group"}]
+
+class ArtifactAccess:                      # ArtifactAccess(caller): the artifacts as this person sees them
+    def list(self, *, limit=None, cursor=None) -> Page[ArtifactSummary]
+    def get(self, artifact_id, version=None) -> Artifact
+    def summary(self, artifact_id) -> ArtifactSummary                   # with its actions
+    def history(self, artifact_id) -> list[dict]
+    def save(self, artifact, *, expected_version=None) -> Artifact
+    def restore(self, artifact_id, version, *, expected_version=None) -> Artifact
+    def delete(self, artifact_id) -> bool
+    def sharing(self, artifact_id) -> Sharing                           # owner, shares
+    def share(self, artifact_id, principal, level) -> Sharing
+    def unshare(self, artifact_id, principal) -> Sharing
+    def transfer(self, artifact_id, owner) -> Sharing
+```
+
+``` python
+class CompanyPolicy(Policy):
+    artifact_levels = (Level("edit", "Can edit", ("view", "edit", "restore")), Level("read", "Can read", ("view",)))
+
+    def actions(self, person, obj):
+        return self.every(obj) if "admins" in person.groups else super().actions(person, obj)
+
+    def validate_share(self, person, obj, principal, level):
+        if not principal.endswith("@example.com") and principal not in GROUPS:
+            raise Invalid("This person cannot open the application")
+
+Caller(rights=rights, user="ana@example.com", groups=("sales",), policy=CompanyPolicy(), artifacts=shared_store)
+```
+
+The library does the mechanism, the host decides. An artifact or a [skill](skills.md) has one owner, who saved it first, and shares: a `principal` (the `user` of a person or one of their `groups`) at a level. The policy answers what a person may do with it, among `view`, `edit`, `restore`, `delete`, `share` and `transfer` for an artifact, and the same without `restore` for a skill. By default, the owner may do everything, a person it is shared with what their level says, and nobody else anything. An object with no owner, saved with nobody signed in, is everyone's to change.
+
+- **Everything goes through it**: the tools `save_artifact`, `get_skill` and `save_skill`, and the [routes](conversation.md#routes) of the chat kit. Use `ArtifactAccess(caller)` and `SkillAccess(caller)` in the pages and the routes of yours. Without `view`, an object does not exist for the person (`NotFound`); another missing action raises `Forbidden`. The primitives of a store check nothing.
+- **What cannot be done is not offered**: `share` and `transfer` need a store that keeps the sharing, `edit`, `restore`, `delete`, `share` and `transfer` one that can be written there (`writable(id)`), whatever the policy answers.
+- **The levels are yours**: their ids, their labels in your language, their actions. A share at a level you no longer declare gives nothing.
+- **A refusal is a message**: raise `Invalid` or `Forbidden` with the text to show; the page writes it under the field.
+- **A transfer** makes someone else the owner of every version; the former owner keeps the first level.
+- **The directory** completes what the person types, and gives the name shown for a group or a person, read on the server.
+- A page that shows what someone else sees gives the caller of that person; remove the actions it must not offer in `actions`.
 
 ### Conversation, ConversationStore { #conversationstore }
 
@@ -194,11 +246,11 @@ Another storage, a database or object storage, is a subclass that writes a few p
 
 | Class | The primitives a subclass writes |
 |---|---|
-| `ArtifactStore` | `read_version(id, version)`, `version_numbers(id)`, `write_version(artifact, *, replace=False)` (False when that version is taken), `summaries()` (`(order, summary)` pairs), `set_summary(id, summary, *, keep_order=False)` and `remove(id)`; and `actions(summary)`, what this person may do with an artifact |
+| `ArtifactStore` | `read_version(id, version)`, `version_numbers(id)`, `write_version(artifact, *, replace=False)` (False when that version is taken), `summaries()` (`(order, summary)` pairs), `set_summary(id, summary, *, keep_order=False)` and `remove(id)`; to share them, `read_sharing(id)` (a `Sharing`, or `None`) and `write_sharing(id, sharing)`; `writable(id)`, for a storage with a read-only part |
 | `ConversationStore` | `read(id)`, `write(conversation)`, `summaries()` and `remove(id)` |
 | `ResultStore` | `save(name, spec, result, *, rights_key)` (raises `PermissionError` when `name` is kept for another key), `get(name, *, rights_key)` (None for another key) and `spec(name)`; keep `rights_key` with the result and compare it as a text |
 
-The policy of the host is in these primitives: give each request the store of whoever sends it ([`Caller`](conversation.md#caller)`.artifacts`); `summaries` and `read_version` give only what they see, `write_version` and `remove` raise [`Forbidden`](errors.md) for what they may not write.
+A storage keeps, it decides nothing: what each person sees and does is decided by the [policy](#policy) of the `Caller`, so one store serves everyone. A store without `read_sharing` and `write_sharing` works, and nothing in it can be shared. `Sharing.to_dict()` and `Sharing.from_dict()` write and read it, with its `contract`.
 
 Two more extension points give fixed ids and times, for tests and recordings: `new_id()` (the id of a new artifact, 16 random hexadecimal digits) and `now()` (the time of a save, `2026-12-13T09:30:00Z`) on `ArtifactStore`, `now()` on `ConversationStore`; `create_mcp_server(clock=...)` gives the time of a result of `query_data`. [`record.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) of the example server records its conversations with them.
 

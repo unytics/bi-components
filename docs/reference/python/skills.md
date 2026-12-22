@@ -19,14 +19,15 @@ class Skill:
 @dataclass(frozen=True)
 class SkillSummary:
     id: str; name: str; description: str; updated_at: str = ""
-    owner: str | None = None; metadata: dict = {}; actions: tuple = ()
+    owner: str | None = None; metadata: dict = {}; actions: tuple = (); shares: tuple = ()
     label: str                                         # metadata["label"], or ""
 class SkillStore:
     def get(self, skill_id) -> Skill | None
     def save(self, skill) -> Skill                     # a new id when skill.id is None; Forbidden in a read-only store
-    def list(self) -> list[SkillSummary]               # by name, then id, with their actions
+    def list(self) -> list[SkillSummary]               # by name, then id
     def delete(self, skill_id) -> bool
-    # the extension points: read, write, ids, remove; summaries(), read_only, actions(summary), new_id(), now()
+    # the extension points: read, write, ids, remove; summaries(), read_only, writable(id),
+    # read_sharing, write_sharing, new_id(), now()
 MemorySkillStore(skills=(), *, read_only=False)
 FileSystemSkillStore(root, *, read_only=False, owner=None, metadata=None, prefix="")
 LayeredSkillStore(*layers)                             # read-only layers first, then the writable one
@@ -46,7 +47,7 @@ mine = FileSystemSkillStore("data/skills/ana", owner="ana@example.com")         
 skills = LayeredSkillStore(reviewed, mine)
 saved = skills.save(Skill.write("weekly-review", "Review the week: revenue, orders, and what changed.",
                                 "1. Read revenue by day for the last two weeks.\n2. Compare the weeks."))
-[(summary.id, summary.name, summary.label, summary.actions) for summary in skills.list()]
+[(summary.id, summary.name, summary.label) for summary in skills.list()]
 # [("churn-analysis", "churn-analysis", "Certified", ()), ..., (saved.id, "weekly-review", "", ("edit", "delete"))]
 skills.get(saved.id).markdown      # the whole SKILL.md, front matter included
 Caller(rights=None, user="ana@example.com", skills=skills)    # what this person reads, for one request
@@ -77,10 +78,10 @@ mcp = create_mcp_server(engine, caller=lambda request: Caller(rights=None, user=
 print(mcp.instructions)          # ends with "Skills: ..."
 ```
 
-**Layers.** `LayeredSkillStore(reviewed, demos, mine)` reads several stores as one: a skill is read from the first layer that has its id, `list()` gives the skills of every layer, each with the `actions` of its layer. The last layer, when it is writable, is where `save` writes; a skill whose id a read-only layer holds is not written or deleted (`Forbidden`: save it as a new one, without its id). A read-only store (`read_only=True`) raises `Forbidden` on `save` and `delete`: a folder kept in Git changes through your review. No rights and no notion of certification here: a label (`metadata={"label": "Certified"}`) is yours, shown to the model and in `SkillSummary.label` as it is.
+**Layers.** `LayeredSkillStore(reviewed, demos, mine)` reads several stores as one: a skill is read from the first layer that has its id, `list()` gives the skills of every layer. The last layer, when it is writable, is where `save` writes; a skill whose id a read-only layer holds is not written or deleted (`Forbidden`: save it as a new one, without its id). A read-only store (`read_only=True`) raises `Forbidden` on `save` and `delete`: a folder kept in Git changes through your review. No rights and no notion of certification here: a label (`metadata={"label": "Certified"}`) is yours, shown to the model and in `SkillSummary.label` as it is.
 
 **Ids.** Opaque, as those of [artifacts](artifacts.md#artifactstore): 1 to 128 lowercase letters, digits, `.`, `-` and `_`, starting with a letter or a digit, not ending with `.`, never `/`; another text raises `Invalid`. A new skill gets 16 random hexadecimal digits (`new_id()`). In a folder, the folder of a skill is its id; `prefix="git."` gives its ids a prefix (`git.churn-analysis`), to tell them from those of another layer. In `MemorySkillStore(skills)`, a skill given without an id gets its name.
 
 **One text per skill.** A store keeps the latest text of each skill, with `updated_at`: the history of a skill kept in Git is that of Git, and a personal one is short enough to be rewritten whole. `list()` gives a `SkillSummary` of each (`id`, `name`, `description`, `updated_at`, `owner`, `metadata`, `actions`), by name then id, without its body; skills are few, so there is no page.
 
-**A storage of yours** (a database): a subclass of `SkillStore` writes `read(skill_id)`, `write(skill)`, `ids()` and `remove(skill_id)`, and may override `summaries()` to read an index and `actions(summary)` (`("edit", "delete")` by default, none in a read-only store); `get`, `save`, `list` and `delete` come with the base class, which checks the ids (never a path), gives a new skill its id and owner, and sets `updated_at` (`new_id()` and `now()`, to override for fixed ids and times). The policy of the host is in its primitives: `write` and `remove` raise `Forbidden` for what this person may not write. In a folder, a `SKILL.md` is written to a temporary file then renamed; its `updated_at` is the time of the file; `owner` and `metadata` of the store are given to each skill read. A `SKILL.md` without its front matter is refused, with its path: test your folder with `FileSystemSkillStore("skills", read_only=True).list()`.
+**A storage of yours** (a database): a subclass of `SkillStore` writes `read(skill_id)`, `write(skill)`, `ids()` and `remove(skill_id)`, and may override `summaries()` to read an index, and `read_sharing(skill_id)` and `write_sharing(skill_id, sharing)` to share them; `get`, `save`, `list` and `delete` come with the base class, which checks the ids (never a path), gives a new skill its id and owner, and sets `updated_at` (`new_id()` and `now()`, to override for fixed ids and times). What each person may do is not its business: see [Policy](artifacts.md#policy), and `SkillAccess(caller)`, the skills as this person sees them (`list`, `get`, `save`, `delete`, `sharing`, `share`, `unshare`, `transfer`), which the tools and the routes use. In a folder, a `SKILL.md` is written to a temporary file then renamed; its `updated_at` is the time of the file; `owner` and `metadata` of the store are given to each skill read. A `SKILL.md` without its front matter is refused, with its path: test your folder with `FileSystemSkillStore("skills", read_only=True).list()`.

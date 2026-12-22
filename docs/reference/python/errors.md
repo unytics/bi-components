@@ -17,6 +17,7 @@ class ArtifactError(BIComponentsError, ValueError)     # a refused artifact: an 
 class SkillError(BIComponentsError, ValueError)        # a refused skill: its front matter, its name, a save refused
 class Forbidden(ArtifactError, SkillError)             # status 403: an object the person may not write, an action not given
 class NotFound(ArtifactError, SkillError)              # status 404: no such artifact or skill, for this person
+class Conflict(ArtifactError)                          # status 409: another version was saved since; .version, .author, .created_at
 class Invalid(ArtifactError, SkillError)               # status 422: an id, a document or a dashboard refused
 ```
 
@@ -29,4 +30,4 @@ raise QueryError("Unknown measure: profit")  # shown where the chart would be
 
 `engine.answer` shows the message of a `QueryError` only: any other exception, a `BIComponentsError` too, is "Query failed", its detail in the log. See [What each function checks](engines.md#what-each-function-checks).
 
-`Forbidden`, `NotFound` and `Invalid` are what a store of [artifacts](artifacts.md#artifactstore) or [skills](skills.md) refuses, each both an `ArtifactError` and a `SkillError`, with its HTTP `status`. The methods of the stores raise `Invalid` for a text that is no id and `Forbidden` in a read-only store; the primitives you write raise them for your policy (`Forbidden` for what this person may not write). Their messages can be shown to the model: `save_artifact`, `get_skill` and `save_skill` tell it, and it can react (save a copy of an object it may not write).
+`Forbidden`, `NotFound` and `Invalid` are what a store of [artifacts](artifacts.md#artifactstore) or [skills](skills.md) refuses, each both an `ArtifactError` and a `SkillError`, with its HTTP `status`. The methods of the stores raise `Invalid` for a text that is no id and `Forbidden` in a read-only store; your [`Policy`](artifacts.md#policy) raises them with the message to show. Their messages can be shown to the model: `save_artifact`, `get_skill` and `save_skill` tell it, and it can react (save a copy of an object it may not write).

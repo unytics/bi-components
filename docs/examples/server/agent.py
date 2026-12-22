@@ -45,7 +45,7 @@ from bi_components.agent import Agent as Loop  # the loop of the package; Agent,
 from bi_components.mcp import TOOLS
 
 from engines.cube import CubeForTheTools
-from stores import skills_of
+from stores import OwnSpace, skills_of
 from tools import mcp_server
 
 MAX_QUESTION = 2_000
@@ -157,7 +157,7 @@ class Agent:
         """Who asks one question, as the tools read them (bi_components.Caller): the rights of the viewer the page
         names (its account menu), where the MCP server reads those of its session; the store of their dashboards and
         their skills. A real application reads the signed-in user instead (identity.py)."""
-        return Caller(rights=self.identity.rights(profile), user=profile if isinstance(profile, str) else None,
+        return Caller(rights=self.identity.rights(profile), user=profile if isinstance(profile, str) else None, policy=OwnSpace(),
                       artifacts=artifacts if artifacts is not None else self.artifacts, skills=self.skills(skills))
 
     def tools(self, engine_id: Any = None, profile: Any = None, artifacts: Any = None, skills: Any = None):

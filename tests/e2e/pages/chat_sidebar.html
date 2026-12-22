@@ -50,8 +50,9 @@
         return reply({ answers });
       }
       if (path === '/artifacts') { return reply({ artifacts, next_cursor: null }); }
+      if (path.endsWith('/versions')) { return reply({ detail: 'No such artifact' }, 404); }
       if (path === '/artifacts/a-alone') { return reply({ id: 'a-alone', version: 1, title: 'Weekly <i>sales</i>', html: LIVE, owner: null, author: null }); }
-      if (path === '/artifacts/a-linked') { return reply({ id: 'a-linked', version: 2, title: 'Countries', html: `<script src="https://cdn.jsdelivr.net/npm/bi-components@1.20.0/dist/bi-components.js" defer><\/script>\n${LIVE}`, owner: null, author: null, versions: [1, 2], conversation: { id: 'c-old', title: 'Revenue by country' } }); }
+      if (path === '/artifacts/a-linked') { return reply({ id: 'a-linked', version: 2, title: 'Countries', html: `<script src="https://cdn.jsdelivr.net/npm/bi-components@1.20.0/dist/bi-components.js" defer><\/script>\n${LIVE}`, owner: null, author: null, versions: [1, 2].map((version) => ({ version, author: null, created_at: null })), actions: ['view'], conversation: { id: 'c-old', title: 'Revenue by country' } }); }
       if (path === '/skills') { return reply({ skills: skills.map(({ markdown, body: text, ...summary }) => summary) }); }
       if (path === '/skills/churn') { return reply(skills[0]); }
       if (!withStore && path.startsWith('/conversations')) { return reply({ detail: 'No conversation store: the host keeps no conversations for this person (Caller.conversations is None)' }, 404); }

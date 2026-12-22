@@ -31,6 +31,7 @@
 // App) never loads it.
 import { mountVisual, mountArtifactPanel, httpResolver, writeUrlState } from './bi-components-host.js';
 import { CONTRACT, showContract } from './capabilities.js';
+import { mountDialogs } from './chat_dialogs.js';
 import { checkBase, formatAddress, historyMode, parseAddress } from './chat_routes.js';
 
 // The addresses of the kit (`history`): parseAddress(url, base), formatAddress(route, base), for the links of a shell
@@ -45,6 +46,8 @@ const ICONS = {
   copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
   retry: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  share: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6"/><path d="M16 11h6"/>',
   send: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
   left: '<path d="m15 18-6-6 6-6"/>',
   expand: '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>',
@@ -268,6 +271,23 @@ export const TEXTS = Object.freeze({
   emptyText: 'No dashboard yet.',
   codeText: 'The HTML of the dashboard, as the model wrote it.',
   of: 'of',
+  // The windows around an artifact or a skill: with whom it is shared, its versions
+  share: 'Share',
+  shareTitle: 'Share “{title}”',
+  shareWith: 'Person or group',
+  shareLevel: 'Level',
+  owner: 'Owner',
+  transfer: 'Make owner',
+  confirmTransfer: 'Make {name} the owner? You will no longer be.',
+  unshare: 'Remove access',
+  versions: 'Versions',
+  versionsTitle: 'Versions of “{title}”',
+  restore: 'Restore',
+  restored: 'Version restored',
+  conflict: 'Changed by {name} on {date}.',
+  someone: 'someone else',
+  reload: 'Reload',
+  closeWindow: 'Close',
   // The sidebar
   sidebar: 'Chats',
   openSidebar: 'Show sidebar',
@@ -409,7 +429,9 @@ export function defaultRequest(url, { json, headers, ...init } = {}) {
 // docs/reference/python/conversation.md#routes.
 //   conversations: list({ cursor, limit }), open(id), save(id, savedConversation(conversation)), rename(id, title), delete(id)
 //   artifacts: list({ cursor, limit }) (each with its outline, outputs and conversation), open(id, version?) (with
-//   its `versions`)       skills: list(), open(id), delete(id)
+//   its `versions` and `actions`), versions(id), restore(id, version, expectedVersion)
+//   skills: list(), open(id), delete(id)       directory(text)
+//   sharing: open(kind, id), share(kind, id, principal, level), unshare(kind, id, principal), transfer(kind, id, owner)
 //   settings(): what the page of the kit gives createChat (title, models, note, visual, dashboard), contract checked
 //   modelInput(): what the model receives with each question of this caller, { system, tools }, contract checked
 //   ask(question, { onEvent, signal, body }): POST ask, with `contract`, read by readAnswer
@@ -424,7 +446,7 @@ export function createClient({ api = 'api', request = defaultRequest, texts = {}
   const json = async (response) => {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : fill(words.serverError, { status: response.status })), { status: response.status });
+      throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : fill(words.serverError, { status: response.status })), { status: response.status, ...(data.latest ? { latest: data.latest } : {}) });
     }
     return data;
   };
@@ -447,7 +469,17 @@ export function createClient({ api = 'api', request = defaultRequest, texts = {}
     artifacts: {
       list: ({ cursor, limit } = {}) => call(`/artifacts${query({ limit, cursor })}`).then(json),
       open: (id, version) => call(one('artifacts', id, { version })).then(json),
+      versions: (id) => call(`${one('artifacts', id)}/versions`).then(json),
+      restore: (id, version, expected) => call(`${one('artifacts', id)}/versions`, { method: 'POST', json: { version, expected_version: expected } }).then(json),
     },
+    // With whom an artifact or a skill is shared (`kind`: 'artifacts' or 'skills')
+    sharing: {
+      open: (kind, id) => call(`${one(kind, id)}/sharing`).then(json),
+      share: (kind, id, principal, level) => call(`${one(kind, id)}/sharing`, { method: 'POST', json: { principal, level } }).then(json),
+      unshare: (kind, id, principal) => call(`${one(kind, id)}/sharing${query({ principal })}`, { method: 'DELETE' }).then(json),
+      transfer: (kind, id, owner) => call(`${one(kind, id)}/sharing`, { method: 'PUT', json: { owner } }).then(json),
+    },
+    directory: (text) => call(`/directory${query({ q: text })}`).then(json),
     skills: {
       list: () => call('/skills').then(json),
       open: (id) => call(one('skills', id)).then(json),
@@ -910,9 +942,46 @@ export function createChat(root, settings = {}) {
   chat.panel = panel;
   panel.header.insertAdjacentHTML('afterbegin', `<button type="button" class="bic-chat-back" data-action="close-panel" title="${escapeHtml(texts.backTitle)}" aria-label="${escapeHtml(texts.backTitle)}">${icon('left', 18)}<span class="bic-chat-back-label">${escapeHtml(texts.back)}</span></button>`);
   if (barred) { panel.header.insertAdjacentHTML('afterbegin', sidebarButtonHtml()); }
-  panel.actions.insertAdjacentHTML('beforeend', `<button type="button" class="bic-chat-wide-on" data-action="expand" title="${escapeHtml(texts.expandTitle)}">${icon('expand')}${escapeHtml(texts.expand)}</button>
+  panel.actions.insertAdjacentHTML('beforeend', `<button type="button" class="bic-chat-icon" data-action="artifact-versions" title="${escapeHtml(texts.versions)}" aria-label="${escapeHtml(texts.versions)}" hidden>${icon('clock', 17)}</button>
+    <button type="button" data-action="share-artifact" title="${escapeHtml(texts.share)}" hidden>${icon('share')}<span class="bic-long">${escapeHtml(texts.share)}</span></button>
+    <button type="button" class="bic-chat-wide-on" data-action="expand" title="${escapeHtml(texts.expandTitle)}">${icon('expand')}${escapeHtml(texts.expand)}</button>
     <button type="button" class="bic-chat-wide-off" data-action="show-chat" title="${escapeHtml(texts.shrinkTitle)}">${icon('chat')}${escapeHtml(texts.shrink)}</button>
     <button type="button" class="bic-chat-icon bic-chat-close" data-action="close-panel" title="${escapeHtml(texts.close)}" aria-label="${escapeHtml(texts.close)}">${icon('close', 18)}</button>`);
+
+  // What the person may do with an artifact, and its versions, as the server says: id -> { versions, actions }, asked
+  // once for each version shown. Its frame has Versions and Share accordingly
+  const facts = new Map();
+  function markFrame() {
+    const artifact = panel.artifact;
+    const about = artifact && facts.get(artifact.id);
+    $('[data-action="artifact-versions"]').hidden = !(about?.versions?.length > 1);
+    $('[data-action="share-artifact"]').hidden = !about?.actions?.includes('share');
+  }
+  async function learn() {
+    const artifact = panel.artifact;
+    markFrame();
+    if (!client || !artifact || root.dataset.panel !== 'open') { return; }
+    const about = facts.get(artifact.id);
+    if (about && (about.none || about.versions.some((one) => one.version === artifact.version))) { return; }
+    facts.set(artifact.id, { versions: about?.versions || [], actions: about?.actions || [], none: true });   // asked: not again
+    const found = await client.artifacts.versions(artifact.id).catch(() => null);
+    if (found) { facts.set(artifact.id, { versions: found.versions, actions: found.actions }); }
+    markFrame();
+  }
+  const latestOf = (id) => facts.get(id)?.versions.at(-1)?.version ?? 0;
+  const dialogs = client ? mountDialogs(root, {
+    client, texts, fill, icon, lang: () => lang,
+    async onVersion(id, version) {
+      if (version === undefined) { toast(texts.restored); }
+      try { await openSaved(id, version); }
+      catch (error) { toast(error.message || texts.failed); }
+    },
+    onChange(kind, id, actions) {
+      if (kind === 'artifacts') { facts.set(id, { ...facts.get(id), actions }); markFrame(); }
+      else if (skillPage?.id === id) { skillPage.skill.actions = actions; renderSkillActions(); }
+    },
+  }) : null;
+  const attemptDialog = (work) => work.catch((error) => toast(error.message || texts.failed));
 
   // In the chat; in the page when the host shows a page of its own in place of the chat
   function placeToast() {
@@ -1327,6 +1396,7 @@ export function createChat(root, settings = {}) {
     root.toggleAttribute('data-alone', Boolean(page && !page.conversation));
     $('.bic-chat-back-label').textContent = page ? texts.backPage : texts.back;
     $('[data-action="open-panel"]').hidden = root.dataset.panel === 'open';
+    learn();
     markCards();
     sidebar?.mark();
     tabTitle();
@@ -1403,13 +1473,13 @@ export function createChat(root, settings = {}) {
     tabTitle();
   }
 
-  // What the person may do with the skill: use it, and delete it when its `actions` say so (its store: never in a
-  // read-only layer), once confirmed
+  // What the person may do with the skill: use it, share it and delete it when its `actions` say so (the policy of the
+  // server: never in a read-only layer), once confirmed
   function renderSkillActions({ confirm = false } = {}) {
     const button = (action, style, name, text) => `<button type="button" class="${style}" data-action="${action}">${name ? icon(name, 15) : ''}${escapeHtml(text)}</button>`;
     $('.bic-chat-skill-actions').innerHTML = skillPage.missing ? '' : confirm
       ? `<span>${escapeHtml(texts.confirmDeleteSkill)}</span>${button('confirm-delete-skill', 'bic-chat-danger', '', texts.delete)}${button('cancel-delete-skill', 'bic-chat-plain', '', texts.cancel)}`
-      : `${button('use-skill', 'bic-chat-plain', 'chat', texts.useSkill)}${(skillPage.skill.actions || []).includes('delete') ? button('delete-skill', 'bic-chat-plain', 'trash', texts.delete) : ''}`;
+      : `${button('use-skill', 'bic-chat-plain', 'chat', texts.useSkill)}${(skillPage.skill.actions || []).includes('share') ? button('share-skill', 'bic-chat-plain', 'share', texts.share) : ''}${(skillPage.skill.actions || []).includes('delete') ? button('delete-skill', 'bic-chat-plain', 'trash', texts.delete) : ''}`;
   }
 
   function askDeleteSkill(confirm) {
@@ -1796,7 +1866,7 @@ export function createChat(root, settings = {}) {
   // (client.artifacts.open). Its card in the thread opens it in the panel instead, beside the conversation
   async function showArtifact(id, version) {
     const versions = shown ? artifactsOf(chat.conversation).get(id) : null;
-    const found = version === undefined || version === null ? versions?.at(-1) : versions?.find((one) => one.version === Number(version));
+    const found = version === undefined || version === null ? (latestOf(id) > versions?.at(-1)?.version ? null : versions?.at(-1)) : versions?.find((one) => one.version === Number(version));
     if (found) {
       leaveHost();
       enterPage({ id, artifact: found, versions, latest: versions.at(-1).version, conversation: { id: chat.conversation.id, title: chat.conversation.title } });
@@ -1806,12 +1876,23 @@ export function createChat(root, settings = {}) {
     if (!client) {
       throw new Error(`createChat: the artifact ${id} is not in the conversation, and there is no api to read it from`);
     }
+    return openSaved(id, version);
+  }
+
+  // The artifact as the server gives it, with what the person may do with it: { artifact, versions, latest, conversation }
+  async function readSaved(id, version) {
     const saved = await client.artifacts.open(id, version ?? undefined);
     const alone = { type: 'artifact', id: saved.id, version: saved.version, title: saved.title, html: saved.html };
+    facts.set(saved.id, { versions: saved.versions || [], actions: saved.actions || [], none: true });
+    return { id: saved.id, artifact: alone, versions: [alone], latest: saved.versions?.at(-1)?.version ?? saved.version, conversation: saved.conversation || null };
+  }
+
+  async function openSaved(id, version) {
+    const next = await readSaved(id, version);
     leaveHost();
-    enterPage({ id: saved.id, artifact: alone, versions: [alone], latest: saved.versions?.at(-1) ?? saved.version, conversation: saved.conversation || null });
+    enterPage(next);
     sync('auto');
-    return alone;
+    return next.artifact;
   }
 
   // --- the address: one per resource, under the base of the history (src/chat_routes.js) ---
@@ -1996,7 +2077,7 @@ export function createChat(root, settings = {}) {
       return;
     }
     const inConversation = shown && route.id ? artifactsOf(chat.conversation).get(route.id) : null;
-    const local = inConversation && (route.version ? inConversation.find((part) => part.version === route.version) : inConversation.at(-1));
+    const local = inConversation && (route.version ? inConversation.find((part) => part.version === route.version) : latestOf(route.id) > inConversation.at(-1).version ? null : inConversation.at(-1));
     let next;
     if (local) {
       next = { id: route.id, artifact: local, versions: inConversation, latest: inConversation.at(-1).version, conversation: { id: chat.conversation.id, title: chat.conversation.title } };
@@ -2004,10 +2085,8 @@ export function createChat(root, settings = {}) {
     else {
       try {
         if (!route.id || !client) { throw Object.assign(new Error(texts.notFound), { status: 404 }); }
-        const saved = await client.artifacts.open(route.id, route.version ?? undefined);
-        const alone = { type: 'artifact', id: saved.id, version: saved.version, title: saved.title, html: saved.html };
-        next = { id: saved.id, artifact: alone, versions: [alone], latest: saved.versions?.at(-1) ?? saved.version,
-          conversation: saved.conversation || view.history.state?.conversation || null };
+        next = await readSaved(route.id, route.version);
+        next.conversation = next.conversation || view.history.state?.conversation || null;
       }
       catch (error) {
         if (error.status !== 404 && error.status !== 400) { toast(error.message || texts.failed); }
@@ -2353,6 +2432,9 @@ export function createChat(root, settings = {}) {
     'show-chat': () => setWide(false),
     'close-skill': closeSkill,
     'use-skill': useSkill,
+    'share-artifact': () => attemptDialog(dialogs.share('artifacts', panel.artifact.id, panel.artifact.title)),
+    'share-skill': () => attemptDialog(dialogs.share('skills', skillPage.id, skillPage.skill.name)),
+    'artifact-versions': () => attemptDialog(dialogs.versions(panel.artifact.id, panel.artifact.title, panel.artifact.version)),
     'delete-skill': () => askDeleteSkill(true),
     'cancel-delete-skill': () => askDeleteSkill(false),
     'confirm-delete-skill': deleteSkill,

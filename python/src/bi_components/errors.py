@@ -88,6 +88,17 @@ class NotFound(ArtifactError, SkillError):
     status = 404
 
 
+class Conflict(ArtifactError):
+    """Another version was saved since the one the person worked on (`expected_version`): `version`, `author` and
+    `created_at` are those of the latest. HTTP 409."""
+
+    status = 409
+
+    def __init__(self, message: str, *, version: int, author: str | None = None, created_at: str = ""):
+        super().__init__(message)
+        self.version, self.author, self.created_at = version, author, created_at
+
+
 class Invalid(ArtifactError, SkillError):
     """An id, a document or a dashboard that is refused: by the store (an id that is not one, a SKILL.md without its
     front matter) or by `Artifact.validate`. HTTP 422."""

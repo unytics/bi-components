@@ -97,7 +97,8 @@ from ._state import _cited_results, _with_state, _without_state
 from .validate import _without_page_tags
 from .caller import Caller
 from .origin import _serving
-from .errors import ArtifactError, BIComponentsError, Forbidden, NotFound, SkillError
+from .errors import ArtifactError, BIComponentsError, Conflict, Forbidden, NotFound, SkillError
+from .policy import ArtifactAccess, SkillAccess
 from .skills import Skill, skill_lines, skills_instructions
 from .store import Artifact, MemoryResultStore, ResultStore, _now
 
@@ -851,11 +852,12 @@ def _server(
             title: Annotated[str, Field(description="The title of the artifact")],
             html: Annotated[str, Field(description="The HTML of the live dashboard")],
             artifact: Annotated[str | None, Field(description="The id of an artifact saved before, to save a new version of it")] = None,
+            expected_version: Annotated[int | None, Field(description="With artifact: the version this HTML was written from (the `version` "
+                                                                      "of its last save)")] = None,
         ) -> ToolResult:
             """Saves a live dashboard in the store of the caller (description: above)."""
             who = current_caller()
-            store = who.artifacts
-            if store is None:
+            if who.artifacts is None:
                 return _refused("No artifact is kept here for this person: the dashboard stays in the conversation.")
             title = str(title or "").strip()[:200]
             if not title:
@@ -869,9 +871,17 @@ def _server(
             if problems:
                 return _refused("The artifact was not saved. Fix these errors and call save_artifact again:\n" + "\n".join(_problem_lines(problems)))
             try:
-                if artifact is not None and store.get(artifact) is None:
-                    raise NotFound(f"No artifact {str(artifact)[:40]} is saved here for this person: leave artifact out to save a new one.")
-                saved = store.save(Artifact(html=written, title=title, author=who.user, id=artifact))
+                store = ArtifactAccess(who)
+                if artifact is not None and expected_version is None:
+                    latest = store.summary(artifact).version
+                    return _refused(f"expected_version is missing: the version of the artifact this HTML was written from (its latest is {latest}).")
+                saved = store.save(Artifact(html=written, title=title, id=artifact), expected_version=expected_version if artifact is not None else None)
+            except Conflict as error:
+                # Someone else saved it: the model gets their page, to make the change on it
+                return _refused(f"The artifact was not saved: {error}. Make the change again on this HTML, then save it with "
+                                f"expected_version={error.version}:\n{store.get(artifact, error.version).html}")
+            except NotFound:
+                return _refused(f"The artifact was not saved: No artifact {str(artifact)[:40]} is saved here for this person: leave artifact out to save a new one.")
             except Forbidden as error:
                 copy = " Leave artifact out to save a copy of it of your own." if artifact is not None else ""
                 return _refused(f"The artifact was not saved: {str(error)[:1000]}{copy}")
@@ -923,10 +933,10 @@ def caller_instructions(server: Any) -> str | None:
     if found is None or not found[2]:
         return getattr(server, "instructions", None)
     base, current_caller, _, writable = found
-    store = current_caller().skills
-    if store is None:
+    who = current_caller()
+    if who.skills is None:
         return base
-    return _with_skills(base, skills_instructions(store.list(), writable=writable and not store.read_only))
+    return _with_skills(base, skills_instructions(SkillAccess(who).list(), writable=writable and not who.skills.read_only))
 
 
 def _listing(store: Any) -> str:
@@ -943,15 +953,16 @@ def _get_skill(mcp: FastMCP, current_caller: Callable[[], Caller]) -> None:
     ) -> ToolResult:
         """Reads a skill: a document, in markdown, that teaches a specific kind of analysis. Call it before such an
         analysis, with the id of the skill that fits, and follow it. Without an id: the list of the skills."""
-        store = current_caller().skills
-        if store is None:
+        who = current_caller()
+        if who.skills is None:
             return _refused("No skill is kept here for this person.")
+        store = SkillAccess(who)
         try:
             if id is None or not str(id).strip():
                 return ToolResult(content=_text(_listing(store)))
             skill = store.get(str(id).strip())
-            if skill is None:
-                raise NotFound(f"There is no skill of id {str(id)[:80]!r}.")
+        except NotFound:
+            return _refused(f"get_skill refused: There is no skill of id {str(id)[:80]!r}.\nThe skills:\n{_listing(store)}")
         except SkillError as error:
             return _refused(f"get_skill refused: {str(error)[:500]}\nThe skills:\n{_listing(store)}")
         except Exception:  # noqa: BLE001 - the detail goes to the log, never to the model
@@ -978,15 +989,14 @@ def _save_skill(mcp: FastMCP, current_caller: Callable[[], Caller]) -> None:
         or replaces the skill `id`. A skill they may not write is refused: save it as a new one. Gives { id, name,
         updated_at }."""
         who = current_caller()
-        store = who.skills
-        if store is None or store.read_only:
+        if who.skills is None or who.skills.read_only:
             return _refused("No skill can be saved here for this person.")
         try:
             skill_id = str(id).strip() if id is not None and str(id).strip() else None
-            if skill_id is not None and store.get(skill_id) is None:
-                raise NotFound(f"There is no skill of id {skill_id[:80]!r}: leave id out to save a new one.")
             written = Skill.write(str(name or "").strip(), str(description or ""), str(markdown or ""), id=skill_id)
-            saved = store.save(replace(written, owner=who.user))
+            saved = SkillAccess(who).save(written)
+        except NotFound:
+            return _refused(f"The skill was not saved: There is no skill of id {skill_id[:80]!r}: leave id out to save a new one.")
         except Forbidden as error:
             return _refused(f"The skill was not saved: {str(error)[:500]} Leave id out to save it as a new skill of your own.")
         except SkillError as error:

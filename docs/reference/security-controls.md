@@ -40,7 +40,7 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 | Flood the engine in the viewer's name | `maxPendingQueries` (200 at a time by default). |
 | Push the page of the Host around by growing without end | The height of the frame is the Host's. With `autoHeight` (off by default), it follows the dashboard [within a bound](#the-height-of-the-frame). |
 
-Checked in Chromium, Firefox and WebKit by the end-to-end tests of each pull request (navigation, nested frames, WebRTC, network requests).
+Checked in Chromium, Firefox and WebKit by the end-to-end tests of each pull request (navigation by a script, a link or a refresh, downloads, forms, pings, prefetch, nested frames, WebRTC, network requests: a server that receives them counts none).
 
 ## What your application must do
 

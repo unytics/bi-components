@@ -95,10 +95,9 @@ class ArtifactStoreTest(Folder):
         # A summary, without the HTML: get() reads it
         self.assertIsInstance(summary, ArtifactSummary)
         self.assertFalse(hasattr(summary, "html"))
-        self.assertEqual(summary, ArtifactSummary("a", "A2", 2, "ana", a.created_at, a2.created_at, dict(a2.metadata), owner="ana",
-                                                  actions=("edit", "delete")))
+        self.assertEqual(summary, ArtifactSummary("a", "A2", 2, "ana", a.created_at, a2.created_at, dict(a2.metadata), owner="ana"))
         self.assertEqual(summary.to_dict(), {"id": "a", "title": "A2", "version": 2, "author": "ana", "owner": "ana", "created_at": a.created_at,
-                                             "updated_at": a2.created_at, "metadata": a2.metadata, "actions": ["edit", "delete"],
+                                             "updated_at": a2.created_at, "metadata": a2.metadata, "actions": [], "shares": [],
                                              "outline": [], "outputs": []})
         self.assertEqual([summary.id for summary in store.list(owner="bob")], ["b"])
         self.assertEqual(store.list(owner="nobody"), [])
@@ -218,15 +217,11 @@ class ArtifactStoreTest(Folder):
                     raise Forbidden("This artifact is read-only for you")
                 return super().write_version(artifact, replace=replace)
 
-            def actions(self, summary):
-                return ()
-
         store = ReadOnlyForBob()
         saved = store.save(Artifact(html="1", title="1", author="ana"))
         with self.assertRaises(Forbidden):
             store.save(Artifact(html="2", title="2", id=saved.id, author="bob"))
         self.assertEqual(store.get(saved.id).version, 1)
-        self.assertEqual(store.list()[0].actions, ())
 
     def test_two_writers_get_two_versions(self):
         store = FileSystemArtifactStore(self.root)
