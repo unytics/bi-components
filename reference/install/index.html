@@ -4849,7 +4849,7 @@
 </tr>
 </tbody>
 </table>
-<p>Their weight, in version 1.38.0:</p>
+<p>Their weight, in version 1.39.0:</p>
 <table>
 <thead>
 <tr>
@@ -4930,9 +4930,9 @@
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components-host.js'</span><span class="p">;</span>
 </code></pre></div>
 <p><strong>A fixed version</strong>, from npm through jsDelivr, for a page that must keep working as it is:</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.38.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.39.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/bi-components@1.38.0/dist/bi-components-host.js'</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/bi-components@1.39.0/dist/bi-components-host.js'</span><span class="p">;</span>
 </code></pre></div>
 <h2 id="with-npm">With npm<a class="headerlink" href="#with-npm" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>bi-components
@@ -5004,7 +5004,7 @@
 <tbody>
 <tr>
 <td>The version of BI Components</td>
-<td><code>1.38.0</code>: the tags, the components, the validator</td>
+<td><code>1.39.0</code>: the tags, the components, the validator</td>
 <td>Each app, pinned</td>
 </tr>
 <tr>
@@ -5014,7 +5014,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Pin the version in each app</strong>, exactly: <code>--save-exact</code> with npm, or the version in the address of a CDN (<code>https://cdn.jsdelivr.net/npm/bi-components@1.38.0/dist/bi-components.js</code>). An app then changes only when its team decides. An address without a version, such as <code>https://unytics.io/bi-components/dist/bi-components.js</code>, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as <code>echarts.js</code>: a folder named after the version.</p>
+<p><strong>Pin the version in each app</strong>, exactly: <code>--save-exact</code> with npm, or the version in the address of a CDN (<code>https://cdn.jsdelivr.net/npm/bi-components@1.39.0/dist/bi-components.js</code>). An app then changes only when its team decides. An address without a version, such as <code>https://unytics.io/bi-components/dist/bi-components.js</code>, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as <code>echarts.js</code>: a folder named after the version.</p>
 <p><strong>The engine follows the contract, not the library.</strong> Apps on two versions of BI Components talk to the same engine, as long as both use contract <code>2</code>. Until 2.0.0, an engine answers one contract: it refuses a query of another, or without one, and the page refuses an answer of another, each with a message that names both contracts. A new contract is said in the changelog. How to upgrade: <a href="#upgrading">below</a>; a team with many apps: <a href="../../guides/platform/#versions-and-checks">Many apps, one engine</a>.</p>
 <h2 id="upgrading">Upgrading<a class="headerlink" href="#upgrading" title="Permanent link">¶</a></h2>
 <p>Once per version of BI Components, for the team that runs the engine:</p>
@@ -5023,12 +5023,12 @@
 <li>
 <p>Run the validator, at the new version, on the dashboards that apps saved (those written by a model, or by users). The removed and renamed attributes are reported with their new form:</p>
 <div class="highlight"><pre><span></span><code><span class="k">for</span><span class="w"> </span>file<span class="w"> </span><span class="k">in</span><span class="w"> </span>saved-dashboards/*.html<span class="p">;</span><span class="w"> </span><span class="k">do</span>
-<span class="w">  </span>npx<span class="w"> </span>bi-components@1.38.0<span class="w"> </span>validate<span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">"</span><span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--capabilities<span class="w"> </span>capabilities.json<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">"</span>
+<span class="w">  </span>npx<span class="w"> </span>bi-components@1.39.0<span class="w"> </span>validate<span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">"</span><span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--capabilities<span class="w"> </span>capabilities.json<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">"</span>
 <span class="k">done</span>
 </code></pre></div>
 </li>
 <li>
-<p>Run the <a href="../query-contract/#test-your-engine">conformance suite</a> against the engine: <code>npx bi-components@1.38.0 test-engine https://measures.example.com/api/queries</code>.</p>
+<p>Run the <a href="../query-contract/#test-your-engine">conformance suite</a> against the engine: <code>npx bi-components@1.39.0 test-engine https://measures.example.com/api/queries</code>.</p>
 </li>
 <li>Publish the new version in the README of the engine, with what apps must change.</li>
 </ol>
@@ -5088,7 +5088,7 @@
 <p><code>src/bi-components.js</code> is the same file before the build: a plain ES module, used as it is, which loads the components from the modules next to it. It is for trying things out: a browser keeps each module for a while, and after an update it can run old modules next to new ones. In production, load the built file at an address with a version.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/bi-components.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>To pin a version this way: <code>https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.38.0/src/bi-components.js</code>.</p>
+<p>To pin a version this way: <code>https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.39.0/src/bi-components.js</code>.</p>
 <p>These modules import ECharts from jsDelivr, at once, and load SSF from there when a format needs it. To serve ECharts from your own domain, redirect its address with an <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap">import map</a> placed before the script:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"importmap"</span><span class="p">&gt;</span>
 <span class="p">{</span><span class="w"> </span><span class="s2">"imports"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js"</span><span class="o">:</span><span class="w"> </span><span class="s2">"/vendor/echarts.esm.min.js"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
