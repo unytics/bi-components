@@ -708,6 +708,12 @@ export interface UrlStateAttributes {
   mode?: 'query' | 'hash' | (string & {});
 }
 
+/** <static-data>: Rows of the page, in JSON, for any component with table="gaps" by="country" measure="gap" (column names, no expression): what a <script type="dashboard"> computed, or a few targets. Shown as they are: one row per value of by, no filter, period, compare or total. In innerHTML, dashboard.escape(JSON.stringify(rows)). Figures of the database are queried, never copied here. */
+export interface StaticDataAttributes {
+  /** What table names: letters, digits and _. */
+  name?: string;
+}
+
 /** <source-table>: Static page: a file queried in the browser, used as table="name"; with measures-file, its named measures too. */
 export interface SourceTableAttributes {
   /** The name components use in table="...". */
@@ -910,6 +916,7 @@ export interface TagAttributes {
   'bi-row': BiRowAttributes;
   'bi-dashboard': BiDashboardAttributes;
   'url-state': UrlStateAttributes;
+  'static-data': StaticDataAttributes;
   'source-table': SourceTableAttributes;
   'source-view': SourceViewAttributes;
   'source-api': SourceApiAttributes;

@@ -4,7 +4,7 @@ budget: guide
 
 # Generative AI
 
-Language models are good at writing HTML. A model writes a short page with a few of the 27 tags; your application checks it and shows it in the [sandbox](model-in-your-app.md), on real data, with the rights of the person looking at it.
+Language models are good at writing HTML. A model writes a short page with a few of the 28 tags; your application checks it and shows it in the [sandbox](model-in-your-app.md), on real data, with the rights of the person looking at it.
 
 <figure class="dg-figure">
 --8<-- "docs/assets/diagrams/genai.svg"

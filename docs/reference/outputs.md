@@ -57,7 +57,7 @@ Simplified, and how:
 - **A list of entities**: a `<data-table by="customer, city" limit="20">` without a measure gives its rows in the email and in Teams, as on the page.
 - **Every card**: a `<data-table>` with `breakdown-by` is flattened (the breakdown becomes a column), subtotals are left out; a key figure loses its sparkline.
 
-Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), `<url-state>`, the sources, ordinary scripts. A `<script type="dashboard">` is [run for every output](#dashboard-script).
+Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), `<url-state>`, the sources, ordinary scripts, the rows of a [`<static-data>`](components.md#static-data) (the components that read them are drawn). A `<script type="dashboard">` is [run for every output](#dashboard-script).
 
 A component of your own says what each channel does with it in `outputs` of its [definition](define.md#outputs): without it, a chart is an image of its option in the email and a PNG, and a table of its data in a message. A render on a server draws it once given its module (`--components`, `components=[...]` in Python); one a dashboard defines in its own `<script>` is a table of its data. See [Add your own components](../guides/own-components.md).
 
@@ -112,6 +112,8 @@ params:
     type: string
     where: country = {value}
 ```
+
+Or draw rows the script has, with no other query: [`<static-data>`](components.md#static-data).
 
 A query of the script needs no parameter: `dashboard.query({ measures: ['revenue'], filters: { ...dashboard.filters.getAll(), country: row.country } })`.
 

@@ -91,7 +91,7 @@ test('the manifest has every attribute the components read, and no other', () =>
 
 test('every tag and attribute is well formed', () => {
   const types = ['measure', 'measures', 'dimension', 'dimensions', 'table', 'sql', 'enum', 'boolean', 'integer', 'css-length', 'format', 'formats', 'text', 'json', 'url'];
-  const kinds = ['chart', 'value', 'table', 'filter', 'layout', 'source', 'explore', 'output'];
+  const kinds = ['chart', 'value', 'table', 'filter', 'layout', 'static', 'source', 'explore', 'output'];
   for (const [name, tag] of tags) {
     assert.ok(kinds.includes(tag.kind), `${name}: kind`);
     assert.ok(tag.summary && tag.example, `${name}: summary and example`);
@@ -172,8 +172,8 @@ test('docs/reference/components.md mentions every tag and attribute a dashboard 
 // <active-filters>, option-filter variable, score-card compact, delta, sets, selected and sparkline-compare: 2,936
 // more (25,028). How a dashboard defines a component of its own when no tag fits is not in it: { define: true } adds it,
 // for a Host that shows such dashboards (1,390 more). The dashboard script, what it asks and what it is refused (1.45.0):
-// 907 more (25,935).
-const REFERENCE_BUDGET = 25935;
+// 907 more (25,935). The rows of the page, <static-data> (1.46.0): 535 more (26,470).
+const REFERENCE_BUDGET = 26470;
 
 test('the reference for a model is short and leaves out what is internal', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });
@@ -218,7 +218,7 @@ test('the reference given with the capabilities of an engine leaves out what it 
   const named = componentsReference(MANIFEST, { capabilities: { modes: ['semantic'] } });
   assert.ok(named.length < full.length - 2000, `${named.length} characters, ${full.length} with everything`);
   // Named measures only: no SQL, no source (the engine is connected), no tag that lists the tables of the engine
-  for (const absent of [/^- table:/m, /^- where:/m, /^- date-column:/m, /^- bins:/m, /table="/, /<source-/, /<tables-list/, /<table-columns/, /Only (with|without) table/]) {
+  for (const absent of [/^- table:/m, /^- where:/m, /^- date-column:/m, /^- bins:/m, /table="(?!gaps")/, /<source-/, /<tables-list/, /<table-columns/, /Only (with|without) table/]) {
     assert.doesNotMatch(named, absent);
   }
   assert.match(named, /^measure and by are names the server knows\./m);

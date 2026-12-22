@@ -96,7 +96,7 @@ def _html_system_prompt(*, instructions: str = DEFAULT_INSTRUCTIONS, reference: 
 
 # The reference of the tags for a model: a port of componentsReference (src/manifest.js), for the capabilities of an
 # engine. Without them, it is `components-reference.txt`. python/tests/test_prompt.py compares the two.
-_KINDS = (("chart", "Charts"), ("value", "Key figures"), ("table", "Tables"), ("filter", "Filters"), ("layout", "Layout"), ("source", "Data sources"), ("explore", "Explore a table"), ("output", "Outputs"))
+_KINDS = (("chart", "Charts"), ("value", "Key figures"), ("table", "Tables"), ("filter", "Filters"), ("layout", "Layout"), ("static", "Rows of the page"), ("source", "Data sources"), ("explore", "Explore a table"), ("output", "Outputs"))
 # SCRIPT_INTRO of src/manifest.js
 _SCRIPT_INTRO = (
     'Text, lists, charts or sections that depend on the figures: one <script type="dashboard">, run by the '

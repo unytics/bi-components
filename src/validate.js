@@ -15,6 +15,7 @@ import { viewReference } from './view.js';
 import { withViewDefaults } from './outputs/view_defaults.js';
 import { RULE_LEVELS, WIDTH_UNITS, NAMED_FORMATS, currencyProblem, figureFormat, isNumberFormat, isPattern, parseFormat } from './format.js';
 import { isStateResult } from './state_results.js';
+import { STATIC_NAME, STATIC_TAG, attributeProblem, checkQuery, readRows } from './static_data.js';
 import { isSafeLink, linkNames, pickColumns } from './components/table_helpers.js';
 import { COMPARISONS, COMPARISON_NAME, buildQuerySpec, splitAlias, splitList, parseSort } from './query_spec.js';
 import { COMPARISON_METHODS } from './connectors/comparisons.js';
@@ -29,7 +30,7 @@ import { extractViews, viewProblems } from './views.js';
 import { isPageTag } from './page_tags.js';
 import { checkOutputs } from './outputs/check.js';
 import { definedBy } from './outputs/scope.js';
-import { parseTree } from './outputs/tree.js';
+import { elements, parseTree } from './outputs/tree.js';
 import { scopeDocument } from './outputs/kinds.js';
 import { checkDashboardScript, checkOrdinaryScripts, readScript } from './dashboard_script.js';
 import { checkMarkdown } from './markdown_check.js';
@@ -389,6 +390,39 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
   const views = viewsTaken ? extractViews(text).views : [];
   const viewNames = new Set(views.map((view) => view.name));
 
+  // Rows written in the page (<static-data>): name -> { columns, rows }, or null when they cannot be read (reported once)
+  const written = new Map();
+  const staticProblems = [];
+  if (/<static-data[\s/>]/i.test(text)) {
+    const tree = parseTree(text);
+    const filled = Boolean(readScript(tree));  // (a dashboard script may write the rows)
+    for (const node of Array.from(elements(tree)).filter(({ tag }) => tag === STATIC_TAG)) {
+      const name = (node.attrs.name || '').trim();
+      const refuse = (message) => staticProblems.push({ offset: node.offset, message });
+      if (!name) {
+        continue;  // missing-attribute says it
+      }
+      if (!STATIC_NAME.test(name) || isStateResult(name)) {
+        refuse(`<static-data name="${name.slice(0, 60)}">: a name is letters without accents, digits and _, starting with a letter: name="gaps".`);
+      }
+      if (written.has(name)) {
+        refuse(`<static-data name="${name}">: two have this name. Give each its own.`);
+        continue;
+      }
+      const content = node.children.map((child) => child.text ?? '').join('');
+      written.set(name, null);
+      try {
+        written.set(name, readRows(name, content));
+        if (!content.trim() && !filled) {
+          refuse(`<static-data name="${name}"> has no rows: write them in it, [{"country": "France", "gap": 1200}].`);
+        }
+      }
+      catch (exception) {
+        refuse(`${exception.message}.`);
+      }
+    }
+  }
+
   const lineStarts = [0];
   for (let index = text.indexOf('\n'); index !== -1; index = text.indexOf('\n', index + 1)) {
     lineStarts.push(index + 1);
@@ -639,6 +673,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       }
     }
     const hasTable = Boolean(tag.attributes.table && (attrs.table || '').trim());
+    const onRows = hasTable && written.has(attrs.table.trim());
     if (DATA_KINDS.includes(tag.kind)) {
       if (hasTable && isStateResult(attrs.table)) {
         frozenData += 1;
@@ -822,7 +857,10 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
     if (engine) {
       checkModes(name, tag, attrs, present, hasTable, offset, offsets);
     }
-    if (hasTable && (tables || setup !== 'page')) {
+    if (onRows) {
+      checkRows(name, tag, attrs, offset, offsets);
+    }
+    else if (hasTable && (tables || setup !== 'page')) {
       checkTableQuery(name, tag, attrs, offset);
     }
 
@@ -831,7 +869,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
     if (tag.kind === 'source' && tag.attributes['date-column'] && sourceName && (!sandbox || (viewsTaken && tag.sandbox === 'engine')) && !Object.hasOwn(sources, sourceName)) {
       sources[sourceName] = { tag: name, dateColumn: (attrs['date-column'] || '').trim() || null };
     }
-    if (hasTable && tag.attributes['date-column'] && !isStateResult(attrs.table)) {
+    if (hasTable && tag.attributes['date-column'] && !isStateResult(attrs.table) && !onRows) {
       dated.push({ name, offset, attrs, offsets, needs: dateNeeds(tag, attrs) });
     }
   }
@@ -945,7 +983,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
     // <value-filter dimension="..."> without choices reads the values of its dimension from the engine
     const asksValues = tag.kind === 'filter' && present.has('dimension') && !present.has('choices') && Boolean(tag.attributes.choices?.types?.includes(type));
     // A result of query_data (table="q_..."): read from the page, not asked of the engine
-    if (hasTable && !modes.includes('table') && !isStateResult(attrs.table)) {
+    if (hasTable && !modes.includes('table') && !isStateResult(attrs.table) && !written.has(attrs.table.trim())) {
       const instead = modes.includes('semantic') ? ' Remove table, and use the measures and dimensions the engine knows.' : '';
       error('mode-not-accepted', offsets.table ?? offset, tagName, 'table', `The engine does not accept SQL expressions (table="..."): it accepts ${listModes(modes)}.${instead}`);
     }
@@ -1043,6 +1081,35 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
         : tables && Object.hasOwn(tables, queryAttrs.table?.trim()) && /^Unknown column/.test(exception.message) ? ` The columns of ${queryAttrs.table.trim()} are: ${tables[queryAttrs.table.trim()].join(', ')}.`
         : '';
       error('invalid-table-query', offset, tagName, null, `${exception.message}.${hint}`);
+    }
+  }
+
+  // The query of a tag on rows written in the page (<static-data>)
+  function checkRows(tagName, tag, attrs, offset, offsets) {
+    const name = attrs.table.trim();
+    const refused = attributeProblem(tagName, attrs);
+    if (refused) {
+      error('static-data', offsets[refused.attribute] ?? offset, tagName, refused.attribute, `${refused.message}.`);
+      return;
+    }
+    const queryAttrs = tag.kind === 'filter' ? { table: attrs.table, by: attrs.dimension } : attrs;
+    try {
+      const table = written.get(name);
+      const spec = chartQuery(tagName, buildQuerySpec(queryAttrs, {}, { multi: tag.attributes.measure?.type === 'measures' }), queryAttrs);
+      if (table) {
+        checkQuery(name, table, spec);
+      }
+    }
+    catch (exception) {
+      error('static-data', offset, tagName, null, `${exception.message}.`);
+    }
+  }
+  for (const { offset, message } of staticProblems) {
+    error('static-data', offset, STATIC_TAG, null, message);
+  }
+  for (const name of written.keys()) {
+    if (Object.hasOwn(sources, name) || (tables && Object.hasOwn(tables, name))) {
+      warning('static-data', 0, STATIC_TAG, null, `<static-data name="${name}"> has the name of a table: the components read the rows of the page. Give it another name.`);
     }
   }
 

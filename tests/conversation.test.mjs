@@ -116,7 +116,7 @@ test('the validator: the names of a file of measures and their synonyms, or the 
   // The reference of an engine of named measures: no table, no SQL, no source
   const { system } = createConversation({ model: () => '', capabilities });
   assert.ok(system.includes(componentsReference(MANIFEST, { capabilities, setup: 'sandbox' }).trim()));
-  assert.doesNotMatch(system, /table="|<source-table|^- where:|<url-state/m);
+  assert.doesNotMatch(system, /table="(?!gaps")|<source-table|^- where:|<url-state/m);
   // On a page of your own, <url-state> is in it
   assert.match(createConversation({ model: () => '', capabilities, setup: 'page' }).system, /<url-state>/);
 });

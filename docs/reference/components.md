@@ -14,6 +14,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](../g
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<active-filters>` `<url-state>` |
 | [Text](#text) | `<bi-markdown>` |
 | [Layout](#layout) | `<bi-row>` `<tab-group>` |
+| [Rows of the page](#static-data) | `<static-data>` |
 | [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` |
 | [Explore a table](#explore-a-table) | `<measures-explorer>` `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
 | [Outputs](#outputs) | `<output-email>` `<output-teams>` `<output-slack>` `<output-google-chat>` `<output-xlsx>` `<output-png>` |
@@ -1182,6 +1183,31 @@ A dashboard is its tags in reading order. With [layout.css](theme.md#layout), th
 - The open tab is the viewer's, as the sort of a table: it is not in the selection of the dashboard, not in the address with `<url-state>`, and the engine never hears of it. A script reads or sets it with `element.selectedIndex`.
 - Without the script (a page that does not load the components), the same HTML reads as sections with their titles.
 - Its look: `--bic-primary`, `--bic-muted`, `--bic-border`, and `::part(tablist)`, `::part(tab)`.
+
+## Rows of the page { #static-data }
+
+`<static-data>` holds rows, in JSON. It shows nothing: any component reads it with `table="its name"`, in the dashboard and in every [output](outputs.md), with no query.
+
+```html
+<static-data name="targets">[{"country": "France", "target": 120000}, {"country": "Italy", "target": 80000}]</static-data>
+<bar-chart table="targets" by="country" measure="target" format="eur"></bar-chart>
+```
+
+Use it for what a [dashboard script](../guides/outputs.md#static-data) computed (a gap, a ranking, two answers joined), or for a few values that are in no database. Figures of the database are queried, never copied here: a copy does not follow the data, the filters or the rights.
+
+- **`by` and `measure` name columns**, never an expression: `measure="target"`, or `measure="target as Target"` for a label. `sort-by` and `limit` work.
+- **The rows are shown as they are**, never aggregated: one row for each value of `by`. A `<score-card>` reads a table of one row.
+- **No filter, no period.** The filters of the page change nothing in it, and a click on it filters nothing. A dashboard script runs again when a filter changes, and writes the rows again.
+- **Refused, with a message**: `time` (write the column of dates in `by`), `compare`, `totals`, `subtotals`, `sparkline`, `where`, `date-column`, `normalized`, `param-*`.
+- **1,000 rows at most**, each value a text, a number, `true`, `false` or `null`.
+- **It is HTML**: write `<` as `&lt;` and `&` as `&amp;`. In a script, `element.textContent = JSON.stringify(rows)` needs nothing; in `innerHTML`, write `${dashboard.escape(JSON.stringify(rows))}`.
+- A component of the page whose rows a script writes: put an empty `<static-data name="...">` in the page, and let the script fill it.
+- `dashboard.query` does not read it in a dashboard script, which has the rows already.
+- Everyone who opens the page can read all its rows.
+
+| Attribute | |
+|---|---|
+| `name` | Required. The name components use in `table`: letters without accents, digits and `_`. |
 
 ## Data sources
 

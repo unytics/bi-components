@@ -48,7 +48,7 @@
     min-width: 0;
   }
   :where(body, bi-dashboard, tab-group > section) > :where(*) { grid-column: 1 / -1; min-width: 0; box-sizing: border-box; }
-  :where(body, bi-dashboard, tab-group > section) > :where(script, style, template, url-state, link, meta) { display: none; }
+  :where(body, bi-dashboard, tab-group > section) > :where(script, style, template, url-state, link, meta), static-data { display: none; }
   :where(body, bi-dashboard, tab-group > section) > :where(score-card, period-filter, value-filter, option-filter) {
     grid-column: auto / span var(--bic-span, 3);
   }

@@ -17,5 +17,5 @@ cryptography>=42
 google-cloud-datastore>=2.20
 # The model of the online playground (gemini_vertex.py): Gemini on Vertex AI
 google-genai>=1.50
-# fastapi 0.165.1 fails on every request with opentelemetry-api 1.46.0, seen on 2026-12-04 (TypeError in get_logger)
+# fastapi 0.165.1 fails on every request with opentelemetry-api 1.46, seen on 2026-12-04 (TypeError in get_logger)
 opentelemetry-api<1.46

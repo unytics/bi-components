@@ -30,6 +30,7 @@ else {
 // here: src/bi-components.js adds them all, a bundle of your own those it imports (bi-components/tags/<tag>, src/components/<tag>/index.js)
 import './components/defined.js';
 import './components/filters.js';
+import './components/static_data.js';
 import './components/tabs.js';
 import './components/markdown.js';
 import './components/outputs.js';

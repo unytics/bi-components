@@ -30,6 +30,7 @@ export declare const ValueFilter: Tag<A.ValueFilterAttributes>;
 export declare const OptionFilter: Tag<A.OptionFilterAttributes>;
 export declare const ActiveFilters: Tag<A.ActiveFiltersAttributes>;
 export declare const UrlState: Tag<A.UrlStateAttributes>;
+export declare const StaticData: Tag<A.StaticDataAttributes>;
 export declare const TabGroup: Tag<A.TabGroupAttributes>;
 export declare const BiMarkdown: Tag<A.BiMarkdownAttributes>;
 export declare const BiRow: Tag<A.BiRowAttributes>;

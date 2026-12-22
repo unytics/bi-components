@@ -55,7 +55,7 @@ LIMITS = {
     "graphAttachment": 3 * 1024 * 1024,
 }
 
-_NOT_CONTENT = {"script", "style", "template", "url-state", "head", "meta", "link", "title", "noscript", "example-bar"}
+_NOT_CONTENT = {"script", "style", "template", "url-state", "head", "meta", "link", "title", "noscript", "example-bar", "static-data"}
 
 
 def is_content(node: Node) -> bool:

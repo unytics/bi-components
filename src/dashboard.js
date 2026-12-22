@@ -11,6 +11,7 @@
 import { readUrlState } from './url_state.js';
 import { isEmptyCondition } from './query_spec.js';
 import { isStateResult, readState, answerFromState } from './state_results.js';
+import { staticAnswer, staticElement } from './static_data.js';
 import { CONTRACT, showContract } from './capabilities.js';
 import { checkAnswer } from './answer.js';
 import { dashboardReaders, wholeQuery } from './dashboard_read.js';
@@ -279,6 +280,11 @@ export function createDashboard(engine, initialState = {}) {
             throw new Error(msg('error.not_kept', { id }, doc?.documentElement));
           }
           return answerFromState(id, entry, spec);
+        }
+        // Rows written in the page (<static-data>): read there too
+        const written = spec?.mode === 'table' ? staticElement(doc, spec.table) : null;
+        if (written) {
+          return staticAnswer(spec.table.trim(), written.textContent, spec);
         }
         return send(spec, options).then((answer) => {
           // An answer of another contract, or of none, is not read: its shape may not be the one the components

@@ -1750,6 +1750,46 @@ await checkInEachBrowser('dashboard script · the same page in the browser and o
   await page.close();
 });
 
+// Rows of the page (<static-data>, src/static_data.js): written by hand, or by the dashboard script
+await checkInEachBrowser('static data · a script writes rows and charts read them, again when a filter changes, with no query of their own', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/dashboard_script_host.html`);
+  const frame = await mountScript(page, `<value-filter dimension="channel" label="Channel"></value-filter>
+    <static-data name="targets">[{"country": "France", "target": 40}, {"country": "A &lt;b&gt;", "target": 60}]</static-data>
+    <bar-chart id="targets" table="targets" by="country" measure="target"></bar-chart>
+    <static-data name="per_order"></static-data>
+    <bar-chart id="empty-first" table="per_order" by="country" measure="basket" format="eur"></bar-chart>
+    <div id="out"></div><output-email></output-email><output-teams></output-teams>
+    <script type="dashboard">
+      const { rows } = await dashboard.query({ measures: ['revenue', 'orders'], dimensions: ['country'] });
+      const baskets = rows.map((row) => ({ country: row.country, basket: row.revenue / row.orders }));
+      document.querySelector('static-data[name="per_order"]').textContent = JSON.stringify(baskets);
+      document.getElementById('out').innerHTML = \`<static-data name="best">\${dashboard.escape(JSON.stringify([{ best: Math.max(...baskets.map((row) => row.basket)) }]))}</static-data><score-card table="best" measure="best" format="eur" label="Best"></score-card>\`;
+    </script>`);
+  const values = (id) => frame.evaluate((one) => { const chart = document.getElementById(one).chart?.getOption(); return chart ? chart.series[0].data.map((value) => value?.value ?? value) : null; }, id);
+  const until = (id, expected) => frame.waitForFunction(([one, text]) => { const chart = document.getElementById(one)?.chart?.getOption(); return chart && JSON.stringify(chart.series[0].data.map((value) => Math.round((value?.value ?? value) * 10) / 10).sort()) === text; }, [id, JSON.stringify(expected)]);
+  await until('empty-first', [2.2, 25, 7.5]);
+  assert.deepEqual((await values('targets')).sort(), [40, 60]);
+  assert.match(await frame.evaluate(() => JSON.stringify(document.getElementById('targets').chart.getOption().xAxis[0].data)), /A <b>/);
+  assert.equal(await frame.evaluate(() => [...document.querySelectorAll('static-data')].every((element) => element.getBoundingClientRect().height === 0)), true);
+  assert.match(await frame.evaluate(() => document.querySelector('score-card').shadowRoot.textContent), /25/);
+
+  step('a click filters nothing, a filter runs the script again');
+  assert.equal(await frame.evaluate(() => document.getElementById('targets').frozen), true);
+  await frame.evaluate(() => dashboard.filters.set('channel', 'Web'));
+  await until('empty-first', [1.5, 12.5, 5]);
+  assert.deepEqual((await values('targets')).sort(), [40, 60]);
+  // Only the script asks
+  assert.deepEqual(await page.evaluate(() => window.asked.filter((spec) => spec.measures?.length).map((spec) => [spec.mode, spec.measures.length])), [['semantic', 2], ['semantic', 2]]);
+
+  step('the outputs');
+  await frame.locator('.bic-outputs-bar [role="tab"]', { hasText: 'Email' }).click();
+  const panel = frame.locator('.bic-outputs-panel:not([hidden])');
+  await panel.locator('.bic-outputs-status').waitFor({ state: 'attached', timeout: 60000 });
+  assert.equal(await panel.locator('.bic-outputs-errors').count(), 0);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 // The example of the guide, then what happens while a query waits
 await checkInEachBrowser('dashboard script · its queries: a chart per country, a refusal caught, a filter changed during a run', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/dashboard_script_host.html`);

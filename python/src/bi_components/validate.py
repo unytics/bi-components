@@ -50,6 +50,7 @@ from .spec import sanitize_spec
 from .sql import _table_expressions, check_expression, check_table_spec
 from ._state import _is_state_result
 from .errors import ViewError
+from ._static_data import STATIC_NAME, STATIC_TAG, StaticProblem, attribute_problem, check_query, read_rows
 from .views import _check_view, extract_views, _view_problems
 from ._view import resolve_attributes, view_reference
 from ._components import with_components
@@ -464,6 +465,39 @@ class _Reader(HTMLParser):
             self.tags.append({"type": "close", "name": tag, "line": self.getpos()[0], **closed})
 
 
+def _written_rows(text: str) -> tuple[dict[str, dict | None], list[tuple[int, str]]]:
+    """The rows written in the page (`<static-data>`), by name, None when they cannot be read, and what is wrong in
+    them: `[(line, message)]`."""
+    written: dict[str, dict | None] = {}
+    problems: list[tuple[int, str]] = []
+    if not re.search(r"<static-data[\s/>]", text, re.IGNORECASE):
+        return written, problems
+    from .outputs._dashboard_script import find_dashboard_script
+    from .outputs._tree import elements, parse_tree
+
+    tree = parse_tree(text)
+    filled = find_dashboard_script(tree) is not None  # (a dashboard script may write the rows)
+    for node in [one for one in elements(tree) if one.tag == STATIC_TAG]:
+        name = trim(node.attrs.get("name") or "")
+        line = text.count("\n", 0, node.offset) + 1
+        if not name:
+            continue  # missing-attribute says it
+        if not STATIC_NAME.fullmatch(name) or _is_state_result(name):
+            problems.append((line, f'<static-data name="{name[:60]}">: a name is letters without accents, digits and _, starting with a letter: name="gaps".'))
+        if name in written:
+            problems.append((line, f'<static-data name="{name}">: two have this name. Give each its own.'))
+            continue
+        content = "".join(child.text or "" for child in node.children)
+        written[name] = None
+        try:
+            written[name] = read_rows(name, content)
+            if not content.strip() and not filled:
+                problems.append((line, f'<static-data name="{name}"> has no rows: write them in it, [{{"country": "France", "gap": 1200}}].'))
+        except StaticProblem as exception:
+            problems.append((line, f"{exception}."))
+    return written, problems
+
+
 def _scan_html(html: Any, *, raw_text: tuple[str, ...] | list[str] = (), count: tuple[str, ...] | list[str] = ()) -> list[dict]:
     """The tags the validator reads, in the order of the document:
 
@@ -668,6 +702,8 @@ def _validate_dashboard(
     view_names = {view["name"] for view in declared_views}
     view_tables: dict[str, list[str]] = {}  # the columns of each view, as the database gives them (checks="engine")
 
+    written_rows, static_problems = _written_rows(text)
+
     def report(found: list, code: str, line: int, tag: str | None, attribute: str | None, message: str) -> None:
         problem: dict[str, Any] = {"code": code, "line": line}
         if tag:
@@ -836,8 +872,8 @@ def _validate_dashboard(
         )
         choices = tag["attributes"].get("choices")
         asks_values = tag["kind"] == "filter" and "dimension" in present and "choices" not in present and bool(choices and kind in (choices.get("types") or []))
-        # A result of query_data (table="q_..."): read from the page, not asked of the engine
-        if has_table and "table" not in modes and not _is_state_result(attrs.get("table")):
+        # A result of query_data (table="q_..."), or rows of the page (<static-data>): read there, not asked of the engine
+        if has_table and "table" not in modes and not _is_state_result(attrs.get("table")) and trim(attrs["table"]) not in written_rows:
             instead = " Remove table, and use the measures and dimensions the engine knows." if "semantic" in modes else ""
             error("mode-not-accepted", lines.get("table", line), tag_name, "table", f"The engine does not accept SQL expressions (table=\"...\"): it accepts {_list_modes(modes)}.{instead}")
         elif not has_table and (asks_measures or asks_values) and "semantic" not in modes:
@@ -927,6 +963,23 @@ def _validate_dashboard(
             elif tables is not None and table in tables and message.startswith("Unknown column"):
                 hint = f" The columns of {table} are: {', '.join(tables[table])}."
             error("invalid-table-query", line, tag_name, None, f"{message}.{hint}")
+
+    # The query of a tag on rows written in the page (<static-data>)
+    def check_rows(tag_name: str, tag: dict, attrs: dict, line: int, lines: dict) -> None:
+        refused = attribute_problem(tag_name, attrs)
+        if refused:
+            error("static-data", lines.get(refused[0], line), tag_name, refused[0], f"{refused[1]}.")
+            return
+        table = written_rows[trim(attrs["table"])]
+        query_attrs = {"table": attrs.get("table"), "by": attrs.get("dimension")} if tag["kind"] == "filter" else attrs
+        query_attrs = {key: value for key, value in query_attrs.items() if value is not None}
+        multi = (tag["attributes"].get("measure") or {}).get("type") == "measures"
+        try:
+            spec = A.chart_query(tag_name, A.build_query_spec(query_attrs, multi=multi), query_attrs)
+            if table is not None:
+                check_query(trim(attrs["table"]), table, spec)
+        except (StaticProblem, QueryError, A.AttributeProblem) as exception:
+            error("static-data", line, tag_name, None, f"{exception}.")
 
     # ---- what the engine says of the queries: Python only ----
 
@@ -1232,16 +1285,19 @@ def _validate_dashboard(
 
         if engine:
             check_modes(name, tag, attrs, present, has_table, line, lines)
-        if has_table and (tables is not None or setup != "page"):
+        on_rows = has_table and trim(attrs["table"]) in written_rows
+        if on_rows:
+            check_rows(name, tag, attrs, line, lines)
+        elif has_table and (tables is not None or setup != "page"):
             check_table_query(name, tag, attrs, line)
-        if checks == "engine" and len(errors) == errors_before:
+        if not on_rows and checks == "engine" and len(errors) == errors_before:
             check_engine(name, tag, attrs, present, has_table, line)
 
         # A source of the page gives its tables a date column. In a sandbox it does not run (refused above).
         source_name = trim(attrs.get("name") or "")
         if tag["kind"] == "source" and known.get("date-column") and source_name and (not sandbox or (views_taken and tag.get("sandbox") == "engine")) and source_name not in sources:
             sources[source_name] = {"tag": name, "date_column": trim(attrs.get("date-column") or "") or None}
-        if has_table and known.get("date-column") and not _is_state_result(attrs.get("table")):
+        if has_table and known.get("date-column") and not _is_state_result(attrs.get("table")) and not on_rows:
             dated.append({"name": name, "line": line, "attrs": attrs, "lines": lines, "needs": _date_needs(tag, attrs)})
 
     # The date column of each tag: its own date-column, else the one of the <source-table> (or <source-view>) of its
@@ -1275,6 +1331,12 @@ def _validate_dashboard(
             error("missing-date-column", lines.get(needs[0]["attribute"]), name, needs[0]["attribute"], f'{" and ".join(what)} on <{name} table="{table}"> {verb} the date column of {table}, and none is known: {fix}.{example}')
         elif period_filter:
             warning("period-ignored", line, name, None, f'The period of the <period-filter> does not apply to <{name} table="{table}">: {table} has no date column, so it shows every date. To filter it, {fix}.')
+
+    for line, message in static_problems:
+        error("static-data", line, STATIC_TAG, None, message)
+    for name in written_rows:
+        if name in sources or (tables is not None and name in tables):
+            warning("static-data", 1, STATIC_TAG, None, f'<static-data name="{name}"> has the name of a table: the components read the rows of the page. Give it another name.')
 
     for problem in problems:
         error(problem["code"], problem["line"], "source-view", None, problem["message"])

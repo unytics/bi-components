@@ -133,7 +133,7 @@ export const {
   BarChart, LineChart, AreaChart, PieChart, DoughnutChart,
   ScatterChart, HistogramChart, HeatmapChart, FunnelChart, WaterfallChart,
   ScoreCard, BiValue, DataTable, LeaderboardTable, PeriodTable,
-  PeriodFilter, ValueFilter, OptionFilter, ActiveFilters, UrlState,
+  PeriodFilter, ValueFilter, OptionFilter, ActiveFilters, UrlState, StaticData,
   TabGroup, BiRow, BiDashboard, BiMarkdown,
   SourceView,
   BarChartGrid, MeasuresExplorer, TablesList, TableColumns,

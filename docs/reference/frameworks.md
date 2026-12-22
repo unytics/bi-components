@@ -181,7 +181,7 @@ type Tag = DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & { [attr
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'source-table': Tag; 'source-view': Tag; 'source-api': Tag;
+      'static-data': Tag; 'source-table': Tag; 'source-view': Tag; 'source-api': Tag;
       'score-card': Tag; 'bi-value': Tag;
       'bar-chart': Tag; 'line-chart': Tag; 'area-chart': Tag; 'pie-chart': Tag; 'doughnut-chart': Tag; 'data-table': Tag;
       'value-filter': Tag; 'option-filter': Tag; 'period-filter': Tag;

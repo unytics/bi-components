@@ -201,7 +201,7 @@ export function markdocTags({ manifest = MANIFEST } = {}) {
     }
     schema.transform = (node, config) => {
       const attributes = htmlAttributes(node.transformAttributes(config));
-      if (definition.content === 'sql') {
+      if (['sql', 'json'].includes(definition.content)) {
         return new Markdoc.Tag(tag, attributes, [textOf(node)]);
       }
       const children = node.transformChildren(config);

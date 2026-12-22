@@ -18,6 +18,7 @@ import '../components/index.js';
 import { todayIn } from './text.js';
 import { applyDashboardScript, scriptPage } from './dashboard_script.js';
 import { checkAnswersFile } from './answers_file.js';
+import { STATIC_TAG, attributeProblem, staticAnswer } from '../static_data.js';
 
 const OPTIONS_OF_THE_PAGE = ['date_granularity', 'period_comparison_method'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -93,10 +94,38 @@ export function frozenState(root, { today }) {
   return { state, selection: said };
 }
 
+// The rows written in the page (<static-data>) a component reads: { name, text }, or null
+function writtenRows(node) {
+  const name = (node.attrs?.table || '').trim();
+  let root = node;
+  while (root.parent) {
+    root = root.parent;
+  }
+  const written = name ? Array.from(elements(root)).find((one) => one.tag === STATIC_TAG && (one.attrs.name || '').trim() === name) : null;
+  return written ? { name, text: written.children.map((child) => child.text ?? '').join('') } : null;
+}
+
+// What answers the queries of a component that reads rows written in the page: (spec) -> its answer, or { error }. null
+// for a component that asks the engine
+export function rowsOfPage(node) {
+  const written = writtenRows(node);
+  return written && ((spec) => {
+    try {
+      const refused = attributeProblem(node.tag, node.attrs);
+      return refused ? { error: refused.message } : staticAnswer(written.name, written.text, spec);
+    }
+    catch (error) {
+      return { error: error.message };
+    }
+  });
+}
+
 // The queries of a component with the frozen state: [{ role, spec }]. role: main, then the other queries of its
 // definition (outputs.queries: the totals of a <data-table totals>, the period compared of a key figure with table),
 // or one per part (outputs.parts: a <bar-chart> per dimension of a <bar-chart-grid>), each with its tag and attributes.
-export function componentQueries(node, state) {
+export function componentQueries(node, given) {
+  // (rows written in the page follow no filter and no period)
+  const state = writtenRows(node) ? { ...given, filters: {}, dateRange: null } : given;
   const definition = definitionAt(node);
   if (!definition) {
     return [];
@@ -184,7 +213,7 @@ export async function planOutputs(html, { today, timezone = 'UTC', outputs: aske
   const outputs = askedOutputs(readOutputs(root), asked).map((output) => {
     const keys = [];
     script.asked.forEach((query) => ask('dashboard script', query, keys));
-    for (const node of script.root ? outputComponents(root, output) : []) {
+    for (const node of script.root ? outputComponents(root, output).filter((one) => !writtenRows(one)) : []) {
       for (const { spec } of componentQueries(node, state)) {
         ask(ref(node), { key: queryKey(spec), spec }, keys);
       }
