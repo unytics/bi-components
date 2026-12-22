@@ -12,6 +12,7 @@ line to plug your engine, your store or your sign-in, and delete the files of th
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -20,9 +21,10 @@ import mimetypes
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated, Any, Callable
+from typing import Annotated, Any, AsyncIterator, Callable, Iterator
 from urllib.parse import urlsplit
 
+import anyio
 from fastapi import APIRouter, Body, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -176,6 +178,26 @@ def by_path(path: str, first: Any, rest: Any) -> Any:
     async def app(scope: dict, receive: Any, send: Any) -> None:
         await (first if scope.get("path") == path else rest)(scope, receive, send)
     return app
+
+
+async def until_closed(chunks: Iterator[str], events: Any) -> AsyncIterator[str]:
+    """The chunks of a synchronous generator that reads `events` (Agent.stream), each waited for in a thread. When the
+    page goes away (a reload, Stop), the wait is left at once and the turn stopped: a synchronous generator given to
+    StreamingResponse would go on, and the model with it, until its answer ends."""
+    END = object()
+
+    def finish() -> None:
+        events.close()
+        try:
+            chunks.close()    # cut between two events: what it does last is done now
+        except ValueError:
+            pass              # cut while it waited for one, in its thread: it ends there, now that the turn has
+
+    try:
+        while (chunk := await anyio.to_thread.run_sync(next, chunks, END, abandon_on_cancel=True)) is not END:
+            yield chunk
+    finally:
+        asyncio.get_running_loop().run_in_executor(None, finish)
 
 
 def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, playground: Playground | None = None,
@@ -466,7 +488,7 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
                     finally:
                         events.close()
                         log(ok)
-                return StreamingResponse(streamed(), media_type="text/event-stream", headers=STREAM_HEADERS)
+                return StreamingResponse(until_closed(streamed(), events), media_type="text/event-stream", headers=STREAM_HEADERS)
 
             ok = False
             try:

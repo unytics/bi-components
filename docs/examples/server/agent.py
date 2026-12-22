@@ -88,6 +88,23 @@ def model_from_env() -> tuple[Callable[..., Any] | None, str | None]:
     return getattr(module, function), (label() if callable(label) else None) or name
 
 
+STOP_SECONDS = 5   # how long close() waits for a turn it stops
+
+
+class Events:
+    """The events of a turn, one after the other, and `close()`, which stops it: unlike that of a generator, it may be
+    called from another thread than the one that waits for the next event."""
+
+    def __init__(self, events: Iterator[dict], stop: Callable[[], None]):
+        self._events, self.close = events, stop
+
+    def __iter__(self) -> Iterator[dict]:
+        return self
+
+    def __next__(self) -> dict:
+        return next(self._events)
+
+
 class Agent:
     """The prompt of the playground, and the loop that asks the model and calls the tools.
 
@@ -181,18 +198,22 @@ class Agent:
         return [*Turn.check_history(list(history) if isinstance(history, (list, tuple)) else history), {"role": "user", "content": question.strip()}]
 
     def stream(self, question: Any, history: Any = (), engine_id: Any = None, profile: Any = None, *, model: Callable[..., Any] | None = None,
-               artifacts: Any = None, skills: Any = None) -> Iterator[dict]:
+               artifacts: Any = None, skills: Any = None) -> Events:
         """`ask`, as the events of Agent.stream, as they happen: checked at once (LookupError, ValueError, before
         anything is sent), then run in a thread of its own, with its own event loop, as `ask` runs (the tools may
-        block). Closing the iterator (the page went away, or pressed Stop) stops the turn."""
+        block). `close()` of what it returns stops the turn, from any thread, while the next event is waited for too: the
+        page went away, or pressed Stop."""
         messages = self.messages(question, history)
         tools = self.tools(engine_id, profile, artifacts, skills)
         events: queue.Queue = queue.Queue()
         END = object()
         state: dict[str, Any] = {}
+        stopped = threading.Event()
 
         async def run() -> None:
             state["task"] = asyncio.current_task()
+            if stopped.is_set():
+                return
             # The prompt of this question: the instructions of its server, with the skills of whoever asks, read by the
             # loop in this thread (a database, files)
             async for event in Loop(model or self.model, tools, max_steps=MAX_STEPS).stream(messages):
@@ -208,24 +229,29 @@ class Agent:
                 loop.close()
                 events.put(END)
 
+        worker = threading.Thread(target=thread, name="bic-turn", daemon=True)
+
         def read() -> Iterator[dict]:
-            worker = threading.Thread(target=thread, name="bic-turn", daemon=True)
             worker.start()
-            try:
-                while (event := events.get()) is not END:
-                    if isinstance(event, asyncio.CancelledError):
-                        return
-                    if isinstance(event, BaseException):
-                        raise event
-                    yield event
-            finally:
-                task, loop = state.get("task"), state.get("loop")
-                if worker.is_alive() and task is not None and loop is not None:
-                    try:
-                        loop.call_soon_threadsafe(task.cancel)
-                    except RuntimeError:   # the loop closed meanwhile: the turn had ended
-                        pass
-        return read()
+            while (event := events.get()) is not END:
+                if isinstance(event, asyncio.CancelledError):
+                    return
+                if isinstance(event, BaseException):
+                    raise event
+                yield event
+
+        def stop() -> None:
+            stopped.set()
+            task, loop = state.get("task"), state.get("loop")
+            if worker.is_alive() and task is not None and loop is not None:
+                try:
+                    loop.call_soon_threadsafe(task.cancel)
+                except RuntimeError:   # the loop closed meanwhile: the turn had ended
+                    pass
+            if worker.is_alive():
+                worker.join(STOP_SECONDS)   # what the model cost is counted once its call has ended
+
+        return Events(read(), stop)
 
     def ask(self, question: Any, history: Any = (), engine_id: Any = None, profile: Any = None, *, model: Callable[..., Any] | None = None,
             artifacts: Any = None, skills: Any = None) -> dict:

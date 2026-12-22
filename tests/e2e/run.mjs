@@ -4001,6 +4001,47 @@ await checkInEachBrowser('chat kit: history: a skill has its address, as the oth
   await page.close();
 });
 
+// What the person does with a skill: a new conversation begun with it; deleted once confirmed, when its actions say so
+await checkInEachBrowser('chat kit: history: a skill used in a new conversation, and deleted once confirmed', async () => {
+  const page = await historyPage('/hist/library', { storageKey: 'hist-skill-actions' });
+  await page.locator('#tab').waitFor({ timeout: 5000 });
+  const skill = page.getByRole('region', { name: 'Skill', exact: true });
+  const button = (name) => skill.getByRole('button', { name, exact: true });
+  const deletes = () => page.evaluate(() => window.requests.filter(([method]) => method === 'DELETE').length);
+  await page.evaluate(() => window.chat.showSkill('churn'));
+  await button('Use in a new conversation').click();
+  await skill.waitFor({ state: 'hidden', timeout: 5000 });
+  const input = page.locator('.bic-chat-composer textarea');
+  assert.deepEqual([await where(page), await input.inputValue()], ['/hist/new', 'Follow the skill churn-analysis (id churn): ']);
+  assert.deepEqual(await input.evaluate((node) => [document.activeElement === node, node.selectionStart === node.value.length]), [true, true]);
+  // Read-only: no Delete
+  await page.evaluate(() => window.chat.showSkill('shared'));
+  assert.deepEqual([await button('Use in a new conversation').count(), await button('Delete').count()], [1, 0]);
+  // Asked first; Cancel deletes nothing; refused by the server, said and still there
+  await page.goBack();
+  await skill.waitFor({ state: 'hidden', timeout: 5000 });
+  await page.evaluate(() => window.chat.navigate('library'));
+  await page.evaluate(() => window.chat.showSkill('churn'));
+  await button('Delete').click();
+  await skill.getByText('Delete this skill?').waitFor({ timeout: 5000 });
+  await button('Cancel').click();
+  assert.deepEqual([await deletes(), await button('Delete').evaluate((node) => document.activeElement === node)], [0, true]);
+  await page.evaluate(() => { window.refuseDelete = true; });
+  await button('Delete').click();
+  await button('Delete').click();
+  await page.locator('.bic-chat-toast', { hasText: 'This skill is read-only' }).waitFor({ timeout: 5000 });
+  assert.deepEqual([await where(page), await button('Delete').isEnabled()], ['/hist/skill/churn', true]);
+  // Deleted: out of the list, back to the page of the host that opened it, with the message on it
+  await page.evaluate(() => { window.refuseDelete = false; });
+  await button('Delete').click();
+  await button('Delete').click();
+  await page.waitForFunction(() => location.pathname === '/hist/library' && !document.getElementById('library').hidden);
+  await page.locator('.bic-chat-toast', { hasText: 'Skill deleted' }).waitFor({ timeout: 1500 });
+  assert.equal(await page.locator('[data-action="open-skill"]').count(), 0);
+  assert.deepEqual(problems(page).filter((text) => !/403/.test(text)), []);
+  await page.close();
+});
+
 // showArtifact opens an artifact alone, the one of the conversation on screen too; its card in the thread, in the panel.
 // The frames are in the language of the page, and send it Ctrl+B
 await checkInEachBrowser('chat kit: history: showArtifact opens it alone, its frame in the language of the page, Ctrl+B pressed in it', async () => {

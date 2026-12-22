@@ -85,8 +85,10 @@
       }
       if (path === '/artifacts') { return reply({ artifacts: [], next_cursor: null }); }
       if (path === '/artifacts/a-alone') { return reply({ id: 'a-alone', version: 1, title: 'Weekly sales', html: LIVE, owner: null, author: null, versions: [1], conversation: null }); }
+      if (path === '/skills/churn' && method === 'DELETE') { return window.refuseDelete ? reply({ detail: 'This skill is read-only' }, 403) : reply({ deleted: true }); }
       if (path === '/skills') { return reply({ skills: [{ id: 'churn', name: 'churn-analysis', description: 'How to read churn' }] }); }
-      if (path === '/skills/churn') { return reply({ id: 'churn', name: 'churn-analysis', description: 'How to read churn', body: 'Read **churn** by month.' }); }
+      if (path === '/skills/churn') { return reply({ id: 'churn', name: 'churn-analysis', description: 'How to read churn', body: 'Read **churn** by month.', actions: ['edit', 'delete'] }); }
+      if (path === '/skills/shared') { return reply({ id: 'shared', name: 'shared-skill', description: 'Read-only', body: 'Shared.', actions: [] }); }
       if (path.startsWith('/skills/')) { return reply({ detail: 'No such skill' }, 404); }
       const all = saved();
       // An artifact of a saved conversation, its last version or the one asked, with the conversation that holds it

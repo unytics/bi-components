@@ -8,14 +8,17 @@ from __future__ import annotations
 import asyncio
 import base64
 import datetime
+import http.client
 import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest import mock
 from pathlib import Path
@@ -23,6 +26,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SERVER = HERE.parent
 sys.path.insert(0, str(SERVER))
+
+import uvicorn
 
 import bi_components  # noqa: E402
 import bi_components.agent  # noqa: E402
@@ -104,7 +109,7 @@ class InterfaceTest(unittest.TestCase):
         return playground.build_interface_js(**options)
 
     def test_the_page_imports_the_library_of_the_package_from_this_server(self):
-        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, newId, savedConversation, skillCardHtml, textHtml }} from "{CHAT}";', self.build())
+        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, newId, savedConversation, skillCardHtml }} from "{CHAT}";', self.build())
         # Served under the page: the files of bi_components.static_dir(), at the version of the package
         for path in ("static/bi-components-chat.js", "static/bi-components-host.js", "static/bi-components.js", "static/echarts.js", "static/layout.css", "static/chat.css", "src/connectors/cube.js"):
             response = CLIENT.get(f"/{path}")
@@ -139,7 +144,7 @@ class InterfaceTest(unittest.TestCase):
         self.assertNotIn("export default", js)  # served as a file, by this server only
         for left in ("__BI_COMPONENTS_CHAT__", "__BI_COMPONENTS_CUBE__", "__RESOURCES__"):
             self.assertNotIn(left, js)
-        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, newId, savedConversation, skillCardHtml, textHtml }} from "{CHAT}";', js)
+        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, newId, savedConversation, skillCardHtml }} from "{CHAT}";', js)
         self.assertIn("const RESOURCES = [];", js)
         # The rules of the integration: the kit of the library creates the sandboxed frames (mountVisual, the panel)
         self.assertIn('const chat = createChat(root.querySelector(".pg-chat"), {', js)
@@ -1205,6 +1210,64 @@ class ModelTest(unittest.TestCase):
             self.assertEqual([entry["ok"] for entry in usage.report()["questions"]], [False, False, True])
             quota = client.post("/api/ask", headers=stream_headers, json={"contract": 2, "question": "Revenue?"})
             self.assertEqual((quota.status_code, quota.headers["content-type"]), (429, "application/json"))
+
+    def test_a_page_that_goes_away_stops_the_model(self):
+        """Over a real connection, cut as a reload or Stop cuts it: while the model writes, and while it is silent."""
+        from accounts import Spaces
+        from auth import Auth
+        from usage import Usage
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        verify = lambda token: {"sub": token, "email": f"{token}@example.com", "email_verified": True}  # noqa: E731
+        usage = Usage(Path(folder.name) / "admin", limits={"questions_per_day": 9})
+        ended = threading.Event()
+        pause = 0.0
+
+        async def stream(**_):
+            try:
+                yield {"text": "One"}
+                for _step in range(600):
+                    await asyncio.sleep(pause)
+                    yield {"text": "more"}
+            except (asyncio.CancelledError, GeneratorExit):
+                ended.set()
+                raise
+
+        def model(**_):
+            return ""
+        model.stream = stream
+        with mock.patch.object(server.playground, "auth", Auth("fake-project", "fake-key", verify=verify)), \
+                mock.patch.object(server.playground, "spaces", Spaces(Path(folder.name) / "users")), mock.patch.object(server.playground, "usage", usage), \
+                mock.patch.object(server.agent, "model", model):
+            app = server.create_app(engine=server.engine, results=server.results, artifacts=server.artifacts, identity=server.identity,
+                                    playground=server.playground, playground_path="")
+            listening = socket.socket()
+            listening.bind(("127.0.0.1", 0))
+            listening.listen()
+            running = uvicorn.Server(uvicorn.Config(app, log_level="error", lifespan="off"))
+            thread = threading.Thread(target=running.run, kwargs={"sockets": [listening]}, daemon=True)
+            thread.start()
+            try:
+                for number, pause in enumerate((0.05, 30.0), start=1):
+                    with self.subTest(pause=pause):
+                        ended.clear()
+                        connection = http.client.HTTPConnection("127.0.0.1", listening.getsockname()[1], timeout=10)
+                        connection.request("POST", "/api/ask", json.dumps({"contract": 2, "question": "Revenue?"}),
+                                           {"Authorization": "Bearer ana", "Accept": "text/event-stream", "Content-Type": "application/json"})
+                        response = connection.getresponse()
+                        self.assertIn(b"One", response.readline())
+                        response.close()
+                        connection.close()
+                        self.assertTrue(ended.wait(5))
+                        # Counted in the quota of the user, as not answered
+                        until = time.monotonic() + 5
+                        while len(usage.report()["questions"]) < number and time.monotonic() < until:
+                            time.sleep(0.02)
+                        self.assertEqual([entry["ok"] for entry in usage.report()["questions"]], [False] * number)
+            finally:
+                running.should_exit = True
+                thread.join(10)
+                listening.close()
 
     def test_a_stream_closed_early_stops_the_turn(self):
         started, ended = threading.Event(), threading.Event()
