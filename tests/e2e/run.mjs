@@ -3381,10 +3381,10 @@ await check('chat kit: in the shell of a host: no sidebar, its settings, its lis
   await input.press('Enter');
   await page.locator('bi-message[from="assistant"]', { hasText: 'Les marges montent.' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('bi-tool-calls summary').textContent(), '1 appel: query_data');
-  await page.waitForFunction(() => window.saved.length === 1 && document.querySelectorAll('#conversations li').length === 2);
+  await page.waitForFunction(() => window.saved.length === 2 && document.querySelectorAll('#conversations li').length === 2);
   const asked = await page.evaluate(() => window.requests.find(([method, path]) => path === '/ask')[3]);
   assert.deepEqual([asked.contract, asked.question], [2, 'Les marges ?']);
-  const put = await page.evaluate(() => window.requests.find(([method]) => method === 'PUT'));
+  const put = await page.evaluate(() => window.requests.filter(([method]) => method === 'PUT').at(-1));
   assert.deepEqual([put[1], put[3].contract, put[3].title], [`/conversations/${await page.evaluate(() => window.saved[0])}`, 2, 'Marges']);
   // A conversation of the list of the host, opened by its id
   await page.locator('#conversations [data-open="c-old"]').click();
@@ -3528,8 +3528,10 @@ await checkInEachBrowser('chat kit: the sidebar: New chat, the conversations of 
   const input = page.locator('.bic-chat-composer textarea');
   await input.fill('And margins?');
   await input.press('Enter');
-  await page.waitForFunction(() => window.requests.some(([method, path]) => method === 'PUT' && path === '/conversations/c-old'));
-  const put = await page.evaluate(() => window.requests.find(([method]) => method === 'PUT')[2]);
+  // Saved when it is asked, then with its answer
+  await page.waitForFunction(() => window.requests.filter(([method, path]) => method === 'PUT' && path === '/conversations/c-old').length === 2);
+  const [first, put] = await page.evaluate(() => window.requests.filter(([method]) => method === 'PUT').map((one) => one[2]));
+  assert.deepEqual([first.messages.length, first.messages.at(-1)], [3, { role: 'user', text: 'And margins?' }]);
   assert.deepEqual([put.contract, put.title, put.messages.length, put.history.length, Object.keys(put).sort()],
     [2, 'Revenue <b>by country</b>', 4, 4, ['contract', 'history', 'messages', 'metadata', 'model', 'title']]);
   assert.equal(put.messages[1].parts[1].id, 'a-linked');
@@ -3581,7 +3583,7 @@ await checkInEachBrowser('chat kit: the sidebar: New chat, the conversations of 
   };
   await drawn();
   assert.deepEqual(await page.locator('.bic-chat').evaluate((node) => [node.dataset.panel, node.dataset.wide, node.hasAttribute('data-alone')]), ['open', 'true', true]);
-  assert.equal(await page.locator('.bic-chat-sidebar').isVisible(), false);
+  assert.equal(await page.locator('.bic-chat-sidebar').isVisible(), true);   // no view hides it
   await page.locator('bi-artifact-panel .bic-chat-close').click();
   await page.waitForFunction(() => document.querySelector('.bic-chat').dataset.wide === 'false');
   assert.equal(await page.locator('[data-slot="title"]').textContent(), 'Margins');
@@ -3604,7 +3606,7 @@ await checkInEachBrowser('chat kit: the sidebar: New chat, the conversations of 
   await page.setViewportSize({ width: 420, height: 800 });
   await page.waitForFunction(() => document.querySelector('.bic-chat').dataset.sidebar === 'closed');
   assert.equal(await page.locator('.bic-chat-sidebar').isVisible(), false);
-  const opener = page.getByRole('button', { name: 'Open the sidebar' });
+  const opener = page.locator('.bic-chat-header').getByRole('button', { name: 'Show sidebar' });
   await page.locator('bi-artifact-panel .bic-chat-back').click();   // the dashboard takes the whole screen: back to the conversation
   assert.deepEqual([await opener.isVisible(), await page.locator('.bic-chat-header-new').isVisible(), await opener.getAttribute('aria-expanded')], [true, true, 'false']);
   await page.locator('.bic-chat-header-new').click();
@@ -3614,7 +3616,7 @@ await checkInEachBrowser('chat kit: the sidebar: New chat, the conversations of 
   assert.equal(await page.evaluate(() => document.activeElement.classList.contains('bic-chat-new')), true);
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('.bic-chat-sidebar').isVisible(), false);
-  assert.equal(await page.evaluate(() => document.activeElement.classList.contains('bic-chat-sidebar-open')), true);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.bicSidebar), 'show');
   await opener.click();
   await nav.getByRole('button', { name: 'Margins', exact: true }).click();
   await page.locator('bi-message[from="assistant"]', { hasText: 'Margins are up.' }).waitFor({ timeout: 5000 });
@@ -3749,7 +3751,7 @@ await checkInEachBrowser('chat kit: history: a new conversation has its address 
   assert.equal(await entries(page), 1);   // new left the history
   await page.evaluate(() => window.release());
   await page.locator('bi-message[from="assistant"]', { hasText: 'Margins are up.' }).waitFor({ timeout: 5000 });
-  await page.waitForFunction(() => window.requests.some(([method]) => method === 'PUT'));
+  await page.waitForFunction(() => window.requests.filter(([method]) => method === 'PUT').length === 2);
   assert.equal(await page.title(), 'Margins — Test');
   // A reload: the conversation as saved, no draft
   await page.reload();
@@ -3858,6 +3860,124 @@ await checkInEachBrowser('chat kit: history: a page of the host through onRoute 
   await page.locator('#tab', { hasText: 'Tab: shared' }).waitFor({ timeout: 5000 });
   await page.goto(`${url}/hist/elsewhere`);
   await page.waitForFunction(() => location.pathname === '/hist/new');
+  assert.deepEqual(problems(page), []);
+  await page.close();
+});
+
+await checkInEachBrowser('chat kit: history: closing an artifact alone goes back to what opened it, after a reload too', async () => {
+  const page = await historyPage('/hist/chat/c-other', { storageKey: 'hist-close' });
+  await titled(page, 'Orders');
+  await page.evaluate(() => { window.wide = []; });
+  const close = page.locator('bi-artifact-panel .bic-chat-close');
+  // From a page of the host: the library, not the conversation loaded before; Back leaves the artifact alone too
+  await page.locator('#to-library').click();
+  await page.getByRole('button', { name: 'Open the artifact alone' }).click();
+  await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'Weekly sales' }).waitFor({ timeout: 5000 });
+  await page.reload();
+  await page.locator('bi-artifact-panel bi-panel-title', { hasText: 'Weekly sales' }).waitFor({ timeout: 5000 });
+  await close.click();
+  await page.locator('#library:not([hidden])').waitFor({ timeout: 5000 });
+  assert.deepEqual([await where(page), await page.locator('.bic-chat').getAttribute('data-wide')], ['/hist/library', 'false']);
+  // From the panel of a conversation (Expand): the panel, still open
+  await page.goto(`${url}/hist/chat/c-old?artifact=a-other`);
+  await page.locator('.bic-chat-wide-on').click();
+  await page.waitForFunction(() => location.pathname === '/hist/artifact/a-other');
+  await close.click();
+  await page.waitForFunction(() => location.href.endsWith('/hist/chat/c-old?artifact=a-other'));
+  assert.equal(await page.locator('.bic-chat').evaluate((node) => `${node.dataset.wide} ${node.dataset.panel}`), 'false open');
+  assert.deepEqual(problems(page), []);
+  await page.close();
+  // By its address: its conversation, in place
+  const direct = await historyPage('/hist/artifact/a-other', { storageKey: 'hist-direct' });
+  await direct.locator('bi-artifact-panel bi-panel-title', { hasText: 'Other' }).waitFor({ timeout: 5000 });
+  await direct.locator('bi-artifact-panel .bic-chat-close').click();
+  await direct.waitForFunction(() => location.pathname === '/hist/chat/c-old');
+  assert.deepEqual(problems(direct), []);
+  await direct.close();
+});
+
+await checkInEachBrowser('chat kit: the sidebar shows and hides the same way in every view, by its button and Ctrl+B, and stays so', async () => {
+  const page = await historyPage('/hist/chat/c-old?artifact=a-other', { storageKey: 'hist-bar' });
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Done.' }).waitFor({ timeout: 5000 });
+  const keys = await page.evaluate(() => (/Mac/.test(navigator.userAgent) ? 'Meta+b' : 'Control+b'));
+  const bar = page.locator('.bic-chat-sidebar');
+  const show = page.getByRole('button', { name: 'Show sidebar' });
+  assert.deepEqual([await bar.isVisible(), await show.count()], [true, 0]);
+  await page.getByRole('button', { name: 'Hide sidebar' }).click();
+  assert.deepEqual([await bar.isVisible(), await show.count(), await page.evaluate(() => document.activeElement.dataset.bicSidebar)], [false, 1, 'show']);
+  // The artifact alone: still hidden, one button, first in its header; the keys show the sidebar and hide it
+  await page.locator('.bic-chat-wide-on').click();
+  await page.waitForFunction(() => document.querySelector('.bic-chat').dataset.wide === 'true');
+  assert.deepEqual([await bar.isVisible(), await show.count()], [false, 1]);
+  assert.equal(await page.evaluate(() => document.querySelector('bi-artifact-panel bi-panel-header').firstElementChild.dataset.bicSidebar), 'show');
+  await page.locator('bi-artifact-panel [data-view="code"]').first().focus();
+  await page.keyboard.press(keys);
+  assert.deepEqual([await bar.isVisible(), await show.count(), await page.evaluate(() => window.chat.sidebarOpen)], [true, 0, true]);
+  await page.keyboard.press(keys);
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('.bic-chat')?.dataset.wide === 'true');
+  assert.deepEqual([await bar.isVisible(), await show.count()], [false, 1]);
+  await show.click();
+  assert.equal(await bar.isVisible(), true);
+  // A phone: hidden at first, over the view, and the choice of the wide screen kept
+  await page.setViewportSize({ width: 390, height: 800 });
+  await bar.waitFor({ state: 'hidden', timeout: 5000 });
+  assert.equal(await page.evaluate(() => { const header = document.querySelector('bi-artifact-panel bi-panel-header'); return header.scrollWidth <= header.clientWidth; }), true);
+  await show.click();
+  assert.equal(await bar.isVisible(), true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForFunction(() => window.chat.sidebarOpen);
+  assert.deepEqual(problems(page), []);
+  await page.close();
+  // The sidebar of a host (sidebar: false, onSidebar): the same button in the views of the kit and in its own page
+  const host = await historyPage('/hist/chat/c-other', { storageKey: 'hist-host-bar', sidebar: false, hostBar: true });
+  await titled(host, 'Orders');
+  await host.keyboard.press(keys);
+  const opener = host.getByRole('button', { name: 'Show sidebar' });
+  assert.deepEqual([await host.evaluate(() => window.sidebar), await opener.count()], [[false], 1]);
+  await host.locator('#to-library').click();
+  await host.locator('#library:not([hidden])').waitFor({ timeout: 5000 });
+  assert.equal(await opener.count(), 1);
+  await opener.click();
+  assert.deepEqual([await host.evaluate(() => window.sidebar), await opener.count()], [[false, true], 0]);
+  assert.deepEqual(problems(host), []);
+  await host.close();
+});
+
+await checkInEachBrowser('chat kit: a question whose answer a reload cut is kept, said interrupted, with Retry', async () => {
+  const page = await historyPage('/hist/', { storageKey: 'hist-cut' });
+  await page.waitForFunction(() => window.chat && location.pathname === '/hist/new');
+  await page.evaluate(() => { window.hold = true; });
+  await page.locator('.bic-chat-composer textarea').fill('Margins this week?');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.requests.some(([method]) => method === 'PUT') && window.release);
+  const address = await where(page);
+  await page.reload();
+  await page.locator('.bic-chat-interrupted', { hasText: 'The answer was interrupted.' }).waitFor({ timeout: 5000 });
+  assert.equal(await where(page), address);
+  assert.equal(await page.locator('bi-message[from="user"]').textContent(), 'Margins this week?');
+  assert.equal(await page.locator('[data-slot="title"]').textContent(), 'Margins this week?');
+  await page.locator('.bic-chat-interrupted').getByRole('button', { name: 'Retry' }).click();
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Margins are up.' }).waitFor({ timeout: 5000 });
+  assert.deepEqual([await page.locator('.bic-chat-interrupted').count(), await page.locator('bi-message[from="user"]').count()], [0, 1]);
+  await page.waitForFunction(() => Object.values(JSON.parse(sessionStorage.getItem('fake-conversations'))).some((one) => one.messages.length === 2 && one.messages[0].text === 'Margins this week?'));
+  await page.reload();
+  await page.locator('bi-message[from="assistant"]', { hasText: 'Margins are up.' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('.bic-chat-interrupted').count(), 0);
+  assert.deepEqual(problems(page), []);
+  await page.close();
+});
+
+await check('chat kit: refresh asks the queries of the dashboard again with the body of now', async () => {
+  const page = await historyPage('/hist/chat/c-old?artifact=a-linked', { storageKey: 'hist-refresh' });
+  const asked = () => page.evaluate(() => window.requests.filter(([, path]) => path === '/queries').length);
+  await page.waitForFunction(() => window.requests.some(([, path]) => path === '/queries'), null, { timeout: 30000 });
+  await (await dashboardFrame(page)).waitForFunction(() => document.querySelector('bar-chart')?.dataset.state === 'ready', null, { timeout: 30000 });
+  const before = await asked();
+  await page.evaluate(() => { window.viewer = 'other'; window.chat.refresh(); });
+  await page.waitForFunction((count) => window.requests.filter(([, path]) => path === '/queries').length > count, before, { timeout: 30000 });
+  assert.equal(await page.evaluate(() => window.lastQueries.viewer), 'other');
+  assert.equal(await where(page), '/hist/chat/c-old?artifact=a-linked');
   assert.deepEqual(problems(page), []);
   await page.close();
 });

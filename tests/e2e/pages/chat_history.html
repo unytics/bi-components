@@ -75,6 +75,7 @@
         }), { headers: { 'content-type': 'text/event-stream' } });
       }
       if (path === '/queries') {
+        window.lastQueries = body;
         const answers = Object.fromEntries(Object.keys(body.queries).map((id) => [id, { contract: 2, columns: [{ name: 'country' }, { name: 'revenue' }], rows: [{ country: 'France', revenue: 10 }], meta: {} }]));
         return reply({ answers });
       }
@@ -121,11 +122,17 @@
         return true;
       },
       onOpen: (conversation) => window.opened.push(conversation.id),
+      body: () => ({ viewer: window.viewer || 'me' }),
       ...window.CHAT_SETTINGS,
     };
+    // A sidebar of the host: told by the kit whether it is open
+    window.sidebar = [];
+    const { hostBar } = settings;
+    if (hostBar) { settings.onSidebar = (open) => window.sidebar.push(open); }
     window.opened = [];
     window.chat = createChat(chatRoot, settings);
     window.openedDuringCreate = [...window.opened];
+    if (hostBar) { library.insertAdjacentHTML('afterbegin', window.chat.sidebarButtonHtml()); }
     document.getElementById('to-library').addEventListener('click', () => window.chat.navigate('library'));
     for (const button of library.querySelectorAll('[data-tab]')) {
       button.addEventListener('click', () => window.chat.navigate(`library?tab=${button.dataset.tab}`, { replace: true }));

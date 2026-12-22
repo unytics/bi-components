@@ -225,6 +225,7 @@ export const TEXTS = Object.freeze({
   visual: 'Visual',
   back: 'Chat',
   backTitle: 'Back to the conversation',
+  backPage: 'Back',
   expand: 'Expand',
   expandTitle: 'Show the dashboard alone, without the conversation',
   shrink: 'Show conversation',
@@ -243,6 +244,7 @@ export const TEXTS = Object.freeze({
   stop: 'Stop',
   stopped: 'Stopped.',
   noAnswer: 'The model gave no answer.',
+  interrupted: 'The answer was interrupted.',
   failed: 'The model could not answer. Try again in a moment.',
   cutShort: 'The answer was cut short.',
   noModel: 'No model is connected.',
@@ -263,8 +265,8 @@ export const TEXTS = Object.freeze({
   of: 'of',
   // The sidebar
   sidebar: 'Chats',
-  openSidebar: 'Open the sidebar',
-  closeSidebar: 'Close the sidebar',
+  openSidebar: 'Show sidebar',
+  closeSidebar: 'Hide sidebar',
   conversations: 'Conversations',
   noConversation: 'No conversation yet.',
   artifacts: 'Artifacts',
@@ -618,8 +620,13 @@ const thinkingHtml = (text, label) =>
 //     with one, its name as the status; with none, texts.offline;
 //   - sidebar: true for a sidebar before the thread: New chat, the conversations of the person (open, rename,
 //     delete), their artifacts and their skills, from <api> (or { api }: another address). Collapsed on a narrow
-//     screen: a button of the header opens it, another starts a new chat. Without it, the shell is yours:
+//     screen, and by the person (its button, Ctrl+B or Cmd+B), in every view alike. Without it, the shell is yours:
 //     chat.newChat(), chat.open(conversation), chat.openConversation(id), chat.showArtifact(id, version), chat.client;
+//   - onSidebar(open): with a sidebar of your own (`sidebar: false`), the kit keeps whether it is open (kept in
+//     localStorage; closed at first on a narrow screen), listens to Ctrl+B, puts the button that shows it in the
+//     header of each of its views, and tells you at each change: read chat.sidebarOpen at the start.
+//     chat.sidebarButtonHtml('hide') is the button for the top of your sidebar, chat.sidebarButtonHtml() the one for
+//     the header of your pages: the kit handles their clicks, and shows the one that applies;
 //   - history: { base } (GET <api>/settings gives it): one address per resource under `base`, the path the page is
 //     served at (src/chat_routes.js: new, chat/<id>?artifact=<id>&version=<n>, artifact/<id>), so that a reload,
 //     Back and Forward show what was on screen; a relative `api` is then read from `base`, never from the address of
@@ -629,10 +636,10 @@ const thinkingHtml = (text, label) =>
 //     the drafts and the closed panels kept in localStorage;
 //   - storageKey: the prefix of every key of the kit in localStorage ('bic-chat': bic-chat-conversations, the
 //     conversations kept in the browser when the server keeps none; bic-chat-page, the drafts and the closed
-//     panels), one per person on a shared machine; chat.clearLocal() removes them (at sign-out);
+//     panels; bic-chat-sidebar), one per person on a shared machine; chat.clearLocal() removes them (at sign-out);
 //   - conversations: a store of your own in place of the kit's ({ open(id), and list, save, rename, delete for the
 //     sidebar and `save` }): the conversations an address names that are not all on the server of the kit;
-//   - save: whether each conversation is saved after each answer (the server, or the browser when it keeps none):
+//   - save: whether each conversation is saved when a question is asked and after its answer (the server, or the browser when it keeps none):
 //     with the sidebar by default;
 //   - onSubmit(question): false to keep the question (a dialog of your own); onNewChat() (in place of a new chat),
 //     onRetry(message) (a Retry button under each answer), onAnswer(conversation, message),
@@ -640,7 +647,7 @@ const thinkingHtml = (text, label) =>
 //     during createChat), onWide(wide) (the artifact alone, full width), onView(id) (the view of the panel).
 // Returns the chat: { root, main, header, title, thread, composer, panel, sidebar, client, conversations (the store
 // in use), conversation, asking, ready (the state of the address shown), open, openConversation, newChat, send,
-// save, showArtifact, navigate, clearLocal, setSidebar, setPanel, setWide, setTheme, toast, copy, render, destroy }.
+// save, showArtifact, refresh, navigate, clearLocal, sidebarOpen, sidebarButtonHtml, setSidebar, setPanel, setWide, setTheme, toast, copy, render, destroy }.
 export function createChat(root, settings = {}) {
   if ('newChatButton' in settings) {
     throw new TypeError('createChat: newChatButton is gone, and so is the + of the composer (it read as attaching a file). New chat is at the top of the sidebar: sidebar: true. A page with its own list of conversations starts one with chat.newChat().');
@@ -720,11 +727,37 @@ export function createChat(root, settings = {}) {
       : settings.status ?? escapeHtml(texts.status);
 
 
+  // The sidebar, the kit's or the host's (onSidebar): open or not, in every view alike. The choice of the person is
+  // kept for the wide screens; a narrow one, where it is over the view, starts closed
+  if (settings.onSidebar !== undefined && typeof settings.onSidebar !== 'function') {
+    throw new TypeError('createChat: onSidebar is a function onSidebar(open): your sidebar is to show, or to hide');
+  }
+  const barred = sidebarOn || Boolean(settings.onSidebar);
+  const sidebarKey = `${storageKey}-sidebar`;
+  function keptSidebar() {
+    try {
+      const data = JSON.parse(storage?.getItem(sidebarKey) ?? 'null');
+      return data?.contract === CONTRACT ? data.open !== false : true;
+    }
+    catch { return true; }
+  }
+  let sidebarOpen = barred && !narrow() && keptSidebar();
+  const mac = /Mac|iPhone|iPad/.test(view.navigator.userAgent);
+  // The button that hides the sidebar ('hide', at its top) or shows it ('show', first in the header of a view): only
+  // the one that applies is visible (setSidebar), its click handled wherever it is in the page
+  function sidebarButtonHtml(which = 'show') {
+    if (which !== 'show' && which !== 'hide') {
+      throw new TypeError(`chat.sidebarButtonHtml takes 'show' (the header of a page) or 'hide' (the top of the sidebar), not ${JSON.stringify(which)?.slice(0, 80)}`);
+    }
+    const label = escapeHtml(which === 'show' ? texts.openSidebar : texts.closeSidebar);
+    return `<button type="button" class="bic-sidebar-button" data-bic-sidebar="${which}" aria-expanded="${sidebarOpen}" title="${label} (${mac ? '⌘B' : 'Ctrl+B'})" aria-label="${label}"${sidebarOpen === (which === 'show') ? ' hidden' : ''}>${icon('sidebar', 18)}</button>`;
+  }
+
   root.classList.add('bic-chat');
   root.dataset.panel = 'closed';
   root.dataset.wide = 'false';
-  if (sidebarOn) {
-    root.dataset.sidebar = narrow() ? 'closed' : 'open';
+  if (barred) {
+    root.dataset.sidebar = sidebarOpen ? 'open' : 'closed';
   }
   const sectionHtml = (name, label) => `<section class="bic-chat-section" data-section="${name}" aria-labelledby="bic-chat-${name}-label"${name === 'conversations' ? '' : ' hidden'}>
       <h2 class="bic-chat-section-label" id="bic-chat-${name}-label">${escapeHtml(label)}</h2>
@@ -735,7 +768,7 @@ export function createChat(root, settings = {}) {
   const sidebarHtml = !sidebarOn ? '' : `<nav class="bic-chat-sidebar" aria-label="${escapeHtml(texts.sidebar)}">
   <div class="bic-chat-sidebar-top">
     <button type="button" class="bic-chat-new" data-action="new-chat">${icon('newChat', 18)}<span>${escapeHtml(texts.newChat)}</span></button>
-    <button type="button" class="bic-chat-icon bic-chat-sidebar-close" data-action="toggle-sidebar" aria-expanded="true" title="${escapeHtml(texts.closeSidebar)}" aria-label="${escapeHtml(texts.closeSidebar)}">${icon('sidebar', 18)}</button>
+    ${sidebarButtonHtml('hide')}
   </div>
   <div class="bic-chat-sidebar-scroll">
     ${sectionHtml('conversations', texts.conversations)}
@@ -748,7 +781,7 @@ export function createChat(root, settings = {}) {
   <p class="bic-chat-skill-description"></p>
   <div class="bic-chat-skill-body bic-chat-text"></div>
 </dialog>`;
-  const headerButtons = !sidebarOn ? '' : `<button type="button" class="bic-chat-icon bic-chat-sidebar-open" data-action="toggle-sidebar" aria-expanded="false" title="${escapeHtml(texts.openSidebar)}" aria-label="${escapeHtml(texts.openSidebar)}">${icon('sidebar', 18)}</button>
+  const headerButtons = !sidebarOn ? (barred ? sidebarButtonHtml() : '') : `${sidebarButtonHtml()}
     <button type="button" class="bic-chat-icon bic-chat-header-new" data-action="new-chat" title="${escapeHtml(texts.newChat)}" aria-label="${escapeHtml(texts.newChat)}">${icon('newChat', 18)}</button>`;
   root.innerHTML = `${sidebarHtml}<main class="bic-chat-main">
   <bi-panel-header class="bic-chat-header">
@@ -837,6 +870,7 @@ export function createChat(root, settings = {}) {
   });
   chat.panel = panel;
   panel.header.insertAdjacentHTML('afterbegin', `<button type="button" class="bic-chat-back" data-action="close-panel" title="${escapeHtml(texts.backTitle)}" aria-label="${escapeHtml(texts.backTitle)}">${icon('left', 18)}<span class="bic-chat-back-label">${escapeHtml(texts.back)}</span></button>`);
+  if (barred) { panel.header.insertAdjacentHTML('afterbegin', sidebarButtonHtml()); }
   panel.actions.insertAdjacentHTML('beforeend', `<button type="button" class="bic-chat-wide-on" data-action="expand" title="${escapeHtml(texts.expandTitle)}">${icon('expand')}${escapeHtml(texts.expand)}</button>
     <button type="button" class="bic-chat-wide-off" data-action="show-chat" title="${escapeHtml(texts.shrinkTitle)}">${icon('chat')}${escapeHtml(texts.shrink)}</button>
     <button type="button" class="bic-chat-icon bic-chat-close" data-action="close-panel" title="${escapeHtml(texts.close)}" aria-label="${escapeHtml(texts.close)}">${icon('close', 18)}</button>`);
@@ -1141,6 +1175,14 @@ export function createChat(root, settings = {}) {
     chat.visuals = [];
     $('[data-slot="title"]').textContent = chat.conversation.title;
     const elements = chat.conversation.messages.map(messageElement);
+    // Its last question has no answer (the page was closed or reloaded before it came): said, with Retry
+    if (chat.conversation.messages.at(-1)?.role === 'user') {
+      const notice = root.ownerDocument.createElement('bi-message');
+      notice.setAttribute('from', 'assistant');
+      notice.className = 'bic-chat-interrupted';
+      notice.innerHTML = `<p>${escapeHtml(texts.interrupted)}</p><button type="button" data-action="retry-question">${icon('retry', 15)}${escapeHtml(texts.retry)}</button>`;
+      elements.push(notice);
+    }
     thread.replaceChildren(...elements);
     elements.forEach((element) => element.mountVisuals?.());
   }
@@ -1193,6 +1235,7 @@ export function createChat(root, settings = {}) {
       shownArtifacts.set(chat.conversation.id, chosen?.gone || { id: artifact.id, version: artifact === versions.at(-1) ? null : artifact.version });
     }
     root.toggleAttribute('data-alone', Boolean(page && !page.conversation));
+    $('.bic-chat-back-label').textContent = page ? texts.backPage : texts.back;
     $('[data-action="open-panel"]').hidden = root.dataset.panel === 'open';
     markCards();
     tabTitle();
@@ -1228,6 +1271,7 @@ export function createChat(root, settings = {}) {
 
   function enterPage(next) {
     const before = Boolean(page);
+    if (!before) { behind = root.dataset.panel; }
     page = next;
     root.dataset.wide = 'true';
     root.dataset.panel = 'open';
@@ -1238,11 +1282,13 @@ export function createChat(root, settings = {}) {
     renderPanel();
     if (!before) { settings.onWide?.(true); }
   }
+  let behind = 'closed';   // the panel of the conversation behind the artifact alone
 
   function leavePage() {
     if (!page) { return; }
     page = null;
     root.dataset.wide = 'false';
+    root.dataset.panel = behind;
     root.removeAttribute('data-alone');
     settings.onWide?.(false);
   }
@@ -1255,6 +1301,14 @@ export function createChat(root, settings = {}) {
     const conversation = shown && chat.conversation.messages.length ? { id: chat.conversation.id, title: chat.conversation.title } : null;
     enterPage({ id: artifact.id, artifact, versions, latest: versions.at(-1)?.version ?? artifact.version, conversation });
     sync('push');
+  }
+
+  // The queries of the dashboard shown (in the panel, or alone) asked again, with the `body` of now: its selection, its
+  // values of view and the address stay. The visuals of the thread are frozen: the figures the model read
+  function refresh() {
+    rendering = true;
+    try { panel.refresh(); }
+    finally { rendering = false; }
   }
 
   // Show the conversation of the artifact alone, its panel on that artifact
@@ -1277,8 +1331,13 @@ export function createChat(root, settings = {}) {
     show(conversation, { panel: true });
   }
 
-  // Close the artifact alone: its conversation, the panel closed, or the conversation that was on screen, or a new one
+  // Close the artifact alone: back to what opened it, as Back (a page of the host, a conversation, its panel). Opened
+  // by its address: its conversation, the panel closed, or the conversation that was on screen, or a new one
   async function closePage() {
+    if (routing && view.history.state?.back) {
+      view.history.back();
+      return;
+    }
     const target = page?.conversation;
     if (target) {
       try {
@@ -1366,16 +1425,28 @@ export function createChat(root, settings = {}) {
     input.focus();
   }
 
-  function setSidebar(shown, { focus = true } = {}) {
-    if (!sidebarOn) { return; }
-    root.dataset.sidebar = shown ? 'open' : 'closed';
-    for (const button of root.querySelectorAll('[data-action="toggle-sidebar"]')) {
-      button.setAttribute('aria-expanded', String(shown));
+  // `keep`: the choice of the person, kept for the next visit (never that of a narrow screen)
+  function setSidebar(open, { focus = true, keep = true } = {}) {
+    if (!barred) { return; }
+    const changed = sidebarOpen !== Boolean(open);
+    sidebarOpen = Boolean(open);
+    root.dataset.sidebar = sidebarOpen ? 'open' : 'closed';
+    const buttons = Array.from(root.ownerDocument.querySelectorAll('[data-bic-sidebar]')).filter(ownButton);
+    for (const button of buttons) {
+      button.setAttribute('aria-expanded', String(sidebarOpen));
+      button.hidden = sidebarOpen === (button.dataset.bicSidebar === 'show');
     }
+    if (keep && changed && !narrow()) {
+      try { storage?.setItem(sidebarKey, JSON.stringify({ contract: CONTRACT, open: sidebarOpen })); }
+      catch { /* full, or refused: not kept */ }
+    }
+    if (changed) { settings.onSidebar?.(sidebarOpen); }
     if (focus) {
-      (shown ? $('.bic-chat-sidebar .bic-chat-new') : $('.bic-chat-sidebar-open'))?.focus();
+      ((sidebarOpen && $('.bic-chat-sidebar .bic-chat-new')) || buttons.find((button) => button.getClientRects().length))?.focus();
     }
   }
+  // A button of this chat: in it, or in the page of its host (never in another chat)
+  const ownButton = (button) => [null, root].includes(button.closest('.bic-chat'));
 
   function setAsking(asking) {
     chat.asking = asking;
@@ -1383,8 +1454,19 @@ export function createChat(root, settings = {}) {
     form.querySelector('.bic-chat-stop').hidden = !asking;
   }
 
+  // The question left without an answer, asked again in its place
+  function retryQuestion() {
+    const { messages } = chat.conversation;
+    const question = messages.at(-1)?.role === 'user' ? messages.at(-1).text : '';
+    if (!question || chat.asking || settings.onSubmit?.(question) === false) { return; }
+    thread.children[messages.length - 1]?.remove();
+    messages.pop();
+    send(question);
+  }
+
   async function send(question) {
     const conversation = chat.conversation;
+    $('.bic-chat-interrupted')?.remove();
     const first = conversation.messages.length === 0;
     const pending = { role: 'assistant', pending: true };
     pending.live = liveAnswer(conversation);
@@ -1401,6 +1483,9 @@ export function createChat(root, settings = {}) {
     const shownMessages = [messageElement(conversation.messages.at(-2), conversation.messages.length - 2), messageElement(pending, conversation.messages.length - 1)];
     thread.append(...shownMessages);
     scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'instant' });   // then followed as the answer streams
+    if (saving) {
+      save(conversation, { quiet: true });   // the question survives a reload; a failure is told with the answer
+    }
     let message;
     let streamed = false;
     try {
@@ -1490,21 +1575,31 @@ export function createChat(root, settings = {}) {
   }
 
   // Saved as the page holds it (savedConversation), then onSave(conversation): true, or false when it could not be
-  // (a toast says why)
-  async function save(conversation = chat.conversation) {
-    if (!conversation.messages.length) { return false; }
+  // (a toast says why). One at a time for a conversation: the answer is never written over by its question. Until the
+  // answer names the conversation, its first question does
+  const saves = new Map();
+  function save(conversation = chat.conversation, { quiet = false } = {}) {
+    if (!conversation.messages.length) { return Promise.resolve(false); }
     const kept = savedConversation(conversation);
+    if (conversation.title === texts.title && conversation.messages[0].role === 'user') {
+      kept.title = String(conversation.messages[0].text).trim().slice(0, 60);
+    }
+    const saved = (saves.get(conversation.id) || Promise.resolve()).catch(() => {}).then(() => write(conversation, kept, quiet));
+    saves.set(conversation.id, saved);
+    return saved;
+  }
+  async function write(conversation, kept, quiet) {
     try {
       await store.save(conversation.id, kept);
     }
     catch (error) {
       if (!toBrowser(error)) {
-        toast(error.message || texts.notSaved);
+        if (!quiet) { toast(error.message || texts.notSaved); }
         return false;
       }
-      return save(conversation);
+      return write(conversation, kept, quiet);
     }
-    sidebar?.saved(conversation);
+    sidebar?.saved({ ...conversation, title: kept.title });
     settings.onSave?.(conversation);
     return true;
   }
@@ -1564,6 +1659,13 @@ export function createChat(root, settings = {}) {
     return { page: 'chat', id: conversation.id, artifact: artifact?.id || null, version: artifact?.version ?? null, view: artifact ? viewValues : {} };
   }
 
+  // What an entry of the history keeps, a reload included: the conversation of the artifact alone, and `back`, that the
+  // kit pushed it: the entry before it is an address of this page, where closing the artifact alone goes
+  function entryState(pushed, conversation = null) {
+    const back = pushed || view.history.state?.back === true;
+    return back || conversation ? { ...(conversation ? { conversation } : {}), ...(back ? { back } : {}) } : null;
+  }
+
   // The address of what is on screen, in the history: `mode` 'auto' (a new entry for another page, the same one for
   // the same page), 'push', 'replace' or false (nothing written)
   function sync(mode = 'auto') {
@@ -1577,7 +1679,7 @@ export function createChat(root, settings = {}) {
     const address = formatAddress(route, routing.base);
     const decided = mode === 'auto' ? historyMode(lastRoute, route, routing.base) : mode;
     if (address !== view.location.pathname + view.location.search && decided !== 'none') {
-      const state = page?.conversation ? { conversation: page.conversation } : null;
+      const state = entryState(decided === 'push', page?.conversation);
       try {
         view.history[decided === 'push' ? 'pushState' : 'replaceState'](state, '', address);
       }
@@ -1634,6 +1736,7 @@ export function createChat(root, settings = {}) {
     if (route.page === 'host') {
       const url = new URL(formatAddress(route, routing.base), view.location.origin);
       lastRoute = route;
+      leavePage();   // onWide(false), as any other way out of the artifact alone
       if (settings.onRoute?.(url) === true) {
         hosting = true;
         return;
@@ -1724,7 +1827,7 @@ export function createChat(root, settings = {}) {
     const address = target.pathname + target.search;
     if (address !== view.location.pathname + view.location.search) {
       try {
-        view.history[replace ? 'replaceState' : 'pushState'](null, '', address);
+        view.history[replace ? 'replaceState' : 'pushState'](entryState(!replace), '', address);
       }
       catch { /* the address is late */ }
     }
@@ -1806,7 +1909,7 @@ export function createChat(root, settings = {}) {
   }
   // Everything the kit keeps in this browser under storageKey: at sign-out
   function clearLocal() {
-    for (const key of [localKey, `${storageKey}-conversations`]) {
+    for (const key of [localKey, sidebarKey, `${storageKey}-conversations`]) {
       try { storage?.removeItem(key); }
       catch { /* nothing kept */ }
     }
@@ -2031,7 +2134,7 @@ export function createChat(root, settings = {}) {
 
   const actions = {
     'new-chat': newChat,
-    'toggle-sidebar': () => setSidebar(root.dataset.sidebar !== 'open'),
+    'retry-question': retryQuestion,
     'open-panel': () => setPanel(true),
     'close-panel': () => setPanel(false),
     expand: () => setWide(true),
@@ -2064,12 +2167,30 @@ export function createChat(root, settings = {}) {
   root.addEventListener('click', onClick);
   // A narrow screen: the sidebar over the thread, Escape closes it; wide again, it is back
   const onKey = (event) => {
-    if (event.key === 'Escape' && sidebarOn && narrow() && root.dataset.sidebar === 'open' && !event.defaultPrevented && !root.querySelector('dialog[open]')) {
+    if (event.key === 'Escape' && narrow() && sidebarOpen && !event.defaultPrevented && !root.querySelector('dialog[open]')) {
       setSidebar(false);
     }
   };
-  const onNarrow = () => setSidebar(!narrow(), { focus: false });
-  if (sidebarOn) {
+  const onNarrow = () => setSidebar(!narrow() && keptSidebar(), { focus: false, keep: false });
+  // Its buttons, in the pages of the host too, and Ctrl+B (Cmd+B on a Mac, where Ctrl+B moves in a text). The focus
+  // stays where it is with the keys, unless what holds it is hidden
+  const ownerDocument = root.ownerDocument;
+  const onSidebarClick = (event) => {
+    const button = event.target.closest?.('[data-bic-sidebar]');
+    if (button && ownButton(button)) { setSidebar(button.dataset.bicSidebar === 'show'); }
+  };
+  const onShortcut = (event) => {
+    if (event.key?.toLowerCase() !== 'b' || !(mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey
+      || event.defaultPrevented || event.target.isContentEditable) { return; }
+    event.preventDefault();
+    if (event.repeat) { return; }
+    setSidebar(!sidebarOpen, { focus: false });
+    const held = ownerDocument.activeElement;
+    if (held && held !== ownerDocument.body && !held.getClientRects().length) { setSidebar(sidebarOpen); }
+  };
+  if (barred) {
+    ownerDocument.addEventListener('click', onSidebarClick);
+    ownerDocument.addEventListener('keydown', onShortcut);
     root.addEventListener('keydown', onKey);
     narrowQuery.addEventListener?.('change', onNarrow);
   }
@@ -2108,7 +2229,9 @@ export function createChat(root, settings = {}) {
   Object.assign(chat, {
     open,
     newChat,
-    setSidebar,
+    setSidebar: (open, { focus } = {}) => setSidebar(open, { focus }),
+    sidebarButtonHtml,
+    refresh,
     send,
     toast,
     copy,
@@ -2117,7 +2240,7 @@ export function createChat(root, settings = {}) {
     render: () => { renderThread(); renderPanel(); },
     renderPanel,
     openConversation,
-    save,
+    save: (conversation) => save(conversation),
     showArtifact,
     navigate,
     clearLocal,
@@ -2131,6 +2254,8 @@ export function createChat(root, settings = {}) {
     destroy() {
       root.removeEventListener('click', onClick);
       root.removeEventListener('keydown', onKey);
+      ownerDocument.removeEventListener('click', onSidebarClick);
+      ownerDocument.removeEventListener('keydown', onShortcut);
       narrowQuery.removeEventListener?.('change', onNarrow);
       if (routing) {
         view.removeEventListener('popstate', onPop);
@@ -2141,6 +2266,7 @@ export function createChat(root, settings = {}) {
     },
   });
   // The store of the conversations in use: client.conversations, or the browser when the server keeps none
+  Object.defineProperty(chat, 'sidebarOpen', { get: () => sidebarOpen, enumerable: true });
   Object.defineProperty(chat, 'conversations', { get: () => store, enumerable: true });
   // What the address names, once shown (`ready`); without `history`, the conversation given (onOpen after createChat
   // returned), else an empty one, never told

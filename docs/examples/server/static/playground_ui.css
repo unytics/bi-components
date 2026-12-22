@@ -122,8 +122,6 @@
 
 /* ---------------------------------------------------------------- the chat kit, with the playground's own header */
 .pg-chat { flex: 1 1 0; min-width: 0; }
-.pg-open-nav { display: none; }
-.pg[data-nav="closed"] .pg-open-nav { display: grid; }
 .pg-badge { flex: none; font-style: normal; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; font-weight: 400; color: var(--muted); letter-spacing: .01em; }
 
 /* ---------------------------------------------------------------- dialog */

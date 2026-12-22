@@ -728,7 +728,7 @@ class ApiTest(unittest.TestCase):
             self.assertIn(f'const base = "{base}/";', page.text)
             # The same page at each address of the kit and of the pages of the playground
             for address in ("new", "chat/sales-overview", "artifact/a1b2", "artifacts?tab=email", "skills", "skills/churn"):
-                self.assertEqual(client.get(f"{base}/{address}").text, page.text, address)
+                self.assertEqual(client.get(f"{base}/{address}", headers={"accept": "text/html"}).text, page.text, address)
             # The kit gives each conversation and artifact its address under the path of the playground
             self.assertEqual(client.get(f"{base}/api/settings").json()["history"], {"base": f"{base}/"})
             self.assertEqual(page.headers["cache-control"], "no-cache")  # the page itself is always checked

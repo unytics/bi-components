@@ -114,7 +114,7 @@ function skeleton(data) {
 <aside class="pg-nav">
   <div class="pg-nav-top">
     <a class="pg-brand" href="${escapeHtml(links.docs)}" target="_blank" rel="noopener"><img src="${escapeHtml(data.logo)}" alt=""><span>BI Components</span></a>
-    <button class="pg-icon-btn" data-action="toggle-nav" title="Close sidebar" aria-label="Close sidebar">${icon("sidebar", 18)}</button>
+    <span data-sidebar-button="hide"></span>
   </div>
   <button class="pg-nav-item pg-new" data-action="new-chat"><span class="pg-plus">${icon("plus", 14, 2.25)}</span>New chat</button>
   <button class="pg-nav-item" data-action="artifacts" data-slot="artifacts-item" aria-current="false">${icon("artifacts")}Artifacts</button>
@@ -136,7 +136,7 @@ function skeleton(data) {
 <div class="pg-chat"></div>
 <main class="pg-library" data-slot="library" aria-labelledby="pg-library-title" hidden>
   <header class="pg-library-head">
-    <button class="pg-icon-btn pg-open-nav" data-action="toggle-nav" title="Open sidebar" aria-label="Open sidebar">${icon("sidebar", 18)}</button>
+    <span data-sidebar-button="show"></span>
     <h1 id="pg-library-title" tabindex="-1">Artifacts</h1>
   </header>
   <div class="pg-library-body">
@@ -149,7 +149,7 @@ function skeleton(data) {
 </main>
 <main class="pg-library pg-skills" data-slot="skills" aria-labelledby="pg-skills-title" hidden>
   <header class="pg-library-head">
-    <button class="pg-icon-btn pg-open-nav" data-action="toggle-nav" title="Open sidebar" aria-label="Open sidebar">${icon("sidebar", 18)}</button>
+    <span data-sidebar-button="show"></span>
     <h1 id="pg-skills-title" tabindex="-1">Skills</h1>
     <button type="button" class="pg-secondary pg-head-action" data-action="new-skill">${icon("plus", 16, 2)}New skill</button>
   </header>
@@ -242,7 +242,6 @@ function create(root, data, { api, request, client, settings, auth }) {
     Object.assign(conversation, { live: true, untitled: !conversation.messages.length, source: conversation.source ?? null });
     conversations.unshift(conversation);
   }
-  root.dataset.nav = narrow() ? "closed" : "open";
 
   // Cube, asked by this page: one engine per token (it reads Cube's data model once), so a query asked for a viewer
   // goes with that viewer's token even when another one is chosen meanwhile
@@ -311,6 +310,7 @@ function create(root, data, { api, request, client, settings, auth }) {
     // aborts it
     ask: (question, { onEvent, signal } = {}) => {
       const conversation = chat.conversation;
+      keep(conversation);   // the question survives a reload, with Retry
       return client.ask(question, { onEvent, signal, body: { engine: ui.engine, profile: ui.profile, title: Boolean(conversation.untitled) } })
         .then((answer) => {
           if (conversation.untitled && answer.title) { conversation.title = answer.title; conversation.untitled = false; }
@@ -384,13 +384,12 @@ function create(root, data, { api, request, client, settings, auth }) {
       const badge = root.querySelector(".pg-badge");
       if (badge) { badge.hidden = Boolean(conversation.live || conversation.saved); }
     },
-    // The dashboard alone: the conversation and the sidebar step aside, and come back as they were
-    onWide(wide) {
-      if (wide) { root.navBeforeWide = root.dataset.nav; root.dataset.nav = "closed"; }
-      else { root.dataset.nav = root.navBeforeWide || "open"; }
-    },
+    // The sidebar is the playground's, open or not by the kit: the same in every view, its button and Ctrl+B included
+    onSidebar: showNav,
   });
-  chat.header.insertAdjacentHTML("afterbegin", `<button class="pg-icon-btn pg-open-nav" data-action="toggle-nav" title="Open sidebar" aria-label="Open sidebar">${icon("sidebar", 18)}</button>`);
+  function showNav(open) { root.dataset.nav = open ? "open" : "closed"; }
+  showNav(chat.sidebarOpen);
+  for (const place of root.querySelectorAll("[data-sidebar-button]")) { place.outerHTML = chat.sidebarButtonHtml(place.dataset.sidebarButton); }
   chat.title.insertAdjacentHTML("beforeend", '<i class="pg-badge" title="No model is running: this conversation was recorded">Recorded</i>');
 
   // A dialog of this page (Schedule): `body` its HTML, `setup(dialog, close)` its behaviour. Resolves with what
@@ -633,15 +632,18 @@ function create(root, data, { api, request, client, settings, auth }) {
     `<button type="button" data-pg="schedule" title="Schedule or send this dashboard (needs an account)" aria-label="Schedule">${icon("clock")}<span class="bic-long">Schedule</span></button>`);
   chat.panel.actions.querySelector('[data-pg="schedule"]').addEventListener("click", () => scheduleArtifact());
 
-  // The account: signed in on demand (playground_account.js). Their conversations are kept on the server after each
-  // answer, and listed with the recorded ones
+  // The account: signed in on demand (playground_account.js). Their conversations are kept on the server at each
+  // question and after its answer, and listed with the recorded ones
   // What the playground keeps with a conversation of theirs, beside what the kit keeps: the engine it was written
   // with and the example it went on from (« from Sales overview »), its `metadata`, listed and given back with it
+  let keeping = Promise.resolve();   // one at a time: an answer is never written over by its question
   function keep(conversation) {
     if (!account.state.user || !conversation.live) { return; }
     if (!conversation.mine) { conversation.mine = true; renderNav(); }   // kept on the server, under the id it was given
     conversation.metadata = { engine: ui.engine, source: conversation.source || null };
-    client.conversations.save(conversation.id, savedConversation(conversation)).catch((error) => chat.toast(error.message));
+    const kept = savedConversation(conversation);
+    if (conversation.untitled && !conversation.source) { kept.title = conversation.messages.findLast((message) => message.role === "user").text.slice(0, 60); }
+    keeping = keeping.then(() => client.conversations.save(conversation.id, kept)).catch((error) => chat.toast(error.message));
   }
   let listed = false;
   async function accountChanged(state, pending) {
@@ -999,7 +1001,7 @@ function create(root, data, { api, request, client, settings, auth }) {
     root.dataset.view = "library";
     slot("library").hidden = false;
     slot("artifacts-item").setAttribute("aria-current", "page");
-    if (narrow()) { root.dataset.nav = "closed"; }
+    if (narrow()) { chat.setSidebar(false, { focus: false }); }
     if (!account.state.user) { mineCards = null; }
     renderLibrary();
     renderNav();
@@ -1125,7 +1127,7 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     root.dataset.view = "library";
     slot("skills").hidden = false;
     slot("skills-item").setAttribute("aria-current", "page");
-    if (narrow()) { root.dataset.nav = "closed"; }
+    if (narrow()) { chat.setSidebar(false, { focus: false }); }
     showSkill(skill, { focus });
     renderNav();
     loadSkills({ fresh });
@@ -1374,11 +1376,10 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     "close-modal": (target, event) => {
       if (target !== slot("modal") && target !== slot("how") || event.target === target) { closeModals(); }  // not a click inside the dialog
     },
-    "toggle-nav": () => { root.dataset.nav = root.dataset.nav === "open" ? "closed" : "open"; },
     "toggle-menu": () => setMenu(slot("menu").hidden),
     "row-menu": (target) => (rowMenuFor === target.dataset.id ? closeRowMenu(true) : openRowMenu(target)),
     conversation(target) {
-      if (narrow()) { root.dataset.nav = "closed"; }
+      if (narrow()) { chat.setSidebar(false, { focus: false }); }
       openConversation(conversations.find((conversation) => conversation.id === target.dataset.id));
     },
     profile(target) {
@@ -1400,9 +1401,9 @@ I will draft it (a short name, a description of when to use it, the steps), try 
     if (rowMenuFor && !event.target.closest('.pg-row-menu, [data-action="row-menu"]')) { closeRowMenu(false); }
     const inMenu = target && slot("menu").contains(target);
     if (!event.target.closest(".pg-account") || inMenu && target.dataset.action !== "theme") { setMenu(false, { restore: Boolean(inMenu) }); }
-    if (narrow() && root.dataset.nav === "open" && !event.target.closest(".pg-nav, [data-action='toggle-nav']")) { root.dataset.nav = "closed"; }
+    if (narrow() && chat.sidebarOpen && !event.target.closest(".pg-nav, [data-bic-sidebar]")) { chat.setSidebar(false, { focus: false }); }
     // The actions of the chat (its composer, its panel, its cards) are the kit's
-    const own = target && (!chat.root.contains(target) || target.dataset.action === "toggle-nav");
+    const own = target && !chat.root.contains(target);
     if (own && !target.disabled && actions[target.dataset.action]) { actions[target.dataset.action](target, event); }
   };
   let howReturn = null;
@@ -1457,7 +1458,8 @@ I will draft it (a short name, a description of when to use it, the steps), try 
       const full = await client.conversations.open(id);
       const conversation = held || { id, live: true, mine: true, messages: [], history: [] };
       Object.assign(conversation, { title: full.title, messages: full.messages, history: full.history, metadata: full.metadata,
-                                    engine: full.metadata.engine, source: full.metadata.source || conversation.source || null, stub: false });
+                                    engine: full.metadata.engine, source: full.metadata.source || conversation.source || null, stub: false,
+                                    untitled: full.messages.length === 1 });   // its first question had no answer: no title yet
       if (!held) { conversations.unshift(conversation); renderNav(); }
       return conversation;
     }

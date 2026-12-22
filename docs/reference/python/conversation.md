@@ -272,12 +272,12 @@ Each route is a contract: a page of yours, or a route of yours in place of one o
 
 | Route | Body | Answer |
 |---|---|---|
-| `GET /`, `GET new`, `GET chat/{id}`, `GET artifact/{id}` | | The page, the same at each: the kit reads its address. Every address in it starts at the path of the app (Starlette's `root_path`: mounted at `/chat`, or behind a proxy with `uvicorn --root-path /chat`), never at the address of the page. |
+| `GET /`, `GET new`, `GET chat/{id}`, `GET artifact/{id}` | | The page (yours with `page=`), the same at each and at any other address a browser opens (`Accept: text/html`), `api/`, `static/` and `bundle/` excepted: the kit reads its address. Every address in it starts at the path of the app (Starlette's `root_path`: mounted at `/chat`, or behind a proxy with `uvicorn --root-path /chat`), never at the address of the page. |
 | `GET api/settings` | | `{contract, title, models, note, history, visual, dashboard}`: what the page of the kit gives `createChat` (`history`: `{base}`, the path of the app with its trailing slash, `"/"` at the root; `visual` and `dashboard` only with a bundle: `{components, bundle}`, its address from `base` and its manifest). `createClient().settings()` reads it. |
 | `POST api/queries` | `{queries, artifact}`, as the panel sends them (`artifact`: `{id, version}` of the dashboard it shows, optional) | The answers of the engine, [`answer`](engines.md#answer), read with the `rights` of the caller; 422 with what is wrong. |
 | `GET api/conversations?limit=50&cursor=` | | `{conversations: [ConversationSummary], next_cursor}`, the most recent first, as the store pages them (`limit` 1 to 200); each summary has the `metadata` of the host |
 | `GET api/conversations/{id}` | | `{contract, id, title, messages, history, model, metadata, created_at, updated_at}` |
-| `PUT api/conversations/{id}` | `{contract, title, messages, history, model, metadata}`, as the page holds it, after each answer (`metadata` optional, `{}` by default) | `{id, title, updated_at}`: the same id replaces it, its artifacts linked from their parts |
+| `PUT api/conversations/{id}` | `{contract, title, messages, history, model, metadata}`, as the page holds it, at each question and after its answer (`metadata` optional, `{}` by default) | `{id, title, updated_at}`: the same id replaces it, its artifacts linked from their parts |
 | `PATCH api/conversations/{id}` | `{title}`, `{metadata}` or both | `{id, title, updated_at}` |
 | `DELETE api/conversations/{id}` | | `{deleted: true}` |
 | `GET api/artifacts?limit=&cursor=` | | `{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}`: each with its `outline` and `outputs`, and the conversation of the caller that holds it |
@@ -295,14 +295,10 @@ Each route is a contract: a page of yours, or a route of yours in place of one o
 
 A caller without the store: 404, which says so (the page then hides the artifacts or the skills, and keeps the conversations in the browser). An id that is not one (1 to 128 lowercase letters, digits, `.`, `-` and `_`, never `/`), a version that is not a number, a body that is not what the table says, or a saved conversation of another `contract`: 400 with what to send or do. `Forbidden` of the store: 403; no such object: 404; a conversation over 2 MB: 413.
 
-**A shell of your own.** Declare your page on `/`, `new`, `chat/{id}` and `artifact/{id}` (and your own pages beside them, which the kit gives you with `onRoute`) before mounting the app of the kit, and keep every other route, `bundle/` included; replace `api/ask` the same way, keeping its contract. The page reads `api/settings` with [`createClient`](../generative-ai.md#createclient) and gives them to `createChat` (`history` with them). Write the addresses of your page from the path of the app, never relative to the page: `chat/{id}` would read `static/` under `chat/`.
+**A shell of your own.** `page=` is your page, its HTML or `page(request)` (which returns the HTML or a Starlette `Response`), served wherever the kit serves its own, your pages (`onRoute`) included. Every other route stays; to replace `api/ask`, declare yours before mounting the app, keeping its contract. The page reads `api/settings` with [`createClient`](../generative-ai.md#createclient) and gives them to `createChat` (`history` with them). Write the addresses of your page from the path of the app, never relative to the page: `chat/{id}` would read `static/` under `chat/`.
 
 ```python
-from starlette.applications import Starlette
-from starlette.routing import Mount, Route
-
-pages = [Route(path, my_page) for path in ("/", "/new", "/chat/{id}", "/artifact/{id}", "/library")]
-app = Starlette(routes=[*pages, Mount("/", create_chat_app(engine, ask, caller=caller_of))])
+app = create_chat_app(engine, ask, caller=caller_of, page=Path("shell.html").read_text())
 ```
 
 [`python -m bi_components chat`](../cli.md#python-chat) serves the kit on your data, with Starlette: `pip install "bi-components[chat]"` (FastMCP, DuckDB, PyYAML). A starting point, to copy and adapt ([`chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py)).

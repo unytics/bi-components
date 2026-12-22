@@ -267,30 +267,23 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
         # metadata), api/artifacts (their dashboards, and the one the panel opens), api/skills (the Skills view, the
         # deletion of one of theirs), api/model-input (« How it works »: what the model of the playground receives,
         # the kit's server built with the same tools and instructions as agent.py's), and the library under static/.
-        # The kit's page and its api/ask are replaced by the playground's (sign-in, quotas, the engine of the page)
+        # The kit's page (page=) and its api/ask are replaced by the playground's (sign-in, quotas, the engine of the page)
         agent_model = playground.agent.model
+
+        def page_response(request: Request) -> HTMLResponse:
+            # The page of the playground, wherever the kit serves its page: the addresses of the kit (history: {base})
+            # and any other a browser opens under it, its own pages included (Artifacts, Skills: onRoute). Every
+            # address in it starts at the path of the kit, never at its own address, which changes with what is shown
+            at = f"{request.scope.get('root_path', '').rstrip('/')}/"
+            return HTMLResponse(playground.page_html(at), headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"})
+
         kit = create_chat_app(PageEngine(playground.engines), {playground.agent.name or "Model": agent_model} if agent_model is not None else None,
-                              caller=playground.caller, title="BI Components playground", **playground.agent.server_options())
+                              caller=playground.caller, title="BI Components playground", page=page_response, **playground.agent.server_options())
 
         def cached_file(content: str, media_type: str, version: str | None) -> Response:
             """Kept for good when asked by its fingerprint; checked again at each visit otherwise."""
             current = hashlib.sha256(content.encode()).hexdigest()[:16]
             return Response(content, media_type=media_type, headers={"Cache-Control": IMMUTABLE if version == current else "no-cache", "ETag": f'"{current}"'})
-
-        def page_response(request: Request) -> HTMLResponse:
-            # Every address of the page starts at the path of the playground (behind a proxy that strips a prefix:
-            # root_path), never at its own address, which changes with the conversation and the artifact shown
-            at = f"{request.scope.get('root_path', '').rstrip('/')}{base}/"
-            return HTMLResponse(playground.page_html(at), headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"})
-
-        @router.get("/", response_class=HTMLResponse)
-        def page(request: Request) -> Response:
-            return page_response(request)
-
-        # The page at each of its addresses: those of the chat kit (a new conversation, a conversation, an artifact,
-        # history: {base}), and its own pages (Artifacts, Skills), which the kit gives it (onRoute)
-        for path in ("/new", "/chat/{conversation}", "/artifact/{artifact}", "/artifacts", "/skills", "/skills/{skill}"):
-            router.add_api_route(path, page_response, methods=["GET"], response_class=HTMLResponse, include_in_schema=False)
 
         @router.get("/playground.js")
         def interface_js(v: str | None = None) -> Response:

@@ -61,6 +61,7 @@ from __future__ import annotations
 import contextvars
 import html
 import importlib
+import inspect
 import json
 import re
 import tempfile
@@ -211,7 +212,8 @@ def create_chat_server(engine: Any, *, caller: Callable[[Any], Caller], artifact
 
 def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[..., Any]] | None, *, caller: Callable[[Request], Caller],
                     tools: Iterable[str | HostTool] | None = None, instructions: str = "", title: str = "BI Components chat",
-                    max_steps: int = 12, bundle: str | Path | None = None, **server_options: Any) -> Starlette:
+                    max_steps: int = 12, bundle: str | Path | None = None, page: str | Callable[[Request], Any] | None = None,
+                    **server_options: Any) -> Starlette:
     """The app of the kit on `engine` (an `Engine`: one of this package, or yours with `query(spec, *, rights)` and `capabilities()`).
 
     - `model`: `ask(*, system, messages, tools)` (see `bi_components.agent`), whose name the page shows; or
@@ -239,12 +241,19 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
       manifest beside it (`bi-components-acme.manifest.json`). The app serves it and the files it loads from its
       folder (bundle/), the visuals of the thread and the dashboards of the panel load it in place of
       bi-components.js, and the server reads its manifest (`components`: not given too);
+    - `page`: the page of your own shell in place of the kit's, served wherever the kit serves its own (`/`, `new`,
+      `chat/{id}`, `artifact/{id}`, and any other address a browser opens under the app, your own pages included:
+      `onRoute` of `createChat`): its HTML, or `page(request)` (async or not), which returns the HTML or a Starlette
+      `Response`. Write its addresses from the path of the app (`request.scope["root_path"]`), never relative;
     - `server_options` go to `create_chat_server` (limits, results...)."""
     _refuse_gone(server_options)
     if "name" in server_options:
         raise TypeError('name= is gone: give model={"Name": ask}, whose name the page shows (several for a choice)')
     if not callable(caller):
         raise TypeError("caller is a function: caller(request) gives the Caller of a request (Caller(rights=None): every row)")
+    if page is not None and not callable(page) and not (isinstance(page, str) and "<" in page):
+        raise TypeError("page is the HTML of your page (a text), or a function: page(request) returns the HTML or a Response "
+                        f"(a file: page=Path(...).read_text()), not {page!r:.80}")
     models = _models(model)
     served = _bundle(bundle, server_options) if bundle is not None else None
     if served is not None:
@@ -272,8 +281,23 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
     server = create_chat_server(engine, caller=tool_caller, tools=tools, instructions=instructions, **server_options)
     agents = {name: Agent(ask, server, max_steps=max_steps) for name, ask in models.items()}
     names = list(models)
-    async def index(request: Request) -> HTMLResponse:
-        return HTMLResponse(_page_html(title, _base_of(request)), headers={"Cache-Control": "no-cache"})
+    async def index(request: Request) -> Response:
+        content: Any = _page_html(title, _base_of(request)) if page is None else page
+        if callable(content):
+            content = await content(request) if inspect.iscoroutinefunction(content) else await run_in_threadpool(content, request)
+        if isinstance(content, Response):
+            return content
+        if not isinstance(content, str):
+            raise TypeError(f"page(request) returns the HTML of the page or a Response, not {type(content).__name__}")
+        return HTMLResponse(content, headers={"Cache-Control": "no-cache"})
+
+    async def other(request: Request) -> Response:
+        """Any other address a browser opens (`Accept: text/html`): the page, which shows a page of the host
+        (`onRoute`) or a new conversation. An unknown address of the API or of a file stays not found."""
+        path = request.path_params["path"]
+        if path.split("/", 1)[0] in ("api", "static", "bundle") or "text/html" not in request.headers.get("accept", ""):
+            return JSONResponse({"detail": "Not Found"}, status_code=404)
+        return await index(request)
 
     async def settings_endpoint(request: Request) -> JSONResponse:
         return JSONResponse(_settings(title, names, served, _base_of(request)), headers={"Cache-Control": "no-cache"})
@@ -484,6 +508,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         Route("/api/model-input", model_input_endpoint),
         Mount("/static", Library(directory=static_dir()), name="static"),
         *([Route("/bundle/{file}", bundle_file)] if served is not None else []),
+        Route("/{path:path}", other),
     ])
     app.state.mcp = server
     return app

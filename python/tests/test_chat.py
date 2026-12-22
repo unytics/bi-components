@@ -154,7 +154,14 @@ class ChatAppTest(unittest.TestCase):
         # The same page at each address of the kit: a new conversation, a conversation, an artifact
         for address in ("/new", "/chat/c-1", "/artifact/a-1"):
             self.assertEqual(call(self.app(None), "GET", address)[2].decode(), page)
-        self.assertEqual(call(self.app(None), "GET", "/chat/c-1/more")[0], 404)
+        # Any other address a browser opens is the page too; an unknown one of the API or of a file is not found
+        browser = [(b"accept", b"text/html,*/*;q=0.8")]
+        for address in ("/library", "/chat/c-1/more", "/any/where"):
+            self.assertEqual(call(self.app(None), "GET", address, headers=browser)[2].decode(), page, address)
+            self.assertEqual(call(self.app(None), "GET", address)[0], 404, address)
+        for address in ("/api/nothing", "/api", "/static/nothing.js", "/bundle/nothing.js"):
+            self.assertEqual(call(self.app(None), "GET", address, headers=browser)[0], 404, address)
+        self.assertEqual(call(self.app(None), "POST", "/library", {}, headers=browser)[0], 405)
         status, headers, body = call(self.app(None), "GET", "/api/settings")
         self.assertEqual((status, headers["cache-control"]), (200, "no-cache"))
         self.assertEqual(json.loads(body), {"contract": 2, "title": "BI Components chat", "models": [], "history": {"base": "/"},
@@ -359,6 +366,22 @@ class ChatAppTest(unittest.TestCase):
         for wrong in ("0", "x", "-1"):
             self.assertEqual(call(host, "GET", f"/api/artifacts/{first.id}?version={wrong}")[0], 400)
         self.assertEqual(call(host, "GET", f"/api/artifacts/{first.id}?version=9")[0], 404)
+
+    def test_page_serves_the_page_of_the_host_wherever_the_kit_serves_its_own(self):
+        from starlette.responses import PlainTextResponse
+
+        browser = [(b"accept", b"text/html")]
+        async def later(request):
+            return f"<p>{request.url.path}</p>"
+        for page, expected in (("<p>Mine</p>", lambda path: "<p>Mine</p>"), (lambda request: f"<p>{request.url.path}</p>", lambda path: f"<p>{path}</p>"),
+                               (later, lambda path: f"<p>{path}</p>"), (lambda request: PlainTextResponse("Sign in", 401), lambda path: "Sign in")):
+            app = create_chat_app(self.engine, None, caller=lambda request: Caller(), page=page)
+            for path in ("/", "/new", "/chat/c-1", "/artifact/a-1", "/library"):
+                self.assertEqual(call(app, "GET", path, headers=browser)[2].decode(), expected(path))
+            self.assertEqual(call(app, "GET", "/api/settings")[0], 200)
+        for wrong in (Path("page.html"), "page.html", 3):
+            with self.assertRaisesRegex(TypeError, "page is the HTML of your page"):
+                create_chat_app(self.engine, None, caller=lambda request: Caller(), page=wrong)
 
     def test_mounted_under_a_path_every_address_starts_there(self):
         from starlette.applications import Starlette
