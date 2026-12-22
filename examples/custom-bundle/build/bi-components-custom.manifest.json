@@ -1,6 +1,6 @@
 {
   "contract": 2,
-  "library_version": "1.43.0",
+  "library_version": "1.44.0",
   "builtins": [
     "score-card",
     "data-table",

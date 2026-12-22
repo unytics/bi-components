@@ -2547,7 +2547,7 @@ Your app owns the dashboard: you write it in JSX, in your repository, and the br
 
 ## Run it locally
 
-From a clone of the repository (the app takes BI Components from it, `"bi-components": "file:../../.."`; in your app, `"bi-components": "1.43.0"`):
+From a clone of the repository (the app takes BI Components from it, `"bi-components": "file:../../.."`; in your app, `"bi-components": "1.44.0"`):
 
 ```bash
 npm ci && npm run build                     # at the root: dist/
@@ -2645,7 +2645,7 @@ Your app owns the dashboard: you write it in a `.vue` file, in your repository, 
 
 ## Run it locally
 
-From a clone of the repository (the app takes BI Components from it, `"bi-components": "file:../../.."`; in your app, `"bi-components": "1.43.0"`):
+From a clone of the repository (the app takes BI Components from it, `"bi-components": "file:../../.."`; in your app, `"bi-components": "1.44.0"`):
 
 ```bash
 npm ci && npm run build                     # at the root: dist/
@@ -2743,7 +2743,7 @@ Your app owns the dashboard and the browser answers its queries. Svelte needs no
 
 ## Run it locally
 
-From a clone of the repository (the app takes BI Components from it, `"bi-components": "file:../../.."`; in your app, `"bi-components": "1.43.0"`):
+From a clone of the repository (the app takes BI Components from it, `"bi-components": "file:../../.."`; in your app, `"bi-components": "1.44.0"`):
 
 ```bash
 npm ci && npm run build                      # at the root: dist/
@@ -2838,7 +2838,7 @@ Charts in your documentation, from the same file of measures as the definitions 
 
 ## Run it locally
 
-From a clone of the repository (the site takes BI Components from it, `"bi-components": "file:../../.."`; in your site, `"bi-components": "1.43.0"`):
+From a clone of the repository (the site takes BI Components from it, `"bi-components": "file:../../.."`; in your site, `"bi-components": "1.44.0"`):
 
 ```bash
 npm ci && npm run build                          # at the root: dist/
@@ -3405,7 +3405,7 @@ Reopened tomorrow, the chart shows the figures the model read. It asks for nothi
 Ask "Make it a dashboard I can explore, as an artifact." Claude writes a page of its own: the tags on named measures, and one script line at the version of the server's package.
 
 ``` html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.43.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.44.0/dist/bi-components.js" defer></script>
 <period-filter default="this_month"></period-filter>
 <value-filter dimension="country"></value-filter>
 <bi-row>
@@ -4931,8 +4931,8 @@ Write it as a `<script type="module">`: it runs after `bi-components.js`, loaded
 - **In a page of your own, load it yourself**, before `bi-components.js`. `window.echarts` is then there when your scripts run, and the components use it:
 
     ``` html
-    <script src="https://cdn.jsdelivr.net/npm/bi-components@1.43.0/dist/echarts.js" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/bi-components@1.43.0/dist/bi-components.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/bi-components@1.44.0/dist/echarts.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/bi-components@1.44.0/dist/bi-components.js" defer></script>
     ```
 
 - **In a sandboxed frame, nothing to do.** The Host sees `echarts` in the dashboard and puts `echarts.js` before `bi-components.js`: `window.echarts` is there when the scripts of the dashboard run. This is what a model writes.
@@ -5128,7 +5128,7 @@ An `element` of one measure and no `by` is a key figure: `data` also has `text` 
 ### Try it
 
 ``` html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.43.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.44.0/dist/bi-components.js" defer></script>
 <script type="module">
   import defineAcme from './acme-components.mjs';
   (window.BIComponentsReady ||= []).push(defineAcme);
@@ -5844,7 +5844,7 @@ The steps an app team follows, from nothing to a dashboard on the shared engine.
 1. **Install, at the version you publish.**
 
     ``` bash
-    npm install --save-exact bi-components@1.43.0
+    npm install --save-exact bi-components@1.44.0
     ```
 
 2. **Load the theme** your team publishes, in `index.html` or the root layout: `<link rel="stylesheet" href="https://design.example.com/bi-components-theme.css">`. A sandboxed dashboard gets it with the `resources` option of the Host.
@@ -5892,7 +5892,7 @@ Copy [`theme.css`](https://github.com/unytics/bi-components/blob/main/src/theme.
 
 ## Versions and checks
 
-Each app pins its version of BI Components; the engine follows the version of the contract, so apps on different versions talk to the same engine and move when they are ready. Publish the version you support in the README of the engine, "BI Components 1.43.0, contract 2": a new app starts there. For each new version, your team follows [Upgrading](../reference/install.md#upgrading): the changelog, the validator on the dashboards apps saved, the conformance suite against the engine.
+Each app pins its version of BI Components; the engine follows the version of the contract, so apps on different versions talk to the same engine and move when they are ready. Publish the version you support in the README of the engine, "BI Components 1.44.0, contract 2": a new app starts there. For each new version, your team follows [Upgrading](../reference/install.md#upgrading): the changelog, the validator on the dashboards apps saved, the conformance suite against the engine.
 
 The checks, and who runs them: your team runs [`test-engine`](../reference/cli.md#test-engine) in the CI of the engine; each app runs [`validate`](../reference/cli.md#validate) in its CI, and a Host before it shows a generated dashboard; every app sends its [events](../reference/evals.md#observability) to one place, with its name. The queries the engine refused, by app, are where to start each week.
 
@@ -8920,7 +8920,7 @@ Where the file comes from:
 | Where | `layout.css` |
 |---|---|
 | A page that loads `bi-components.js` with a classic `<script>` (served, opened from disk, a Claude artifact) | Added from the folder of that script, with the font Inter (`inter.woff2`), unless the page links a `layout.css` itself. `<script src=".../bi-components.js" data-layout="false">` leaves both out. A script at a `blob:` or `data:` address adds nothing. Opened from disk, a browser may refuse the font (Firefox does): the page then uses the system font. |
-| A page that loads the components as a module, or in a bundle | Not added: `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.43.0/dist/layout.css">`, before or after the script. It is `dist/layout.css` in the npm package (`bi-components/layout.css`), and in the static files of the Python package. |
+| A page that loads the components as a module, or in a bundle | Not added: `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.44.0/dist/layout.css">`, before or after the script. It is `dist/layout.css` in the npm package (`bi-components/layout.css`), and in the static files of the Python package. |
 | A frame of `embedDashboard` | Given by the Host, from the folder of `bi-components.js`; `layout: false` leaves it out. |
 
 Every rule of `layout.css` is in the cascade layer `bic`, with selectors of no specificity (`:where()`): any rule of yours wins, whatever its order or its selector.
@@ -9026,7 +9026,7 @@ There is nothing to build. You load one file, and it loads the others it needs f
 | `chat.css` | `<link rel="stylesheet" href="...">` in the page or the frame that shows a conversation with a model | The look of the thread: the message of the person in a bubble, the answer of the assistant in a reading font, a loader while it thinks, its charts and tables as cards, the cards of the dashboards it made; the panel that shows a dashboard beside it (header, Preview and Code, versions, Copy); and the chat kit. The [playground](https://unytics.io/bi-components/examples/playground/) uses it. Light and dark, from the `--bic-*` variables. `conversation.css`, its former name, is the same file. |
 | `bi-components-chat.js` | `import { createChat } from '...'`, optional | The [chat kit](../guides/chat-kit.md): a thread, a composer and the panel, on `bi-components-host.js`, to copy and adapt. |
 
-Their weight, in version 1.43.0:
+Their weight, in version 1.44.0:
 
 | File | Size | Compressed (gzip) |
 |---|---|---|
@@ -9083,11 +9083,11 @@ import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-compone
 **A fixed version**, from npm through jsDelivr, for a page that must keep working as it is:
 
 ``` html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.43.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.44.0/dist/bi-components.js" defer></script>
 ```
 
 ``` js
-import { embedDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.43.0/dist/bi-components-host.js';
+import { embedDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.44.0/dist/bi-components-host.js';
 ```
 
 ## With npm
@@ -9139,10 +9139,10 @@ Two numbers, which move apart:
 
 | | What it is | Who chooses |
 |---|---|---|
-| The version of BI Components | `1.43.0`: the tags, the components, the validator | Each app, pinned |
+| The version of BI Components | `1.44.0`: the tags, the components, the validator | Each app, pinned |
 | The contract | `2`: what a query, an answer, a file of measures and the answers file of the outputs look like ([schemas](query-contract.md#the-contract)) | Each query and each answer says it: `"contract": 2` |
 
-**Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.43.0/dist/bi-components.js`). An app then changes only when its team decides. An address without a version, such as `https://unytics.io/bi-components/dist/bi-components.js`, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as `echarts.js`: a folder named after the version.
+**Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.44.0/dist/bi-components.js`). An app then changes only when its team decides. An address without a version, such as `https://unytics.io/bi-components/dist/bi-components.js`, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as `echarts.js`: a folder named after the version.
 
 **The engine follows the contract, not the library.** Apps on two versions of BI Components talk to the same engine, as long as both use contract `2`. Until 2.0.0, an engine answers one contract: it refuses a query of another, or without one, and the page refuses an answer of another, each with a message that names both contracts. A new contract is said in the changelog. How to upgrade: [below](#upgrading); a team with many apps: [Many apps, one engine](../guides/platform.md#versions-and-checks).
 
@@ -9155,11 +9155,11 @@ Once per version of BI Components, for the team that runs the engine:
 
     ``` bash
     for file in saved-dashboards/*.html; do
-      npx bi-components@1.43.0 validate "$file" --setup sandbox --capabilities capabilities.json || echo "$file"
+      npx bi-components@1.44.0 validate "$file" --setup sandbox --capabilities capabilities.json || echo "$file"
     done
     ```
 
-3. Run the [conformance suite](query-contract.md#test-your-engine) against the engine: `npx bi-components@1.43.0 test-engine https://measures.example.com/api/queries`.
+3. Run the [conformance suite](query-contract.md#test-your-engine) against the engine: `npx bi-components@1.44.0 test-engine https://measures.example.com/api/queries`.
 4. Publish the new version in the README of the engine, with what apps must change.
 
 For each app, when its team is ready: bump the pinned version, run the validator in CI, look at the pages. Nothing forces two apps to move together.
@@ -9192,7 +9192,7 @@ In a static page, DuckDB-WASM still comes from jsDelivr: its engine is downloade
 <script type="module" src="https://unytics.io/bi-components/src/bi-components.js"></script>
 ```
 
-To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.43.0/src/bi-components.js`.
+To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.44.0/src/bi-components.js`.
 
 These modules import ECharts from jsDelivr, at once, and load SSF from there when a format needs it. To serve ECharts from your own domain, redirect its address with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the script:
 
@@ -9499,7 +9499,7 @@ The frame never calls an engine itself, even one that runs in the browser. Your 
 ### `httpResolver(url, options)`: your endpoint { #httpresolver }
 
 ``` js
-import { embedDashboard, httpResolver } from 'https://cdn.jsdelivr.net/npm/bi-components@1.43.0/dist/bi-components-host.js';
+import { embedDashboard, httpResolver } from 'https://cdn.jsdelivr.net/npm/bi-components@1.44.0/dist/bi-components-host.js';
 
 embedDashboard(element, { html, resolveQuery: httpResolver('/api/queries', { body: () => ({ profile }) }) });
 ```
@@ -10201,7 +10201,7 @@ module (write it again when a definition changes):
 ``` json
 {
   "contract": 2,
-  "library_version": "1.43.0",
+  "library_version": "1.44.0",
   "tags": { "acme-gauge": { "kind": "chart", "summary": "...", "example": "...", "requires": [["measure"]], "attributes": {} } },
   "components": {
     "acme-gauge": {
@@ -11081,7 +11081,7 @@ The figures below are read from `orders.parquet`, published every night.
 <score-card measure="revenue" compare="year"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
 
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.43.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.44.0/dist/bi-components.js" defer></script>
 ```
 
 - With `md_in_html` (Material for MkDocs), tags can sit inside grids and tabs, as on the home page of this site.
@@ -11711,7 +11711,7 @@ Every path that reads data takes `rights`, a required keyword: `engine.answer`, 
 | `QueryError`, `BIComponentsError` (and in `bi_components.errors`: `Forbidden`, `NotFound`, `Invalid`...) | [Errors](errors.md) |
 | `Rights` | [Rights](#rights) |
 | `static_dir` | [Below](#static-dir) |
-| `__version__` | The version of the package (`"1.43.0"`), the version of the JavaScript library it carries; `"0.0.0"` when it is not installed. |
+| `__version__` | The version of the package (`"1.44.0"`), the version of the JavaScript library it carries; `"0.0.0"` when it is not installed. |
 
 ## Serve the library from your server { #static-dir }
 
@@ -14342,7 +14342,7 @@ def queries(body: dict):
 `fetchCapabilities` asks once, and gives `null` for an engine that does not answer (an error, an answer without capabilities, no answer in 10 seconds):
 
 ``` js
-import { embedDashboard, fetchCapabilities, validateDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.43.0/dist/bi-components-host.js';
+import { embedDashboard, fetchCapabilities, validateDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.44.0/dist/bi-components-host.js';
 
 const capabilities = await fetchCapabilities(resolveQuery);  // or the address of a <source-api> endpoint:
 // await fetchCapabilities('/api/queries', { headers: { authorization: `Bearer ${token}` } });
@@ -15008,7 +15008,7 @@ Your data is in a [Supabase](https://supabase.com) project, and your users sign 
 <score-card measure="revenue" compare="year"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
 
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.43.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.44.0/dist/bi-components.js" defer></script>
 ```
 
 The page sends names (`revenue`, `country`, a grain, a period, filters). A Postgres function, `bi.bi_query`, finds the measures in a table you write, builds the SQL, and runs it as the signed-in user: the row-level security policies of your tables decide which rows each user sees.
@@ -15935,7 +15935,7 @@ A Claude artifact (a page of claude.ai) can call the MCP connectors of the perso
 The tags of a live dashboard, on the named measures of the server (`revenue`, `orders`, `avg_order_value`...; dimensions `country`, `channel`, `category`), and one line that loads the library at the exact version of the server's package (the version of the package, from jsDelivr), so that an artifact never changes under its author when the library does:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.43.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.44.0/dist/bi-components.js" defer></script>
 
 <h1>Sales</h1>
 <period-filter default="this_month"></period-filter>
