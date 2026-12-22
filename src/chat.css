@@ -351,8 +351,8 @@ button.bic-sidebar-button[hidden], .bic-chat[data-wide="false"] bi-artifact-pane
 button.bic-sidebar-button svg { display: block; }
 /* A question whose answer never came */
 .bic-chat-interrupted p { margin: 0 0 8px; color: var(--bic-chat-muted); }
-.bic-chat-interrupted button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--bic-chat-line-strong); border-radius: 8px; font-size: 13px; }
-.bic-chat-interrupted button:hover { background: var(--bic-chat-hover); }
+.bic-chat-retry { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--bic-chat-line-strong); border-radius: 8px; font-size: 13px; }
+.bic-chat-retry:hover { background: var(--bic-chat-hover); }
 .bic-chat-sidebar-top { flex: none; display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
 .bic-chat-new { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; font-weight: 500; color: var(--bic-chat-ink); transition: background .12s; }
 .bic-chat-new:hover { background: var(--bic-chat-hover); }
