@@ -343,8 +343,16 @@ bi-code-view [data-token="comment"] { font-style: italic; color: var(--bic-muted
 
 /* The sidebar: New chat, then the conversations, the artifacts and the skills of the person */
 .bic-chat-sidebar { flex: none; width: 260px; display: flex; flex-direction: column; min-height: 0; padding: 8px; background: var(--bic-chat-sidebar); border-right: 1px solid var(--bic-chat-line); }
-.bic-chat[data-sidebar="closed"] .bic-chat-sidebar, .bic-chat[data-sidebar="open"] .bic-chat-sidebar-open,
-.bic-chat[data-sidebar="open"] .bic-chat-header-new, .bic-chat[data-wide="true"] .bic-chat-sidebar { display: none; }
+.bic-chat[data-sidebar="closed"] .bic-chat-sidebar, .bic-chat[data-sidebar="open"] .bic-chat-header-new { display: none; }
+/* The button that shows or hides the sidebar, in the views of the kit and in the pages of the host (sidebarButtonHtml) */
+button.bic-sidebar-button { flex: none; width: 32px; height: 32px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; }
+button.bic-sidebar-button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+button.bic-sidebar-button[hidden], .bic-chat[data-wide="false"] bi-artifact-panel button.bic-sidebar-button { display: none; }
+button.bic-sidebar-button svg { display: block; }
+/* A question whose answer never came */
+.bic-chat-interrupted p { margin: 0 0 8px; color: var(--bic-chat-muted); }
+.bic-chat-interrupted button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--bic-chat-line-strong); border-radius: 8px; font-size: 13px; }
+.bic-chat-interrupted button:hover { background: var(--bic-chat-hover); }
 .bic-chat-sidebar-top { flex: none; display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
 .bic-chat-new { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; font-weight: 500; color: var(--bic-chat-ink); transition: background .12s; }
 .bic-chat-new:hover { background: var(--bic-chat-hover); }
@@ -405,6 +413,8 @@ bi-code-view [data-token="comment"] { font-style: italic; color: var(--bic-muted
   .bic-chat bi-artifact-panel > bi-panel-header { gap: 4px; padding: 0 4px 0 2px; }
   .bic-chat bi-panel-actions button { padding: 0 7px; }
   .bic-chat bi-versions button { width: 24px; }
+  .bic-chat[data-wide="false"] bi-artifact-panel button.bic-sidebar-button:not([hidden]) { display: inline-grid; }
+  .bic-chat[data-panel="open"] .bic-chat-header button.bic-sidebar-button { display: none; }  /* the panel is over it */
   .bic-chat .bic-chat-back { display: inline-flex; flex: none; padding: 0 6px 0 2px; gap: 0; font-weight: 500; color: var(--bic-chat-ink); }
   .bic-chat bi-artifact-panel bi-panel-title, .bic-chat .bic-long, .bic-chat .bic-chat-close { display: none; }
   .bic-chat .bic-short { display: inline; }

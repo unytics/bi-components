@@ -166,6 +166,13 @@ export function mountArtifactPanel(element, settings = {}) {
     render();
   }
 
+  // The queries of the dashboard asked again: its frame loaded anew, on the selection and the view of now
+  function refresh() {
+    if (!current.artifact) { return; }
+    const { filters, dateRange, options, view: values } = dashboard.state;
+    dashboard.load(current.artifact.html || '', JSON.parse(JSON.stringify({ filters, dateRange, options, view: values })));
+  }
+
   function setView(id) {
     if (!['preview', 'code'].includes(id)) {
       throw new Error(`mountArtifactPanel has no view "${id}"`);
@@ -227,6 +234,7 @@ export function mountArtifactPanel(element, settings = {}) {
     },
     show,
     setView,
+    refresh,
     render,
     destroy() {
       panel.removeEventListener('click', onClick);
