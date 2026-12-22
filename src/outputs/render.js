@@ -5,7 +5,8 @@ import { withViewDefaults } from './view_defaults.js';
 import { parseTree, lineOf } from './tree.js';
 import { readOutputs } from './select.js';
 import { checkOutputs } from './check.js';
-import { frozenState, componentRef, askedOutputs } from './plan.js';
+import { frozenState, componentRef, askedOutputs, languageOf } from './plan.js';
+import { DashboardScriptError } from '../dashboard_script.js';
 import { buildContent } from './content.js';
 import { renderTeams } from './teams.js';
 import { renderSlack } from './slack.js';
@@ -14,11 +15,13 @@ import { renderEmail } from './email.js';
 import { toEml } from './mime.js';
 import { renderXlsx, XLSX_TYPE } from './xlsx_output.js';
 import { chartPng } from './png.js';
+import { applyDashboardScript, scriptPage } from './dashboard_script.js';
 import { flatBlocks } from './content.js';
 import { fillPlaceholders, shortPeriod, dayText, todayIn, dateTimeText } from './text.js';
 import { fileName } from '../export.js';
 import { LIMITS, scopeDocument } from './kinds.js';
-import { CONTRACT, checkContract, showContract } from '../capabilities.js';
+import { checkAnswersFile } from './answers_file.js';
+import { linksOf } from './links.js';
 
 const encoder = new TextEncoder();
 const json = (value) => encoder.encode(`${JSON.stringify(value, null, 2)}\n`);
@@ -30,28 +33,17 @@ function computedAt(answers) {
   return times.sort()[0] || null;
 }
 
-// The answers file, saved by a host and read again, maybe by another version: its contract checked, and the one of
-// each answer that says one. A file of before ("version": 1, "contract": "1") is refused with the same message.
-export function checkAnswersFile(answers) {
-  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
-    throw new TypeError(`answers file: an object { "contract": ${CONTRACT}, "answers": { key: { "columns", "rows", "meta" } } }`);
-  }
-  checkContract(answers.contract, 'answers file');
-  for (const [key, answer] of Object.entries(answers.answers || {})) {
-    if (answer && typeof answer === 'object' && 'contract' in answer && answer.contract !== CONTRACT) {
-      throw new TypeError(`answers file: contract is ${CONTRACT} (this version of BI Components), not ${showContract(answer.contract)} in the answer ${String(key).slice(0, 20)}`);
-    }
-  }
-  return answers;
-}
-
 // answers: the file of the answers ({ contract, computed_at, as_of, state, answers, errors }), checked by
 // checkAnswersFile
 // options: { today, timezone, outputs, link, linkHosts, allowErrors, lang, now, png(block, options), bundle,
-// defined (scopeDocument of kinds.js) }
+// defined (scopeDocument of kinds.js), runScript(code, input) (what runs the dashboard script), validate(html),
+// scriptLinks ('text' in a preview: src/outputs/content.js) }
 export async function renderOutputs(html, answers, options = {}) {
   checkAnswersFile(answers);
-  const root = scopeDocument(withViewDefaults(typeof html === 'string' ? parseTree(html) : html), { bundle: options.bundle, defined: options.defined });
+  const given = typeof html === 'string' ? parseTree(html) : html;
+  const scope = { bundle: options.bundle, defined: options.defined };
+  const page = scriptPage(given);
+  const written = scopeDocument(withViewDefaults(given), scope);
   const source = typeof html === 'string' ? html : '';
   const timezone = options.timezone || answers.timezone || 'UTC';
   const today = options.today || answers.as_of || todayIn(timezone);
@@ -59,12 +51,17 @@ export async function renderOutputs(html, answers, options = {}) {
     throw new Error(`today is a day, YYYY-MM-DD: got "${today}"`);
   }
   const now = options.now ? new Date(options.now) : new Date();
+  const { state, selection } = frozenState(written, { today });
+  const lang = options.lang || languageOf(written);
+  const { root, missing } = await applyDashboardScript(written, { page, answers: answers.answers, errors: answers.errors, state, today, lang, run: options.runScript, validate: options.validate, scope });
+  if (!root) {
+    throw new DashboardScriptError(`The dashboard script asks ${missing.length === 1 ? 'a query that has' : `${missing.length} queries that have`} no answer (key ${missing.map((query) => query.key).join(', ')}): plan again with these answers, answer the queries it gives, until the plan is complete.`);
+  }
+  const writtenLinks = page ? linksOf(written) : null;
   const all = readOutputs(root);
   const asked = askedOutputs(all, options.outputs);
-  const { state, selection } = frozenState(root, { today });
   const ref = componentRef(root);
   const at = computedAt(answers);
-  const lang = options.lang || root.children.find((node) => node.tag === 'html')?.attrs.lang || 'en';
   const statics = checkOutputs(root);
   const period = selection.find((item) => item.kind === 'period')?.range || null;
   const png = options.png || ((block, pngOptions) => chartPng(block, pngOptions));
@@ -101,6 +98,8 @@ export async function renderOutputs(html, answers, options = {}) {
         computedAt: at,
         link: options.link || null,
         linkHosts: options.linkHosts || null,
+        writtenLinks,
+        scriptLinks: options.scriptLinks,
         ref,
         allowErrors: Boolean(options.allowErrors),
       });

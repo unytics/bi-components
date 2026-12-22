@@ -3,19 +3,19 @@ import {
   PROTOCOL_VERSION,
   STATE_PATH,
   a2uiCatalog
-} from "./host-7AL6X7FG.js";
+} from "./host-VZIG6CYK.js";
 import {
   DASHBOARD,
   SPAN_PROP,
   catalogComponents,
   propsToNode
-} from "./host-5GIENBCU.js";
-import "./host-SHAWJBLP.js";
-import "./host-MT3JZBXY.js";
-import "./host-RYGRQSZO.js";
+} from "./host-MEBFRNSQ.js";
+import "./host-3CKFNWWI.js";
+import "./host-HH4ABV5S.js";
+import "./host-QEGWOWXE.js";
 import {
   __publicField
-} from "./host-IE6K6DCB.js";
+} from "./host-B7IAGU3M.js";
 
 // packages/a2ui/lit.js
 import { html, nothing } from "lit";

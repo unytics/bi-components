@@ -4837,6 +4837,10 @@
 <td>With <code>frozenOnly</code> (a visual of the conversation, <code>show_dashboard</code>): a component that shows data and reads no result of <code>query_data</code>. A live dashboard is an artifact.</td>
 </tr>
 <tr>
+<td><code>frozen-script</code></td>
+<td>With <code>frozenOnly</code>: a <a href="../outputs/#dashboard-script"><code>&lt;script type="dashboard"&gt;</code></a>. The figures of a visual never change, and it asks no query.</td>
+</tr>
+<tr>
 <td><code>comparison-not-accepted</code></td>
 <td>With <code>capabilities</code>: a <code>compare</code>, or a choice of <code>&lt;option-filter option="period_comparison_method"&gt;</code>, that is not one of its comparisons.</td>
 </tr>
@@ -4859,6 +4863,10 @@
 <tr>
 <td><code>view-syntax</code>, <code>view-not-select</code>, <code>view-table</code>, <code>view-table-function</code>, <code>view-function</code></td>
 <td>The same, read by the server (Python <code>Artifact(html=html).validate(engine)</code>, an engine with views): SQL that does not parse, not one SELECT (a <code>DELETE</code>, two statements), a table outside its list, a table function (<code>read_csv</code>), a function a view may not call. The browser checks the shape only: the server reads the SQL.</td>
+</tr>
+<tr>
+<td><code>dashboard-script</code></td>
+<td>Two <code>&lt;script type="dashboard"&gt;</code>, one with a <code>src</code>, or one that uses what it <a href="../outputs/#dashboard-script">does not have</a>: an event, <code>toLocaleString</code>, <code>localeCompare</code>, the size of an element.</td>
 </tr>
 <tr>
 <td><code>missing-date-column</code></td>
@@ -4905,6 +4913,10 @@
 <tr>
 <td><code>no-component</code></td>
 <td>The document has no component at all.</td>
+</tr>
+<tr>
+<td><code>script-not-in-outputs</code></td>
+<td>A page with an output whose ordinary <code>&lt;script&gt;</code> changes the page (<code>textContent</code>, <code>innerHTML</code>, <code>append</code>, <code>remove</code>... on an element of <code>document</code>): the outputs will not show it. Write it in a <a href="../outputs/#dashboard-script"><code>&lt;script type="dashboard"&gt;</code></a>.</td>
 </tr>
 <tr>
 <td><code>markdown-table</code>, <code>markdown-image</code>, <code>markdown-entity</code>, <code>markdown-empty</code>, <code>markdown-values</code></td>

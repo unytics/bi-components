@@ -4826,7 +4826,7 @@
 </table>
 <p>In a page, <code>&lt;source-api&gt;</code> installs <code>http-api.js</code> and <code>&lt;source-table&gt;</code> DuckDB-WASM, each time one is added: a site that changes pages without reloading them gets the right connector on every page.</p>
 <h2 id="windowdashboard"><code>window.dashboard</code><a class="headerlink" href="#windowdashboard" title="Permanent link">¶</a></h2>
-<p>The same members in every setup. See <a href="../../guides/custom-charts/">Custom charts and scripts</a> for how to use them.</p>
+<p>The same members in every setup. See <a href="../../guides/custom-charts/">Custom charts and scripts</a> for how to use them. A <a href="../outputs/#dashboard-script"><code>&lt;script type="dashboard"&gt;</code></a>, which the outputs run too, has <code>query</code>, <code>format</code>, <code>escape</code>, <code>labelOf</code>, <code>formatOf</code>, the <code>get</code> of <code>filters</code> and <code>variables</code>.</p>
 <table>
 <thead>
 <tr>
@@ -4838,6 +4838,14 @@
 <tr>
 <td><code>query(specOrName, { timeoutMs = 30000 })</code></td>
 <td>Returns <code>Promise&lt;{ contract, columns, rows, meta }&gt;</code>, the <a href="../query-contract/#the-answer">answer of the contract</a>, refused with a message when it does not follow it (no <code>columns</code>, a name of the query without its column). Takes a <a href="../query-contract/#from-a-tag-to-a-query">query</a> object, or the name (string) of a named query: a <code>&lt;source-view&gt;</code> of a static page, or a query your server or Host defines (<code>'region_profile'</code> is short for <code>{ mode: 'named', name: 'region_profile' }</code>). When <code>filters</code> / <code>date_range</code> are omitted, the current selection is used.</td>
+</tr>
+<tr>
+<td><code>format(value, format)</code></td>
+<td>A value as the components write it, in the language of the page: <code>dashboard.format(1234, 'eur')</code>, <code>'int'</code>, <code>'#,##0.0'</code>; <code>'pct'</code> takes a ratio (<code>0.5</code> is 50%).</td>
+</tr>
+<tr>
+<td><code>escape(text)</code></td>
+<td>A text made safe to write in HTML.</td>
 </tr>
 <tr>
 <td><code>labelOf(answer, column)</code></td>

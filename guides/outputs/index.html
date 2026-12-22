@@ -2917,10 +2917,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-see-them-in-the-page" class="md-nav__link">
+  <a href="#dashboard-script" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. See them in the page
+        2. Write what depends on the figures
       
     </span>
   </a>
@@ -2928,10 +2928,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-render-them-on-a-server" class="md-nav__link">
+  <a href="#3-see-them-in-the-page" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Render them on a server
+        3. See them in the page
       
     </span>
   </a>
@@ -2939,10 +2939,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-send-them" class="md-nav__link">
+  <a href="#4-render-them-on-a-server" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Send them
+        4. Render them on a server
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-send-them" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Send them
       
     </span>
   </a>
@@ -4685,10 +4696,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-see-them-in-the-page" class="md-nav__link">
+  <a href="#dashboard-script" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. See them in the page
+        2. Write what depends on the figures
       
     </span>
   </a>
@@ -4696,10 +4707,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-render-them-on-a-server" class="md-nav__link">
+  <a href="#3-see-them-in-the-page" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Render them on a server
+        3. See them in the page
       
     </span>
   </a>
@@ -4707,10 +4718,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-send-them" class="md-nav__link">
+  <a href="#4-render-them-on-a-server" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Send them
+        4. Render them on a server
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-send-them" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Send them
       
     </span>
   </a>
@@ -4806,7 +4828,29 @@
 <p>What each channel does with each component, and its limits: <a href="../../reference/outputs/#what-each-channel-does-with-each-component">the table of the reference</a>, checked by the tests.</p>
 <p>A <a href="../../reference/components/#text"><code>&lt;bi-markdown&gt;</code></a> goes into every message as text, its <code>&lt;bi-value&gt;</code> computed at the render; Excel takes the values only.</p>
 <p><code>max-rows</code> changes the number of rows. The <a href="../../reference/outputs/">reference</a> has every attribute, component and limit.</p>
-<h2 id="2-see-them-in-the-page">2. See them in the page<a class="headerlink" href="#2-see-them-in-the-page" title="Permanent link">¶</a></h2>
+<h2 id="dashboard-script">2. Write what depends on the figures<a class="headerlink" href="#dashboard-script" title="Permanent link">¶</a></h2>
+<p>A <code>&lt;script type="dashboard"&gt;</code> asks what it wants and writes the page, in the dashboard and in every output. Here, the three countries that lose the most, each with its chart:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">h1</span> <span class="na">id</span><span class="o">=</span><span class="s">"head"</span><span class="p">&gt;</span>Sales by country<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">period-filter</span> <span class="na">default</span><span class="o">=</span><span class="s">"90d"</span><span class="p">&gt;&lt;/</span><span class="nt">period-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">"charts"</span><span class="p">&gt;&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"dashboard"</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">rows</span><span class="p">,</span><span class="w"> </span><span class="nx">columns</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">query</span><span class="p">({</span><span class="w"> </span><span class="nx">measures</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'revenue'</span><span class="p">],</span><span class="w"> </span><span class="nx">dimensions</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'country'</span><span class="p">],</span><span class="w"> </span><span class="nx">period_comparison_method</span><span class="o">:</span><span class="w"> </span><span class="s1">'yoy'</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">before</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">columns</span><span class="p">.</span><span class="nx">find</span><span class="p">((</span><span class="nx">column</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">column</span><span class="p">.</span><span class="nx">role</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'previous'</span><span class="p">).</span><span class="nx">name</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">change</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">row</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">row</span><span class="p">.</span><span class="nx">revenue</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">row</span><span class="p">[</span><span class="nx">before</span><span class="p">];</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">worst</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">rows</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">row</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">change</span><span class="p">(</span><span class="nx">row</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">0</span><span class="p">).</span><span class="nx">sort</span><span class="p">((</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">change</span><span class="p">(</span><span class="nx">a</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">change</span><span class="p">(</span><span class="nx">b</span><span class="p">)).</span><span class="nx">slice</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">3</span><span class="p">);</span>
+<span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s1">'charts'</span><span class="p">).</span><span class="nx">innerHTML</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">worst</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">row</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`</span>
+<span class="sb">    &lt;h2&gt;</span><span class="si">${</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">escape</span><span class="p">(</span><span class="nx">row</span><span class="p">.</span><span class="nx">country</span><span class="p">)</span><span class="si">}</span><span class="sb">: </span><span class="si">${</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">format</span><span class="p">(</span><span class="nx">change</span><span class="p">(</span><span class="nx">row</span><span class="p">),</span><span class="w"> </span><span class="s1">'eur'</span><span class="p">)</span><span class="si">}</span><span class="sb"> in a year&lt;/h2&gt;</span>
+<span class="sb">    &lt;line-chart measure="revenue" time="month" param-only-country="</span><span class="si">${</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">escape</span><span class="p">(</span><span class="nx">row</span><span class="p">.</span><span class="nx">country</span><span class="p">)</span><span class="si">}</span><span class="sb">"&gt;&lt;/line-chart&gt;`</span><span class="p">).</span><span class="nx">join</span><span class="p">(</span><span class="s1">''</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">worst</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s1">'head'</span><span class="p">).</span><span class="nx">textContent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">worst</span><span class="p">[</span><span class="mf">0</span><span class="p">].</span><span class="nx">country</span><span class="si">}</span><span class="sb"> loses the most`</span><span class="p">;</span>
+<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">output-email</span><span class="p">&gt;&lt;/</span><span class="nt">output-email</span><span class="p">&gt;</span>
+</code></pre></div>
+<ul>
+<li><strong>Write each value of the data in HTML with <code>dashboard.escape</code>.</strong></li>
+<li><code>param-only-country</code> is a parameter <a href="../../reference/outputs/#dashboard-script-value">your engine declares</a>. The rest: <a href="../../reference/outputs/#dashboard-script">the reference</a>.</li>
+</ul>
+<p>The outputs run no other script.</p>
+<h2 id="3-see-them-in-the-page">3. See them in the page<a class="headerlink" href="#3-see-them-in-the-page" title="Permanent link">¶</a></h2>
 <p>A page with two outputs or more shows a tab bar: <strong>Dashboard · Email · Teams · Slack · Chat · Excel · PNG</strong>. Each tab renders its output from the answers of the page, the same way for every output: the preview first; under it, one line, « Approximate preview · November 2026 (default selection) »; one row of actions (the official tool; the files: <code>.eml</code>, <code>.xlsx</code>, <code>.png</code>); then a status line, « ✓ 6 checks · 3.0 KB of 28.0 KB ». What the channel refuses stays in view; its warnings (the experimental charts of Slack and Teams) and each check are in <strong>Details</strong>. The Excel tab draws the file as a spreadsheet: a grid per sheet, the sheet tabs at the bottom, the value of the cell you click. In a sandboxed dashboard (<code>embedDashboard</code>), the Host checks and saves them. The <a href="https://unytics.io/bi-components/examples/playground/chat/outputs-complete">playground</a> shows each output: <a href="../../examples/outputs/">the examples</a>.</p>
 <p>The Teams, Slack and Chat tabs open on <strong>Preview</strong>: an approximate mock-up of the message of a bot, « BI reports », drawn by BI Components (no library of Microsoft, Slack or Google). <strong>Code</strong> shows its JSON, with <strong>Copy</strong>: what the official tool takes, or the whole <strong>Message</strong> a webhook takes. Paste it in the tool for the exact rendering.</p>
 <table>
@@ -4837,7 +4881,7 @@
 </table>
 <p>In a sandboxed dashboard (the playground, <code>embedDashboard</code>), the Host copies for your click unless its <a href="../../reference/embed-dashboard/"><code>clipboard</code></a> is <code>false</code>; otherwise the JSON is selected, for Ctrl+C. The tabs never send: in the playground, <strong>Send</strong> and its <strong>Schedules</strong> render on the server and post each output (<a href="../outputs-slack/#send-it-from-your-server">Slack</a>).</p>
 <p>The order of the tabs: in a published dashboard, <strong>Dashboard</strong> comes first and opens. In a preview, <code>&lt;meta name="bi-components-outputs" content="preview"&gt;</code> (or <code>embedDashboard({ outputs: 'preview' })</code>, as the playground does), the messages (email, Teams, Slack, Chat) come first in the order of the page, then Dashboard, then the files (Excel, PNG); the first tab opens.</p>
-<h2 id="3-render-them-on-a-server">3. Render them on a server<a class="headerlink" href="#3-render-them-on-a-server" title="Permanent link">¶</a></h2>
+<h2 id="4-render-them-on-a-server">4. Render them on a server<a class="headerlink" href="#4-render-them-on-a-server" title="Permanent link">¶</a></h2>
 <p>A render has three steps: the <strong>plan</strong> (the queries of the outputs, with the filters at their defaults), the <strong>answers</strong> (your engine runs the queries, with the rights of whoever receives the output), the <strong>render</strong> (the files).</p>
 <p>In Python, the package carries the renderer: no Node to install.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components</span><span class="w"> </span><span class="kn">import</span> <span class="n">Artifact</span>
@@ -4846,8 +4890,8 @@
 <span class="n">message</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">email</span><span class="o">.</span><span class="n">to_mime</span><span class="p">(</span><span class="n">sender</span><span class="o">=</span><span class="s2">"reports@example.com"</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="p">[</span><span class="s2">"team@example.com"</span><span class="p">])</span>
 <span class="n">post_to_teams</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">teams</span><span class="o">.</span><span class="n">payload</span><span class="p">)</span>          <span class="c1"># your workflow URL, your secret</span>
 </code></pre></div>
-<p>In Node, <code>npx bi-components render plan page.html</code> writes the plan; your server answers it, then <code>npx bi-components render page.html --answers answers.json --out out/</code> writes the files and <code>report.json</code>.</p>
-<h2 id="4-send-them">4. Send them<a class="headerlink" href="#4-send-them" title="Permanent link">¶</a></h2>
+<p>In Node, <code>npx bi-components render plan page.html</code> writes the plan; your server answers it (again while <code>complete</code> is false, when the page has a dashboard script), then <code>npx bi-components render page.html --answers answers.json --out out/</code> writes the files and <code>report.json</code>.</p>
+<h2 id="5-send-them">5. Send them<a class="headerlink" href="#5-send-them" title="Permanent link">¶</a></h2>
 <p>Sending is the job of your server:</p>
 <ul>
 <li><strong>Email</strong>: the <code>.eml</code>, or a message for SMTP or Microsoft Graph (<a href="../outputs-email/">Email</a>).</li>

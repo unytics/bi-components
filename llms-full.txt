@@ -5268,7 +5268,33 @@ A [`<bi-markdown>`](../reference/components.md#text) goes into every message as 
 
 `max-rows` changes the number of rows. The [reference](../reference/outputs.md) has every attribute, component and limit.
 
-## 2. See them in the page
+## 2. Write what depends on the figures { #dashboard-script }
+
+A `<script type="dashboard">` asks what it wants and writes the page, in the dashboard and in every output. Here, the three countries that lose the most, each with its chart:
+
+```html
+<h1 id="head">Sales by country</h1>
+<period-filter default="90d"></period-filter>
+<div id="charts"></div>
+<script type="dashboard">
+  const { rows, columns } = await dashboard.query({ measures: ['revenue'], dimensions: ['country'], period_comparison_method: 'yoy' });
+  const before = columns.find((column) => column.role === 'previous').name;
+  const change = (row) => row.revenue - row[before];
+  const worst = rows.filter((row) => change(row) < 0).sort((a, b) => change(a) - change(b)).slice(0, 3);
+  document.getElementById('charts').innerHTML = worst.map((row) => `
+    <h2>${dashboard.escape(row.country)}: ${dashboard.format(change(row), 'eur')} in a year</h2>
+    <line-chart measure="revenue" time="month" param-only-country="${dashboard.escape(row.country)}"></line-chart>`).join('');
+  if (worst.length) document.getElementById('head').textContent = `${worst[0].country} loses the most`;
+</script>
+<output-email></output-email>
+```
+
+- **Write each value of the data in HTML with `dashboard.escape`.**
+- `param-only-country` is a parameter [your engine declares](../reference/outputs.md#dashboard-script-value). The rest: [the reference](../reference/outputs.md#dashboard-script).
+
+The outputs run no other script.
+
+## 3. See them in the page
 
 A page with two outputs or more shows a tab bar: **Dashboard · Email · Teams · Slack · Chat · Excel · PNG**. Each tab renders its output from the answers of the page, the same way for every output: the preview first; under it, one line, « Approximate preview · November 2026 (default selection) »; one row of actions (the official tool; the files: `.eml`, `.xlsx`, `.png`); then a status line, « ✓ 6 checks · 3.0 KB of 28.0 KB ». What the channel refuses stays in view; its warnings (the experimental charts of Slack and Teams) and each check are in **Details**. The Excel tab draws the file as a spreadsheet: a grid per sheet, the sheet tabs at the bottom, the value of the cell you click. In a sandboxed dashboard (`embedDashboard`), the Host checks and saves them. The [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-complete) shows each output: [the examples](../examples/outputs/README.md).
 
@@ -5284,7 +5310,7 @@ In a sandboxed dashboard (the playground, `embedDashboard`), the Host copies for
 
 The order of the tabs: in a published dashboard, **Dashboard** comes first and opens. In a preview, `<meta name="bi-components-outputs" content="preview">` (or `embedDashboard({ outputs: 'preview' })`, as the playground does), the messages (email, Teams, Slack, Chat) come first in the order of the page, then Dashboard, then the files (Excel, PNG); the first tab opens.
 
-## 3. Render them on a server
+## 4. Render them on a server
 
 A render has three steps: the **plan** (the queries of the outputs, with the filters at their defaults), the **answers** (your engine runs the queries, with the rights of whoever receives the output), the **render** (the files).
 
@@ -5298,9 +5324,9 @@ message = result.email.to_mime(sender="reports@example.com", to=["team@example.c
 post_to_teams(result.teams.payload)          # your workflow URL, your secret
 ```
 
-In Node, `npx bi-components render plan page.html` writes the plan; your server answers it, then `npx bi-components render page.html --answers answers.json --out out/` writes the files and `report.json`.
+In Node, `npx bi-components render plan page.html` writes the plan; your server answers it (again while `complete` is false, when the page has a dashboard script), then `npx bi-components render page.html --answers answers.json --out out/` writes the files and `report.json`.
 
-## 4. Send them
+## 5. Send them
 
 Sending is the job of your server:
 
@@ -6501,15 +6527,15 @@ Exit code: 1 when a check fails.
 ## `bi-components render` { #render }
 
 ``` text
-bi-components render plan <file.html | -> [--today YYYY-MM-DD] [--timezone zone] [--output id|kind ...]
+bi-components render plan <file.html | -> [--today YYYY-MM-DD] [--timezone zone] [--output id|kind ...] [--answers answers.json]
 bi-components render <file.html | -> --answers answers.json [options]
 bi-components render --stdin
 ```
 
 Renders the [outputs](outputs.md) a document declares, in three steps. It sends nothing: your server delivers.
 
-1. `plan` prints the queries of the outputs, with the filters frozen at their defaults, as JSON: `{ as_of, timezone, state, selection, queries: [{ key, spec, components }], outputs: [{ id, kind, queries }] }`. Each `spec` says its `contract`, as every query. A query the outputs share is in it once.
-2. Your engine answers `plan.queries`, with your credentials, into the [answers file](outputs.md#the-answers-file), with `"contract": 2`. A file of another contract, or without one, is refused with exit code 2.
+1. `plan` prints the queries of the outputs, with the filters frozen at their defaults, as JSON: `{ as_of, timezone, state, selection, complete, queries: [{ key, spec, components }], outputs: [{ id, kind, queries }] }`. Each `spec` says its `contract`, as every query. A query the outputs share is in it once.
+2. Your engine answers `plan.queries`, with your credentials, into the [answers file](outputs.md#the-answers-file), with `"contract": 2`. A file of another contract, or without one, is refused with exit code 2. When `complete` is false (a [dashboard script](outputs.md#dashboard-script)), run `plan` again with `--answers` and the file so far, and add the answers of the queries it gives, until it is true.
 3. Without `plan`, the outputs are written: `email.eml`, `email.html`, `teams.json`, `teams.message.json`, `slack.json`, `google_chat.json`, `<file-name>.xlsx`, `<file-name>.png`, and `report.json`, the verdicts of each output, its size and its messages.
 
 | Option | |
@@ -6517,7 +6543,7 @@ Renders the [outputs](outputs.md) a document declares, in three steps. It sends 
 | `--today YYYY-MM-DD` | The day the periods are computed from: today in `--timezone` for `plan`, `as_of` of the answers for a render. |
 | `--timezone zone` | The IANA time zone of today and of "Data at" (`UTC`). |
 | `--output id\|kind` | Only this output (repeat it); all by default. |
-| `--answers file.json` | The answers of the plan. |
+| `--answers file.json` | The answers of the plan. With `plan`: those known so far, for the queries still missing. |
 | `--link https://...` | The address of "Open the dashboard" (wins over the `link` attribute). |
 | `--link-host host` | Links only to this host (repeat it). |
 | `--allow-errors` | Render an output whose queries failed, with "Not available" in their place. |
@@ -6778,6 +6804,8 @@ What remains yours:
 - **The content of a CSV is written by the dashboard.** A script of the dashboard can send a file of its own, not the one the components write. The Host reads each cell again and puts a leading apostrophe before a cell a spreadsheet would run as a formula (`=`, `+`, `-`, `@`, unless it is a number), as the components do. The rest of the file is what the dashboard wrote: rows it made up, for instance. To refuse or rewrite them, give a function.
 - **A function sees every checked file before it is saved**: `downloads: (file) => { ... }` gets `{ name, type, content }`, to log it, to ask the viewer, or to send it to your own export service. Returning `false` stops there. What it receives was written by the dashboard: keep it private to the viewer, as the rest of what a frame sends.
 
+In the frame, a [dashboard script](outputs.md#dashboard-script) is one more script of the dashboard: the frame is what holds it, not the list of what it is refused, which keeps the page and the outputs the same.
+
 ## Outputs
 
 The outputs (`<output-email>`, `<output-teams>`, `<output-slack>`, `<output-google-chat>`, `<output-xlsx>`, `<output-png>`: [reference](outputs.md)) turn the answers of an engine into messages and files. BI Components renders them and never sends them.
@@ -6790,6 +6818,8 @@ The outputs (`<output-email>`, `<output-teams>`, `<output-slack>`, `<output-goog
 | A formula in a cell (`=HYPERLINK(...)`) | The Excel file holds values; a text that starts with `=`, `+`, `-` or `@` stays text |
 | A file from a sandboxed dashboard | The frame sends the parts (the HTML and images of the email, the tables of the Excel file, the bytes of a PNG, a card as JSON); the Host cleans the HTML (`sanitizeSnapshot`, `cid:` of its own parts only), checks each image and card, and builds the `.eml` and the `.xlsx` itself. It never takes a ZIP or a MIME message from the frame |
 | Who sees what | An output shows what its queries returned: run a delivery with an identity scoped to its recipients (`Artifact(html=html).render(engine, rights=...)` applies `restrict_filters`, as for a viewer) |
+| The code of the [dashboard script](outputs.md#dashboard-script), on your server | It runs in QuickJS, a JavaScript engine in WebAssembly, in a thread of its own: no file, no network, no process, no environment variable, no code made from a text. 1 second and a bounded memory, then it is stopped. It gets the page and the answers of the queries it asks, which your engine answers as those of a component, with the same rights and limits; 20 at most. The page it leaves is checked (no script, no frame, no `on...` attribute, 20 components added at most) before it is rendered, and each channel escapes it as any page |
+| A figure in the address of a link the [dashboard script](outputs.md#dashboard-script-links) writes | Refused, unless the host is in `link_hosts` (`linkHosts`): without that list none is accepted, nor `mailto:`. The links of the page as saved are unchanged. A text is a text: some mail and chat apps make a link of an address written in one |
 | Secrets | The SMTP password, the Slack token, the URLs of a Teams workflow and of a Google Chat webhook are your server's: never in the document, the page, the files or a prompt. Your server renders and sends ([Sending](#sending)) |
 
 ### Copy the code of a card
@@ -8665,11 +8695,81 @@ Simplified, and how:
 - **A list of entities**: a `<data-table by="customer, city" limit="20">` without a measure gives its rows in the email and in Teams, as on the page.
 - **Every card**: a `<data-table>` with `breakdown-by` is flattened (the breakdown becomes a column), subtotals are left out; a key figure loses its sparkline.
 
-Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), `<url-state>`, the sources, scripts.
+Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), `<url-state>`, the sources, ordinary scripts. A `<script type="dashboard">` is [run for every output](#dashboard-script).
 
 A component of your own says what each channel does with it in `outputs` of its [definition](define.md#outputs): without it, a chart is an image of its option in the email and a PNG, and a table of its data in a message. A render on a server draws it once given its module (`--components`, `components=[...]` in Python); one a dashboard defines in its own `<script>` is a table of its data. See [Add your own components](../guides/own-components.md).
 
-A `<histogram-chart table="...">` needs `bin-width`, and a `<bar-chart-grid>` needs `by`, in any output: a static output asks its queries once.
+A `<histogram-chart table="...">` needs `bin-width`, and a `<bar-chart-grid>` needs `by`, in any output: a static output knows its queries before their answers (only a [dashboard script](#dashboard-script) asks after another answer).
+
+## The dashboard script { #dashboard-script }
+
+One `<script type="dashboard">` per page, run by the dashboard and by every output: [the example of the guide](../guides/outputs.md#dashboard-script). It is the body of an `async` function: `await` works at its top level. An error of the script fails the render, with its line; in the dashboard, it is shown at the top of the page, left as it was written.
+
+| It has | |
+|---|---|
+| `dashboard` | `query(spec)`: any [query](query-contract.md#from-a-tag-to-a-query), with the selection of the page when `filters` or `date_range` is omitted, answered `{ contract, columns, rows, meta }`. `format(value, format)`, `escape(text)`, `labelOf(answer, column)`, `formatOf(answer, column)`, `filters.get`, `getAll`, `getDateRange`, `getOptions`, `getView`, and `variables`. The members of [`window.dashboard`](window-dashboard.md#windowdashboard), read only. |
+| `document` | The page as it was written, before any script: read it, write texts and HTML, set attributes (`subject` and `title` of an output included), add, move and remove elements. An element removed or hidden (`hidden`, `display: none`) is in no output. A chart, a table or a key figure it adds asks its own query. |
+| `window` | `window.document` and `window.dashboard`, nothing else. |
+| JavaScript | The whole language. `new Date()` and `Date.now()` give the day of the render at 00:00 UTC, and local times are UTC, whatever the machine; `Math.random()` gives the same sequence all day. The dashboard and the outputs then write the same page. |
+
+Ask together the queries that do not depend on one another: `await Promise.all([dashboard.query(...), dashboard.query(...)])`. A value of the data written in HTML, in a text or in an attribute, goes through `dashboard.escape`; `textContent` and `setAttribute` need nothing.
+
+A query the engine refuses throws its message at the `await`: `try { ... } catch (error) { ... }` around it, or it fails the script. On a server the message is the one of the [answers file](#the-answers-file), "Query failed" with the Python engine.
+
+| Limit | |
+|---|---|
+| 5 rounds of queries | Those asked together, with `Promise.all`, are one round. |
+| 20 different queries asked by the script | The same query asked twice counts once, and is answered once. |
+| 20 charts, tables and key figures added | |
+| 1 second on a server | In a browser, a loop that never ends blocks the dashboard. |
+
+Refused, each with a message that says what to write instead (most are found by the validator, `dashboard-script`):
+
+- the network, timers, events (`addEventListener`, `onclick`), the size of the screen, storage, the address;
+- a [named query](query-contract.md#from-a-tag-to-a-query), `dashboard.sql`, `subscribe`, a change of filter;
+- `Intl`, `toLocaleString`, `localeCompare` and the like, which depend on the machine: `dashboard.format(value, 'eur')`, `a < b`;
+- adding a script of any type, an `<iframe>`, a style sheet, an `on...` attribute, a `javascript:` address, a filter, a source or an output;
+- changing the query of a filter or a source, and removing an output;
+- in an output, a link it writes to a host you did not name: [below](#dashboard-script-links).
+
+It runs again from the top each time the selection changes. The page stays as it is until the new result is ready, and then changes only where the result differs: a chart that did not change stays drawn, a field keeps its focus, and what an ordinary script wrote since is kept. A run made obsolete by another change of filter is dropped.
+
+### The links it writes { #dashboard-script-links }
+
+An address a script writes (an `href`, the `link` of a component or of an output, a link in a `<bi-markdown>`) could carry figures to another site. An output refuses it (`output-script-link`, an error: nothing is rendered) unless its host is in `linkHosts` (`link_hosts` in Python, `--link-host`). Without it none is accepted, and `mailto:` never is. The links written in the page are unchanged, also when the script writes the same address again.
+
+The preview in the page knows no host list: it shows such a link as its text, with the message in **Details**. So it never shows a link the sent output refuses.
+
+### A component on one value { #dashboard-script-value }
+
+No attribute of a component filters on a value by itself. Declare a parameter in your engine, here in the [file of measures](measures-file.md), and write it on the component: `param-only-country="${dashboard.escape(row.country)}"`. The engine gives the value to the database as a query parameter, never as SQL. In a sandboxed dashboard, [`sanitizeParams`](query-contract.md#your-own-parameters) must accept it. Do not write a value in `where` or in a `measure`: those are SQL.
+
+``` yaml
+params:
+  only_country:
+    type: string
+    where: country = {value}
+```
+
+A query of the script needs no parameter: `dashboard.query({ measures: ['revenue'], filters: { ...dashboard.filters.getAll(), country: row.country } })`.
+
+### If your server runs the queries itself { #dashboard-script-plans }
+
+A page with a script takes several plans: the script is run from its start with the answers known, and the plan gives the queries still missing, until `complete` is true. `Artifact.render`, the schedules and the tabs of the outputs do it for you.
+
+```js
+const answers = { contract: 2, as_of: today, computed_at: new Date().toISOString(), answers: {}, errors: {} };
+let plan;
+do {
+  plan = await planOutputs(html, { today, answers });
+  for (const { key, spec } of plan.queries) {
+    answers.answers[key] = await engine.query(spec);   // with the rights of whoever the output is for
+  }
+} while (!plan.complete);
+const { files } = await renderOutputs(html, answers);
+```
+
+In Node, the script needs `quickjs-emscripten-core` and `@jitl/quickjs-wasmfile-release-sync`, optional dependencies npm installs with the package; the Python package has them.
 
 ## The validator
 
@@ -8730,6 +8830,7 @@ A `<histogram-chart table="...">` needs `bin-width`, and a `<bar-chart-grid>` ne
 # 1. The queries, with the filters frozen at their defaults
 bi-components render plan page.html --today 2026-12-14 --timezone Europe/Paris > plan.json
 # 2. Your engine answers plan.queries, with your credentials, into answers.json (below)
+#    While plan.complete is false (a dashboard script): the same command with --answers answers.json, and answer the rest
 # 3. The outputs
 bi-components render page.html --answers answers.json --link https://example.com/dashboards/sales --out outputs/
 ```
@@ -8761,7 +8862,7 @@ The frozen block of a dashboard: the answer of each query by its key. JSON Schem
 ```js
 import { planOutputs, renderOutputs } from 'bi-components/render';
 
-const plan = planOutputs(html, { today: '2026-12-14', timezone: 'Europe/Paris' });
+const plan = await planOutputs(html, { today: '2026-12-14', timezone: 'Europe/Paris' });
 // ... your engine answers plan.queries, into answers
 const { ok, files, report, results } = await renderOutputs(html, answers, { link: 'https://example.com/dashboards/sales' });
 ```
@@ -8770,9 +8871,9 @@ Charts as images need `echarts` and `@resvg/resvg-wasm`, optional dependencies o
 
 | Export | |
 |---|---|
-| `planOutputs(html, { today, timezone, outputs })` | The plan: `{ as_of, today, timezone, state, selection, queries: [{ key, spec, components }], outputs }`. |
+| `planOutputs(html, { today, timezone, outputs, answers })` | Resolves to the plan: `{ as_of, today, timezone, state, selection, complete, queries: [{ key, spec, components }], outputs }`. `answers`: the answers file so far; `queries` are those it does not have. `complete` is false while a [dashboard script](#dashboard-script) asks more: plan again with the answers. |
 | `renderOutputs(html, answers, { today, timezone, outputs, link, linkHosts, allowErrors, lang, now })` | Resolves to `{ ok, files, report, results }`. `files`: `[{ name, type, bytes }]`. `results`: each output by name, as data (the card, the HTML of the email and its images). |
-| `checkAnswersFile(answers)` | Throws a `TypeError` for an answers file of another contract, or without one. `renderOutputs` calls it first. |
+| `checkAnswersFile(answers)` | Throws a `TypeError` for an answers file of another contract, or without one. `planOutputs` and `renderOutputs` call it first. |
 | `checkOutputs(root)` | The problems of the output tags of a tree, as the [validator](#the-validator) reports them. |
 | `parseTree(html)` | The tree the outputs read: `{ tag, attrs, children, offset }`, without a DOM. |
 | `toEml(email, { date })` | The bytes of an `.eml` from the email of `results`. |
@@ -8793,9 +8894,9 @@ A value of the data, a label or a title becomes inert text in every channel; eac
 - **Teams**: TextBlock Markdown escaped (`*`, `_`, `[`, `]`, `#`, lists…): a value cannot write a link nor a format. Chart labels are plain text.
 - **Slack**: `&`, `<` and `>` as entities, so `<!channel>`, `<@U123>` and `<https://x|y>` written in the data neither notify nor link; `*`, `_`, `~` and `` ` `` neutralised. Headers, chart labels and table cells are plain text.
 - **Google Chat**: `<`, `>` and `&` escaped (its format is a few HTML tags); no `<users/...>` mention can be formed.
-- **Links**: `link` and `--link` must be https; `--link-host` limits them to your hosts.
+- **Links**: `link` and `--link` must be https; `--link-host` limits them to your hosts, and is the only way to accept one [a dashboard script writes](#dashboard-script-links).
 
-Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. The host delivers, with its own credentials (SMTP or Microsoft Graph, a Slack bot token, a Teams workflow, a Google Chat webhook). The queries of a render are those of the dashboard with its default filters, asked once, by the host, with the rights of whoever the output is for (`rights` in Python, `restrictFilters` in JavaScript).
+Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. The host delivers, with its own credentials (SMTP or Microsoft Graph, a Slack bot token, a Teams workflow, a Google Chat webhook). The queries of a render are those of the dashboard with its default filters, and those of its [dashboard script](#dashboard-script), round after round; each is asked once, by the host, with the rights of whoever the output is for (`rights` in Python, `restrictFilters` in JavaScript).
 
 ---
 
@@ -9253,11 +9354,13 @@ In a page, `<source-api>` installs `http-api.js` and `<source-table>` DuckDB-WAS
 
 ## `window.dashboard`
 
-The same members in every setup. See [Custom charts and scripts](../guides/custom-charts.md) for how to use them.
+The same members in every setup. See [Custom charts and scripts](../guides/custom-charts.md) for how to use them. A [`<script type="dashboard">`](outputs.md#dashboard-script), which the outputs run too, has `query`, `format`, `escape`, `labelOf`, `formatOf`, the `get` of `filters` and `variables`.
 
 | Member | Description |
 |---|---|
 | `query(specOrName, { timeoutMs = 30000 })` | Returns `Promise<{ contract, columns, rows, meta }>`, the [answer of the contract](query-contract.md#the-answer), refused with a message when it does not follow it (no `columns`, a name of the query without its column). Takes a [query](query-contract.md#from-a-tag-to-a-query) object, or the name (string) of a named query: a `<source-view>` of a static page, or a query your server or Host defines (`'region_profile'` is short for `{ mode: 'named', name: 'region_profile' }`). When `filters` / `date_range` are omitted, the current selection is used. |
+| `format(value, format)` | A value as the components write it, in the language of the page: `dashboard.format(1234, 'eur')`, `'int'`, `'#,##0.0'`; `'pct'` takes a ratio (`0.5` is 50%). |
+| `escape(text)` | A text made safe to write in HTML. |
 | `labelOf(answer, column)` | The displayed name of a column of an answer: its `label`, else its name. `dashboard.labelOf(answer, 'revenue')` → `"Revenue"`. |
 | `formatOf(answer, column)` | The format of a column: its `format`; the column of the period compared with takes the format of its measure, a variation `pct` (a ratio) or the format of its measure (absolute). `null` when none is said. |
 | `filters.get(dimension)` / `filters.getAll()` | Current selection: `string`, `string[]` or `undefined`. |
@@ -9808,12 +9911,14 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `mode-not-accepted` | With `capabilities`: a tag with `table` for an engine that does not accept SQL expressions, or a measure (or a `<value-filter>` without `choices`) for one that does not accept named measures. |
 | `frozen-filter` | A `<period-filter>`, `<value-filter>` or `<option-filter>` in a dashboard with a component that reads a result of `query_data` (`table="q_..."`), or in any dashboard with `frozenOnly`: frozen figures are never filtered. |
 | `not-frozen` | With `frozenOnly` (a visual of the conversation, `show_dashboard`): a component that shows data and reads no result of `query_data`. A live dashboard is an artifact. |
+| `frozen-script` | With `frozenOnly`: a [`<script type="dashboard">`](outputs.md#dashboard-script). The figures of a visual never change, and it asks no query. |
 | `comparison-not-accepted` | With `capabilities`: a `compare`, or a choice of `<option-filter option="period_comparison_method">`, that is not one of its comparisons. |
 | `unknown-param` | With `capabilities`: a `param-*` attribute it does not read. |
 | `invalid-table-query` | With `table`: an expression a Host refuses (a statement, a sub-query, an unsafe function), or with `tables`, an unknown table or column. Without `tables`, skipped with `setup: 'page'`, where the SQL is yours. |
 | `not-allowed-in-sandbox` | With `setup: 'sandbox'`: a `where` attribute, `<source-table>`, `<source-api>`, and `<source-view>` unless the engine takes [views](../guides/measures-and-sql.md#views-written-by-the-model) (`views` in its capabilities). |
 | `view-name`, `view-too-long`, `view-limit`, `view-date-column` | With an engine that takes views: a `<source-view>` without a plain name, or with the name of a table, a name given twice, more than 20,000 characters, more views than its `max_views`, or a `date-column` that is not a column of the view. |
 | `view-syntax`, `view-not-select`, `view-table`, `view-table-function`, `view-function` | The same, read by the server (Python `Artifact(html=html).validate(engine)`, an engine with views): SQL that does not parse, not one SELECT (a `DELETE`, two statements), a table outside its list, a table function (`read_csv`), a function a view may not call. The browser checks the shape only: the server reads the SQL. |
+| `dashboard-script` | Two `<script type="dashboard">`, one with a `src`, or one that uses what it [does not have](outputs.md#dashboard-script): an event, `toLocaleString`, `localeCompare`, the size of an element. |
 | `missing-date-column` | With `table`: `time` on a chart or a `<bar-chart-grid>`, `sparkline` or `compare` on a `<score-card>`, or a `sparkline` column in the `format` of a `<data-table>`, on a table with no date column. The date column is the `date-column` of the component, else of the `<source-table>` or `<source-view>` of that name, else of `dateColumns`. A table the page does not declare is checked only with `dateColumns`. |
 | `markdown-placement`, `markdown-tag`, `markdown-link`, `markdown-size`, `markdown-values` | A [`<bi-markdown>`](components.md#text) inside a paragraph, a heading or a component; an element other than `<bi-value>` in its text (its text is shown as text, a `<script>` is not shown); a link to an address other than `https:`, `http:` or `mailto:` (shown as text); more than 20,000 characters; more than 100 `<bi-value>`. |
 
@@ -9826,6 +9931,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `row-children` | A `<bi-row>` with fewer than two elements: a row of one is a column. |
 | `unknown-tag` | A custom element that is not a component. A page may define its own, so it is accepted and its attributes are not checked. The message names the closest component, in case it was a mistake. |
 | `no-component` | The document has no component at all. |
+| `script-not-in-outputs` | A page with an output whose ordinary `<script>` changes the page (`textContent`, `innerHTML`, `append`, `remove`... on an element of `document`): the outputs will not show it. Write it in a [`<script type="dashboard">`](outputs.md#dashboard-script). |
 | `markdown-table`, `markdown-image`, `markdown-entity`, `markdown-empty`, `markdown-values` | In a `<bi-markdown>`: a Markdown table or an image (shown as text, nothing loaded), a named entity the outputs do not read (`&copy;`: write the character), no text, more than 20 `<bi-value>`; `value-placement`: a `<bi-value>` alone in a block, outside a sentence. With `figures`, `markdown-figure`: a number typed by hand. |
 
 The rules come from the [manifest](generative-ai.md#the-system-prompt) of the library, so they follow each release. Which model, which prompt? [Evaluations](evals.md) measure how many dashboards of a model pass the validator.
@@ -10326,7 +10432,7 @@ The validator, the reference and the outputs read the manifest everywhere:
 | Where | How |
 |---|---|
 | Command line | `bi-components validate page.html --bundle bi-components-acme.manifest.json`, the same for `reference` and `render`. The manifest holds data, not what draws: to draw an image of one of your components (email, PNG), `render` takes its module too, `--components acme-components.mjs`, as `components=[...]` of `Artifact.render` in Python. |
-| JavaScript | `validateDashboard(html, { bundle })`, `componentsReference(bundleManifest(bundle))`, `planOutputs(html, { bundle })` of `bi-components/render`. |
+| JavaScript | `validateDashboard(html, { bundle })`, `componentsReference(bundleManifest(bundle))`, `await planOutputs(html, { bundle })` of `bi-components/render`. |
 | Python | `components=` takes the manifest of a bundle as that of `bi-components manifest`: `Artifact(html).validate(components="bi-components-acme.manifest.json")`, `engine.reference(components=...)`. The apps of a conversation draw with the bundle too: [below](#in-a-conversation). |
 
 A tag of the library the bundle does not hold is an error, `not-in-bundle`: "`<bar-chart>` is not available in this
@@ -12733,6 +12839,9 @@ Query(key, spec, components)
 ``` python
 plan = Artifact(html=html).plan(today="2026-12-14", timezone="Europe/Paris")
 answers = plan.answers(engine, rights=rights)   # or plan.answers_from(run), or plan.answers_from_results({key: result}, errors={key: message})
+while not plan.complete:                        # a page with a dashboard script asks more
+    plan = plan.next(answers)
+    answers = plan.answers(engine, rights=rights)
 result = plan.render(answers, link="https://example.com/dashboards/sales")
 smtp.send_message(result.email.to_mime(sender="reports@example.com", to=["team@example.com"]))
 requests.post(teams_workflow_url, json=result.teams.payload)
@@ -12744,9 +12853,10 @@ requests.post(teams_workflow_url, json=result.teams.payload)
 |---|---|
 | `artifact.plan(*, outputs=None, today=None, timezone=None, components=())` | A `Plan` (the outputs named in `outputs`, or all): `as_of`, `timezone`, `state` (the selection frozen at its defaults), `queries` (each a `Query(key, spec, components)`, the [key](../outputs.md#the-answers-file) of its spec and the ids of the components that ask it), `outputs`. `components`: the modules of [components of your own](../define.md) the renderer loads (`--components`), kept by the plan for its render. |
 | `plan.answers(engine, *, rights, frozen_by=None, computed_at=None)` | The [answers file](../outputs.md#the-answers-file), each query answered by `engine.query(spec, rights=rights)`. `plan.answers_from(run)`: from your function `run(spec) -> {"columns", "rows", "meta"}`, which applies the rights itself; `plan.answers_from_results(results, errors=...)`: from your own results by key, and your own `errors` by key (messages a reader may see). A query that fails is written "Query failed" (what the outputs show); the exception goes to the log (logger `bi_components`). |
+| `plan.complete`, `plan.next(answers)` | A page with a [dashboard script](../outputs.md#dashboard-script) takes several plans: while `complete` is false, `plan = plan.next(answers)` gives the queries that follow, and its `answers` hold every answer so far. |
 | `plan.render(answers, *, outputs=None, link=None, link_hosts=None, allow_errors=False, today=None, timezone=None, lang=None, now=None)` | The `RenderResult`, with the options of [`bi-components render`](../cli.md#render). |
 | `RenderResult` | `ok`, `files` (each a `File(name, type, data)`), `report` (the verdicts of each output), `outputs` and `messages`; `email`, `teams`, `slack`, `google_chat`, the output of that kind or `None`; `file(name)`; `write(folder)` writes every file; `send(deliveries)` sends them ([channels](#channels)). |
-| `artifact.render(engine, *, rights, outputs=None, ...)` | Plan, answer with the engine and `rights`, handed to `engine.query` as they are: those of whoever the output is for, the owner of a scheduled send, each recipient in turn, or the author of a shared artifact (see [Rights](engines.md#rights)), and render. The outputs say "Query failed"; `result.query_errors` gives the host each exception, by query key. `artifact.outputs` lists the outputs a dashboard declares. |
+| `artifact.render(engine, *, rights, outputs=None, ...)` | Plan, answer with the engine and `rights`, handed to `engine.query` as they are: those of whoever the output is for, the owner of a scheduled send, each recipient in turn, or the author of a shared artifact (see [Rights](engines.md#rights)), again for each round of queries of a [dashboard script](../outputs.md#dashboard-script), and render. The outputs say "Query failed"; `result.query_errors` gives the host each exception, by query key. `artifact.outputs` lists the outputs a dashboard declares. |
 | `EmailOutput` | `result.email`: `name`, `subject`, `preheader`, `html`, `text`, `images`, `attachments`, `eml`; `to_mime(sender=, to=, cc=, reply_to=)` (an `email.message.EmailMessage` for `smtplib`), `to_eml(...)` (its bytes, with those addresses), `to_graph_message(to=, cc=, save_to_sent_items=True)` (the JSON of Microsoft Graph `sendMail`). |
 | `CardOutput` | `result.teams`, `slack`, `google_chat`: `name`, `kind`, `card`, `payload` (what to post), `size`; `to_json()`. |
 | `XlsxOutput`, `PngOutput` | `name`, `filename`, `data` (the bytes of the workbook), `sheets`; `name`, `images`. |

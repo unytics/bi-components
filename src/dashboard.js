@@ -11,9 +11,11 @@
 import { readUrlState } from './url_state.js';
 import { isEmptyCondition } from './query_spec.js';
 import { isStateResult, readState, answerFromState } from './state_results.js';
-import { msg } from './i18n.js';
 import { CONTRACT, showContract } from './capabilities.js';
-import { checkAnswer, formatOf, labelOf } from './answer.js';
+import { checkAnswer } from './answer.js';
+import { dashboardReaders, wholeQuery } from './dashboard_read.js';
+import { formatValue } from './format.js';
+import { localeOf, msg } from './i18n.js';
 
 // The colours of the series, light then dark: the first leads, the second is quiet (a comparison, "others"),
 // the rest tell series apart. DEFAULT_PALETTE is the light one, for whoever reads the palette in JavaScript.
@@ -51,6 +53,8 @@ ${Object.entries(THEME_VARIABLES).map(([name, value]) => `    ${name}: ${value};
   :root[data-theme="dark"] { color-scheme: dark; }
   :root[data-theme="light"] { color-scheme: light; }
 }
+/* Hidden by the dashboard script (src/dashboard_script_dom.js) */
+[data-bic-hidden] { display: none !important; }
 /* Print: light colours whatever the theme (a browser drops the backgrounds, light text would not show), and
    three classes for the author: page-break, print-only, no-print */
 @media print {
@@ -113,9 +117,14 @@ export function createDashboard(engine, initialState = {}) {
     });
   }
 
+  // What a script reads: format, escape, labelOf, formatOf (dashboard_read.js, the same for a dashboard script)
+  const read = dashboardReaders({
+    state: () => state,
+    formatText: (value, format) => formatValue(value, format, { locale: localeOf(doc?.documentElement) }),
+  });
+
   const filters = {
-    get: (dimension) => clone(state.filters[dimension]),
-    getAll: () => clone(state.filters),
+    ...read.filters,
     set(dimension, value) {
       if (isEmpty(value)) {
         delete state.filters[dimension];
@@ -144,7 +153,6 @@ export function createDashboard(engine, initialState = {}) {
       state.filters = {};
       changed('filters');
     },
-    getDateRange: () => clone(state.dateRange),
     setDateRange(range) {
       state.dateRange = range ? [String(range[0]), String(range[1])] : null;
       changed('dateRange');
@@ -178,7 +186,6 @@ export function createDashboard(engine, initialState = {}) {
       return Array.from(required).filter(([key]) => (key === 'period' ? !state.dateRange : isEmpty(state.filters[key])))
         .map(([key, owners]) => ({ key, label: owners.values().next().value }));
     },
-    getOptions: () => clone(state.options),
     setOption(key, value) {
       if (value === null || value === undefined) {
         delete state.options[key];
@@ -188,8 +195,7 @@ export function createDashboard(engine, initialState = {}) {
       }
       changed('options');
     },
-    // The view (src/view.js): a value is a text, a number or a boolean; null removes it
-    getView: () => clone(state.view),
+    // The view (src/view.js), read with getView: a value is a text, a number or a boolean; null removes it
     setView(name, value) {
       if (same(state.view[name] ?? null, value ?? null)) {
         return;
@@ -220,18 +226,6 @@ export function createDashboard(engine, initialState = {}) {
       }
       emit(key);
     }
-  }
-
-  // Custom scripts can omit `filters` / `date_range`: the current global state is used. Every query says the
-  // contract of this library, unless the script names one itself: the engine refuses one it does not answer.
-  function withState(spec) {
-    return {
-      ...spec,
-      contract: Object.hasOwn(spec, 'contract') ? spec.contract : CONTRACT,
-      mode: spec.mode || (spec.table ? 'table' : 'semantic'),
-      filters: spec.filters === undefined ? clone(state.filters) : spec.filters,
-      date_range: spec.date_range === undefined ? clone(state.dateRange) : spec.date_range,
-    };
   }
 
   // Resolved when the connector knows the initial state (first STATE_SYNC of a Host).
@@ -275,7 +269,7 @@ export function createDashboard(engine, initialState = {}) {
     whenReady,
     query(specOrQueryId, options = {}) {
       return whenReady.then(() => {
-        const spec = typeof specOrQueryId === 'string' ? specOrQueryId : withState(specOrQueryId);
+        const spec = typeof specOrQueryId === 'string' ? specOrQueryId : wholeQuery(specOrQueryId, state);
         // A result of query_data (table="q_..."): read from its entry of state in the page (state_results.js),
         // never from the engine. Without its entry, the figures were not kept: no query in its place.
         if (spec && spec.mode === 'table' && isStateResult(spec.table)) {
@@ -299,12 +293,12 @@ export function createDashboard(engine, initialState = {}) {
       });
     },
     filters,
-    // The displayed name and the format of a column of an answer: a script reads them here, never the structure
-    // of the answer
-    labelOf,
-    formatOf,
+    format: read.format,
+    escape: read.escape,
+    labelOf: read.labelOf,
+    formatOf: read.formatOf,
     get variables() {
-      return Object.freeze(clone(state.variables));
+      return read.variables;
     },
     get theme() {
       return clone(state.theme);

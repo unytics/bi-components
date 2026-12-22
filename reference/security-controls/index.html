@@ -5172,6 +5172,7 @@
 <li><strong>The content of a CSV is written by the dashboard.</strong> A script of the dashboard can send a file of its own, not the one the components write. The Host reads each cell again and puts a leading apostrophe before a cell a spreadsheet would run as a formula (<code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, unless it is a number), as the components do. The rest of the file is what the dashboard wrote: rows it made up, for instance. To refuse or rewrite them, give a function.</li>
 <li><strong>A function sees every checked file before it is saved</strong>: <code>downloads: (file) =&gt; { ... }</code> gets <code>{ name, type, content }</code>, to log it, to ask the viewer, or to send it to your own export service. Returning <code>false</code> stops there. What it receives was written by the dashboard: keep it private to the viewer, as the rest of what a frame sends.</li>
 </ul>
+<p>In the frame, a <a href="../outputs/#dashboard-script">dashboard script</a> is one more script of the dashboard: the frame is what holds it, not the list of what it is refused, which keeps the page and the outputs the same.</p>
 <h2 id="outputs">Outputs<a class="headerlink" href="#outputs" title="Permanent link">¶</a></h2>
 <p>The outputs (<code>&lt;output-email&gt;</code>, <code>&lt;output-teams&gt;</code>, <code>&lt;output-slack&gt;</code>, <code>&lt;output-google-chat&gt;</code>, <code>&lt;output-xlsx&gt;</code>, <code>&lt;output-png&gt;</code>: <a href="../outputs/">reference</a>) turn the answers of an engine into messages and files. BI Components renders them and never sends them.</p>
 <table>
@@ -5205,6 +5206,14 @@
 <tr>
 <td>Who sees what</td>
 <td>An output shows what its queries returned: run a delivery with an identity scoped to its recipients (<code>Artifact(html=html).render(engine, rights=...)</code> applies <code>restrict_filters</code>, as for a viewer)</td>
+</tr>
+<tr>
+<td>The code of the <a href="../outputs/#dashboard-script">dashboard script</a>, on your server</td>
+<td>It runs in QuickJS, a JavaScript engine in WebAssembly, in a thread of its own: no file, no network, no process, no environment variable, no code made from a text. 1 second and a bounded memory, then it is stopped. It gets the page and the answers of the queries it asks, which your engine answers as those of a component, with the same rights and limits; 20 at most. The page it leaves is checked (no script, no frame, no <code>on...</code> attribute, 20 components added at most) before it is rendered, and each channel escapes it as any page</td>
+</tr>
+<tr>
+<td>A figure in the address of a link the <a href="../outputs/#dashboard-script-links">dashboard script</a> writes</td>
+<td>Refused, unless the host is in <code>link_hosts</code> (<code>linkHosts</code>): without that list none is accepted, nor <code>mailto:</code>. The links of the page as saved are unchanged. A text is a text: some mail and chat apps make a link of an address written in one</td>
 </tr>
 <tr>
 <td>Secrets</td>

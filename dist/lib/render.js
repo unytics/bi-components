@@ -1,9 +1,9 @@
 // src/outputs/plan.js
-import { withViewDefaults } from "../../src/outputs/view_defaults.js";
+import { withViewDefaults as withViewDefaults2 } from "../../src/outputs/view_defaults.js";
 import { splitList as splitList9 } from "../../src/query_spec.js";
 import { presetRange } from "../../src/periods.js";
 import { previousQuery as previousQuery3 } from "../../src/components/previous_query.js";
-import { parseTree, elements as elements3 } from "../../src/outputs/tree.js";
+import { parseTree as parseTree2, elements as elements4 } from "../../src/outputs/tree.js";
 
 // src/outputs/select.js
 import { elements as elements2, ancestors } from "../../src/outputs/tree.js";
@@ -404,11 +404,11 @@ var waterfall_chart_default = defineBuiltin10({
       const rows = answer.rows || [];
       const labels = answerLabels(answer);
       const values = by ? rows.map((row) => row[spec.measures[0]]) : spec.measures.map((name) => rows[0]?.[name]);
-      const names = by ? rows.map((row) => ctx.labelText(row[by])) : spec.measures.map((name) => measureName(name, labels));
+      const names2 = by ? rows.map((row) => ctx.labelText(row[by])) : spec.measures.map((name) => measureName(name, labels));
       const total = on(ctx.attr("total"));
       const steps = waterfallSteps(values, { start: !by, total });
       return {
-        categories: [...names, ...total ? [ctx.attr("total").trim() || ctx.msg("output.total")] : []],
+        categories: [...names2, ...total ? [ctx.attr("total").trim() || ctx.msg("output.total")] : []],
         steps,
         series: [{ name: ctx.label(spec.measures[0]), kind: "main", values: steps.map((step) => step.value), format: ctx.formatOf(spec.measures[0]) }]
       };
@@ -1047,7 +1047,7 @@ function blockedBy(node, output) {
   }
   return null;
 }
-var allowedIn = (node, output) => !blockedBy(node, output);
+var allowedIn = (node, output) => !node.hidden && !blockedBy(node, output);
 function forElements(root) {
   return Array.from(elements2(root)).filter(takesFor);
 }
@@ -1072,12 +1072,12 @@ function topContent(root) {
 }
 var hidden = (node) => [...ancestors(node)].some((parent) => !isContent(parent) && !WRAPPERS.has(parent.tag));
 function selection(root, output) {
-  const include = output.attrs.include;
+  const include2 = output.attrs.include;
   const problems = [];
-  if (include === void 0) {
+  if (include2 === void 0) {
     return { nodes: topContent(root).filter((node) => node.tag === "#text" || allowedIn(node, output)), problems };
   }
-  const { selectors, error } = parseSelectors(include);
+  const { selectors, error } = parseSelectors(include2);
   if (error) {
     problems.push({ code: "output-selector", selector: error.text, reason: error.reason });
     return { nodes: [], problems };
@@ -1121,6 +1121,72 @@ import { queryKey } from "../../src/outputs/key.js";
 import { queryOf } from "../../src/registry.js";
 import { isKeyFigure as isKeyFigure2 } from "../../src/verdicts.js";
 import { todayIn } from "../../src/outputs/text.js";
+
+// src/outputs/dashboard_script.js
+import { DashboardScriptError, assertDashboardScript, checkResult, readScript } from "../../src/dashboard_script.js";
+import { escapeHtml } from "../../src/format.js";
+import { elements as elements3, parseTree } from "../../src/outputs/tree.js";
+import { withViewDefaults } from "../../src/outputs/view_defaults.js";
+var MARK = "data-bic-n";
+var VOID = /* @__PURE__ */ new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+function pageHtml(root) {
+  const nodes = [];
+  const write = (node) => {
+    if (node.tag === "#text") {
+      return ["script", "style"].includes(node.parent?.tag) ? node.text : escapeHtml(node.text);
+    }
+    nodes.push(node);
+    const attributes = Object.entries(node.attrs).map(([name, value]) => ` ${name}="${escapeHtml(value)}"`).join("");
+    const start = `<${node.tag} ${MARK}="${nodes.length - 1}"${attributes}>`;
+    return VOID.has(node.tag) ? start : `${start}${node.children.map(write).join("")}</${node.tag}>`;
+  };
+  const all = Array.from(elements3(root));
+  const [html, body] = ["html", "body"].map((tag) => all.find((node) => node.tag === tag));
+  const text = body ? root.children.map(write).join("") : `<html${html?.attrs.lang ? ` lang="${escapeHtml(html.attrs.lang)}"` : ""}><head></head><body>${(html || root).children.map(write).join("")}</body></html>`;
+  return { html: `<!DOCTYPE html>${text}`, nodes };
+}
+var scriptPage = (root) => readScript(root) ? pageHtml(root) : null;
+var shows = (node) => !("hidden" in node.attrs) && !/(^|;)\s*display\s*:\s*none/i.test(node.attrs.style || "");
+async function applyDashboardScript(root, { page: page3, answers = {}, errors = {}, state, today, lang, run, validate = null, scope = {} }) {
+  if (!page3) {
+    return { root, asked: [], missing: [] };
+  }
+  assertDashboardScript(root);
+  const script = readScript(root);
+  const { html, asked, missing } = await run(script.code, { html: page3.html, day: today, lang, state: { filters: state.filters, dateRange: state.dateRange, options: state.options }, answers, errors });
+  if (missing) {
+    return { root: null, asked, missing };
+  }
+  const result = scopeDocument(withViewDefaults(parseTree(html)), scope);
+  const originals = /* @__PURE__ */ new Map();
+  for (const node of elements3(result)) {
+    const original = page3.nodes[node.attrs[MARK] ?? -1] ?? null;
+    delete node.attrs[MARK];
+    originals.set(node, original);
+    node.offset = original?.offset ?? script.node.offset;
+    node.children.filter((child) => child.tag === "#text").forEach((child) => {
+      child.offset = node.offset;
+    });
+    node.hidden = !shows(node);
+    node.added = !original;
+    if (original && node.tag.startsWith("output-")) {
+      node.scripted = new Set(Object.keys(node.attrs).filter((name) => node.attrs[name] !== original.attrs[name]));
+    }
+  }
+  checkResult(result, { original: root, originalOf: (node) => originals.get(node) });
+  if (validate) {
+    const clean2 = (text) => text.replace(/ data-bic-n="\d+"/g, "");
+    const before = new Set(validate(clean2(page3.html)));
+    const added = validate(clean2(html)).find((message) => !before.has(message));
+    if (added) {
+      throw new DashboardScriptError(`The page the dashboard script leaves: ${added}`);
+    }
+  }
+  return { root: result, asked, missing: [] };
+}
+
+// src/outputs/plan.js
+import { checkAnswersFile } from "../../src/outputs/answers_file.js";
 var OPTIONS_OF_THE_PAGE = ["date_granularity", "period_comparison_method"];
 var DATE = /^\d{4}-\d{2}-\d{2}$/;
 var labelOf = (node, name) => {
@@ -1134,7 +1200,7 @@ var labelOf = (node, name) => {
 function frozenState(root, { today }) {
   const state = { filters: {}, dateRange: null, options: {} };
   const said = [];
-  for (const node of elements3(root)) {
+  for (const node of elements4(root)) {
     if (!FILTER_TAGS.includes(node.tag)) {
       continue;
     }
@@ -1182,8 +1248,8 @@ function frozenState(root, { today }) {
     }
     if (value !== null && value !== void 0) {
       state.filters[dimension] = value;
-      const shown = value.contains !== void 0 ? [`\u201C${value.contains}\u201D`] : value.between ? [`${value.between[0] ?? "\u2026"} \u2013 ${value.between[1] ?? "\u2026"}`] : [].concat(value);
-      said.push({ kind: "filter", label: labelOf(node, dimension), values: shown.map(String) });
+      const shown2 = value.contains !== void 0 ? [`\u201C${value.contains}\u201D`] : value.between ? [`${value.between[0] ?? "\u2026"} \u2013 ${value.between[1] ?? "\u2026"}`] : [].concat(value);
+      said.push({ kind: "filter", label: labelOf(node, dimension), values: shown2.map(String) });
     }
   }
   return { state, selection: said };
@@ -1205,12 +1271,12 @@ function componentQueries(node, state) {
 }
 function componentRef(root) {
   const counts = {};
-  const names = /* @__PURE__ */ new Map();
-  for (const node of elements3(root)) {
+  const names2 = /* @__PURE__ */ new Map();
+  for (const node of elements4(root)) {
     counts[node.tag] = (counts[node.tag] || 0) + 1;
-    names.set(node, node.attrs.id ? `#${node.attrs.id}` : `${node.tag}:${counts[node.tag]}`);
+    names2.set(node, node.attrs.id ? `#${node.attrs.id}` : `${node.tag}:${counts[node.tag]}`);
   }
-  return (node) => names.get(node);
+  return (node) => names2.get(node);
 }
 function askedOutputs(outputs, asked) {
   const wanted = [].concat(asked ?? []).map((word) => String(word).replace(/^#/, "").trim()).filter(Boolean);
@@ -1228,43 +1294,55 @@ function outputComponents(root, output) {
   const { nodes } = selection(root, output);
   return Array.from(selected(nodes, output)).filter((node) => isData(node) && verdictOf(node, output.kind)?.level !== "refused");
 }
-function planOutputs(html, { today, timezone = "UTC", outputs: asked, bundle = null, defined = null } = {}) {
-  const root = scopeDocument(withViewDefaults(typeof html === "string" ? parseTree(html) : html), { bundle, defined });
-  const day = today || todayIn(timezone);
+async function planOutputs(html, { today, timezone: timezone2 = "UTC", outputs: asked, answers: known = null, lang, bundle = null, defined = null, runScript, validate } = {}) {
+  if (known) {
+    checkAnswersFile(known);
+  }
+  const given = typeof html === "string" ? parseTree2(html) : html;
+  const page3 = scriptPage(given);
+  const written = scopeDocument(withViewDefaults2(given), { bundle, defined });
+  const day = today || known?.as_of || todayIn(timezone2);
   if (!DATE.test(day)) {
     throw new Error(`today is a day, YYYY-MM-DD: got "${day}"`);
   }
-  const { state, selection: said } = frozenState(root, { today: day });
+  const { state, selection: said } = frozenState(written, { today: day });
+  const [answers, errors] = [known?.answers || {}, known?.errors || {}];
+  const script = await applyDashboardScript(written, { page: page3, answers, errors, state, today: day, lang: lang || languageOf(written), run: runScript, validate, scope: { bundle, defined } });
+  const root = script.root || written;
   const ref = componentRef(root);
   const queries = /* @__PURE__ */ new Map();
+  const ask = (name, { key, spec }, keys) => {
+    if (!queries.has(key)) {
+      queries.set(key, { key, spec, components: [] });
+    }
+    const entry = queries.get(key);
+    if (!entry.components.includes(name)) {
+      entry.components.push(name);
+    }
+    if (!keys.includes(key)) {
+      keys.push(key);
+    }
+  };
   const outputs = askedOutputs(readOutputs(root), asked).map((output) => {
     const keys = [];
-    for (const node of outputComponents(root, output)) {
+    script.asked.forEach((query) => ask("dashboard script", query, keys));
+    for (const node of script.root ? outputComponents(root, output) : []) {
       for (const { spec } of componentQueries(node, state)) {
-        const key = queryKey(spec);
-        if (!queries.has(key)) {
-          queries.set(key, { key, spec, components: [] });
-        }
-        const entry = queries.get(key);
-        if (!entry.components.includes(ref(node))) {
-          entry.components.push(ref(node));
-        }
-        if (!keys.includes(key)) {
-          keys.push(key);
-        }
+        ask(ref(node), { key: queryKey(spec), spec }, keys);
       }
     }
     return { id: output.id, kind: output.kind, name: output.name, queries: keys };
   });
-  return { as_of: day, today: day, timezone, state, selection: said, queries: Array.from(queries.values()), outputs };
+  return { as_of: day, today: day, timezone: timezone2, state, selection: said, complete: Boolean(script.root), queries: Array.from(queries.values()).filter(({ key }) => !answers[key] && !errors[key]), outputs };
 }
+var languageOf = (root) => root.children.find((node) => node.tag === "html")?.attrs.lang || "en";
 
 // src/outputs/render.js
-import { withViewDefaults as withViewDefaults2 } from "../../src/outputs/view_defaults.js";
-import { parseTree as parseTree2, lineOf } from "../../src/outputs/tree.js";
+import { withViewDefaults as withViewDefaults3 } from "../../src/outputs/view_defaults.js";
+import { parseTree as parseTree3, lineOf } from "../../src/outputs/tree.js";
 
 // src/outputs/check.js
-import { elements as elements4 } from "../../src/outputs/tree.js";
+import { elements as elements5 } from "../../src/outputs/tree.js";
 import { parseSelectors as parseSelectors2 } from "../../src/outputs/selector.js";
 var PLACEHOLDERS = ["period", "as_of", "title"];
 var TEMPLATE_ATTRIBUTES = ["subject", "title", "text", "file-name", "preheader"];
@@ -1326,8 +1404,8 @@ function checkOutputs(root, { bundle = null, defined = null } = {}) {
   const add = (level, code, node, message, { attribute, output } = {}) => {
     problems.push({ level, code, offset: node?.offset ?? 0, tag: node?.tag ?? null, ...attribute ? { attribute } : {}, message, ...output ? { output } : {} });
   };
-  const ids = Array.from(elements4(root)).map((node) => node.attrs.id).filter(Boolean);
-  const fragment = !Array.from(elements4(root)).some((node) => !Object.hasOwn(OUTPUT_TAGS, node.tag) && !PLACES.has(node.tag) && node.tag !== "head");
+  const ids = Array.from(elements5(root)).map((node) => node.attrs.id).filter(Boolean);
+  const fragment = !Array.from(elements5(root)).some((node) => !Object.hasOwn(OUTPUT_TAGS, node.tag) && !PLACES.has(node.tag) && node.tag !== "head");
   const declared = new Set(outputs.map((output) => output.kind));
   const outputIds = new Set(outputs.map((output) => output.id).filter(Boolean));
   for (const node of forElements(root)) {
@@ -1378,6 +1456,9 @@ function checkOutputs(root, { bundle = null, defined = null } = {}) {
     const { node, tag, kind, attrs } = output;
     const name = output.name;
     for (const attribute of TEMPLATE_ATTRIBUTES.filter((one) => Object.hasOwn(attrs, one))) {
+      if (node.scripted?.has(attribute)) {
+        continue;
+      }
       const { unknown, rest } = placeholders(attrs[attribute]);
       for (const word of unknown) {
         add("error", "output-placeholder", node, `${attribute} of <${tag}>: ${word} is not a placeholder: write {period}, {as_of} or {title}.`, { attribute, output: name });
@@ -1418,7 +1499,7 @@ function checkOutputs(root, { bundle = null, defined = null } = {}) {
       }
     }
   }
-  for (const node of elements4(root)) {
+  for (const node of elements5(root)) {
     if (FILTER_TAGS.includes(node.tag) && Object.hasOwn(node.attrs, "required") && node.attrs.required !== "false" && !(node.attrs.default || "").trim()) {
       const what = node.tag === "period-filter" ? "a period" : "a value";
       add("error", "output-required-filter", node, `${componentName(node)} is required and has no default: a static output cannot ask for ${what}. Give it a default.`, { attribute: "default", output: outputs.map(outputName).join(", ") });
@@ -1479,7 +1560,9 @@ function checkOutputs(root, { bundle = null, defined = null } = {}) {
       }
       if (kind === "slack" && isSlackChart(node)) {
         slackCharts += 1;
-        if (slackCharts > LIMITS.slackCharts) {
+        if (slackCharts > LIMITS.slackCharts && node.added) {
+          add("warning", "output-limit", node, `${componentName(node)}: Slack shows ${LIMITS.slackCharts} charts per message: this one is a table there.`, { output: name });
+        } else if (slackCharts > LIMITS.slackCharts) {
           add("error", "output-limit", node, `${componentName(node)}: Slack shows ${LIMITS.slackCharts} charts per message. Take this one out of include of <${tag}>: its link "Open the dashboard" leads to it.`, { output: name });
         }
       }
@@ -1503,18 +1586,22 @@ function checkOutputs(root, { bundle = null, defined = null } = {}) {
   return problems;
 }
 
+// src/outputs/render.js
+import { DashboardScriptError as DashboardScriptError2 } from "../../src/dashboard_script.js";
+
 // src/outputs/content.js
 import { namedIn, splitList as splitList10 } from "../../src/query_spec.js";
 import { columnLabel, figureFormat, formatValue, formatVariation, isDateColumn, parseFormat, parseFormats, readVariation, ruleOf, variationBetween } from "../../src/format.js";
 import { checkAnswer, formatOf as columnFormat, previousColumn, variationColumn, variationFormat } from "../../src/answer.js";
 import { readMarkdown, isSafeMarkdownLink } from "../../src/markdown.js";
 import { sourceOfNode } from "../../src/markdown_check.js";
+import { refusedLink } from "../../src/outputs/links.js";
 import { describeChart } from "../../src/describe.js";
 import { definitionOf as definitionOf2 } from "../../src/registry.js";
 import { attrOf } from "../../src/definition_context.js";
 import { isSafeLink, linkOf } from "../../src/components/table_helpers.js";
 import { msg } from "../../src/i18n.js";
-import { elements as elements5, textOf, clean } from "../../src/outputs/tree.js";
+import { elements as elements6, textOf, clean } from "../../src/outputs/tree.js";
 import { queryKey as queryKey2 } from "../../src/outputs/key.js";
 import { dayText, dateTimeText, selectionLine } from "../../src/outputs/text.js";
 var drawsAnswer = (node) => {
@@ -1578,7 +1665,7 @@ function partsOf2(node, ctx, style2 = {}) {
       parts.push({ text: textOf(child), ...style2, code: true });
     } else if (child.tag === "a") {
       const href = (child.attrs.href || "").trim();
-      const safe = /^https?:\/\//i.test(href) && isSafeLink(href) && ctx.linkAllowed(href);
+      const safe = ctx.ofThePage(child, href) && /^https?:\/\//i.test(href) && isSafeLink(href) && ctx.linkAllowed(href);
       parts.push(...partsOf2(child, ctx, safe ? { ...style2, href } : style2));
     } else {
       parts.push(...partsOf2(child, ctx, style2));
@@ -1617,15 +1704,23 @@ function buildContent(root, output, options) {
   const kind = output.kind;
   const lang = (output.attrs.lang || options.lang || "en").trim() || "en";
   const locale = options.locale || lang;
-  const timezone = (output.attrs.timezone || options.timezone || "UTC").trim();
+  const timezone2 = (output.attrs.timezone || options.timezone || "UTC").trim();
   const problems = [];
   const verdicts = [];
   const asked = Number.parseInt(output.attrs["max-rows"], 10);
-  const maxRows = kind === "xlsx" ? Infinity : Math.min(asked > 0 ? asked : DEFAULT_ROWS[kind] ?? 25, CHANNEL_ROWS[kind] ?? 500);
+  const maxRows2 = kind === "xlsx" ? Infinity : Math.min(asked > 0 ? asked : DEFAULT_ROWS[kind] ?? 25, CHANNEL_ROWS[kind] ?? 500);
   const linkHosts = options.linkHosts || null;
   const ctx = {
     output,
-    linkAllowed: (href) => !linkHosts || linkHosts.some((host) => new URL(href).host === host)
+    linkAllowed: (href) => !linkHosts || linkHosts.some((host) => new URL(href).host === host),
+    // Whether an output takes the address as far as the dashboard script goes; one refused is a problem, once
+    ofThePage(node, address) {
+      const refused = options.writtenLinks ? refusedLink(address, { written: options.writtenLinks, hosts: linkHosts }) : null;
+      if (refused && !problems.some((problem) => problem.node === node && problem.message === refused)) {
+        problems.push({ level: options.scriptLinks === "text" ? "warning" : "error", code: "output-script-link", node, message: refused });
+      }
+      return !refused;
+    }
   };
   const given = (key, spec, attrs) => {
     try {
@@ -1803,7 +1898,7 @@ function buildContent(root, output, options) {
   });
   const answerTable = (node, answer) => {
     const rows = answer.rows || [];
-    const shown = rows.slice(0, maxRows);
+    const shown2 = rows.slice(0, maxRows2);
     const columns = (answer.columns || []).map((column) => ({
       key: column.name,
       label: labelOf2(answer, column.name),
@@ -1816,10 +1911,10 @@ function buildContent(root, output, options) {
       id: node.attrs.id || null,
       title: node.attrs.title || null,
       columns,
-      rows: shown,
+      rows: shown2,
       totalRows: rows.length,
       total: null,
-      note: shown.length < rows.length ? msg("output.rows_shown", { shown: shown.length, total: rows.length }, lang) : null
+      note: shown2.length < rows.length ? msg("output.rows_shown", { shown: shown2.length, total: rows.length }, lang) : null
     };
   };
   const table = (node) => {
@@ -1849,12 +1944,13 @@ function buildContent(root, output, options) {
         columns.splice(index + 1, 0, { key: `${measure}__change`, label: `${labelOf2(answer, measure)} \xB7 ${msg("output.change", {}, lang)}`, format, numeric: true, change: { measure } });
       }
     }
+    const written = (attrs.link || "").trim();
+    const link = written && ctx.ofThePage(node, written) ? written : "";
     const withChanges = rows.map((row) => {
       const out = { ...row };
       for (const column of columns.filter((one) => one.change)) {
         out[column.key] = readVariation(row, answer, column.change.measure, { attr }).value;
       }
-      const link = (attrs.link || "").trim();
       const href = link ? linkOf(link, row, keys) : null;
       if (href && /^https?:\/\//i.test(href) && ctx.linkAllowed(href)) {
         out.__link = href;
@@ -1862,9 +1958,9 @@ function buildContent(root, output, options) {
       return out;
     });
     const totals = present3(attrs, "totals") ? answerOf(node, "totals") : null;
-    const shown = withChanges.slice(0, maxRows);
-    if (shown.length < withChanges.length) {
-      problems.push({ level: "warning", code: "output-limit", node, message: `${componentName(node)}: ${shown.length} rows of ${withChanges.length} in ${kind === "xlsx" ? "the sheet" : "this output"}: the rest is in the dashboard (max-rows raises it, up to ${CHANNEL_ROWS[kind] ?? "\u2014"}).` });
+    const shown2 = withChanges.slice(0, maxRows2);
+    if (shown2.length < withChanges.length) {
+      problems.push({ level: "warning", code: "output-limit", node, message: `${componentName(node)}: ${shown2.length} rows of ${withChanges.length} in ${kind === "xlsx" ? "the sheet" : "this output"}: the rest is in the dashboard (max-rows raises it, up to ${CHANNEL_ROWS[kind] ?? "\u2014"}).` });
     }
     return {
       type: "table",
@@ -1872,10 +1968,10 @@ function buildContent(root, output, options) {
       id: attrs.id || null,
       title: attrs.title || null,
       columns,
-      rows: shown,
+      rows: shown2,
       totalRows: withChanges.length,
       total: totals && !totals.missing && !totals.error ? totals.rows?.[0] || null : null,
-      note: shown.length < withChanges.length ? msg("output.rows_shown", { shown: shown.length, total: withChanges.length }, lang) : null
+      note: shown2.length < withChanges.length ? msg("output.rows_shown", { shown: shown2.length, total: withChanges.length }, lang) : null
     };
   };
   const record = (node) => {
@@ -1901,7 +1997,7 @@ function buildContent(root, output, options) {
         } else if (inline2.type === "strong" || inline2.type === "em") {
           out.push(...parts(inline2.children, { ...style2, [inline2.type]: true }));
         } else if (inline2.type === "link") {
-          const href = inline2.href;
+          const href = ctx.ofThePage(node, inline2.href) ? inline2.href : "";
           const mailto = /^mailto:/i.test(href) && isSafeMarkdownLink(href) ? href.slice(7) : null;
           const web = !mailto && /^https?:\/\//i.test(href) && isSafeLink(href) && ctx.linkAllowed(href) ? href : null;
           out.push(...parts(inline2.children, web ? { ...style2, href: web } : mailto ? { ...style2, mailto } : style2));
@@ -2014,12 +2110,12 @@ function buildContent(root, output, options) {
     return blocks2;
   }
   function hasBlockChildren(node) {
-    return Array.from(elements5(node)).some((child) => CONTAINERS.has(child.tag) || TEXT_BLOCKS.has(child.tag) || HEADINGS[child.tag] || isChart(child) || ["kpi", "table"].includes(blockOf(child)) || Boolean(definitionAt(child)?.outputs?.parts) || ["tab-group", "bi-row", "ul", "ol", "bi-markdown"].includes(child.tag));
+    return Array.from(elements6(node)).some((child) => CONTAINERS.has(child.tag) || TEXT_BLOCKS.has(child.tag) || HEADINGS[child.tag] || isChart(child) || ["kpi", "table"].includes(blockOf(child)) || Boolean(definitionAt(child)?.outputs?.parts) || ["tab-group", "bi-row", "ul", "ol", "bi-markdown"].includes(child.tag));
   }
   const { nodes } = selection(root, output);
-  const all = Array.from(elements5(root));
+  const all = Array.from(elements6(root));
   const inSelection = (node) => nodes.some((top) => top === node || [...ancestorsOf(node)].includes(top));
-  const h1 = all.find((node) => node.tag === "h1" && inSelection(node) && allowedIn(node, output)) || all.find((node) => node.tag === "h1");
+  const h1 = all.find((node) => node.tag === "h1" && inSelection(node) && allowedIn(node, output)) || all.find((node) => node.tag === "h1" && !node.hidden);
   const titleTag = all.find((node) => node.tag === "title");
   const title = output.attrs.title?.trim() || (h1 ? clean(textOf(h1)) : "") || (titleTag ? clean(textOf(titleTag)) : "");
   let blocks = blocksOf(nodes);
@@ -2027,15 +2123,16 @@ function buildContent(root, output, options) {
   if (firstHeading !== -1 && blocks[firstHeading].text === title) {
     blocks = blocks.filter((_, index) => index !== firstHeading);
   }
+  const ownLink = output.attrs.link?.trim() || null;
   return {
     kind,
     title,
     lang,
     locale,
-    timezone,
+    timezone: timezone2,
     selectionText: selectionLine(options.selection || [], lang),
-    dataAt: options.computedAt ? msg("output.data_at", { date: dateTimeText(options.computedAt, lang, timezone) }, lang) : "",
-    link: options.link || output.attrs.link?.trim() || null,
+    dataAt: options.computedAt ? msg("output.data_at", { date: dateTimeText(options.computedAt, lang, timezone2) }, lang) : "",
+    link: options.link || (ownLink && ctx.ofThePage(output.node ?? output, ownLink) ? ownLink : null),
     blocks,
     // The <bi-value>s of the text, as key figures: { title, value, raw, delta, ... }
     values: values.map(({ node }) => kpi(node)),
@@ -2251,7 +2348,7 @@ function kpiColumns(items) {
 function teamsCard(content) {
   const { lang, locale } = content;
   let counter = 0;
-  const elements6 = (blocks) => {
+  const elements7 = (blocks) => {
     const out = [];
     for (const block of blocks) {
       if (block.type === "heading") {
@@ -2266,7 +2363,7 @@ function teamsCard(content) {
           out.push(textBlock(lines.join("\n")));
         }
       } else if (block.type === "quote") {
-        out.push({ type: "Container", style: "emphasis", items: elements6(block.blocks) });
+        out.push({ type: "Container", style: "emphasis", items: elements7(block.blocks) });
       } else if (block.type === "kpis") {
         out.push(...kpiColumns(block.items));
       } else if (block.type === "chart") {
@@ -2286,7 +2383,7 @@ function teamsCard(content) {
       } else if (block.type === "divider") {
         out.push({ type: "Container", separator: true, items: [] });
       } else if (block.type === "row") {
-        out.push({ type: "ColumnSet", columns: block.blocks.map((inner) => ({ type: "Column", width: "stretch", items: elements6([inner]) })) });
+        out.push({ type: "ColumnSet", columns: block.blocks.map((inner) => ({ type: "Column", width: "stretch", items: elements7([inner]) })) });
       } else if (block.type === "tabs") {
         counter += 1;
         const ids = block.sections.map((_, index) => `tab-${counter}-${index + 1}`);
@@ -2299,7 +2396,7 @@ function teamsCard(content) {
           }))
         });
         block.sections.forEach((section2, index) => {
-          out.push({ type: "Container", id: ids[index], isVisible: index === 0, items: [textBlock(escapeTeams(section2.title), { weight: "Bolder" }), ...elements6(section2.blocks)] });
+          out.push({ type: "Container", id: ids[index], isVisible: index === 0, items: [textBlock(escapeTeams(section2.title), { weight: "Bolder" }), ...elements7(section2.blocks)] });
         });
       }
     }
@@ -2309,7 +2406,7 @@ function teamsCard(content) {
     textBlock(escapeTeams(content.title), { size: "Large", weight: "Bolder", style: "heading" }),
     ...content.selectionText ? [textBlock(escapeTeams(content.selectionText), { isSubtle: true, spacing: "None" })] : [],
     ...content.dataAt ? [textBlock(escapeTeams(content.dataAt), { isSubtle: true, size: "Small", spacing: "None" })] : [],
-    ...elements6(content.blocks)
+    ...elements7(content.blocks)
   ];
   const link = safeUrl(content.link);
   const card = {
@@ -2412,13 +2509,13 @@ function chartBlock(block) {
     seen.add(text);
     return text;
   });
-  const names = /* @__PURE__ */ new Set();
+  const names2 = /* @__PURE__ */ new Set();
   const series = block.series.slice(0, LIMITS.slackSeries).map((item) => {
     let name = short(item.name);
-    for (let index = 2; names.has(name); index += 1) {
+    for (let index = 2; names2.has(name); index += 1) {
       name = `${clip(short(item.name), LIMITS.slackLabel - 2)} ${index}`;
     }
-    names.add(name);
+    names2.add(name);
     return { name, data: categories.map((label2, index) => ({ label: label2, value: number(item.values[from + index]) })) };
   });
   return { type: "data_visualization", title, chart: { type, series, axis_config: { categories } } };
@@ -2706,7 +2803,7 @@ function renderGoogleChat(content) {
 
 // src/outputs/email.js
 import { msg as msg5 } from "../../src/i18n.js";
-import { escapeHtml, safeUrl as safeUrl4 } from "../../src/outputs/escape.js";
+import { escapeHtml as escapeHtml2, safeUrl as safeUrl4 } from "../../src/outputs/escape.js";
 var WIDTH = 600;
 var PAD = 24;
 var FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
@@ -2718,7 +2815,7 @@ function inline(parts) {
     if (part.text === "\n") {
       return "<br>";
     }
-    let html = escapeHtml(part.text);
+    let html = escapeHtml2(part.text);
     if (part.code) {
       html = `<code style="font-family:Consolas,Menlo,monospace;font-size:13px">${html}</code>`;
     }
@@ -2732,10 +2829,10 @@ function inline(parts) {
       html = `<span style="color:${C[part.tone]}">${html}</span>`;
     }
     if (part.mailto) {
-      return `<a href="mailto:${escapeHtml(part.mailto)}" style="color:${C.accent}">${html}</a>`;
+      return `<a href="mailto:${escapeHtml2(part.mailto)}" style="color:${C.accent}">${html}</a>`;
     }
     const href = safeUrl4(part.href);
-    return href ? `<a href="${escapeHtml(href)}" style="color:${C.accent}">${html}</a>` : html;
+    return href ? `<a href="${escapeHtml2(href)}" style="color:${C.accent}">${html}</a>` : html;
   }).join("");
 }
 var cidOf = (index) => `chart-${index}@bi-components`;
@@ -2749,7 +2846,7 @@ async function renderEmail(content, { subject, preheader, png, attachments = [] 
     for (let at = 0; at < items.length; at += perRow) {
       const cells = items.slice(at, at + perRow).map((item) => {
         const color = item.tone === "good" ? C.good : item.tone === "bad" ? C.bad : C.muted;
-        return `<td valign="top" width="${Math.floor(100 / perRow)}%" style="padding:12px 14px;border:1px solid ${C.line};background:#ffffff"><div style="font-family:${FONT};font-size:13px;line-height:18px;color:${C.muted}">${escapeHtml(item.title)}</div><div style="font-family:${FONT};font-size:24px;line-height:32px;font-weight:600;color:${C.text}">${escapeHtml(item.value)}</div>` + (item.deltaText ? `<div style="font-family:${FONT};font-size:13px;line-height:18px;color:${color}">${escapeHtml(item.deltaText)}${item.compareLabel ? ` <span style="color:${C.muted}">${escapeHtml(item.compareLabel)}</span>` : ""}</div>` : "") + (item.unavailable ? `<div style="font-family:${FONT};font-size:13px;color:${C.bad}">${escapeHtml(item.unavailable)}</div>` : "") + "</td>";
+        return `<td valign="top" width="${Math.floor(100 / perRow)}%" style="padding:12px 14px;border:1px solid ${C.line};background:#ffffff"><div style="font-family:${FONT};font-size:13px;line-height:18px;color:${C.muted}">${escapeHtml2(item.title)}</div><div style="font-family:${FONT};font-size:24px;line-height:32px;font-weight:600;color:${C.text}">${escapeHtml2(item.value)}</div>` + (item.deltaText ? `<div style="font-family:${FONT};font-size:13px;line-height:18px;color:${color}">${escapeHtml2(item.deltaText)}${item.compareLabel ? ` <span style="color:${C.muted}">${escapeHtml2(item.compareLabel)}</span>` : ""}</div>` : "") + (item.unavailable ? `<div style="font-family:${FONT};font-size:13px;color:${C.bad}">${escapeHtml2(item.unavailable)}</div>` : "") + "</td>";
       });
       while (cells.length < perRow) {
         cells.push(`<td width="${Math.floor(100 / perRow)}%">&nbsp;</td>`);
@@ -2759,24 +2856,24 @@ async function renderEmail(content, { subject, preheader, png, attachments = [] 
     return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;margin:0 0 16px">${rows.join('<tr><td height="8" style="height:8px;line-height:8px;font-size:0">&nbsp;</td></tr>')}</table>`;
   };
   const table = (block) => {
-    const head = block.columns.map((column) => `<th scope="col" align="${column.numeric ? "right" : "left"}" style="padding:6px 8px;border-bottom:2px solid ${C.line};font-family:${FONT};font-size:13px;line-height:18px;color:${C.muted};font-weight:600">${escapeHtml(column.label)}</th>`).join("");
+    const head = block.columns.map((column) => `<th scope="col" align="${column.numeric ? "right" : "left"}" style="padding:6px 8px;border-bottom:2px solid ${C.line};font-family:${FONT};font-size:13px;line-height:18px;color:${C.muted};font-weight:600">${escapeHtml2(column.label)}</th>`).join("");
     const line = (row, total = false) => `<tr>${block.columns.map((column, index) => {
-      let text = escapeHtml(cellText(row[column.key], column.format, locale));
+      let text = escapeHtml2(cellText(row[column.key], column.format, locale));
       const href = index === 0 && row.__link ? safeUrl4(row.__link) : null;
       if (href) {
-        text = `<a href="${escapeHtml(href)}" style="color:${C.accent}">${text}</a>`;
+        text = `<a href="${escapeHtml2(href)}" style="color:${C.accent}">${text}</a>`;
       }
       return `<td align="${column.numeric ? "right" : "left"}" style="padding:6px 8px;border-bottom:1px solid ${C.line};font-family:${FONT};font-size:14px;line-height:20px;color:${C.text}${total ? ";font-weight:600" : ""}${column.numeric ? ";white-space:nowrap" : ""}">${text}</td>`;
     }).join("")}</tr>`;
-    return (block.title ? `<p style="${P};font-weight:600">${escapeHtml(block.title)}</p>` : "") + `<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 8px"><thead><tr>${head}</tr></thead><tbody>${block.rows.map((row) => line(row)).join("")}${block.total ? line(block.total, true) : ""}</tbody></table>` + (block.note ? `<p style="${P};font-size:13px;color:${C.muted}">${escapeHtml(block.note)}</p>` : '<div style="height:8px"></div>');
+    return (block.title ? `<p style="${P};font-weight:600">${escapeHtml2(block.title)}</p>` : "") + `<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 8px"><thead><tr>${head}</tr></thead><tbody>${block.rows.map((row) => line(row)).join("")}${block.total ? line(block.total, true) : ""}</tbody></table>` + (block.note ? `<p style="${P};font-size:13px;color:${C.muted}">${escapeHtml2(block.note)}</p>` : '<div style="height:8px"></div>');
   };
   const chart = async (block, width) => {
     const drawn = await png(block, Math.round(width * 2));
     const index = images.length + 1;
     const image = { contentId: cidOf(index), filename: `chart-${index}.png`, bytes: drawn.bytes, alt: drawn.alt || block.alt, width: drawn.width, height: drawn.height };
     images.push(image);
-    const shown = Math.round(drawn.height / drawn.width * width);
-    return (block.title ? `<p style="${P};font-weight:600;margin-bottom:4px">${escapeHtml(block.title)}</p>` : "") + `<img src="cid:${image.contentId}" width="${width}" height="${shown}" alt="${escapeHtml(image.alt)}" style="display:block;width:100%;max-width:${width}px;height:auto;border:0;margin:0 0 16px">`;
+    const shown2 = Math.round(drawn.height / drawn.width * width);
+    return (block.title ? `<p style="${P};font-weight:600;margin-bottom:4px">${escapeHtml2(block.title)}</p>` : "") + `<img src="cid:${image.contentId}" width="${width}" height="${shown2}" alt="${escapeHtml2(image.alt)}" style="display:block;width:100%;max-width:${width}px;height:auto;border:0;margin:0 0 16px">`;
   };
   const blocksHtml = async (blocks, width) => {
     const out = [];
@@ -2784,7 +2881,7 @@ async function renderEmail(content, { subject, preheader, png, attachments = [] 
       if (block.type === "heading") {
         const size2 = block.level <= 2 ? 19 : 16;
         const level = Math.min(6, block.level);
-        out.push(`<h${level} style="margin:20px 0 10px;font-family:${FONT};font-size:${size2}px;line-height:${size2 + 7}px;font-weight:600;color:${C.text}">${escapeHtml(block.text)}</h${level}>`);
+        out.push(`<h${level} style="margin:20px 0 10px;font-family:${FONT};font-size:${size2}px;line-height:${size2 + 7}px;font-weight:600;color:${C.text}">${escapeHtml2(block.text)}</h${level}>`);
       } else if (block.type === "paragraph") {
         out.push(`<p style="${P}">${inline(block.parts)}</p>`);
       } else if (block.type === "list") {
@@ -2805,7 +2902,7 @@ async function renderEmail(content, { subject, preheader, png, attachments = [] 
       } else if (block.type === "tabs") {
         for (const section2 of block.sections) {
           if (section2.title) {
-            out.push(`<h2 style="margin:24px 0 10px;font-family:${FONT};font-size:19px;line-height:26px;font-weight:600;color:${C.text}">${escapeHtml(section2.title)}</h2>`);
+            out.push(`<h2 style="margin:24px 0 10px;font-family:${FONT};font-size:19px;line-height:26px;font-weight:600;color:${C.text}">${escapeHtml2(section2.title)}</h2>`);
           }
           out.push(await blocksHtml(section2.blocks, width));
         }
@@ -2822,7 +2919,7 @@ async function renderEmail(content, { subject, preheader, png, attachments = [] 
           out.push(await blocksHtml(block.blocks.slice(3), width));
         }
       } else if (block.type === "unavailable") {
-        out.push(`<p style="${P};color:${C.bad}">${escapeHtml(`${block.title ? `${block.title}: ` : ""}${block.message}`)}</p>`);
+        out.push(`<p style="${P};color:${C.bad}">${escapeHtml2(`${block.title ? `${block.title}: ` : ""}${block.message}`)}</p>`);
       } else if (block.type === "divider") {
         out.push(`<hr style="border:0;border-top:1px solid ${C.line};margin:16px 0">`);
       }
@@ -2832,21 +2929,21 @@ async function renderEmail(content, { subject, preheader, png, attachments = [] 
   const inner = WIDTH - PAD * 2;
   const body = await blocksHtml(content.blocks, inner);
   const link = safeUrl4(content.link);
-  const button = link ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 8px"><tr><td bgcolor="${C.accent}" style="border-radius:4px"><a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 18px;font-family:${FONT};font-size:15px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${escapeHtml(msg5("output.open", {}, lang))}</a></td></tr></table>` : "";
+  const button = link ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 8px"><tr><td bgcolor="${C.accent}" style="border-radius:4px"><a href="${escapeHtml2(link)}" style="display:inline-block;padding:10px 18px;font-family:${FONT};font-size:15px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${escapeHtml2(msg5("output.open", {}, lang))}</a></td></tr></table>` : "";
   const subjectText = subject || content.title;
   const pre = preheader ?? content.selectionText;
   const html = [
     "<!DOCTYPE html>",
-    `<html lang="${escapeHtml(lang)}">`,
+    `<html lang="${escapeHtml2(lang)}">`,
     '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light only">',
-    `<title>${escapeHtml(subjectText)}</title></head>`,
+    `<title>${escapeHtml2(subjectText)}</title></head>`,
     `<body style="margin:0;padding:0;background:${C.page}">`,
-    pre ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">${escapeHtml(pre)}</div>` : "",
+    pre ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">${escapeHtml2(pre)}</div>` : "",
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.page}"><tr><td align="center" style="padding:24px 8px">`,
     `<table role="presentation" width="${WIDTH}" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${WIDTH}px;background:#ffffff;border:1px solid ${C.line}"><tr><td style="padding:${PAD}px">`,
-    `<h1 style="margin:0 0 6px;font-family:${FONT};font-size:24px;line-height:30px;font-weight:600;color:${C.text}">${escapeHtml(content.title)}</h1>`,
-    content.selectionText ? `<p style="${P};margin-bottom:2px;font-size:14px;color:${C.muted}">${escapeHtml(content.selectionText)}</p>` : "",
-    content.dataAt ? `<p style="${P};font-size:13px;color:${C.muted}">${escapeHtml(content.dataAt)}</p>` : "",
+    `<h1 style="margin:0 0 6px;font-family:${FONT};font-size:24px;line-height:30px;font-weight:600;color:${C.text}">${escapeHtml2(content.title)}</h1>`,
+    content.selectionText ? `<p style="${P};margin-bottom:2px;font-size:14px;color:${C.muted}">${escapeHtml2(content.selectionText)}</p>` : "",
+    content.dataAt ? `<p style="${P};font-size:13px;color:${C.muted}">${escapeHtml2(content.dataAt)}</p>` : "",
     body,
     button,
     "</td></tr></table>",
@@ -2872,7 +2969,8 @@ import { renderXlsx, XLSX_TYPE } from "../../src/outputs/xlsx_output.js";
 import { chartPng } from "../../src/outputs/png.js";
 import { fillPlaceholders, shortPeriod, dayText as dayText2, todayIn as todayIn2, dateTimeText as dateTimeText2 } from "../../src/outputs/text.js";
 import { fileName } from "../../src/export.js";
-import { CONTRACT, checkContract, showContract } from "../../src/capabilities.js";
+import { checkAnswersFile as checkAnswersFile2 } from "../../src/outputs/answers_file.js";
+import { linksOf } from "../../src/outputs/links.js";
 var encoder = new TextEncoder();
 var json = (value) => encoder.encode(`${JSON.stringify(value, null, 2)}
 `);
@@ -2881,34 +2979,30 @@ function computedAt(answers) {
   const times = [answers?.computed_at, ...Object.values(answers?.answers || {}).map((answer) => answer?.computed_at)].filter(Boolean);
   return times.sort()[0] || null;
 }
-function checkAnswersFile(answers) {
-  if (!answers || typeof answers !== "object" || Array.isArray(answers)) {
-    throw new TypeError(`answers file: an object { "contract": ${CONTRACT}, "answers": { key: { "columns", "rows", "meta" } } }`);
-  }
-  checkContract(answers.contract, "answers file");
-  for (const [key, answer] of Object.entries(answers.answers || {})) {
-    if (answer && typeof answer === "object" && "contract" in answer && answer.contract !== CONTRACT) {
-      throw new TypeError(`answers file: contract is ${CONTRACT} (this version of BI Components), not ${showContract(answer.contract)} in the answer ${String(key).slice(0, 20)}`);
-    }
-  }
-  return answers;
-}
 async function renderOutputs(html, answers, options = {}) {
-  checkAnswersFile(answers);
-  const root = scopeDocument(withViewDefaults2(typeof html === "string" ? parseTree2(html) : html), { bundle: options.bundle, defined: options.defined });
+  checkAnswersFile2(answers);
+  const given = typeof html === "string" ? parseTree3(html) : html;
+  const scope = { bundle: options.bundle, defined: options.defined };
+  const page3 = scriptPage(given);
+  const written = scopeDocument(withViewDefaults3(given), scope);
   const source = typeof html === "string" ? html : "";
-  const timezone = options.timezone || answers.timezone || "UTC";
-  const today = options.today || answers.as_of || todayIn2(timezone);
+  const timezone2 = options.timezone || answers.timezone || "UTC";
+  const today = options.today || answers.as_of || todayIn2(timezone2);
   if (!DATE2.test(today)) {
     throw new Error(`today is a day, YYYY-MM-DD: got "${today}"`);
   }
   const now = options.now ? new Date(options.now) : /* @__PURE__ */ new Date();
+  const { state, selection: selection2 } = frozenState(written, { today });
+  const lang = options.lang || languageOf(written);
+  const { root, missing } = await applyDashboardScript(written, { page: page3, answers: answers.answers, errors: answers.errors, state, today, lang, run: options.runScript, validate: options.validate, scope });
+  if (!root) {
+    throw new DashboardScriptError2(`The dashboard script asks ${missing.length === 1 ? "a query that has" : `${missing.length} queries that have`} no answer (key ${missing.map((query) => query.key).join(", ")}): plan again with these answers, answer the queries it gives, until the plan is complete.`);
+  }
+  const writtenLinks = page3 ? linksOf(written) : null;
   const all = readOutputs(root);
   const asked = askedOutputs(all, options.outputs);
-  const { state, selection: selection2 } = frozenState(root, { today });
   const ref = componentRef(root);
   const at = computedAt(answers);
-  const lang = options.lang || root.children.find((node) => node.tag === "html")?.attrs.lang || "en";
   const statics = checkOutputs(root);
   const period = selection2.find((item) => item.kind === "period")?.range || null;
   const png = options.png || ((block, pngOptions) => chartPng(block, pngOptions));
@@ -2938,10 +3032,12 @@ async function renderOutputs(html, answers, options = {}) {
         state,
         selection: selection2,
         lang,
-        timezone,
+        timezone: timezone2,
         computedAt: at,
         link: options.link || null,
         linkHosts: options.linkHosts || null,
+        writtenLinks,
+        scriptLinks: options.scriptLinks,
         ref,
         allowErrors: Boolean(options.allowErrors)
       });
@@ -3051,7 +3147,7 @@ async function renderOutputs(html, answers, options = {}) {
   const report = {
     ok,
     as_of: today,
-    timezone,
+    timezone: timezone2,
     computed_at: at,
     rendered_at: now.toISOString(),
     verdicts: { passes: counts("pass"), simplified: counts("simplified"), refused: counts("refused") },
@@ -3063,18 +3159,1147 @@ async function renderOutputs(html, answers, options = {}) {
 }
 
 // src/outputs/index.js
-import { parseTree as parseTree3 } from "../../src/outputs/tree.js";
+import { parseTree as parseTree5 } from "../../src/outputs/tree.js";
 import { base64 } from "../../src/outputs/mime.js";
-import { definedBy } from "../../src/outputs/scope.js";
+import { definedBy as definedBy2 } from "../../src/outputs/scope.js";
+import { readBundle as readBundle2 } from "../../src/bundle.js";
+
+// src/manifest.js
+import { LIBRARY, VALUE_LIBRARY, valueFormat } from "../../src/attributes.js";
+import { definitionOf as definitionOf3, definitions as definitions2, onDefine, reservePrefixes } from "../../src/registry.js";
+import "../../src/definition_check.js";
 import { readBundle } from "../../src/bundle.js";
+var PERIOD_FILTER = {
+  presets: { type: "text", description: 'Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets="last_month:Previous month, ytd". Without a label, it is written in the language of the page.' },
+  max: { type: "text", description: "The last day of the presets, when it is not today: YYYY-MM-DD." },
+  default: { type: "text", description: "The period at start: a preset, or two dates separated by a comma." },
+  required: { type: "boolean", description: "The components wait for a period: a message asks for one." }
+};
+var LIST_TYPES = ["select", "segmented", "toggle"];
+var filterType = { type: "enum", values: ["select", "segmented", "toggle"], description: "A list (default), buttons or a checkbox." };
+var filterLabel = { type: "text", description: 'The text before the control. label="" for none.' };
+var include = { type: "text", description: 'What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: "#detail bar-chart"), in the order of the page. Without it, the whole page.' };
+var outputTitle = { type: "text", description: "The heading of the card or mail, the name of the file: the first <h1> by default." };
+var outputLink = { type: "url", description: 'The https address of "Open the dashboard". No button without it (the render may give it).' };
+var maxRows = { type: "integer", description: "The rows of each <data-table> (email 25, Teams 10, Slack 20, Google Chat 10 by default)." };
+var outputLang = { type: "text", description: "The language of its texts and formats (en, fr): the lang of the page by default." };
+var timezone = { type: "text", description: 'The IANA time zone of today, of the period and of "Data at" (UTC by default).' };
+var fileName2 = { type: "text", description: "The name of the file, without extension: the title by default." };
+var OUTPUT = { include, title: outputTitle, link: outputLink, "max-rows": maxRows, lang: outputLang, timezone };
+var MANIFEST = {
+  // Attributes every tag accepts, whatever its list says
+  patterns: {
+    "param-*": 'Anything else the server understands: param-scope="like_for_like" travels as params.scope in the query.'
+  },
+  tags: {
+    // The data components, from their definitions (src/components/<tag>/index.js), in the order of the library
+    ...Object.fromEntries(BUILTIN.map((declaration) => [declaration.tag, declaration.manifest])),
+    "period-filter": {
+      kind: "filter",
+      summary: "The period of the page: presets and two dates.",
+      example: '<period-filter presets="all,30d,90d,365d,ytd" default="90d"></period-filter>',
+      attributes: { ...PERIOD_FILTER }
+    },
+    "value-filter": {
+      kind: "filter",
+      summary: "A filter on the values of a dimension.",
+      example: '<value-filter dimension="region" type="select" label="Region"></value-filter>',
+      requires: [["dimension"]],
+      attributes: {
+        dimension: { type: "dimension", description: "The dimension to filter on." },
+        type: { type: "enum", values: ["select", "segmented", "toggle", "range", "text"], description: "A list (default), buttons, a checkbox, from and to over a slider (numbers), or a text the values contain." },
+        choices: { type: "text", types: LIST_TYPES, description: 'The values to offer: choices="Web, Store", or with labels choices="web:Online, store:In store". Without it, the values are read from the data.' },
+        table: { type: "table", description: "Where to read the values (or the bounds of a range), with SQL expressions." },
+        measure: { type: "measure", internal: true, description: "A measure for servers that cannot list the values of a dimension without one." },
+        label: filterLabel,
+        multiple: { type: "boolean", types: LIST_TYPES, description: "A list that takes several values." },
+        searchable: { type: "boolean", types: LIST_TYPES, description: "A list with a search field, for many values: type, then arrows and Enter." },
+        "depends-on": { type: "dimensions", types: LIST_TYPES, description: 'The values offered follow the filters on these dimensions: depends-on="country". "*": every other filter and the period.' },
+        value: { type: "text", types: LIST_TYPES, description: "For a toggle: the value it filters on." },
+        min: { type: "text", types: ["range"], description: 'type="range": the lowest value. Without table, min and max are needed.' },
+        max: { type: "text", types: ["range"], description: 'type="range": the highest value.' },
+        step: { type: "text", types: ["range"], description: 'type="range": the step.' },
+        format: { ...valueFormat, types: ["range"] },
+        required: { type: "boolean", description: "The components wait for a value: a message asks for one. Not an access rule." },
+        default: { type: "text", description: 'The selection at start: default="Web", default="Web, Store"; a range default="10, 100", a text default="dup".' }
+      }
+    },
+    "option-filter": {
+      kind: "filter",
+      summary: "A switch for an option of the page: the time of the charts, the comparison, or a business option the server reads.",
+      example: '<option-filter option="date_granularity" type="segmented" choices="week:Week, month:Month"></option-filter>',
+      requires: [["option", "variable"]],
+      attributes: {
+        option: { type: "text", description: "The option: date_granularity (what time and sparkline follow), period_comparison_method (what compare follows: year, month, previous), or a name the server reads." },
+        variable: { type: "text", description: 'Instead of option, a value of the view that attributes read as $name: variable="grain" for time="$grain|week". It is never sent to the server.' },
+        type: filterType,
+        choices: { type: "text", description: 'The values to offer: choices="week, month", or with labels choices="week:Week, month:Month". A toggle needs none: it gives true or false.' },
+        label: filterLabel,
+        default: { type: "text", description: 'The value at start: default="month", default="true" for a toggle.' }
+      }
+    },
+    "tab-group": {
+      kind: "layout",
+      summary: "Tabs: one <section> at a time, named by its first heading.",
+      example: '<tab-group><section><h2>Sales</h2><bar-chart measure="revenue" by="region"></bar-chart></section><section><h2>Trend</h2>...</section></tab-group>',
+      content: "sections",
+      attributes: {}
+    },
+    "bi-markdown": {
+      kind: "layout",
+      summary: "Commentary in Markdown, where a block goes: ## headings, paragraphs, **bold**, *italic*, [links](https://...), - and 1. lists, > quotes. Every figure is a <bi-value>, never typed. Write &lt; before a letter. No HTML, tables or images inside.",
+      example: '<bi-markdown>\n## What happened\n\nRevenue reached **<bi-value measure="revenue" format="eur"></bi-value>**, <bi-value measure="revenue" compare="year" show="change" compare-label="vs last year"></bi-value>.\n\n- Orders: <bi-value measure="orders" compare="year"></bi-value>\n</bi-markdown>',
+      content: "markdown",
+      attributes: {}
+    },
+    "bi-row": {
+      kind: "layout",
+      css: true,
+      summary: "Side by side, stacked on a narrow screen. Elsewhere, the page lays the tags out in order: no CSS.",
+      example: '<bi-row><line-chart measure="revenue"></line-chart><pie-chart measure="revenue" by="region"></pie-chart></bi-row>',
+      attributes: {}
+    },
+    "bi-dashboard": {
+      kind: "layout",
+      css: true,
+      internal: true,
+      summary: "A page of your own: its children get the layout of a dashboard, as the <body> of a frame does.",
+      example: '<bi-dashboard><h1>Sales</h1><score-card measure="revenue"></score-card></bi-dashboard>',
+      attributes: {}
+    },
+    "url-state": {
+      kind: "filter",
+      summary: "A page of your own: keeps the filters, the period and the options in the address, so a view can be shared as a link. Renders nothing.",
+      sandbox: "ignored",
+      example: "<url-state></url-state>",
+      attributes: {
+        prefix: { type: "text", description: 'For several dashboards in one page: prefix="sales" gives ?sales.f.region=North.' },
+        mode: { type: "enum", values: ["query", "hash"], description: "query (default: ?f.region=North) or hash (#f.region=North), for a server that refuses parameters it does not know." }
+      }
+    },
+    "source-table": {
+      kind: "source",
+      summary: 'Static page: a file queried in the browser, used as table="name"; with measures-file, its named measures too.',
+      sandbox: "refused",
+      example: '<source-table name="orders" url="orders.parquet" date-column="date" measures-file="measures.json"></source-table>',
+      requires: [["name"]],
+      attributes: {
+        name: { type: "text", description: 'The name components use in table="...".' },
+        url: { type: "url", description: "A Parquet, CSV or JSON file, or an API that returns JSON." },
+        columns: { type: "sql", description: "The columns to keep or compute, as in an SQL select. * by default." },
+        "date-column": { type: "sql", description: "The column the period of the page applies to." },
+        format: { type: "enum", values: ["parquet", "csv", "tsv", "json"], description: "Else guessed: extension, type, bytes." },
+        "measures-file": { type: "url", description: "A file of measures (JSON) for this table: components without table then ask for its measures and dimensions by name." }
+      }
+    },
+    "source-view": {
+      kind: "source",
+      summary: 'Static page: an SQL query on the source tables, used as table="name".',
+      sandboxSummary: 'A view: one SELECT on the tables of the database (joins, windows, CTEs), used as table="name". The server checks and runs it. Its numbers are not certified: use the measures when they answer the question.',
+      sandbox: "engine",
+      example: '<source-view name="top_stores">select store, sum(revenue) as revenue from orders group by 1</source-view>',
+      content: "sql",
+      requires: [["name"]],
+      attributes: {
+        name: { type: "text", description: 'The name components use in table="...".' },
+        "date-column": { type: "sql", description: "The column the period of the page applies to." }
+      }
+    },
+    "source-api": {
+      kind: "source",
+      summary: "Your backend: the queries of the page go to this address, one POST per batch.",
+      sandbox: "refused",
+      example: '<source-api url="/api/queries"></source-api>',
+      requires: [["url"]],
+      attributes: {
+        url: { type: "url", description: "Where the queries go, relative to the page." },
+        body: { type: "json", description: "A JSON object added to every request." },
+        credentials: { type: "enum", values: ["same-origin", "include", "omit"], description: "same-origin (default), or include for an API on another site." }
+      }
+    },
+    "source-cube": {
+      kind: "source",
+      summary: "Cube, called from the browser: the queries of the page go to its REST API, with a token for the viewer.",
+      sandbox: "refused",
+      example: '<source-cube url="https://cube.example.com/cubejs-api/v1" token-url="/cube-token"></source-cube>',
+      requires: [["url"]],
+      attributes: {
+        url: { type: "url", description: "The REST API of Cube (.../cubejs-api/v1)." },
+        "token-url": { type: "url", description: "An address of your backend that gives a token for the viewer, asked again before it expires." },
+        token: { type: "text", description: "A token written in the page: public data only." },
+        "time-dimension": { type: "text", description: "The Cube time dimension of time series, when Cube has several." }
+      }
+    },
+    "source-supabase": {
+      kind: "source",
+      summary: "Supabase, called from the browser with the session of the signed-in user: row-level security decides the rows.",
+      sandbox: "refused",
+      example: '<source-supabase url="https://abcdefgh.supabase.co" anon-key="eyJ..."></source-supabase>',
+      requires: [["url"]],
+      attributes: {
+        url: { type: "url", description: "The project, https://<project>.supabase.co." },
+        "anon-key": { type: "text", description: "The anon (publishable) key of the project: public, sent as apikey." },
+        "token-url": { type: "url", description: "An address of your backend that gives the JWT of the user, without a supabase-js session." },
+        token: { type: "text", description: "A JWT written in the page: tests and demos only." },
+        "storage-key": { type: "text", description: "Where supabase-js keeps the session: sb-<project>-auth-token by default." },
+        "rest-path": { type: "text", description: 'The path of the REST API: /rest/v1 by default, "" for a PostgREST served at the url itself.' }
+      }
+    },
+    "output-email": {
+      kind: "output",
+      summary: "An email: key figures and tables as text, charts as images, files of other outputs attached.",
+      example: '<output-email include="#kpis, #trend" subject="Weekly sales \xB7 {period}" attach="#data"></output-email>',
+      attributes: {
+        ...OUTPUT,
+        subject: { type: "text", description: "The subject: the title by default. {period}, {as_of} and {title} are replaced; never a figure." },
+        preheader: { type: "text", description: "The text a mailbox shows after the subject: the selection by default." },
+        attach: { type: "text", description: 'The #ids of <output-xlsx> and <output-png> to attach: attach="#data, #chart".' }
+      }
+    },
+    "output-teams": {
+      kind: "output",
+      summary: "A Microsoft Teams card (Adaptive Card 1.5), with the charts Teams draws.",
+      example: '<output-teams include="#kpis, #countries"></output-teams>',
+      attributes: { ...OUTPUT }
+    },
+    "output-slack": {
+      kind: "output",
+      summary: "A Slack message for a bot (Block Kit), with the charts and tables Slack draws.",
+      example: '<output-slack include="#kpis, #countries"></output-slack>',
+      attributes: { ...OUTPUT, text: { type: "text", description: "The notification text: the title and the first key figure by default." } }
+    },
+    "output-google-chat": {
+      kind: "output",
+      summary: "A Google Chat card: key figures, charts as text bars, tables as grids.",
+      example: '<output-google-chat include="#kpis, #countries"></output-google-chat>',
+      attributes: { ...OUTPUT }
+    },
+    "output-xlsx": {
+      kind: "output",
+      summary: "An Excel file: a sheet per chart or table (every row), key figures, and an About sheet.",
+      example: '<output-xlsx id="data" include="#countries, #detail" file-name="weekly-sales"></output-xlsx>',
+      attributes: { ...OUTPUT, "file-name": fileName2 }
+    },
+    "output-png": {
+      kind: "output",
+      summary: "A PNG image per chart.",
+      example: '<output-png id="chart" include="#countries" width="1200"></output-png>',
+      attributes: { ...OUTPUT, "file-name": fileName2, width: { type: "integer", description: "The width of the image in pixels, 300 to 2000 (1200)." } }
+    }
+  }
+};
+reservePrefixes(Object.keys(MANIFEST.tags));
+var addDefined = (definition) => {
+  var _a, _b;
+  (_a = MANIFEST.tags)[_b = definition.tag] ?? (_a[_b] = definition.manifest);
+};
+definitions2().forEach(addDefined);
+onDefine(addDefined);
+var SHARED_ATTRIBUTES = { LIBRARY, VALUE_LIBRARY };
+function bundleManifest(bundle, manifest = MANIFEST) {
+  const { builtins, absent, tags: own, components } = readBundle(bundle);
+  const taken = Object.keys(own).filter((tag) => Object.hasOwn(manifest.tags, tag) && (definitionOf3(tag)?.builtin ?? true));
+  if (taken.length) {
+    throw new TypeError(`bundle: <${taken[0]}> is a tag of the library: a component of your own has a prefix of its own (acme-...)`);
+  }
+  const tags = Object.fromEntries(Object.entries(manifest.tags).filter(([tag]) => !absent.includes(tag)));
+  return { ...manifest, tags: { ...tags, ...own }, bundle: { builtins, absent, tags: own, components } };
+}
+var DEFINE_TEXT = [
+  "## Components of your own",
+  "",
+  "When no tag fits, define one in the dashboard: its data as JSON, then a script that draws it, then its tag:",
+  '<script type="application/json" data-bi-definition>',
+  '{"tag": "my-gauge", "type": "echarts", "summary": "A measure against its maximum, as a gauge.",',
+  ' "attributes": {"measure": {"required": true}, "max": {"type": "integer", "default": 100, "description": "The end of the gauge."}}}',
+  "<\/script>",
+  "<script>(window.BIComponentsReady ||= []).push(({ define }) => define({ tag: 'my-gauge',",
+  "  render: ({ value, attrs }, { format }) => ({ series: [{ type: 'gauge', max: attrs.max, data: [{ value }], detail: { formatter: (n) => format(n) } }] }),",
+  "}));<\/script>",
+  "- tag: a prefix of your own (my-), never the first word of a tag above. The same tag in the JSON and in define().",
+  '- type: "echarts" (render returns an ECharts option) or "element" (render returns HTML).',
+  '- attributes: a name above (measure, measures, by, time, compare...) takes that attribute: {} or {"required": true}; another name needs {"type", "description"} (integer, boolean, text, enum with "values"), "default" optional. table, where, title, format, download come with any query.',
+  "- render(data, ctx): data.rows (by the names of the columns), data.value and data.text (the measure in the first row), data.measure, data.by, data.attrs (typed); ctx.format(value), ctx.label(column), ctx.escape(text).",
+  "- The outputs made by the server (email, Teams, Slack, PNG) show its data as a table only: a tag above, when one fits, is drawn there too."
+].join("\n");
+
+// src/validate.js
+import { OLD_DEFINITION, definitionBlocks, oldDefinitions, readBlock } from "../../src/definition_blocks.js";
+import { decodeEntities } from "../../src/entities.js";
+import { viewReference } from "../../src/view.js";
+import { withViewDefaults as withViewDefaults4 } from "../../src/outputs/view_defaults.js";
+import { RULE_LEVELS, WIDTH_UNITS, NAMED_FORMATS, currencyProblem, figureFormat as figureFormat2, isNumberFormat, isPattern, parseFormat as parseFormat2 } from "../../src/format.js";
+import { isStateResult } from "../../src/state_results.js";
+import { isSafeLink as isSafeLink2, linkNames, pickColumns } from "../../src/components/table_helpers.js";
+import { COMPARISONS, COMPARISON_NAME, buildQuerySpec, splitAlias, splitList as splitList11, parseSort } from "../../src/query_spec.js";
+import { COMPARISON_METHODS } from "../../src/connectors/comparisons.js";
+import { PRESETS, isPeriodDefault, isPreset } from "../../src/periods.js";
+import { capabilitiesDictionary, checkCapabilities } from "../../src/capabilities.js";
+import { checkTableSpec, validateExpression, validateTableSpec } from "../../src/connectors/sql_compiler.js";
+import { checkSeriesOptions, parseAnnotations, parseAxis, parseColors, parseReferences } from "../../src/components/series.js";
+import { chartQuery } from "../../src/components/chart_shapes.js";
+import { brokenRule } from "../../src/checks.js";
+import { definitionOf as definitionOf4 } from "../../src/registry.js";
+import { extractViews, viewProblems } from "../../src/views.js";
+import { isPageTag } from "../../src/page_tags.js";
+import { definedBy } from "../../src/outputs/scope.js";
+import { parseTree as parseTree4 } from "../../src/outputs/tree.js";
+import { checkDashboardScript, checkOrdinaryScripts, readScript as readScript2 } from "../../src/dashboard_script.js";
+import { checkMarkdown } from "../../src/markdown_check.js";
+import { variationError } from "../../src/answer.js";
+var SETUPS = ["page", "backend", "sandbox"];
+var MODE_NAMES = { semantic: "named measures", table: "SQL expressions", named: "named queries" };
+var listModes = (modes) => modes.length ? modes.map((mode) => MODE_NAMES[mode]).join(", ") : "no query";
+var ALWAYS_ACCEPTED = /^(data-|aria-|param-)|^(class|style|id|hidden|slot|role|tabindex|for)$/;
+var RESOURCES = { script: "src", link: "href", img: "src", iframe: "src" };
+var LOCAL_ADDRESS = /^(data:|blob:|about:|#|javascript:)/i;
+var RAW_TEXT = ["script", "style"];
+var VOID2 = ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"];
+var DATA_KINDS2 = ["chart", "value", "table", "explore"];
+var PAGE_FILTERS = ["period-filter", "value-filter", "option-filter"];
+var FROZEN_FILTER = 'Frozen figures (table="q_\u2026") cannot be filtered: remove the filters, or make a live dashboard / artifact to explore.';
+var FROZEN_SCRIPT = 'A visual of the conversation has no <script type="dashboard">: its figures never change, and it asks no query. Write the texts from the results of query_data; a script is for an artifact.';
+var NOT_FROZEN = (name) => `<${name}> reads no result of query_data: here every component draws one. Call query_data, then cite its name: table="q_...". A live dashboard (named measures, filters) is an artifact.`;
+var ROW = "bi-row";
+var OLD_CLASSES = { "bic-row": "bi-row", "bic-dashboard": "bi-dashboard" };
+var oldClasses = (attributes) => {
+  const value = attributes.find((attribute) => attribute.name === "class")?.value || "";
+  return value.split(/\s+/).filter((word) => Object.hasOwn(OLD_CLASSES, word));
+};
+var NOT_CUSTOM = ["annotation-xml", "color-profile", "font-face", "font-face-src", "font-face-uri", "font-face-format", "font-face-name", "missing-glyph"];
+var RENAMED_TAGS = {
+  "ui-filter": '<value-filter dimension="..."> for a dimension, <option-filter option="..."> for an option of the page',
+  "date-range-filter": "<period-filter>",
+  "simple-value": "<bi-value>",
+  "tables-list-chart": "<tables-list>",
+  "table-description-chart": "<table-columns>"
+};
+var RENAMED_ATTRIBUTES = {
+  measures: 'measure="a, b"',
+  formats: 'format="revenue:eur"',
+  lines: 'format="measure:line"',
+  "right-axis": 'format="measure:right"',
+  "reference-line": 'reference="100000:Target"',
+  "reference-label": 'reference="100000:Target"',
+  "target-label": 'target="1200000:Budget"',
+  granularity: 'time="month"',
+  "sparkline-granularity": 'sparkline="month"',
+  "sparkline-by": 'sparkline="month"',
+  "time-by": 'time="month"',
+  time_by: 'time="month"',
+  options: 'choices="..."'
+};
+var V1_TAGS = {
+  "table-chart": "<data-table>",
+  "date-range-picker": "<period-filter>",
+  "generic-chart": "<bar-chart>, <line-chart>, <pie-chart> or <doughnut-chart>",
+  "unytics-app": '<source-table name="..." url="..."> for each table'
+};
+var V1_ATTRIBUTES = {
+  value: 'measure="..."',
+  breakdown_by: 'breakdown-by="..."',
+  breakdown_limit: 'breakdown-limit="..."',
+  sort_by: 'sort-by="revenue desc"',
+  order_by: 'sort-by="revenue desc"',
+  "order-by": 'sort-by="revenue desc"',
+  "sort-asc": 'sort-by="revenue asc"',
+  sort_asc: 'sort-by="revenue asc"',
+  date_column: 'date-column="..."',
+  style_value: null
+};
+var REMOVED_VALUES = {
+  time: { auto: "time alone, which follows the date_granularity option of the page" },
+  compare: { auto: "compare alone, which follows the period_comparison_method option of the page" },
+  sparkline: { auto: "sparkline alone, which follows the date_granularity option of the page" }
+};
+var NO_AXIS = { level: "warning", instead: "a pie has no axis, so it did nothing. Remove it" };
+var setFromScript = (attribute, instead) => ({ level: "error", instead: `write ${instead}, or set ${attribute} from a script of the page (element.setAttribute('${attribute}', value)): the component queries again` });
+var REMOVED_ATTRIBUTES = {
+  "*": {
+    "measure-option": setFromScript("measure", 'measure="..."'),
+    "by-option": setFromScript("by", "one chart per dimension"),
+    "breakdown-by-option": setFromScript("breakdown-by", "one chart per dimension")
+  },
+  chart: { "hide-axis-names": { level: "warning", instead: "the chart shows the names of its axes. Remove it" } },
+  "pie-chart": { "hide-axis-names": NO_AXIS },
+  "doughnut-chart": { "hide-axis-names": NO_AXIS }
+};
+var removedAttribute = (tag, attribute, definition) => [tag, ...definition.kind === "chart" ? ["chart"] : [], ...definition.attributes.measure ? ["*"] : []].map((key) => Object.hasOwn(REMOVED_ATTRIBUTES, key) && Object.hasOwn(REMOVED_ATTRIBUTES[key], attribute) ? REMOVED_ATTRIBUTES[key][attribute] : null).find(Boolean) ?? null;
+var STANDS_FOR = { measures: "measure", value: "measure", "measure-option": "measure" };
+var REMOVED_TAGS = {
+  "inline-value": "<bi-value>, the same value, which also takes compare and show"
+};
+function oldTag(name) {
+  if (Object.hasOwn(REMOVED_TAGS, name)) {
+    return `<${name}> was removed: write ${REMOVED_TAGS[name]}.`;
+  }
+  if (Object.hasOwn(RENAMED_TAGS, name)) {
+    return `<${name}> was renamed in 1.6.0: write ${RENAMED_TAGS[name]}.`;
+  }
+  return Object.hasOwn(V1_TAGS, name) ? `<${name}> is a name of version 1, removed in 1.6.0: write ${V1_TAGS[name]}.` : null;
+}
+function oldAttribute(name) {
+  if (Object.hasOwn(RENAMED_ATTRIBUTES, name)) {
+    return `"${name}" was renamed in 1.6.0: write ${RENAMED_ATTRIBUTES[name]}.`;
+  }
+  if (!Object.hasOwn(V1_ATTRIBUTES, name)) {
+    return null;
+  }
+  return V1_ATTRIBUTES[name] ? `"${name}" is a name of version 1, removed in 1.6.0: write ${V1_ATTRIBUTES[name]}.` : `"${name}" is a name of version 1, removed in 1.6.0. Remove it.`;
+}
+var CHART_SETTINGS = {
+  axis: parseAxis,
+  colors: parseColors,
+  annotations: parseAnnotations,
+  reference: (value) => checkSeriesOptions({ references: parseReferences(value) })
+};
+var TAG = /<(\/?)([A-Za-z][^\s/>]*)/y;
+var ATTRIBUTE = /([^\s/>=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y;
+function scanHtml(html, { rawText = [], count = [] } = {}) {
+  const text = String(html ?? "");
+  const wanted = (name) => name.includes("-") && !NOT_CUSTOM.includes(name) || Object.hasOwn(RESOURCES, name);
+  const tags = [];
+  const stack = [];
+  let position = 0;
+  while (position < text.length) {
+    const start = text.indexOf("<", position);
+    if (start === -1) {
+      break;
+    }
+    if (text.startsWith("<!--", start)) {
+      const end = text.indexOf("-->", start + 2);
+      position = end === -1 ? text.length : end + 3;
+      continue;
+    }
+    TAG.lastIndex = start;
+    const match = TAG.exec(text);
+    if (!match) {
+      position = start + 1;
+      continue;
+    }
+    const name = match[2].toLowerCase();
+    position = TAG.lastIndex;
+    if (match[1]) {
+      const end = text.indexOf(">", position);
+      position = end === -1 ? text.length : end + 1;
+      const index = stack.map((element) => element.name).lastIndexOf(name);
+      const closed = index === -1 ? null : stack[index];
+      stack.length = index === -1 ? stack.length : index;
+      if (wanted(name)) {
+        tags.push({ type: "close", name, offset: start, ...closed && count.includes(name) ? { children: closed.children } : {} });
+      }
+      continue;
+    }
+    const attributes = [];
+    let selfClosed = false;
+    while (position < text.length) {
+      const char = text[position];
+      if (char === ">") {
+        position += 1;
+        break;
+      }
+      if (char === "/" && text[position + 1] === ">") {
+        selfClosed = true;
+        position += 2;
+        break;
+      }
+      ATTRIBUTE.lastIndex = position;
+      const attribute = /\s|\/|=/.test(char) ? null : ATTRIBUTE.exec(text);
+      if (!attribute) {
+        position += 1;
+        continue;
+      }
+      const value = attribute[2] ?? attribute[3] ?? attribute[4] ?? null;
+      attributes.push({ name: attribute[1].toLowerCase(), value: value === null ? null : decodeEntities(value), offset: position });
+      position = ATTRIBUTE.lastIndex;
+    }
+    if (wanted(name) || oldClasses(attributes).length) {
+      tags.push({ type: "open", name, offset: start, selfClosed, attributes });
+    }
+    if (stack.length && count.includes(stack[stack.length - 1].name)) {
+      stack[stack.length - 1].children += 1;
+    }
+    if (!selfClosed && !VOID2.includes(name)) {
+      stack.push({ name, children: 0 });
+    }
+    if (!selfClosed && (RAW_TEXT.includes(name) || rawText.includes(name))) {
+      const closing = new RegExp(`</${name}(?![\\w-])`, "ig");
+      closing.lastIndex = position;
+      const end = closing.exec(text);
+      position = end ? end.index : text.length;
+    }
+  }
+  return tags;
+}
+function editDistance2(a, b) {
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    previous = current;
+  }
+  return previous[b.length];
+}
+function closest(name, names2) {
+  let best = null;
+  let bestDistance = 3;
+  for (const candidate of names2) {
+    if (Math.abs(candidate.length - name.length) >= bestDistance) {
+      continue;
+    }
+    const distance = editDistance2(name.toLowerCase(), candidate.toLowerCase());
+    if (distance < bestDistance) {
+      best = candidate;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+var quoted = (names2) => names2.map((name) => `"${name}"`).join(", ");
+var oneOf = (names2) => names2.length > 1 ? `${quoted(names2.slice(0, -1))} or "${names2[names2.length - 1]}"` : quoted(names2);
+var shown = (item) => !item.internal;
+var names = (list) => Array.isArray(list) ? list.map((item) => typeof item === "string" ? item : item?.name).filter(Boolean) : null;
+function spellings(tag) {
+  return new Map(Object.entries(tag.attributes).map(([name, definition]) => [name, { name, definition }]));
+}
+function suggestAttribute(name, tag) {
+  const current = Object.entries(tag.attributes).filter(([, definition]) => shown(definition));
+  const mistaken = current.find(([, definition]) => definition.mistakes?.includes(name));
+  return mistaken ? mistaken[0] : closest(name, current.map(([attribute]) => attribute));
+}
+function validateDashboard(html, { setup, dictionary, tables, dateColumns, capabilities, frozenOnly = false, figures = false, manifest: given = MANIFEST, bundle = null, scripted = false } = {}) {
+  let manifest = bundle === null || bundle === void 0 ? given : bundleManifest(bundle, given);
+  if (setup !== void 0 && setup !== null && !SETUPS.includes(setup)) {
+    throw new Error(`Unknown setup "${setup}": ${oneOf(SETUPS)}`);
+  }
+  const engine = capabilities === void 0 || capabilities === null ? null : checkCapabilities(capabilities);
+  if (engine) {
+    dictionary ?? (dictionary = capabilitiesDictionary(engine));
+    tables ?? (tables = engine.tables ?? null);
+  }
+  const comparisonNames = engine?.comparisons ? engine.comparisons.map((comparison) => comparison.name) : null;
+  const paramNames = engine?.params ? Object.keys(engine.params) : null;
+  const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+  if (dictionary !== void 0 && dictionary !== null) {
+    const lists = ["measures", "dimensions", "attributes"].filter((key) => dictionary[key] !== void 0 && dictionary[key] !== null);
+    if (!isObject(dictionary) || !lists.length || !lists.every((key) => Array.isArray(dictionary[key]))) {
+      throw new TypeError("dictionary is { measures, dimensions, attributes }, each a list of names");
+    }
+    const { synonyms: synonyms2 } = dictionary;
+    if (synonyms2 !== void 0 && synonyms2 !== null && !(isObject(synonyms2) && Object.values(synonyms2).every((name) => typeof name === "string"))) {
+      throw new TypeError("dictionary is { measures, dimensions, attributes }, each a list of names, and synonyms: { word: name }");
+    }
+  }
+  if (tables !== void 0 && tables !== null && !(isObject(tables) && Object.values(tables).every(Array.isArray))) {
+    throw new TypeError("tables is { table: [columns] }: an object with the list of columns of each table");
+  }
+  if (dateColumns !== void 0 && dateColumns !== null && !(isObject(dateColumns) && Object.values(dateColumns).every((column) => typeof column === "string"))) {
+    throw new TypeError("dateColumns is { table: column }: an object with the date column of each table");
+  }
+  const text = String(html ?? "");
+  const sandbox = setup === "sandbox";
+  const errors = [];
+  const warnings = [];
+  const viewsTaken = Boolean(engine?.views);
+  const views = viewsTaken ? extractViews(text).views : [];
+  const viewNames = new Set(views.map((view) => view.name));
+  const lineStarts = [0];
+  for (let index = text.indexOf("\n"); index !== -1; index = text.indexOf("\n", index + 1)) {
+    lineStarts.push(index + 1);
+  }
+  const lineOf2 = (offset) => {
+    let low = 0;
+    let high = lineStarts.length - 1;
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if (lineStarts[middle] <= offset) {
+        low = middle;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return low + 1;
+  };
+  const report = (list, code, offset, tag, attribute, message) => {
+    list.push({ code, line: lineOf2(offset), ...tag ? { tag } : {}, ...attribute ? { attribute } : {}, message });
+  };
+  const error = (...args) => report(errors, ...args);
+  const warning = (...args) => report(warnings, ...args);
+  const checkRules = (tagName, attribute, rules, at) => {
+    for (const rule of rules) {
+      if (!RULE_LEVELS.includes(rule.level)) {
+        const suggestion = closest(rule.level, RULE_LEVELS);
+        error("invalid-value", at, tagName, attribute, `"${rule.word}" in ${attribute}: "${rule.level}" is not a level. ${suggestion ? `Did you mean "${suggestion}"? ` : ""}A rule is good, bad or warn, an operator and a number: bad<0.1.`);
+      } else if (!Number.isFinite(rule.value)) {
+        error("invalid-value", at, tagName, attribute, `"${rule.word}" in ${attribute}: a rule compares with a number, written as the value is (0.1 for 10 %): bad<0.1.`);
+      }
+    }
+  };
+  const checkFormats = (tagName, attribute, definition, value, at) => {
+    const numbers = definition.values || [];
+    const draws = definition.draws || [];
+    const cells = draws.filter((word) => !["line", "right", "sparkline"].includes(word));
+    const example = cells.length ? "revenue:eur:bar" : draws.length ? "revenue:eur, margin_rate:pct:line" : "revenue:eur";
+    const words = `The formats are: ${numbers.join(", ")}, a currency (usd, gbp, currency:USD)${draws.length ? `, and to draw: ${draws.join(", ")}` : ""}.`;
+    const badCurrency = (format) => {
+      const problem = currencyProblem(format);
+      if (problem) {
+        error("invalid-value", at, tagName, attribute, `"${format}" in ${attribute}: ${problem}.`);
+      }
+      return Boolean(problem);
+    };
+    for (const part of value.split(",")) {
+      if (!part.trim()) {
+        continue;
+      }
+      const { shared, entries: [entry] } = parseFormat2(part);
+      if (shared !== null) {
+        if (!badCurrency(shared) && !isNumberFormat(shared, numbers)) {
+          const suggestion = closest(shared, numbers);
+          error("invalid-value", at, tagName, attribute, `"${shared}" is not a format of ${attribute} on <${tagName}>. ${suggestion ? `Did you mean "${suggestion}"? ` : ""}${words}`);
+        }
+        continue;
+      }
+      if (!entry) {
+        error("invalid-value", at, tagName, attribute, `"${part.trim()}" in ${attribute} is not column:format. Write for instance ${attribute}="${example}".`);
+        continue;
+      }
+      if (/[()]|::/.test(entry.column)) {
+        error("invalid-value", at, tagName, attribute, `"${entry.column}" in ${attribute}: name the measure with as, then use the name: measure="sum(revenue) as revenue" ${attribute}="revenue:eur".`);
+      }
+      const refused = entry.draw.filter((word) => !draws.includes(word));
+      if (refused.length) {
+        error("invalid-value", at, tagName, attribute, `"${refused[0]}" in ${attribute}: <${tagName}> does not draw it. ${words}`);
+      }
+      if (!cells.length && (entry.rules.length || entry.width)) {
+        error("invalid-value", at, tagName, attribute, `"${entry.rules[0]?.word || entry.width}" in ${attribute}: rules and widths are for tables and key figures, not <${tagName}>.`);
+      }
+      checkRules(tagName, attribute, entry.rules, at);
+      if (entry.format !== null && /^\d+(\.\d+)?[a-z]+$/i.test(entry.format) && cells.length) {
+        error("invalid-value", at, tagName, attribute, `"${entry.format}" in ${attribute}: a width is a number with ${WIDTH_UNITS.join(", ")}: ${entry.column}:14em.`);
+      } else if (entry.format !== null && badCurrency(entry.format)) {
+      } else if (entry.format !== null && !isNumberFormat(entry.format, numbers)) {
+        const twice = [...draws, "line", "right", "bar", "heatmap", "delta", "sparkline"].includes(entry.format.toLowerCase());
+        const suggestion = twice ? null : closest(entry.format, [...numbers, ...draws]);
+        error("invalid-value", at, tagName, attribute, twice ? `"${entry.column}" has "${entry.format}" twice in ${attribute}: write each word once.` : `"${entry.format}" is not a format of ${attribute} on <${tagName}>. ${suggestion ? `Did you mean "${suggestion}"? ` : ""}${words}`);
+      } else if (entry.draw.filter((word) => cells.includes(word)).length > 1) {
+        error("invalid-value", at, tagName, attribute, `"${entry.column}" has two cell formats in ${attribute}: one per column, among ${cells.join(", ")}.`);
+      }
+    }
+  };
+  const libraryTags = [...Object.keys(manifest.tags), ...manifest.bundle?.absent || []];
+  const definedTags = { ...manifest.tags };
+  const inline2 = [];
+  for (const { text: json2, offset } of definitionBlocks(text)) {
+    const { tag, definition, problems } = readBlock(json2, { attributes: SHARED_ATTRIBUTES, tags: libraryTags });
+    for (const problem of problems) {
+      error("invalid-definition", offset, tag, null, problem);
+    }
+    if (!definition) {
+      continue;
+    }
+    if (Object.hasOwn(definedTags, tag)) {
+      error("invalid-definition", offset, tag, null, `BIComponents.define refuses <${tag}>: it is defined twice in the page.`);
+      continue;
+    }
+    const { kind, summary, example, requires, attributes } = definition.manifest;
+    definedTags[tag] = { kind, summary, example, requires: requires || [], attributes, inline: true };
+    inline2.push(definition);
+  }
+  const inlineChecks = Object.fromEntries(inline2.map((definition) => [definition.tag, definition.query.check]));
+  for (const offset of oldDefinitions(text)) {
+    error("invalid-definition", offset, null, null, OLD_DEFINITION);
+  }
+  manifest = { ...manifest, tags: definedTags };
+  const tagNames = Object.keys(manifest.tags);
+  const currentTags = tagNames.filter((name) => shown(manifest.tags[name]));
+  const rawText = tagNames.filter((name) => manifest.tags[name].content === "sql");
+  const dictionaryNames = {
+    measures: names(dictionary?.measures),
+    dimensions: names(dictionary?.dimensions),
+    attributes: names(dictionary?.attributes)
+  };
+  const synonyms = dictionary?.synonyms || {};
+  const open = /* @__PURE__ */ Object.create(null);
+  const sources = /* @__PURE__ */ Object.create(null);
+  const dated = [];
+  let periodFilter = false;
+  const pageFilters = [];
+  let frozenData = 0;
+  let components = 0;
+  let outputTags = 0;
+  let unknownTags = 0;
+  for (const element of scanHtml(text, { rawText, count: [ROW] })) {
+    const { name, offset } = element;
+    if (element.type === "open") {
+      for (const word of oldClasses(element.attributes)) {
+        const at = element.attributes.find((attribute) => attribute.name === "class").offset;
+        error("renamed", at, name, "class", `class="${word}" was replaced in 1.12.0 by a tag: write <${OLD_CLASSES[word]}>...</${OLD_CLASSES[word]}> instead of <${name} class="${word}">...</${name}>.`);
+      }
+      if (!name.includes("-") && !Object.hasOwn(RESOURCES, name)) {
+        continue;
+      }
+    }
+    if (Object.hasOwn(RESOURCES, name)) {
+      const address = element.attributes?.find((attribute) => attribute.name === RESOURCES[name])?.value?.trim();
+      if (element.type === "open" && isPageTag(name, element.attributes)) {
+        continue;
+      }
+      if (sandbox && address && !LOCAL_ADDRESS.test(address)) {
+        warning("external-resource", offset, name, RESOURCES[name], `<${name} ${RESOURCES[name]}="${address}">: a sandboxed frame cannot load an address, unless the Host allows this one. Put the code or the styles in the page itself.`);
+      }
+      continue;
+    }
+    const tag = Object.hasOwn(manifest.tags, name) ? manifest.tags[name] : void 0;
+    if (element.type === "close") {
+      const opened = open[name]?.pop();
+      if (name === ROW && opened !== void 0 && element.children < 2) {
+        warning("row-children", opened, name, null, `<${ROW}> holds ${element.children ? "one element" : "nothing"}: it puts two elements or more side by side. Put in it the elements to show next to each other, or remove it.`);
+      }
+      continue;
+    }
+    if (element.selfClosed) {
+      error("self-closed-tag", offset, name, null, `<${name} ... /> does not close the tag in HTML: what follows ends up inside it and disappears. Write <${name} ...></${name}>.`);
+    } else {
+      (open[name] || (open[name] = [])).push(offset);
+    }
+    if (!tag && oldTag(name)) {
+      error("renamed", offset, name, null, oldTag(name));
+      unknownTags += 1;
+      continue;
+    }
+    if (!tag && manifest.bundle?.absent.includes(name)) {
+      error("not-in-bundle", offset, name, null, `<${name}> is not available in this bundle: write one of its components (${currentTags.filter((current) => DATA_KINDS2.includes(manifest.tags[current].kind)).map((current) => `<${current}>`).join(", ")}), or build the bundle again with import 'bi-components/tags/${name}'.`);
+      unknownTags += 1;
+      continue;
+    }
+    if (!tag) {
+      const suggestion = closest(name, currentTags);
+      warning("unknown-tag", offset, name, null, `<${name}> is not a component: it is left as your own custom element. ${suggestion ? `If you meant a component: <${suggestion}>.` : `The components are: ${currentTags.map((current) => `<${current}>`).join(", ")}.`}`);
+      unknownTags += 1;
+      continue;
+    }
+    components += 1;
+    outputTags += tag.kind === "output" ? 1 : 0;
+    periodFilter || (periodFilter = name === "period-filter");
+    if (sandbox && tag.kind === "source" && !(viewsTaken && tag.sandbox === "engine")) {
+      const unless = tag.sandbox === "engine" ? ", unless the engine takes views (views in its capabilities)" : "";
+      error("not-allowed-in-sandbox", offset, name, null, `<${name}> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host${unless}. Remove it.`);
+    }
+    if (sandbox && tag.sandbox === "ignored") {
+      warning("ignored-in-sandbox", offset, name, null, `<${name}> has no effect in a sandboxed dashboard: the app keeps the selection in the address (readUrlState and writeUrlState). Remove it.`);
+    }
+    const known = spellings(tag);
+    const attrs = /* @__PURE__ */ Object.create(null);
+    const present4 = /* @__PURE__ */ new Set();
+    const offsets = /* @__PURE__ */ Object.create(null);
+    const writtenFor = /* @__PURE__ */ Object.create(null);
+    for (const attribute of element.attributes) {
+      if (attribute.name in attrs) {
+        continue;
+      }
+      attrs[attribute.name] = attribute.value ?? "";
+      offsets[attribute.name] = attribute.offset;
+      if (known.has(attribute.name)) {
+        present4.add(known.get(attribute.name).name);
+      }
+    }
+    for (const [attribute, value] of Object.entries(attrs)) {
+      const reference = viewReference(value);
+      if (reference && reference.fallback !== null) {
+        attrs[attribute] = reference.fallback;
+      } else if (reference) {
+        delete attrs[attribute];
+      }
+    }
+    const hasTable = Boolean(tag.attributes.table && (attrs.table || "").trim());
+    if (DATA_KINDS2.includes(tag.kind)) {
+      if (hasTable && isStateResult(attrs.table)) {
+        frozenData += 1;
+      } else if (frozenOnly) {
+        error("not-frozen", offset, name, null, NOT_FROZEN(name));
+      }
+    }
+    if (PAGE_FILTERS.includes(name)) {
+      pageFilters.push({ name, offset });
+    }
+    const oneMeasure = tag.attributes.measure?.type === "measure";
+    const several = `<${name}> shows one measure. Write one <${name}> per measure${manifest.tags["data-table"] && name !== "data-table" ? ', or a <data-table measure="..."> for several' : ""}.`;
+    for (const [attribute, value] of Object.entries(attrs)) {
+      const at = offsets[attribute];
+      if (ALWAYS_ACCEPTED.test(attribute)) {
+        checkParam(name, attribute, at);
+        continue;
+      }
+      if (!known.has(attribute)) {
+        const removed = removedAttribute(name, attribute, tag);
+        if (removed) {
+          (removed.level === "warning" ? warning : error)(removed.level === "warning" ? "ignored-attribute" : "renamed", at, name, attribute, `"${attribute}" was removed from <${name}> in 1.8.0: ${removed.instead}.`);
+          if (STANDS_FOR[attribute]) {
+            present4.add(STANDS_FOR[attribute]);
+          }
+          continue;
+        }
+        if (oldAttribute(attribute)) {
+          error("renamed", at, name, attribute, oldAttribute(attribute));
+          if (STANDS_FOR[attribute]) {
+            present4.add(STANDS_FOR[attribute]);
+          }
+          continue;
+        }
+        const suggestion = suggestAttribute(attribute, tag);
+        if (suggestion) {
+          (writtenFor[suggestion] || (writtenFor[suggestion] = [])).push(attribute);
+          warning("unknown-attribute", at, name, attribute, `<${name}> has no "${attribute}" attribute: it is ignored. Did you mean "${suggestion}"?`);
+        }
+        continue;
+      }
+      const { name: current, definition } = known.get(attribute);
+      if (sandbox && current === "where") {
+        error("not-allowed-in-sandbox", at, name, attribute, `"where" is refused in a sandboxed dashboard: it is free SQL. Use a <value-filter>, or put the condition in the measure: sum(case when ... then revenue end).`);
+      }
+      if (sandbox && current === "date-column" && value.trim() && !/^\w{1,100}$/.test(value.trim())) {
+        error("not-allowed-in-sandbox", at, name, attribute, `date-column="${value.trim()}" is refused in a sandboxed dashboard: write the name of a column (letters, digits and _), not an expression.`);
+      }
+      const type = (attrs.type || "select").trim();
+      if (definition.types && !definition.types.includes(type)) {
+        warning("ignored-attribute", at, name, attribute, `"${attribute}" does nothing with type="${type}" on <${name}>: remove it.`);
+      }
+      if (definition.only === "table" && !hasTable) {
+        error("wrong-mode", at, name, attribute, `"${attribute}" only works with table="...", where measure and by are SQL expressions. Remove it, or add table.`);
+      } else if (definition.only === "semantic" && hasTable) {
+        error("wrong-mode", at, name, attribute, `"${attribute}" only works without table, with the measures the server knows. Remove it, or remove table.`);
+      }
+      const trimmed = value.trim();
+      const wrong = definition.type === "enum" && trimmed && (definition.list ? splitList11(trimmed) : [trimmed]).find((word) => !definition.values.includes(word));
+      if (wrong && Object.hasOwn(REMOVED_VALUES, current) && Object.hasOwn(REMOVED_VALUES[current], wrong)) {
+        error("renamed", at, name, attribute, `${attribute}="${wrong}" was removed in 1.8.0: write ${REMOVED_VALUES[current][wrong]}.`);
+      } else if (wrong && definition.open && COMPARISON_NAME.test(wrong)) {
+        if (!comparisonNames && !Object.hasOwn(COMPARISON_METHODS, wrong)) {
+          warning("invalid-value", at, name, attribute, `${attribute}="${wrong}" is not ${definition.values.join(", ")} nor a comparison the components know (${Object.keys(COMPARISON_METHODS).join(", ")}): it works only if the engine declares it. Give the capabilities of the engine to check it.`);
+        }
+      } else if (wrong && current === "variation") {
+        error("invalid-value", at, name, attribute, variationError(wrong));
+      } else if (wrong) {
+        const suggestion = closest(wrong, definition.values);
+        error("invalid-value", at, name, attribute, `${attribute}="${value}" is not a value of "${attribute}" on <${name}>. ${suggestion ? `Did you mean "${suggestion}"? ` : ""}The values are: ${definition.values.join(", ")}.`);
+      } else if (definition.type === "integer" && !/^\d+$/.test(trimmed)) {
+        error("invalid-value", at, name, attribute, `${attribute}="${value}" is not a whole number. Write for instance ${attribute}="10".`);
+      } else if (definition.type === "json") {
+        try {
+          JSON.parse(value);
+        } catch (exception) {
+          error("invalid-value", at, name, attribute, `The value of "${attribute}" is not JSON (${exception.message}). Write for instance ${attribute}='{"key": "value"}'.`);
+        }
+      } else if (definition.type === "formats") {
+        checkFormats(name, attribute, definition, value, at);
+      } else if (definition.type === "format") {
+        const { format: own, rules } = figureFormat2(value, attrs.measure);
+        const problem = currencyProblem(own);
+        if (problem) {
+          error("invalid-value", at, name, attribute, `"${own}" in ${attribute}: ${problem}.`);
+        } else if (own && !isNumberFormat(own) && !isPattern(own)) {
+          const figure = splitList11(attrs.measure).map((one) => splitAlias(one).alias || one)[0] || "revenue";
+          const last = own.slice(own.lastIndexOf(":") + 1).trim();
+          const other = own.includes(":") && (isNumberFormat(last) || isPattern(last));
+          const suggestion = other ? last : closest(last, NAMED_FORMATS);
+          error("invalid-value", at, name, attribute, `${attribute}="${value}" is not a format of <${name}>${other ? `, which has one measure, ${figure}` : ""}. Write ${attribute}="${suggestion || "eur"}" (or "${figure}:${suggestion || "eur"}"): ${NAMED_FORMATS.join(", ")}, a currency (usd, gbp, currency:USD) or a spreadsheet pattern (#,##0.0).`);
+        }
+        checkRules(name, attribute, rules, at);
+      } else if (tag.kind === "chart" && Object.hasOwn(CHART_SETTINGS, current)) {
+        try {
+          CHART_SETTINGS[current](value);
+        } catch (exception) {
+          error("invalid-value", at, name, attribute, exception.message);
+        }
+      }
+      if (name === "period-filter") {
+        checkPeriod(name, attribute, current, value, at);
+      }
+      if (current === "link" && tag.kind !== "output") {
+        checkLink(name, attribute, value, attrs, at);
+      }
+      if (definition.type === "measure" && oneMeasure && splitList11(value).length > 1) {
+        error("several-measures", at, name, attribute, `${attribute}="${value}" has ${splitList11(value).length} measures. ${several}`);
+      }
+      if (!hasTable) {
+        checkNames(name, attribute, current, definition, value, at, Boolean("time" in attrs));
+      }
+    }
+    if (present4.has("repeat-by") && tag.attributes["repeat-by"]) {
+      const measures = splitList11(attrs.measure ?? attrs.value);
+      if (present4.has("breakdown-by")) {
+        error("conflicting-attributes", offsets["repeat-by"], name, "repeat-by", `breakdown-by and repeat-by cannot be used together on <${name}>: a chart takes one second dimension. Keep one of the two.`);
+      } else if (measures.length > 1) {
+        error("conflicting-attributes", offsets["repeat-by"], name, "repeat-by", `repeat-by takes one measure: write one <${name}> per measure, or measure="${measures[0]}".`);
+      }
+    }
+    if ((attrs.type || "").trim() === "range" && tag.attributes.min && !hasTable && !(present4.has("min") && present4.has("max"))) {
+      error("missing-attribute", offset, name, "min", `<${name} type="range"> needs min and max, or table to read them from the data: min="0" max="1000".`);
+    }
+    for (const group of tag.requires || []) {
+      const members = group;
+      if (!members.some((member) => present4.has(member))) {
+        const example = tag.example ? ` As in ${tag.example}` : "";
+        const written = members.flatMap((member) => (writtenFor[member] || []).map((attribute) => `"${attribute}" is not "${member}"`));
+        const hint = written.length ? ` ${written.join(", ")}.` : "";
+        error("missing-attribute", offset, name, members[0], `<${name}> needs ${members.length > 1 ? `one of these attributes: ${members.join(", ")}` : `a "${members[0]}" attribute`}.${hint}${example}`);
+      }
+    }
+    if (tag.attributes.subtotals && "subtotals" in attrs && attrs.subtotals !== "false" && splitList11(attrs.by).length < 2) {
+      warning("subtotals-one-dimension", offsets.subtotals, name, "subtotals", `<${name} subtotals> needs two dimensions or more in by: by="country, category". With one, it shows no subtotal.`);
+    }
+    const broken = brokenRule(definitionOf4(name)?.query?.check ?? inlineChecks[name] ?? manifest.bundle?.components?.[name]?.check, attrs);
+    if (broken) {
+      error(broken.code, offset, name, null, broken.message);
+    }
+    if (engine) {
+      checkModes(name, tag, attrs, present4, hasTable, offset, offsets);
+    }
+    if (hasTable && (tables || setup !== "page")) {
+      checkTableQuery(name, tag, attrs, offset);
+    }
+    const sourceName = (attrs.name || "").trim();
+    if (tag.kind === "source" && tag.attributes["date-column"] && sourceName && (!sandbox || viewsTaken && tag.sandbox === "engine") && !Object.hasOwn(sources, sourceName)) {
+      sources[sourceName] = { tag: name, dateColumn: (attrs["date-column"] || "").trim() || null };
+    }
+    if (hasTable && tag.attributes["date-column"] && !isStateResult(attrs.table)) {
+      dated.push({ name, offset, attrs, offsets, needs: dateNeeds(tag, attrs) });
+    }
+  }
+  function dateNeeds(tag, attrs) {
+    const needs = [];
+    const written = (attribute) => attrs[attribute] ? `${attribute}="${attrs[attribute]}"` : attribute;
+    const time = tag.attributes.time;
+    if (time && "time" in attrs && (!time.list || splitList11(attrs.time).length)) {
+      needs.push({ attribute: "time", written: written("time") });
+    }
+    if (tag.attributes.format?.draws?.includes("sparkline")) {
+      const sparklines = parseFormat2(attrs.format).entries.filter((entry) => entry.sparkline);
+      if (sparklines.length) {
+        needs.push({ attribute: "format", written: `${sparklines[0].column}:sparkline in format` });
+      }
+    } else if (tag.attributes.sparkline && "sparkline" in attrs) {
+      needs.push({ attribute: "sparkline", written: written("sparkline") });
+    }
+    if (tag.attributes.compare && tag.attributes.compare.only !== "semantic" && "compare" in attrs) {
+      needs.push({ attribute: "compare", written: written("compare") });
+    }
+    return needs;
+  }
+  const checkedDateColumns = /* @__PURE__ */ new Set();
+  for (const { name, offset, attrs, offsets, needs } of dated) {
+    const table = attrs.table.trim();
+    if ((attrs["date-column"] || "").trim()) {
+      continue;
+    }
+    const source = Object.hasOwn(sources, table) ? sources[table] : null;
+    const fromOption = dateColumns && Object.hasOwn(dateColumns, table) ? dateColumns[table].trim() || null : null;
+    const column = source?.dateColumn || fromOption;
+    const where = source ? `<${source.tag} name="${table}">` : "dateColumns";
+    if (column) {
+      if (tables && Object.hasOwn(tables, table) && !checkedDateColumns.has(table)) {
+        checkedDateColumns.add(table);
+        try {
+          validateExpression(column, tables[table]);
+        } catch (exception) {
+          error("invalid-table-query", offset, name, null, `The date column of ${table} (${source?.dateColumn ? `date-column="${column}" on ${where}` : `dateColumns: "${column}"`}): ${exception.message}. The columns of ${table} are: ${tables[table].join(", ")}.`);
+        }
+      }
+      continue;
+    }
+    if (!source && !dateColumns) {
+      continue;
+    }
+    const fix = source ? `add date-column="..." on <${name}> or on ${where}` : `add date-column="..." on <${name}>, or the table to dateColumns`;
+    if (needs.length) {
+      const what = needs.map((need) => need.written);
+      error("missing-date-column", offsets[needs[0].attribute], name, needs[0].attribute, `${what.join(" and ")} on <${name} table="${table}"> ${what.length > 1 ? "need" : "needs"} the date column of ${table}, and none is known: ${fix}.${source?.tag === "source-table" ? ` As in <source-table name="${table}" url="..." date-column="date">.` : ""}`);
+    } else if (periodFilter) {
+      warning("period-ignored", offset, name, null, `The period of the <period-filter> does not apply to <${name} table="${table}">: ${table} has no date column, so it shows every date. To filter it, ${fix}.`);
+    }
+  }
+  function checkPeriod(tagName, attribute, current, value, at) {
+    const words = `The presets are ${PRESETS.slice(0, 3).join(", ")}, <N>d, <N>m (the last N days or months), ${PRESETS.slice(3).join(", ")}`;
+    if (current === "default" && value.trim() && !isPeriodDefault(value)) {
+      const suggestion = closest(value.trim(), PRESETS);
+      error("invalid-value", at, tagName, attribute, `${attribute}="${value}" is neither a preset nor two dates: the period would be left open. ${suggestion ? `Did you mean "${suggestion}"? ` : ""}${words}; or two dates: ${attribute}="2026-06-01, 2026-11-30".`);
+    }
+    if (current === "presets") {
+      const wrong = splitList11(value).map((item) => item.split(":")[0].trim()).find((word) => !isPreset(word));
+      if (wrong !== void 0) {
+        const suggestion = closest(wrong, PRESETS);
+        error("invalid-value", at, tagName, attribute, `"${wrong}" in ${attribute} is not a preset: it is left out. ${suggestion ? `Did you mean "${suggestion}"? ` : ""}${words}.`);
+      }
+    }
+  }
+  function checkLink(tagName, attribute, value, attrs, at) {
+    if (!isSafeLink2(value.replace(/\{[^{}]*\}/g, "x"))) {
+      error("invalid-value", at, tagName, attribute, `${attribute}="${value}": a link is an http or https address, or one relative to the page. Write for instance ${attribute}="https://shop.example.com/stores/{store}".`);
+      return;
+    }
+    const columns = [...splitList11(attrs.by), ...splitList11(attrs.attributes), ...splitList11(attrs.measure ?? attrs.value)];
+    const names2 = linkNames(value);
+    if (!names2.length) {
+      error("invalid-value", at, tagName, attribute, `${attribute}="${value}" names no column: write the column whose value goes in the address between braces, ${attribute}="https://shop.example.com/stores/{store}".`);
+    }
+    for (const written of names2) {
+      if (!pickColumns([written], columns).length) {
+        error("invalid-value", at, tagName, attribute, `{${written}} in ${attribute} is not a column of the table. The columns are: ${columns.map((column) => splitAlias(column).alias || column).join(", ")}.`);
+      }
+    }
+  }
+  function checkModes(tagName, tag, attrs, present4, hasTable, offset, offsets) {
+    const modes = engine.modes;
+    const type = (attrs.type || "select").trim();
+    const asksMeasures = Object.entries(tag.attributes).some(([attribute, definition]) => (definition.type === "measure" || definition.type === "measures") && !definition.internal && present4.has(attribute));
+    const asksValues = tag.kind === "filter" && present4.has("dimension") && !present4.has("choices") && Boolean(tag.attributes.choices?.types?.includes(type));
+    if (hasTable && !modes.includes("table") && !isStateResult(attrs.table)) {
+      const instead = modes.includes("semantic") ? " Remove table, and use the measures and dimensions the engine knows." : "";
+      error("mode-not-accepted", offsets.table ?? offset, tagName, "table", `The engine does not accept SQL expressions (table="..."): it accepts ${listModes(modes)}.${instead}`);
+    } else if (!hasTable && (asksMeasures || asksValues) && !modes.includes("semantic")) {
+      const instead = modes.includes("table") ? ' Add table="..." and write SQL expressions.' : "";
+      error("mode-not-accepted", offset, tagName, null, `The engine does not accept named measures and dimensions: it accepts ${listModes(modes)}.${instead}`);
+    }
+    if (!comparisonNames) {
+      return;
+    }
+    const known = comparisonNames.length ? `The engine knows: ${comparisonNames.join(", ")}.` : "The engine compares no period.";
+    const compare = (attrs.compare ?? "").trim();
+    const method = Object.hasOwn(COMPARISONS, compare) ? COMPARISONS[compare] : compare;
+    if (!hasTable && tag.attributes.compare && "compare" in attrs && method && COMPARISON_NAME.test(method) && compare !== "auto" && !comparisonNames.includes(method)) {
+      const asks = method === compare ? "" : ` asks the engine for "${method}", which it`;
+      error("comparison-not-accepted", offsets.compare, tagName, "compare", `compare="${compare}"${asks || " is a comparison the engine"} does not know. ${known}`);
+    }
+    if (tagName === "option-filter" && (attrs.option || "").trim() === "period_comparison_method") {
+      for (const choice of splitList11(attrs.choices)) {
+        const word = choice.split(":")[0].trim();
+        const method2 = Object.hasOwn(COMPARISONS, word) ? COMPARISONS[word] : word;
+        if (method2 && !comparisonNames.includes(method2)) {
+          error("comparison-not-accepted", offsets.choices, tagName, "choices", `"${word}" in choices is a comparison the engine does not know. ${known}`);
+        }
+      }
+    }
+  }
+  function checkParam(tagName, attribute, at) {
+    if (!paramNames || !attribute.startsWith("param-") || attribute.length <= 6) {
+      return;
+    }
+    const param = attribute.slice(6).replace(/-/g, "_");
+    if (!paramNames.includes(param)) {
+      const suggestion = closest(param, paramNames);
+      const list = paramNames.length ? `The params of the engine are: ${paramNames.join(", ")}.` : "The engine reads no param.";
+      error("unknown-param", at, tagName, attribute, `The engine does not read the param "${param}".${suggestion ? ` Did you mean "param-${suggestion.replace(/_/g, "-")}"?` : ""} ${list}`);
+    }
+  }
+  function checkNames(tagName, attribute, current, definition, value, at, timeSeries) {
+    const check = (written, allowed, code, what) => {
+      if (!allowed || allowed.includes(written)) {
+        return;
+      }
+      const synonym = Object.hasOwn(synonyms, written) && allowed.includes(synonyms[written]) ? synonyms[written] : null;
+      const suggestion = synonym || closest(written, allowed);
+      const list = allowed.length < 30 ? ` The ${what}s are: ${allowed.join(", ")}.` : "";
+      error(code, at, tagName, attribute, `"${written}" is not a ${what} the server knows.${suggestion ? ` Did you mean "${suggestion}"?` : ""}${list}`);
+    };
+    if (current === "sort-by") {
+      const { sort_by: sortBy } = parseSort(value);
+      const { measures, dimensions, attributes } = dictionaryNames;
+      if (sortBy && measures && dimensions && !timeSeries) {
+        check(sortBy, [...measures, ...dimensions, ...attributes || []], "unknown-measure", "measure or dimension");
+      }
+    } else if (definition.type === "measure" || definition.type === "measures") {
+      splitList11(value).forEach((written) => check(written, dictionaryNames.measures, "unknown-measure", "measure"));
+    } else if (definition.type === "dimension" || definition.type === "dimensions") {
+      const described = current === "attributes" || current === "color";
+      splitList11(value).forEach((written) => check(written, described ? dictionaryNames.attributes : dictionaryNames.dimensions, "unknown-dimension", described ? "attribute" : "dimension"));
+    }
+  }
+  function checkTableQuery(tagName, tag, attrs, offset) {
+    const { where: _, ...rest } = attrs;
+    const queryAttrs = tag.kind === "filter" ? { table: rest.table, by: rest.dimension } : rest;
+    try {
+      const spec = chartQuery(tagName, buildQuerySpec(queryAttrs, {}, { multi: tag.attributes.measure?.type === "measures" }), queryAttrs);
+      const view = (viewNames.has(spec.table) || isStateResult(spec.table)) && !(tables && Object.hasOwn(tables, spec.table));
+      if (tables && !view && !Object.hasOwn(tables, spec.table)) {
+        throw new Error(`Unknown table: ${spec.table}`);
+      }
+      if (tables && !view) {
+        validateTableSpec(spec, tables);
+      } else {
+        checkTableSpec(spec);
+      }
+    } catch (exception) {
+      const known = [...Object.keys(tables || {}), ...Array.from(viewNames)];
+      const hint = tables && /^Unknown table/.test(exception.message) ? known.length || !viewsTaken ? ` The tables are: ${known.join(", ")}.` : " Write a <source-view> of that name." : tables && Object.hasOwn(tables, queryAttrs.table?.trim()) && /^Unknown column/.test(exception.message) ? ` The columns of ${queryAttrs.table.trim()} are: ${tables[queryAttrs.table.trim()].join(", ")}.` : "";
+      error("invalid-table-query", offset, tagName, null, `${exception.message}.${hint}`);
+    }
+  }
+  for (const problem of viewProblems(views, { tables: engine?.views?.tables, maxViews: engine?.views?.max_views })) {
+    error(problem.code, problem.offset, "source-view", null, problem.message);
+  }
+  for (const [name, offsets] of Object.entries(open)) {
+    for (const offset of offsets) {
+      error("unclosed-tag", offset, name, null, `<${name}> is not closed: what follows ends up inside it and disappears. Add </${name}>.`);
+    }
+  }
+  if (frozenData || frozenOnly) {
+    for (const { name, offset } of pageFilters) {
+      error("frozen-filter", offset, name, null, FROZEN_FILTER);
+    }
+  }
+  if (!components && !unknownTags) {
+    warning("no-component", 0, null, null, `The document has no component. A dashboard is HTML with tags such as ${currentTags.slice(0, 3).map((current) => `<${current}>`).join(", ")}.`);
+  }
+  if (outputTags || /\sfor\s*=/i.test(text)) {
+    for (const problem of checkOutputs(withViewDefaults4(parseTree4(text)), { bundle: manifest.bundle, defined: definedBy(manifest.bundle, () => inline2) })) {
+      if (problem.code === "not-in-bundle") {
+        continue;
+      }
+      const entry = { code: problem.code, line: lineOf2(problem.offset), ...problem.tag ? { tag: problem.tag } : {}, ...problem.attribute ? { attribute: problem.attribute } : {}, message: problem.message, ...problem.output ? { output: problem.output } : {} };
+      (problem.level === "error" ? errors : warnings).push(entry);
+    }
+  }
+  if (!scripted && /<script/i.test(text)) {
+    const root = scopeDocument(withViewDefaults4(parseTree4(text)), { bundle: manifest.bundle, defined: definedBy(manifest.bundle, () => inline2) });
+    const refused = frozenOnly ? readScript2(root)?.node : null;
+    if (refused) {
+      error("frozen-script", refused.offset, "script", null, FROZEN_SCRIPT);
+    }
+    for (const problem of refused ? [] : checkDashboardScript(root)) {
+      error(problem.code, problem.offset, problem.tag, problem.attribute, problem.message);
+    }
+    for (const problem of checkOrdinaryScripts(root)) {
+      warning(problem.code, problem.offset, problem.tag, null, problem.message);
+    }
+  }
+  if (/<bi-(markdown|value)(?![\w-])/i.test(text)) {
+    for (const problem of checkMarkdown(parseTree4(text), text, { manifest, figures })) {
+      const { level, ...entry } = problem;
+      (level === "error" ? errors : warnings).push(entry);
+    }
+  }
+  const byLine = (a, b) => a.line - b.line;
+  errors.sort(byLine);
+  warnings.sort(byLine);
+  return { ok: errors.length === 0, errors, warnings };
+}
+
+// src/outputs/index.js
+import { runDashboardScript } from "../../src/outputs/dashboard_script_node.js";
+import { checkAnswersFile as checkAnswersFile3 } from "../../src/outputs/answers_file.js";
 import { toEml as toEml2 } from "../../src/outputs/mime.js";
 import { queryKey as queryKey3, canonicalJson } from "../../src/outputs/key.js";
 var scoped = (options = {}) => {
-  const bundle = options.bundle === void 0 || options.bundle === null || Array.isArray(options.bundle.absent) ? options.bundle ?? null : readBundle(options.bundle);
-  return { ...options, bundle, defined: definedBy(bundle) };
+  const bundle = options.bundle === void 0 || options.bundle === null || Array.isArray(options.bundle.absent) ? options.bundle ?? null : readBundle2(options.bundle);
+  return { ...options, bundle, defined: definedBy2(bundle) };
 };
-var planOutputs2 = (html, options) => planOutputs(html, scoped(options));
-var renderOutputs2 = (html, answers, options) => renderOutputs(html, answers, scoped(options));
+var errorsOf = (html) => validateDashboard(html, { scripted: true }).errors.filter((error) => !error.code.startsWith("output-")).map((error) => error.message);
+var served = (options) => ({ runScript: runDashboardScript, validate: errorsOf, ...scoped(options) });
+var planOutputs2 = (html, options) => planOutputs(html, served(options));
+var renderOutputs2 = (html, answers, options) => renderOutputs(html, answers, served(options));
 var checkOutputs2 = (root, options) => checkOutputs(root, scoped(options));
 var PROTOCOL_VERSION = 1;
 function plain(value) {
@@ -3096,7 +4321,7 @@ async function handleRequest(request) {
     }
     const options = request.options || {};
     if (request.command === "plan") {
-      return { ok: true, plan: planOutputs2(request.html, options) };
+      return { ok: true, plan: await planOutputs2(request.html, { ...options, answers: request.answers }) };
     }
     if (request.command === "render") {
       const { ok, files, report, results } = await renderOutputs2(request.html, request.answers, options);
@@ -3113,10 +4338,10 @@ export {
   LIMITS,
   PROTOCOL_VERSION,
   canonicalJson,
-  checkAnswersFile,
+  checkAnswersFile3 as checkAnswersFile,
   checkOutputs2 as checkOutputs,
   handleRequest,
-  parseTree3 as parseTree,
+  parseTree5 as parseTree,
   planOutputs2 as planOutputs,
   queryKey3 as queryKey,
   renderOutputs2 as renderOutputs,

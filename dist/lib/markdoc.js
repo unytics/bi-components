@@ -1,14 +1,14 @@
 import {
   dataOf
-} from "./host-5GIENBCU.js";
-import "./host-SHAWJBLP.js";
-import "./host-MT3JZBXY.js";
+} from "./host-MEBFRNSQ.js";
+import "./host-3CKFNWWI.js";
+import "./host-HH4ABV5S.js";
 import {
   validateDashboard
-} from "./host-RYGRQSZO.js";
+} from "./host-QEGWOWXE.js";
 import {
   MANIFEST
-} from "./host-IE6K6DCB.js";
+} from "./host-B7IAGU3M.js";
 
 // packages/markdoc/index.js
 import Markdoc from "@markdoc/markdoc";

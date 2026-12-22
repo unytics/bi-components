@@ -7,14 +7,14 @@ import {
   a2uiSurfaces,
   a2uiToDashboardJson,
   validateA2ui
-} from "./host-7AL6X7FG.js";
+} from "./host-VZIG6CYK.js";
 import {
   problemsText
-} from "./host-5GIENBCU.js";
-import "./host-SHAWJBLP.js";
-import "./host-MT3JZBXY.js";
-import "./host-RYGRQSZO.js";
-import "./host-IE6K6DCB.js";
+} from "./host-MEBFRNSQ.js";
+import "./host-3CKFNWWI.js";
+import "./host-HH4ABV5S.js";
+import "./host-QEGWOWXE.js";
+import "./host-B7IAGU3M.js";
 export {
   CATALOG_ID,
   DICTIONARY_SLOT,

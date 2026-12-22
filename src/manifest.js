@@ -320,6 +320,9 @@ const KINDS = [
 // The words of the Outputs group, before its tags
 const OUTPUTS_INTRO = 'One page, several outputs: the content first, ids on what an output takes, then one output tag per channel at the end of the page. They draw nothing in the dashboard. Filters are frozen at their default. for="xlsx" (or dashboard, email, teams, slack, google_chat, png, an output #id) on any element keeps it to those outputs. In subject, title, text and file-name, {period}, {as_of} and {title} are replaced: never write a figure there.';
 
+// How a model writes what depends on the figures (src/dashboard_script.js)
+const SCRIPT_INTRO = 'Text, lists, charts or sections that depend on the figures: one <script type="dashboard">, run by the dashboard and by every output (they ignore any other script). The body of an async function, plain JavaScript with two objects. `dashboard`, read only: const { rows, columns } = await dashboard.query({ measures: [\'revenue\'], dimensions: [\'country\'], sort_by: \'revenue\', limit: 5 }), with the filters of the page (Promise.all for several; 5 rounds, 20 queries at most); format(value, \'eur\'), \'pct\' takes a ratio; escape(text), for each value written in innerHTML; filters.get(name). `document`, the standard DOM: textContent, innerHTML (components too: each asks its query, 20 at most; none filters on a value by itself, but by a param-* the engine has), remove(), setAttribute(\'subject\', ...) on an output. Refused: fetch, timers, events, Intl, toLocaleString, localeCompare. new Date() is today at 00:00 UTC.';
+
 const shown = (item) => !item.internal;
 
 // The last group of the reference, for the Hosts that ask for it (componentsReference(manifest, { define: true })): a
@@ -454,7 +457,7 @@ export function componentsReference(manifest = MANIFEST, { version, capabilities
     if (kind === 'output') {
       // Every output tag takes the same attributes: once, then each tag with its own
       const common = Object.entries(group[0][1].attributes).filter(([attribute, definition]) => shown(definition) && group.every(([, tag]) => tag.attributes[attribute] && keyOf(attribute, tag.attributes[attribute]) === keyOf(attribute, definition)));
-      lines.push('', OUTPUTS_INTRO, 'Every output tag takes:', ...common.map(([attribute, definition]) => describe(attribute, definition, engine)));
+      lines.push('', OUTPUTS_INTRO, SCRIPT_INTRO, 'Every output tag takes:', ...common.map(([attribute, definition]) => describe(attribute, definition, engine)));
       for (const [name, tag] of group) {
         lines.push('', tag.example, `<${name}>: ${tag.summary}`, ...Object.entries(tag.attributes).filter(([attribute, definition]) => shown(definition) && !common.some(([other]) => other === attribute)).map(([attribute, definition]) => describe(attribute, definition, engine)));
       }

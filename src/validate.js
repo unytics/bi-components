@@ -30,6 +30,8 @@ import { isPageTag } from './page_tags.js';
 import { checkOutputs } from './outputs/check.js';
 import { definedBy } from './outputs/scope.js';
 import { parseTree } from './outputs/tree.js';
+import { scopeDocument } from './outputs/kinds.js';
+import { checkDashboardScript, checkOrdinaryScripts, readScript } from './dashboard_script.js';
 import { checkMarkdown } from './markdown_check.js';
 import { variationError } from './answer.js';
 
@@ -59,6 +61,7 @@ const VOID = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link'
 const DATA_KINDS = ['chart', 'value', 'table', 'explore'];
 const PAGE_FILTERS = ['period-filter', 'value-filter', 'option-filter'];
 const FROZEN_FILTER = 'Frozen figures (table="q_…") cannot be filtered: remove the filters, or make a live dashboard / artifact to explore.';
+const FROZEN_SCRIPT = 'A visual of the conversation has no <script type="dashboard">: its figures never change, and it asks no query. Write the texts from the results of query_data; a script is for an artifact.';
 const NOT_FROZEN = (name) => `<${name}> reads no result of query_data: here every component draws one. Call query_data, then cite its name: table="q_...". A live dashboard (named measures, filters) is an artifact.`;
 const ROW = 'bi-row';
 const OLD_CLASSES = { 'bic-row': 'bi-row', 'bic-dashboard': 'bi-dashboard' };
@@ -344,8 +347,9 @@ function suggestAttribute(name, tag) {
 // their tags, their attributes and their checks are checked as those of the library.
 // - figures: true warns of a figure typed in the text of a <bi-markdown> (markdown-figure): for a page a model wrote,
 //   whose figures must come from the engine. A page written by hand is not warned.
+// - scripted: true for the page a dashboard script leaves (the outputs): its script was checked before
 // Returns { ok, errors, warnings }: lists of { code, line, tag, attribute, message }, `ok` when no error.
-export function validateDashboard(html, { setup, dictionary, tables, dateColumns, capabilities, frozenOnly = false, figures = false, manifest: given = MANIFEST, bundle = null } = {}) {
+export function validateDashboard(html, { setup, dictionary, tables, dateColumns, capabilities, frozenOnly = false, figures = false, manifest: given = MANIFEST, bundle = null, scripted = false } = {}) {
   let manifest = bundle === null || bundle === undefined ? given : bundleManifest(bundle, given);
   if (setup !== undefined && setup !== null && !SETUPS.includes(setup)) {
     throw new Error(`Unknown setup "${setup}": ${oneOf(SETUPS)}`);
@@ -1070,6 +1074,22 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       }
       const entry = { code: problem.code, line: lineOf(problem.offset), ...(problem.tag ? { tag: problem.tag } : {}), ...(problem.attribute ? { attribute: problem.attribute } : {}), message: problem.message, ...(problem.output ? { output: problem.output } : {}) };
       (problem.level === 'error' ? errors : warnings).push(entry);
+    }
+  }
+
+  // The dashboard script (src/dashboard_script.js): what it is refused, read in its text. The code itself is run by the page
+  // and by the outputs, which say what it gets wrong.
+  if (!scripted && /<script/i.test(text)) {
+    const root = scopeDocument(withViewDefaults(parseTree(text)), { bundle: manifest.bundle, defined: definedBy(manifest.bundle, () => inline) });
+    const refused = frozenOnly ? readScript(root)?.node : null;
+    if (refused) {
+      error('frozen-script', refused.offset, 'script', null, FROZEN_SCRIPT);
+    }
+    for (const problem of refused ? [] : checkDashboardScript(root)) {
+      error(problem.code, problem.offset, problem.tag, problem.attribute, problem.message);
+    }
+    for (const problem of checkOrdinaryScripts(root)) {
+      warning(problem.code, problem.offset, problem.tag, null, problem.message);
     }
   }
 

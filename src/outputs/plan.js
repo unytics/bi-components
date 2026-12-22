@@ -2,8 +2,8 @@
 // render) and the queries each output needs, each once, with its key. A host runs them with its own credentials,
 // then render.js writes the outputs from the answers. Pure module, browser and Node.
 //
-//   const plan = planOutputs(html, { today: '2026-12-14', timezone: 'Europe/Paris', outputs: ['email'] });
-//   // { as_of, today, timezone, state, selection, queries: [{ key, spec, components }], outputs }
+//   const plan = await planOutputs(html, { today: '2026-12-14', timezone: 'Europe/Paris', outputs: ['email'] });
+//   // { as_of, today, timezone, state, selection, complete, queries: [{ key, spec, components }], outputs }
 import { withViewDefaults } from './view_defaults.js';
 import { splitList } from '../query_spec.js';
 import { presetRange } from '../periods.js';
@@ -16,6 +16,8 @@ import { queryOf } from '../registry.js';
 import { isKeyFigure } from '../verdicts.js';
 import '../components/index.js';
 import { todayIn } from './text.js';
+import { applyDashboardScript, scriptPage } from './dashboard_script.js';
+import { checkAnswersFile } from './answers_file.js';
 
 const OPTIONS_OF_THE_PAGE = ['date_granularity', 'period_comparison_method'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -143,37 +145,54 @@ export function outputComponents(root, output) {
   return Array.from(selected(nodes, output)).filter((node) => isData(node) && verdictOf(node, output.kind)?.level !== 'refused');
 }
 
-// The plan of a document: { as_of, today, timezone, state, selection, queries, outputs }. Each query says its
+// The plan of a document: { as_of, today, timezone, state, selection, complete, queries, outputs }. Each query says its
 // contract, as every query: its key changes with it.
+// answers: the answers file of the plan before. The queries are those it does not have yet. complete: once they are
+// answered, the outputs can be rendered. False while the dashboard script asks queries: plan again with the answers.
+// runScript(code, input), validate(html): as for renderOutputs
 // bundle, defined: the components of a bundle of your own, and of the scripts of the document (scopeDocument
 // of kinds.js): a component of the library the bundle does not hold is asked nothing
-export function planOutputs(html, { today, timezone = 'UTC', outputs: asked, bundle = null, defined = null } = {}) {
-  const root = scopeDocument(withViewDefaults(typeof html === 'string' ? parseTree(html) : html), { bundle, defined });
-  const day = today || todayIn(timezone);
+export async function planOutputs(html, { today, timezone = 'UTC', outputs: asked, answers: known = null, lang, bundle = null, defined = null, runScript, validate } = {}) {
+  if (known) {
+    checkAnswersFile(known);
+  }
+  const given = typeof html === 'string' ? parseTree(html) : html;
+  const page = scriptPage(given);
+  const written = scopeDocument(withViewDefaults(given), { bundle, defined });
+  const day = today || known?.as_of || todayIn(timezone);
   if (!DATE.test(day)) {
     throw new Error(`today is a day, YYYY-MM-DD: got "${day}"`);
   }
-  const { state, selection: said } = frozenState(root, { today: day });
+  const { state, selection: said } = frozenState(written, { today: day });
+  const [answers, errors] = [known?.answers || {}, known?.errors || {}];
+  const script = await applyDashboardScript(written, { page, answers, errors, state, today: day, lang: lang || languageOf(written), run: runScript, validate, scope: { bundle, defined } });
+  const root = script.root || written;
   const ref = componentRef(root);
   const queries = new Map();
+  const ask = (name, { key, spec }, keys) => {
+    if (!queries.has(key)) {
+      queries.set(key, { key, spec, components: [] });
+    }
+    const entry = queries.get(key);
+    if (!entry.components.includes(name)) {
+      entry.components.push(name);
+    }
+    if (!keys.includes(key)) {
+      keys.push(key);
+    }
+  };
   const outputs = askedOutputs(readOutputs(root), asked).map((output) => {
     const keys = [];
-    for (const node of outputComponents(root, output)) {
+    script.asked.forEach((query) => ask('dashboard script', query, keys));
+    for (const node of script.root ? outputComponents(root, output) : []) {
       for (const { spec } of componentQueries(node, state)) {
-        const key = queryKey(spec);
-        if (!queries.has(key)) {
-          queries.set(key, { key, spec, components: [] });
-        }
-        const entry = queries.get(key);
-        if (!entry.components.includes(ref(node))) {
-          entry.components.push(ref(node));
-        }
-        if (!keys.includes(key)) {
-          keys.push(key);
-        }
+        ask(ref(node), { key: queryKey(spec), spec }, keys);
       }
     }
     return { id: output.id, kind: output.kind, name: output.name, queries: keys };
   });
-  return { as_of: day, today: day, timezone, state, selection: said, queries: Array.from(queries.values()), outputs };
+  return { as_of: day, today: day, timezone, state, selection: said, complete: Boolean(script.root), queries: Array.from(queries.values()).filter(({ key }) => !answers[key] && !errors[key]), outputs };
 }
+
+// The language of a document
+export const languageOf = (root) => root.children.find((node) => node.tag === 'html')?.attrs.lang || 'en';

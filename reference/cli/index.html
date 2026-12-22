@@ -5125,14 +5125,14 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>check-supabase<s
 </code></pre></div>
 <p>Exit code: 1 when a check fails.</p>
 <h2 id="render"><code>bi-components render</code><a class="headerlink" href="#render" title="Permanent link">¶</a></h2>
-<div class="highlight"><pre><span></span><code>bi-components render plan &lt;file.html | -&gt; [--today YYYY-MM-DD] [--timezone zone] [--output id|kind ...]
+<div class="highlight"><pre><span></span><code>bi-components render plan &lt;file.html | -&gt; [--today YYYY-MM-DD] [--timezone zone] [--output id|kind ...] [--answers answers.json]
 bi-components render &lt;file.html | -&gt; --answers answers.json [options]
 bi-components render --stdin
 </code></pre></div>
 <p>Renders the <a href="../outputs/">outputs</a> a document declares, in three steps. It sends nothing: your server delivers.</p>
 <ol>
-<li><code>plan</code> prints the queries of the outputs, with the filters frozen at their defaults, as JSON: <code>{ as_of, timezone, state, selection, queries: [{ key, spec, components }], outputs: [{ id, kind, queries }] }</code>. Each <code>spec</code> says its <code>contract</code>, as every query. A query the outputs share is in it once.</li>
-<li>Your engine answers <code>plan.queries</code>, with your credentials, into the <a href="../outputs/#the-answers-file">answers file</a>, with <code>"contract": 2</code>. A file of another contract, or without one, is refused with exit code 2.</li>
+<li><code>plan</code> prints the queries of the outputs, with the filters frozen at their defaults, as JSON: <code>{ as_of, timezone, state, selection, complete, queries: [{ key, spec, components }], outputs: [{ id, kind, queries }] }</code>. Each <code>spec</code> says its <code>contract</code>, as every query. A query the outputs share is in it once.</li>
+<li>Your engine answers <code>plan.queries</code>, with your credentials, into the <a href="../outputs/#the-answers-file">answers file</a>, with <code>"contract": 2</code>. A file of another contract, or without one, is refused with exit code 2. When <code>complete</code> is false (a <a href="../outputs/#dashboard-script">dashboard script</a>), run <code>plan</code> again with <code>--answers</code> and the file so far, and add the answers of the queries it gives, until it is true.</li>
 <li>Without <code>plan</code>, the outputs are written: <code>email.eml</code>, <code>email.html</code>, <code>teams.json</code>, <code>teams.message.json</code>, <code>slack.json</code>, <code>google_chat.json</code>, <code>&lt;file-name&gt;.xlsx</code>, <code>&lt;file-name&gt;.png</code>, and <code>report.json</code>, the verdicts of each output, its size and its messages.</li>
 </ol>
 <table>
@@ -5157,7 +5157,7 @@ bi-components render --stdin
 </tr>
 <tr>
 <td><code>--answers file.json</code></td>
-<td>The answers of the plan.</td>
+<td>The answers of the plan. With <code>plan</code>: those known so far, for the queries still missing.</td>
 </tr>
 <tr>
 <td><code>--link https://...</code></td>

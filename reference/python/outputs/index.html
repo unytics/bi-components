@@ -4798,6 +4798,9 @@
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="n">plan</span> <span class="o">=</span> <span class="n">Artifact</span><span class="p">(</span><span class="n">html</span><span class="o">=</span><span class="n">html</span><span class="p">)</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span><span class="n">today</span><span class="o">=</span><span class="s2">"2026-12-14"</span><span class="p">,</span> <span class="n">timezone</span><span class="o">=</span><span class="s2">"Europe/Paris"</span><span class="p">)</span>
 <span class="n">answers</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">answers</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">rights</span><span class="o">=</span><span class="n">rights</span><span class="p">)</span>   <span class="c1"># or plan.answers_from(run), or plan.answers_from_results({key: result}, errors={key: message})</span>
+<span class="k">while</span> <span class="ow">not</span> <span class="n">plan</span><span class="o">.</span><span class="n">complete</span><span class="p">:</span>                        <span class="c1"># a page with a dashboard script asks more</span>
+    <span class="n">plan</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">next</span><span class="p">(</span><span class="n">answers</span><span class="p">)</span>
+    <span class="n">answers</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">answers</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">rights</span><span class="o">=</span><span class="n">rights</span><span class="p">)</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="n">answers</span><span class="p">,</span> <span class="n">link</span><span class="o">=</span><span class="s2">"https://example.com/dashboards/sales"</span><span class="p">)</span>
 <span class="n">smtp</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">email</span><span class="o">.</span><span class="n">to_mime</span><span class="p">(</span><span class="n">sender</span><span class="o">=</span><span class="s2">"reports@example.com"</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="p">[</span><span class="s2">"team@example.com"</span><span class="p">]))</span>
 <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="n">teams_workflow_url</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">teams</span><span class="o">.</span><span class="n">payload</span><span class="p">)</span>
@@ -4820,6 +4823,10 @@
 <td>The <a href="../../outputs/#the-answers-file">answers file</a>, each query answered by <code>engine.query(spec, rights=rights)</code>. <code>plan.answers_from(run)</code>: from your function <code>run(spec) -&gt; {"columns", "rows", "meta"}</code>, which applies the rights itself; <code>plan.answers_from_results(results, errors=...)</code>: from your own results by key, and your own <code>errors</code> by key (messages a reader may see). A query that fails is written "Query failed" (what the outputs show); the exception goes to the log (logger <code>bi_components</code>).</td>
 </tr>
 <tr>
+<td><code>plan.complete</code>, <code>plan.next(answers)</code></td>
+<td>A page with a <a href="../../outputs/#dashboard-script">dashboard script</a> takes several plans: while <code>complete</code> is false, <code>plan = plan.next(answers)</code> gives the queries that follow, and its <code>answers</code> hold every answer so far.</td>
+</tr>
+<tr>
 <td><code>plan.render(answers, *, outputs=None, link=None, link_hosts=None, allow_errors=False, today=None, timezone=None, lang=None, now=None)</code></td>
 <td>The <code>RenderResult</code>, with the options of <a href="../../cli/#render"><code>bi-components render</code></a>.</td>
 </tr>
@@ -4829,7 +4836,7 @@
 </tr>
 <tr>
 <td><code>artifact.render(engine, *, rights, outputs=None, ...)</code></td>
-<td>Plan, answer with the engine and <code>rights</code>, handed to <code>engine.query</code> as they are: those of whoever the output is for, the owner of a scheduled send, each recipient in turn, or the author of a shared artifact (see <a href="../engines/#rights">Rights</a>), and render. The outputs say "Query failed"; <code>result.query_errors</code> gives the host each exception, by query key. <code>artifact.outputs</code> lists the outputs a dashboard declares.</td>
+<td>Plan, answer with the engine and <code>rights</code>, handed to <code>engine.query</code> as they are: those of whoever the output is for, the owner of a scheduled send, each recipient in turn, or the author of a shared artifact (see <a href="../engines/#rights">Rights</a>), again for each round of queries of a <a href="../../outputs/#dashboard-script">dashboard script</a>, and render. The outputs say "Query failed"; <code>result.query_errors</code> gives the host each exception, by query key. <code>artifact.outputs</code> lists the outputs a dashboard declares.</td>
 </tr>
 <tr>
 <td><code>EmailOutput</code></td>

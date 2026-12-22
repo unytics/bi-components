@@ -3359,6 +3359,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#dashboard-script" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The dashboard script
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-validator" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4760,6 +4771,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#dashboard-script" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The dashboard script
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-validator" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5139,9 +5161,99 @@
 <li><strong>A list of entities</strong>: a <code>&lt;data-table by="customer, city" limit="20"&gt;</code> without a measure gives its rows in the email and in Teams, as on the page.</li>
 <li><strong>Every card</strong>: a <code>&lt;data-table&gt;</code> with <code>breakdown-by</code> is flattened (the breakdown becomes a column), subtotals are left out; a key figure loses its sparkline.</li>
 </ul>
-<p>Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), <code>&lt;url-state&gt;</code>, the sources, scripts.</p>
+<p>Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), <code>&lt;url-state&gt;</code>, the sources, ordinary scripts. A <code>&lt;script type="dashboard"&gt;</code> is <a href="#dashboard-script">run for every output</a>.</p>
 <p>A component of your own says what each channel does with it in <code>outputs</code> of its <a href="../define/#outputs">definition</a>: without it, a chart is an image of its option in the email and a PNG, and a table of its data in a message. A render on a server draws it once given its module (<code>--components</code>, <code>components=[...]</code> in Python); one a dashboard defines in its own <code>&lt;script&gt;</code> is a table of its data. See <a href="../../guides/own-components/">Add your own components</a>.</p>
-<p>A <code>&lt;histogram-chart table="..."&gt;</code> needs <code>bin-width</code>, and a <code>&lt;bar-chart-grid&gt;</code> needs <code>by</code>, in any output: a static output asks its queries once.</p>
+<p>A <code>&lt;histogram-chart table="..."&gt;</code> needs <code>bin-width</code>, and a <code>&lt;bar-chart-grid&gt;</code> needs <code>by</code>, in any output: a static output knows its queries before their answers (only a <a href="#dashboard-script">dashboard script</a> asks after another answer).</p>
+<h2 id="dashboard-script">The dashboard script<a class="headerlink" href="#dashboard-script" title="Permanent link">¶</a></h2>
+<p>One <code>&lt;script type="dashboard"&gt;</code> per page, run by the dashboard and by every output: <a href="../../guides/outputs/#dashboard-script">the example of the guide</a>. It is the body of an <code>async</code> function: <code>await</code> works at its top level. An error of the script fails the render, with its line; in the dashboard, it is shown at the top of the page, left as it was written.</p>
+<table>
+<thead>
+<tr>
+<th>It has</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dashboard</code></td>
+<td><code>query(spec)</code>: any <a href="../query-contract/#from-a-tag-to-a-query">query</a>, with the selection of the page when <code>filters</code> or <code>date_range</code> is omitted, answered <code>{ contract, columns, rows, meta }</code>. <code>format(value, format)</code>, <code>escape(text)</code>, <code>labelOf(answer, column)</code>, <code>formatOf(answer, column)</code>, <code>filters.get</code>, <code>getAll</code>, <code>getDateRange</code>, <code>getOptions</code>, <code>getView</code>, and <code>variables</code>. The members of <a href="../window-dashboard/#windowdashboard"><code>window.dashboard</code></a>, read only.</td>
+</tr>
+<tr>
+<td><code>document</code></td>
+<td>The page as it was written, before any script: read it, write texts and HTML, set attributes (<code>subject</code> and <code>title</code> of an output included), add, move and remove elements. An element removed or hidden (<code>hidden</code>, <code>display: none</code>) is in no output. A chart, a table or a key figure it adds asks its own query.</td>
+</tr>
+<tr>
+<td><code>window</code></td>
+<td><code>window.document</code> and <code>window.dashboard</code>, nothing else.</td>
+</tr>
+<tr>
+<td>JavaScript</td>
+<td>The whole language. <code>new Date()</code> and <code>Date.now()</code> give the day of the render at 00:00 UTC, and local times are UTC, whatever the machine; <code>Math.random()</code> gives the same sequence all day. The dashboard and the outputs then write the same page.</td>
+</tr>
+</tbody>
+</table>
+<p>Ask together the queries that do not depend on one another: <code>await Promise.all([dashboard.query(...), dashboard.query(...)])</code>. A value of the data written in HTML, in a text or in an attribute, goes through <code>dashboard.escape</code>; <code>textContent</code> and <code>setAttribute</code> need nothing.</p>
+<p>A query the engine refuses throws its message at the <code>await</code>: <code>try { ... } catch (error) { ... }</code> around it, or it fails the script. On a server the message is the one of the <a href="#the-answers-file">answers file</a>, "Query failed" with the Python engine.</p>
+<table>
+<thead>
+<tr>
+<th>Limit</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5 rounds of queries</td>
+<td>Those asked together, with <code>Promise.all</code>, are one round.</td>
+</tr>
+<tr>
+<td>20 different queries asked by the script</td>
+<td>The same query asked twice counts once, and is answered once.</td>
+</tr>
+<tr>
+<td>20 charts, tables and key figures added</td>
+<td></td>
+</tr>
+<tr>
+<td>1 second on a server</td>
+<td>In a browser, a loop that never ends blocks the dashboard.</td>
+</tr>
+</tbody>
+</table>
+<p>Refused, each with a message that says what to write instead (most are found by the validator, <code>dashboard-script</code>):</p>
+<ul>
+<li>the network, timers, events (<code>addEventListener</code>, <code>onclick</code>), the size of the screen, storage, the address;</li>
+<li>a <a href="../query-contract/#from-a-tag-to-a-query">named query</a>, <code>dashboard.sql</code>, <code>subscribe</code>, a change of filter;</li>
+<li><code>Intl</code>, <code>toLocaleString</code>, <code>localeCompare</code> and the like, which depend on the machine: <code>dashboard.format(value, 'eur')</code>, <code>a &lt; b</code>;</li>
+<li>adding a script of any type, an <code>&lt;iframe&gt;</code>, a style sheet, an <code>on...</code> attribute, a <code>javascript:</code> address, a filter, a source or an output;</li>
+<li>changing the query of a filter or a source, and removing an output;</li>
+<li>in an output, a link it writes to a host you did not name: <a href="#dashboard-script-links">below</a>.</li>
+</ul>
+<p>It runs again from the top each time the selection changes. The page stays as it is until the new result is ready, and then changes only where the result differs: a chart that did not change stays drawn, a field keeps its focus, and what an ordinary script wrote since is kept. A run made obsolete by another change of filter is dropped.</p>
+<h3 id="dashboard-script-links">The links it writes<a class="headerlink" href="#dashboard-script-links" title="Permanent link">¶</a></h3>
+<p>An address a script writes (an <code>href</code>, the <code>link</code> of a component or of an output, a link in a <code>&lt;bi-markdown&gt;</code>) could carry figures to another site. An output refuses it (<code>output-script-link</code>, an error: nothing is rendered) unless its host is in <code>linkHosts</code> (<code>link_hosts</code> in Python, <code>--link-host</code>). Without it none is accepted, and <code>mailto:</code> never is. The links written in the page are unchanged, also when the script writes the same address again.</p>
+<p>The preview in the page knows no host list: it shows such a link as its text, with the message in <strong>Details</strong>. So it never shows a link the sent output refuses.</p>
+<h3 id="dashboard-script-value">A component on one value<a class="headerlink" href="#dashboard-script-value" title="Permanent link">¶</a></h3>
+<p>No attribute of a component filters on a value by itself. Declare a parameter in your engine, here in the <a href="../measures-file/">file of measures</a>, and write it on the component: <code>param-only-country="${dashboard.escape(row.country)}"</code>. The engine gives the value to the database as a query parameter, never as SQL. In a sandboxed dashboard, <a href="../query-contract/#your-own-parameters"><code>sanitizeParams</code></a> must accept it. Do not write a value in <code>where</code> or in a <code>measure</code>: those are SQL.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">params</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">only_country</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">string</span>
+<span class="w">    </span><span class="nt">where</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">country = {value}</span>
+</code></pre></div>
+<p>A query of the script needs no parameter: <code>dashboard.query({ measures: ['revenue'], filters: { ...dashboard.filters.getAll(), country: row.country } })</code>.</p>
+<h3 id="dashboard-script-plans">If your server runs the queries itself<a class="headerlink" href="#dashboard-script-plans" title="Permanent link">¶</a></h3>
+<p>A page with a script takes several plans: the script is run from its start with the answers known, and the plan gives the queries still missing, until <code>complete</code> is true. <code>Artifact.render</code>, the schedules and the tabs of the outputs do it for you.</p>
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">answers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">contract</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span><span class="w"> </span><span class="nx">as_of</span><span class="o">:</span><span class="w"> </span><span class="nx">today</span><span class="p">,</span><span class="w"> </span><span class="nx">computed_at</span><span class="o">:</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">().</span><span class="nx">toISOString</span><span class="p">(),</span><span class="w"> </span><span class="nx">answers</span><span class="o">:</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="nx">errors</span><span class="o">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">};</span>
+<span class="kd">let</span><span class="w"> </span><span class="nx">plan</span><span class="p">;</span>
+<span class="k">do</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">plan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">planOutputs</span><span class="p">(</span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">today</span><span class="p">,</span><span class="w"> </span><span class="nx">answers</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">key</span><span class="p">,</span><span class="w"> </span><span class="nx">spec</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">plan</span><span class="p">.</span><span class="nx">queries</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">answers</span><span class="p">.</span><span class="nx">answers</span><span class="p">[</span><span class="nx">key</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">engine</span><span class="p">.</span><span class="nx">query</span><span class="p">(</span><span class="nx">spec</span><span class="p">);</span><span class="w">   </span><span class="c1">// with the rights of whoever the output is for</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span><span class="w"> </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">plan</span><span class="p">.</span><span class="nx">complete</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">files</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">renderOutputs</span><span class="p">(</span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">answers</span><span class="p">);</span>
+</code></pre></div>
+<p>In Node, the script needs <code>quickjs-emscripten-core</code> and <code>@jitl/quickjs-wasmfile-release-sync</code>, optional dependencies npm installs with the package; the Python package has them.</p>
 <h2 id="the-validator">The validator<a class="headerlink" href="#the-validator" title="Permanent link">¶</a></h2>
 <p><code>validateDashboard</code> (JavaScript) and <code>Artifact.validate</code> (Python) check the outputs of a page with the rest: same codes, same messages, with an <code>output</code> key naming the output (its id, else its kind). The checks that need the answers (sizes, rows) are made by the render.</p>
 <table>
@@ -5335,6 +5447,7 @@
 <div class="highlight"><pre><span></span><code><span class="c1"># 1. The queries, with the filters frozen at their defaults</span>
 bi-components<span class="w"> </span>render<span class="w"> </span>plan<span class="w"> </span>page.html<span class="w"> </span>--today<span class="w"> </span><span class="m">2026</span>-12-14<span class="w"> </span>--timezone<span class="w"> </span>Europe/Paris<span class="w"> </span>&gt;<span class="w"> </span>plan.json
 <span class="c1"># 2. Your engine answers plan.queries, with your credentials, into answers.json (below)</span>
+<span class="c1">#    While plan.complete is false (a dashboard script): the same command with --answers answers.json, and answer the rest</span>
 <span class="c1"># 3. The outputs</span>
 bi-components<span class="w"> </span>render<span class="w"> </span>page.html<span class="w"> </span>--answers<span class="w"> </span>answers.json<span class="w"> </span>--link<span class="w"> </span>https://example.com/dashboards/sales<span class="w"> </span>--out<span class="w"> </span>outputs/
 </code></pre></div>
@@ -5358,7 +5471,7 @@ bi-components<span class="w"> </span>render<span class="w"> </span>page.html<spa
 <p><code>bi-components/render</code>, for Node 18 and later. Not in <code>dist/bi-components.js</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">planOutputs</span><span class="p">,</span><span class="w"> </span><span class="nx">renderOutputs</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/render'</span><span class="p">;</span>
 
-<span class="kd">const</span><span class="w"> </span><span class="nx">plan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">planOutputs</span><span class="p">(</span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">today</span><span class="o">:</span><span class="w"> </span><span class="s1">'2026-12-14'</span><span class="p">,</span><span class="w"> </span><span class="nx">timezone</span><span class="o">:</span><span class="w"> </span><span class="s1">'Europe/Paris'</span><span class="w"> </span><span class="p">});</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">plan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">planOutputs</span><span class="p">(</span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">today</span><span class="o">:</span><span class="w"> </span><span class="s1">'2026-12-14'</span><span class="p">,</span><span class="w"> </span><span class="nx">timezone</span><span class="o">:</span><span class="w"> </span><span class="s1">'Europe/Paris'</span><span class="w"> </span><span class="p">});</span>
 <span class="c1">// ... your engine answers plan.queries, into answers</span>
 <span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ok</span><span class="p">,</span><span class="w"> </span><span class="nx">files</span><span class="p">,</span><span class="w"> </span><span class="nx">report</span><span class="p">,</span><span class="w"> </span><span class="nx">results</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">renderOutputs</span><span class="p">(</span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">answers</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">link</span><span class="o">:</span><span class="w"> </span><span class="s1">'https://example.com/dashboards/sales'</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
@@ -5372,8 +5485,8 @@ bi-components<span class="w"> </span>render<span class="w"> </span>page.html<spa
 </thead>
 <tbody>
 <tr>
-<td><code>planOutputs(html, { today, timezone, outputs })</code></td>
-<td>The plan: <code>{ as_of, today, timezone, state, selection, queries: [{ key, spec, components }], outputs }</code>.</td>
+<td><code>planOutputs(html, { today, timezone, outputs, answers })</code></td>
+<td>Resolves to the plan: <code>{ as_of, today, timezone, state, selection, complete, queries: [{ key, spec, components }], outputs }</code>. <code>answers</code>: the answers file so far; <code>queries</code> are those it does not have. <code>complete</code> is false while a <a href="#dashboard-script">dashboard script</a> asks more: plan again with the answers.</td>
 </tr>
 <tr>
 <td><code>renderOutputs(html, answers, { today, timezone, outputs, link, linkHosts, allowErrors, lang, now })</code></td>
@@ -5381,7 +5494,7 @@ bi-components<span class="w"> </span>render<span class="w"> </span>page.html<spa
 </tr>
 <tr>
 <td><code>checkAnswersFile(answers)</code></td>
-<td>Throws a <code>TypeError</code> for an answers file of another contract, or without one. <code>renderOutputs</code> calls it first.</td>
+<td>Throws a <code>TypeError</code> for an answers file of another contract, or without one. <code>planOutputs</code> and <code>renderOutputs</code> call it first.</td>
 </tr>
 <tr>
 <td><code>checkOutputs(root)</code></td>
@@ -5422,9 +5535,9 @@ bi-components<span class="w"> </span>render<span class="w"> </span>page.html<spa
 <li><strong>Teams</strong>: TextBlock Markdown escaped (<code>*</code>, <code>_</code>, <code>[</code>, <code>]</code>, <code>#</code>, lists…): a value cannot write a link nor a format. Chart labels are plain text.</li>
 <li><strong>Slack</strong>: <code>&amp;</code>, <code>&lt;</code> and <code>&gt;</code> as entities, so <code>&lt;!channel&gt;</code>, <code>&lt;@U123&gt;</code> and <code>&lt;https://x|y&gt;</code> written in the data neither notify nor link; <code>*</code>, <code>_</code>, <code>~</code> and <code>`</code> neutralised. Headers, chart labels and table cells are plain text.</li>
 <li><strong>Google Chat</strong>: <code>&lt;</code>, <code>&gt;</code> and <code>&amp;</code> escaped (its format is a few HTML tags); no <code>&lt;users/...&gt;</code> mention can be formed.</li>
-<li><strong>Links</strong>: <code>link</code> and <code>--link</code> must be https; <code>--link-host</code> limits them to your hosts.</li>
+<li><strong>Links</strong>: <code>link</code> and <code>--link</code> must be https; <code>--link-host</code> limits them to your hosts, and is the only way to accept one <a href="#dashboard-script-links">a dashboard script writes</a>.</li>
 </ul>
-<p>Rendering never touches the network; <code>bi_components.channels</code> is an optional sending brick, stateless, with no scheduling. The host delivers, with its own credentials (SMTP or Microsoft Graph, a Slack bot token, a Teams workflow, a Google Chat webhook). The queries of a render are those of the dashboard with its default filters, asked once, by the host, with the rights of whoever the output is for (<code>rights</code> in Python, <code>restrictFilters</code> in JavaScript).</p><script>(function(){var a=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(a&&a.tagName==="A"&&a.classList.contains("moved"))location.replace(a.href)})()</script>
+<p>Rendering never touches the network; <code>bi_components.channels</code> is an optional sending brick, stateless, with no scheduling. The host delivers, with its own credentials (SMTP or Microsoft Graph, a Slack bot token, a Teams workflow, a Google Chat webhook). The queries of a render are those of the dashboard with its default filters, and those of its <a href="#dashboard-script">dashboard script</a>, round after round; each is asked once, by the host, with the rights of whoever the output is for (<code>rights</code> in Python, <code>restrictFilters</code> in JavaScript).</p><script>(function(){var a=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(a&&a.tagName==="A"&&a.classList.contains("moved"))location.replace(a.href)})()</script>
 
 
 
