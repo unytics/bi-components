@@ -27,6 +27,7 @@ from ._rights import Rights
 from .policy import Policy
 
 if TYPE_CHECKING:
+    from .destinations import DestinationStore, PersonalDestination, SendLog
     from .skills import SkillStore
     from .store import ArtifactStore, ConversationStore
 
@@ -49,6 +50,9 @@ class Caller:
     - `groups`: the groups they are in (texts), which an artifact or a skill can be shared with;
     - `policy`: the `Policy` that decides what they may do with each object: by default its owner everything, whoever it
       is shared with the actions of their level, the others nothing;
+    - `destinations`: the `DestinationStore` where people add and share the webhooks they send to (None: none is added);
+    - `personal_destinations`: the `PersonalDestination`s the host gives them (« My email », « Me on Teams »);
+    - `sends`: the `SendLog` where each send is kept (None: not kept);
     - `context`: anything else of the host (a dict, an object), for its own tools: the library never reads it.
     Extension points: none (a value); the stores are yours."""
 
@@ -60,8 +64,12 @@ class Caller:
     context: Any = None
     groups: tuple[str, ...] = ()
     policy: Policy = field(default_factory=Policy)
+    destinations: DestinationStore | None = None
+    personal_destinations: tuple[PersonalDestination, ...] = ()
+    sends: SendLog | None = None
 
     def __post_init__(self) -> None:
+        from .destinations import DestinationStore, PersonalDestination, SendLog
         from .skills import SkillStore
         from .store import ArtifactStore, ConversationStore
 
@@ -78,6 +86,14 @@ class Caller:
             raise TypeError("skills is a SkillStore (FileSystemSkillStore, LayeredSkillStore, yours), or None")
         if self.conversations is not None and not isinstance(self.conversations, ConversationStore):
             raise TypeError("conversations is a ConversationStore (FileSystemConversationStore, MemoryConversationStore, yours), or None")
+
+        if self.destinations is not None and not isinstance(self.destinations, DestinationStore):
+            raise TypeError("destinations is a DestinationStore (FileSystemDestinationStore, MemoryDestinationStore, yours), or None")
+        object.__setattr__(self, "personal_destinations", tuple(self.personal_destinations))
+        if not all(isinstance(one, PersonalDestination) for one in self.personal_destinations):
+            raise TypeError("personal_destinations is a list of PersonalDestination")
+        if self.sends is not None and not isinstance(self.sends, SendLog):
+            raise TypeError("sends is a SendLog (FileSystemSendLog, MemorySendLog, yours), or None")
 
     @property
     def principals(self) -> frozenset[str]:

@@ -159,12 +159,17 @@ class RenderTest(unittest.TestCase):
     def test_a_list_of_entities_in_the_email_and_in_teams(self):
         html = """<source-measures src="x.json"></source-measures><output-email id="mail" to="a@b.c"></output-email><output-teams id="card"></output-teams>
 <data-table by="country, city" limit="2"></data-table>"""
-        engine = MeasuresEngine({"contract": 2, "table": "places", "measures": [{"name": "n", "sql": "count(*)"}], "dimensions": [{"name": "country"}, {"name": "city"}]},
-                                lambda sql, params: [{"country": "France", "city": "Lille"}, {"country": "Spain", "city": "Bilbao"}])
+        try:
+            import duckdb
+        except ImportError:
+            self.skipTest("duckdb is not installed")
+        connection = duckdb.connect()
+        connection.execute("create table places as select * from (values ('France', 'Lille'), ('Spain', 'Bilbao')) as t(country, city)")
+        engine = MeasuresEngine({"contract": 2, "table": "places", "measures": [{"name": "n", "sql": "count(*)"}], "dimensions": [{"name": "country"}, {"name": "city"}]}, connection)
         result = Artifact(html=html).render(engine, rights=None)
-        for output in result.outputs:
-            with self.subTest(output.kind):
-                self.assertRegex(str(output), "Lille(.|\n)*Bilbao")
+        self.assertTrue(result.ok, result.report)
+        self.assertRegex(result.email.html, r"Lille(.|\n)*Bilbao")
+        self.assertRegex(json.dumps(result.teams.card), r"Lille.*Bilbao")
 
     def test_the_excel_file_opens(self):
         data = self.result.outputs["data"].data

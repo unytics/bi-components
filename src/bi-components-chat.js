@@ -49,6 +49,7 @@ const ICONS = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   share: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6"/><path d="M16 11h6"/>',
   send: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+  mail: '<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/>',
   left: '<path d="m15 18-6-6 6-6"/>',
   expand: '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
@@ -288,6 +289,30 @@ export const TEXTS = Object.freeze({
   someone: 'someone else',
   reload: 'Reload',
   closeWindow: 'Close',
+  // The window of a send: an output of the artifact, to a destination
+  sendTitle: 'Send “{title}”',
+  sendOutput: 'Output',
+  sendTo: 'To',
+  sendNow: 'Send now',
+  sendTest: 'Send me a test',
+  sending: 'Rendering, then sending...',
+  sends: 'Sends',
+  noSend: 'Nothing sent yet.',
+  sendTested: 'test',
+  noDestination: 'You have no destination for this output.',
+  // The window of the destinations
+  destinations: 'Destinations',
+  destinationsText: 'Where your dashboards can be sent.',
+  addDestination: 'Add a destination',
+  destinationName: 'Name',
+  destinationKind: 'Channel',
+  destinationUrl: 'Webhook address',
+  destinationKeep: 'Leave empty to keep it',
+  destinationSecret: 'Kept on the server, never shown again.',
+  test: 'Test',
+  edit: 'Edit',
+  save: 'Save',
+  confirmDeleteDestination: 'Delete {name}? Nothing can be sent to it any more.',
   // The sidebar
   sidebar: 'Chats',
   openSidebar: 'Show sidebar',
@@ -432,6 +457,8 @@ export function defaultRequest(url, { json, headers, ...init } = {}) {
 //   its `versions` and `actions`), versions(id), restore(id, version, expectedVersion)
 //   skills: list(), open(id), delete(id)       directory(text)
 //   sharing: open(kind, id), share(kind, id, principal, level), unshare(kind, id, principal), transfer(kind, id, owner)
+//   artifacts.sendable(id, version): what may be sent and where; artifacts.send(id, { version, deliveries, test, body })
+//   destinations: list(), add({ name, kind, url }), update(id, { name, url }), delete(id), test(id)
 //   settings(): what the page of the kit gives createChat (title, models, note, visual, dashboard), contract checked
 //   modelInput(): what the model receives with each question of this caller, { system, tools }, contract checked
 //   ask(question, { onEvent, signal, body }): POST ask, with `contract`, read by readAnswer
@@ -471,8 +498,18 @@ export function createClient({ api = 'api', request = defaultRequest, texts = {}
       open: (id, version) => call(one('artifacts', id, { version })).then(json),
       versions: (id) => call(`${one('artifacts', id)}/versions`).then(json),
       restore: (id, version, expected) => call(`${one('artifacts', id)}/versions`, { method: 'POST', json: { version, expected_version: expected } }).then(json),
+      sendable: (id, version) => call(`/artifacts/${encodeURIComponent(id)}/send${query({ version })}`).then(json),
+      send: (id, { version, deliveries, test = false, body = {} }) =>
+        call(`${one('artifacts', id)}/send`, { method: 'POST', json: { ...body, version, deliveries, test } }).then(json),
     },
-    // With whom an artifact or a skill is shared (`kind`: 'artifacts' or 'skills')
+    destinations: {
+      list: () => call('/destinations').then(json),
+      add: (destination) => call('/destinations', { method: 'POST', json: destination }).then(json),
+      update: (id, changes) => call(one('destinations', id), { method: 'PATCH', json: changes }).then(json),
+      delete: (id) => call(one('destinations', id), { method: 'DELETE' }).then(json),
+      test: (id) => call(`${one('destinations', id)}/test`, { method: 'POST' }).then(json),
+    },
+    // With whom an object is shared (`kind`: 'artifacts', 'skills' or 'destinations')
     sharing: {
       open: (kind, id) => call(`${one(kind, id)}/sharing`).then(json),
       share: (kind, id, principal, level) => call(`${one(kind, id)}/sharing`, { method: 'POST', json: { principal, level } }).then(json),
@@ -827,6 +864,7 @@ export function createChat(root, settings = {}) {
     ${sectionHtml('artifacts', texts.artifacts)}
     ${sectionHtml('skills', texts.skills)}
   </div>
+  <button type="button" class="bic-chat-new bic-chat-sidebar-foot" data-action="open-destinations" hidden>${icon('mail', 18)}<span>${escapeHtml(texts.destinations)}</span></button>
 </nav>`;
   const headerButtons = !sidebarOn ? (barred ? sidebarButtonHtml() : '') : `${sidebarButtonHtml()}
     <button type="button" class="bic-chat-icon bic-chat-header-new" data-action="new-chat" title="${escapeHtml(texts.newChat)}" aria-label="${escapeHtml(texts.newChat)}">${icon('newChat', 18)}</button>`;
@@ -944,18 +982,20 @@ export function createChat(root, settings = {}) {
   if (barred) { panel.header.insertAdjacentHTML('afterbegin', sidebarButtonHtml()); }
   panel.actions.insertAdjacentHTML('beforeend', `<button type="button" class="bic-chat-icon" data-action="artifact-versions" title="${escapeHtml(texts.versions)}" aria-label="${escapeHtml(texts.versions)}" hidden>${icon('clock', 17)}</button>
     <button type="button" class="bic-chat-icon" data-action="share-artifact" title="${escapeHtml(texts.share)}" aria-label="${escapeHtml(texts.share)}" hidden>${icon('share', 17)}</button>
+    <button type="button" class="bic-chat-icon" data-action="send-artifact" title="${escapeHtml(texts.send)}" aria-label="${escapeHtml(texts.send)}" hidden>${icon('mail', 17)}</button>
     <button type="button" class="bic-chat-wide-on" data-action="expand" title="${escapeHtml(texts.expandTitle)}">${icon('expand')}${escapeHtml(texts.expand)}</button>
     <button type="button" class="bic-chat-wide-off" data-action="show-chat" title="${escapeHtml(texts.shrinkTitle)}">${icon('chat')}${escapeHtml(texts.shrink)}</button>
     <button type="button" class="bic-chat-icon bic-chat-close" data-action="close-panel" title="${escapeHtml(texts.close)}" aria-label="${escapeHtml(texts.close)}">${icon('close', 18)}</button>`);
 
   // What the person may do with an artifact, and its versions, as the server says: id -> { versions, actions }, asked
-  // once for each version shown. Its frame has Versions and Share accordingly
+  // once for each version shown. Its frame has Versions, Share and Send accordingly
   const facts = new Map();
   function markFrame() {
     const artifact = panel.artifact;
     const about = artifact && facts.get(artifact.id);
     $('[data-action="artifact-versions"]').hidden = !(about?.versions?.length > 1);
     $('[data-action="share-artifact"]').hidden = !about?.actions?.includes('share');
+    $('[data-action="send-artifact"]').hidden = !about?.actions?.includes('send');
   }
   async function learn() {
     const artifact = panel.artifact;
@@ -970,7 +1010,7 @@ export function createChat(root, settings = {}) {
   }
   const latestOf = (id) => facts.get(id)?.versions.at(-1)?.version ?? 0;
   const dialogs = client ? mountDialogs(root, {
-    client, texts, fill, icon, lang: () => lang,
+    client, texts, fill, icon, lang: () => lang, body,
     async onVersion(id, version) {
       if (version === undefined) { toast(texts.restored); }
       try { await openSaved(id, version); }
@@ -978,9 +1018,11 @@ export function createChat(root, settings = {}) {
     },
     onChange(kind, id, actions) {
       if (kind === 'artifacts') { facts.set(id, { ...facts.get(id), actions }); markFrame(); }
-      else if (skillPage?.id === id) { skillPage.skill.actions = actions; renderSkillActions(); }
+      else if (kind === 'skills' && skillPage?.id === id) { skillPage.skill.actions = actions; renderSkillActions(); }
     },
   }) : null;
+  // The window of the destinations: of the sidebar, or of the account menu of the host
+  const openDestinations = () => (dialogs ? attemptDialog(dialogs.destinations()) : Promise.resolve());
   const attemptDialog = (work) => work.catch((error) => toast(error.message || texts.failed));
 
   // In the chat; in the page when the host shows a page of its own in place of the chat
@@ -2397,6 +2439,8 @@ export function createChat(root, settings = {}) {
         if (client) {
           load('artifacts');
           load('skills');
+          // Destinations: only where the host keeps some
+          client.destinations.list().then(({ kinds = [] }) => { part('[data-action="open-destinations"]').hidden = !kinds.length; }, () => {});
         }
         else {
           part('[data-section="artifacts"]').hidden = true;
@@ -2435,6 +2479,8 @@ export function createChat(root, settings = {}) {
     'share-artifact': () => attemptDialog(dialogs.share('artifacts', panel.artifact.id, panel.artifact.title)),
     'share-skill': () => attemptDialog(dialogs.share('skills', skillPage.id, skillPage.skill.name)),
     'artifact-versions': () => attemptDialog(dialogs.versions(panel.artifact.id, panel.artifact.title, panel.artifact.version)),
+    'send-artifact': () => attemptDialog(dialogs.send(panel.artifact.id, panel.artifact.title, panel.artifact.version)),
+    'open-destinations': () => openDestinations(),
     'delete-skill': () => askDeleteSkill(true),
     'cancel-delete-skill': () => askDeleteSkill(false),
     'confirm-delete-skill': deleteSkill,
@@ -2545,6 +2591,7 @@ export function createChat(root, settings = {}) {
     save: (conversation) => save(conversation),
     showArtifact,
     showSkill,
+    openDestinations,
     navigate,
     clearLocal,
     // Pushed to the running dashboards: no reload, no flicker, no query

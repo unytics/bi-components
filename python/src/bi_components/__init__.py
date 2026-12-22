@@ -30,6 +30,8 @@
   (`artifacts`, `skills`). The host makes one per request (`caller(request)`) for `create_chat_app` and
   `create_mcp_server`, which hand it to every tool. Its `Policy` decides what they may do with each artifact and
   skill (edit, share, transfer...); `ArtifactAccess(caller)` and `SkillAccess(caller)` read the stores through it.
+- `DestinationStore`, `PersonalDestination`, `send_artifact`, `SendLog`: where the outputs of an artifact are sent,
+  a send, and its log.
 - `query_origin()` tells your engine where the query it answers comes from, a `QueryOrigin`: the tool, the page (and
   the artifact it shows) or the render (and its artifact) the library is serving; None outside of a call of the
   library (`bi_components.origin`).
@@ -80,6 +82,20 @@ from .store import (
 )
 from .caller import Caller
 from .policy import ArtifactAccess, Level, Policy, SkillAccess
+from .destinations import (
+    Destination,
+    DestinationAccess,
+    DestinationStore,
+    FernetVault,
+    FileSystemDestinationStore,
+    FileSystemSendLog,
+    MemoryDestinationStore,
+    MemorySendLog,
+    PersonalDestination,
+    SendLog,
+    SendRecord,
+    send_artifact,
+)
 from .origin import QueryOrigin, query_origin, query_origin_set
 from .skills import FileSystemSkillStore, LayeredSkillStore, MemorySkillStore, Skill, SkillStore, SkillSummary
 from .validate import static_dir
@@ -111,6 +127,8 @@ __all__ = [
     "ResultStore", "MemoryResultStore",
     "Skill", "SkillSummary", "SkillStore", "FileSystemSkillStore", "MemorySkillStore", "LayeredSkillStore", "Caller",
     "Policy", "Level", "Share", "Sharing", "ArtifactAccess", "SkillAccess",
+    "Destination", "DestinationStore", "FileSystemDestinationStore", "MemoryDestinationStore", "FernetVault", "PersonalDestination", "DestinationAccess",
+    "SendLog", "SendRecord", "FileSystemSendLog", "MemorySendLog", "send_artifact",
     "QueryOrigin", "query_origin", "query_origin_set",
     "static_dir",
     "columns_for", "label_of", "format_of", "check_answer",

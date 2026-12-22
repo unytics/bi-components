@@ -34,8 +34,9 @@ if TYPE_CHECKING:
 __all__ = ["ArtifactAccess", "Level", "Policy", "SkillAccess"]
 
 # What may be done, by kind of object: the words between the page, the routes and the policy
-ARTIFACT_ACTIONS = ("view", "edit", "restore", "delete", "share", "transfer")
+ARTIFACT_ACTIONS = ("view", "edit", "restore", "send", "delete", "share", "transfer")
 SKILL_ACTIONS = ("view", "edit", "delete", "share", "transfer")
+DESTINATION_ACTIONS = ("use", "edit", "delete", "share", "transfer")
 MAX_PRINCIPAL = 200
 
 
@@ -54,23 +55,24 @@ class Policy:
     object is shared with, at a level. Subclass it and override what differs.
 
     `person` is the `Caller`: its `user`, its `groups`, its `context` (never a request: a schedule has none).
-    `obj` is the summary of the object (`ArtifactSummary`, `SkillSummary`): its `owner`, its `shares`, its `metadata`.
-    Extension points: `artifact_levels`, `skill_levels`, and every method."""
+    `obj` is the summary of the object (`ArtifactSummary`, `SkillSummary`, `Destination`): its `owner`, its `shares`, its `metadata`.
+    Extension points: `artifact_levels`, `skill_levels`, `destination_levels`, and every method."""
 
-    artifact_levels: tuple[Level, ...] = (Level("edit", "Editor", ("view", "edit", "restore")), Level("read", "Reader", ("view",)))
+    artifact_levels: tuple[Level, ...] = (Level("edit", "Editor", ("view", "edit", "restore", "send")), Level("read", "Reader", ("view",)))
     skill_levels: tuple[Level, ...] = (Level("edit", "Editor", ("view", "edit")), Level("read", "Reader", ("view",)))
+    destination_levels: tuple[Level, ...] = (Level("use", "User", ("use",)),)
 
     def levels(self, obj: Any) -> tuple[Level, ...]:
         """The levels `obj` can be shared at, the first the highest (what a former owner keeps). (): no sharing."""
-        return self.skill_levels if _is_skill(obj) else self.artifact_levels
+        return {"skill": self.skill_levels, "destination": self.destination_levels}.get(_kind_of(obj), self.artifact_levels)
 
     @staticmethod
     def every(obj: Any) -> tuple[str, ...]:
         """Every action there is on an object of this kind."""
-        return SKILL_ACTIONS if _is_skill(obj) else ARTIFACT_ACTIONS
+        return {"skill": SKILL_ACTIONS, "destination": DESTINATION_ACTIONS}.get(_kind_of(obj), ARTIFACT_ACTIONS)
 
     def actions(self, person: Caller, obj: Any) -> tuple[str, ...]:
-        """What `person` may do with `obj`; without `view`, it does not exist for them. By default: everything for its
+        """What `person` may do with `obj`; without `view` (for a destination, without any), it does not exist for them. By default: everything for its
         owner, the actions of its levels for whoever it is shared with, nothing for the others. An object without an
         owner (saved with nobody signed in) belongs to whoever the store gives it to; it is not shared."""
         if obj.owner is None:
@@ -89,22 +91,37 @@ class Policy:
         """Refuses to save `draft` (an `Artifact` or a `Skill`) as a new version of `current` (its summary; None: a new
         object): raise `Forbidden` or `Invalid` with a message, shown to the person or to the model."""
 
+    def may_add_destination(self, person: Caller) -> bool:
+        """Whether `person` may add a destination, theirs. By default, whoever is signed in."""
+        return person.user is not None
+
+    def validate_destination(self, person: Caller, kind: str, url: str) -> None:
+        """Refuses the address of a webhook (`kind`: teams, slack, google_chat; `url`, checked already to be one of that
+        channel): raise `Invalid` with a message, shown under the field ("This webhook is not of our company")."""
+
+    def check_quota(self, person: Caller, action: str, count: int) -> None:
+        """Refuses `count` more sends (`action` "send") or tests ("test"), before anything is rendered: raise
+        `QuotaExceeded` with a message, shown to the person. The log of the host (`Caller.sends`) says what was sent."""
+
     def directory(self, person: Caller, query: str) -> list[dict] | None:
         """The people and groups whose name matches `query`: `[{"id", "label", "kind"}]`, `kind` "user" or "group"
         (`id`: the `principal` of a share). None (the default): no directory, the page has a plain field."""
         return None
 
 
-def _is_skill(obj: Any) -> bool:
+def _kind_of(obj: Any) -> str:
+    from .destinations import Destination
     from .skills import Skill, SkillSummary
 
-    return isinstance(obj, (Skill, SkillSummary))
+    return "skill" if isinstance(obj, (Skill, SkillSummary)) else "destination" if isinstance(obj, Destination) else "artifact"
 
 
 class _Access:
     """What the two have in common: the summary of an object with its actions, and its sharing."""
 
     what = ""
+    seen: str | None = "view"   # the action that shows it; None: any
+    readable = ("view",)        # what may be done where the store cannot be written
 
     def __init__(self, person: Caller, store: Any):
         if store is None:
@@ -115,21 +132,21 @@ class _Access:
         """What the person may do with it: what the policy gives, less what the store cannot do."""
         given = tuple(self.policy.actions(self.person, summary))
         if not self.store.writable(summary.id):
-            return tuple(action for action in given if action == "view")
+            return tuple(action for action in given if action in self.readable)
         if not self.store.shareable or not self.policy.levels(summary):
             return tuple(action for action in given if action not in ("share", "transfer"))
         return given
 
     def _seen(self, summaries: Iterable[Any]) -> list[Any]:
-        return [replace(summary, actions=actions) for summary, actions in ((one, self.actions(one)) for one in summaries) if "view" in actions]
+        return [replace(summary, actions=actions) for summary, actions in ((one, self.actions(one)) for one in summaries) if (self.seen in actions if self.seen else actions)]
 
-    def summary(self, object_id: str, action: str = "view") -> Any:
+    def summary(self, object_id: str, action: str | None = None) -> Any:
         """Its summary with its `actions`. Raises `NotFound` when there is none for this person, `Forbidden` when they
         may not do `action`."""
         found = self._seen(filter(None, [self.store.summary(object_id)]))
         if not found:
             raise NotFound(f"No such {self.what}")
-        if action not in found[0].actions:
+        if action is not None and action not in found[0].actions:
             raise Forbidden(f"You may not {action} this {self.what}" if self.store.writable(object_id) else f"This {self.what} is read-only")
         return found[0]
 
@@ -196,9 +213,15 @@ class ArtifactAccess(_Access):
     Extension points: none (the policy is)."""
 
     what = "artifact"
+    readable = ("view", "send")
 
     def __init__(self, person: Caller):
         super().__init__(person, person.artifacts)
+
+    def actions(self, summary: Any) -> tuple[str, ...]:
+        """As for any object; `send` only for a page that has outputs, and a person who has where to send them."""
+        sendable = summary.outputs and (self.person.destinations is not None or self.person.personal_destinations)
+        return tuple(action for action in super().actions(summary) if action != "send" or sendable)
 
     def list(self, *, limit: int | None = None, cursor: str | None = None, owner: str | None = None) -> Page:
         """The summaries of what they may view, each with its `actions` (`ArtifactStore.list`)."""

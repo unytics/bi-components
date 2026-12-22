@@ -84,7 +84,8 @@ from ._components import read_components
 from .caller import Caller
 from .contract import CONTRACT, _is_contract, _show_contract
 from .agent import STREAM_HEADERS, Agent, Turn, model_input, sse
-from .errors import Conflict, Forbidden, NotFound
+from .destinations import LABELS, OUTPUTS_OF, WEBHOOKS, Destination, DestinationAccess, send_artifact
+from .errors import Conflict, Forbidden, NotFound, QuotaExceeded
 from .mcp import HostTool, _refuse_gone, _server
 from .origin import QueryOrigin, query_origin_set
 from .policy import ArtifactAccess, Policy, SkillAccess
@@ -103,7 +104,7 @@ MAX_TITLE = 200
 PAGE_SIZE = 50                       # the summaries of a list, by default (?limit=, at most MAX_PAGE)
 MAX_PAGE = 200
 # What the sidebar lists, by the store of the caller that keeps it
-STORES = {"conversations": "conversation", "artifacts": "artifact", "skills": "skill"}
+STORES = {"conversations": "conversation", "artifacts": "artifact", "skills": "skill", "destinations": "destination"}
 # The caller of the request a tool of the MCP server is called for: read once, at the start of api/ask
 _CALLER: contextvars.ContextVar[Caller | None] = contextvars.ContextVar("bi_components.chat.caller", default=None)
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -213,7 +214,7 @@ def create_chat_server(engine: Any, *, caller: Callable[[Any], Caller], artifact
 def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[..., Any]] | None, *, caller: Callable[[Request], Caller],
                     tools: Iterable[str | HostTool] | None = None, instructions: str = "", title: str = "BI Components chat",
                     max_steps: int = 12, bundle: str | Path | None = None, page: str | Callable[[Request], Any] | None = None,
-                    lang: str = "en", **server_options: Any) -> Starlette:
+                    lang: str = "en", render_options: dict | Callable[[Caller, Any], dict] | None = None, **server_options: Any) -> Starlette:
     """The app of the kit on `engine` (an `Engine`: one of this package, or yours with `query(spec, *, rights)` and `capabilities()`).
 
     - `model`: `ask(*, system, messages, tools)` (see `bi_components.agent`), whose name the page shows; or
@@ -247,6 +248,9 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
       `chat/{id}`, `artifact/{id}`, `skill/{id}`, and any other address a browser opens under the app, your own pages included:
       `onRoute` of `createChat`): its HTML, or `page(request)` (async or not), which returns the HTML or a Starlette
       `Response`. Write its addresses from the path of the app (`request.scope["root_path"]`), never relative;
+    - `render_options`: how the outputs a person sends are rendered (`Artifact.render`: `link`, `link_hosts`, `timezone`,
+      `lang`, `components`...), or `render_options(caller, artifact)`, which returns them (the link to that artifact);
+      `lang` by default;
     - `server_options` go to `create_chat_server` (limits, results...)."""
     _refuse_gone(server_options)
     if "name" in server_options:
@@ -258,6 +262,8 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
                         f"(a file: page=Path(...).read_text()), not {page!r:.80}")
     if not isinstance(lang, str) or not re.fullmatch(r"[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*", lang):
         raise TypeError(f'lang is the language of the page, as <html lang> takes it ("en", "fr", "fr-CA"), not {lang!r:.80}')
+    if render_options is not None and not isinstance(render_options, dict) and not callable(render_options):
+        raise TypeError("render_options is a dict of options of Artifact.render, or a function render_options(caller, artifact) that returns one")
     models = _models(model)
     served = _bundle(bundle, server_options) if bundle is not None else None
     if served is not None:
@@ -372,7 +378,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         Invalid and any other ValueError 400); 404 when the caller has no such store (the page hides that section)."""
         who = await run_in_threadpool(caller_of, request)
         store = getattr(who, kind)
-        if store is not None and kind in ACCESS:
+        if kind in ACCESS and (store is not None or (kind == "destinations" and who.personal_destinations)):
             store = ACCESS[kind](who)   # as this person sees it: their policy decides
         if store is None:
             return JSONResponse({"detail": f"No {STORES[kind]} store: the host keeps no {kind} for this person (Caller.{kind} is None)"}, status_code=404)
@@ -380,6 +386,8 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
             answer = await run_in_threadpool(work, store, who)
         except Conflict as error:
             return JSONResponse({"detail": str(error), "latest": {"version": error.version, "author": error.author, "created_at": error.created_at}}, status_code=409)
+        except QuotaExceeded as error:
+            return JSONResponse({"detail": str(error)}, status_code=429)
         except Forbidden as error:
             return JSONResponse({"detail": str(error) or f"This {STORES[kind]} is not yours"}, status_code=403)
         except NotFound as error:
@@ -433,9 +441,9 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         return await on_store(request, "artifacts", work)
 
     async def sharing(request: Request) -> Response:
-        """GET api/{artifacts|skills}/{id}/sharing: `{owner, shares, levels, directory, actions}`; POST `{principal,
+        """GET api/{artifacts|skills|destinations}/{id}/sharing: `{owner, shares, levels, directory, actions}`; POST `{principal,
         level}`: shared at that level; DELETE ?principal=: not any more; PUT `{owner}`: transferred."""
-        kind = request.url.path.rsplit("/", 3)[1]   # artifacts or skills: the two routes
+        kind = request.url.path.rsplit("/", 3)[1]   # artifacts, skills or destinations: the three routes
         body = await _json_body(request) if request.method in ("POST", "PUT") else {}
         if isinstance(body, Response):
             return body
@@ -461,6 +469,82 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
                     "directory": type(who.policy).directory is not Policy.directory}
 
         return await on_store(request, kind, work)
+
+    def told(access: DestinationAccess, one: Destination) -> dict:
+        """A destination as a page reads it: its address masked, what it takes, what the person may do."""
+        return {"id": one.id, "name": one.name, "kind": one.kind, "label": LABELS[one.kind], "address": one.address, "owner": one.owner, "level": access.level(one), "created_at": one.created_at,
+                "actions": list(one.actions), "outputs": list(OUTPUTS_OF[one.kind]), "personal": access.is_personal(one.id), "off": access.off(one.id)}
+
+    async def destinations(request: Request) -> Response:
+        """GET: `{destinations, may_add, kinds}`, empty when the host keeps none. POST `{name, kind, url}`: a webhook
+        added, whose address is never given back."""
+        if request.method == "GET":
+            who = await run_in_threadpool(caller_of, request)
+            if who.destinations is None and not who.personal_destinations:
+                return JSONResponse({"destinations": [], "may_add": False, "kinds": []})
+
+            def read() -> dict:
+                access = DestinationAccess(who)
+                return {"destinations": [told(access, one) for one in access.list()], "may_add": access.may_add(),
+                        "kinds": [{"id": kind, "label": LABELS[kind]} for kind in WEBHOOKS]}
+
+            return JSONResponse(await run_in_threadpool(read))
+        body = await _json_body(request)
+        if isinstance(body, Response):
+            return body
+        return await on_store(request, "destinations", lambda access, _who: told(access, access.add(**_fields(body, name=str, kind=str, url=str))))
+
+    async def destination(request: Request) -> Response:
+        """PATCH `{name}`, `{url}` or both: changed. DELETE: deleted."""
+        body = await _json_body(request) if request.method == "PATCH" else {}
+        if isinstance(body, Response):
+            return body
+
+        def work(access: DestinationAccess, _who: Caller) -> dict:
+            destination_id = _check_id(request.path_params["id"])
+            if request.method == "DELETE":
+                access.delete(destination_id)
+                return {"deleted": True}
+            given = {name: str for name in ("name", "url") if isinstance(body, dict) and name in body}
+            return told(access, access.update(destination_id, **_fields(body, **(given or {"name": str}))))
+
+        return await on_store(request, "destinations", work)
+
+    async def destination_test(request: Request) -> Response:
+        """A sample sent to a destination: `{ok, message}`."""
+        def work(access: DestinationAccess, _who: Caller) -> dict:
+            record = access.test(_check_id(request.path_params["id"]))
+            return {"ok": record.ok, "message": record.message}
+
+        return await on_store(request, "destinations", work)
+
+    async def send(request: Request) -> Response:
+        """GET ?version=: what the window of a send shows, `{outputs, destinations, sends, person}`. POST `{version, test,
+        deliveries: [{output, destination}]}`: sent now, with the rights of the caller, `{ok, sends}`."""
+        body = await _json_body(request) if request.method == "POST" else {}
+        if isinstance(body, Response):
+            return body
+        if request.method == "POST":
+            request.state.body = body   # what the page sent with it (body() of createChat), for caller(request)
+
+        def work(store: ArtifactAccess, who: Caller) -> dict:
+            artifact_id = _check_id(request.path_params["id"])
+            store.summary(artifact_id, "send")
+            if request.method == "GET":
+                access = DestinationAccess(who)
+                return {"outputs": [{"name": one["name"], "kind": one["kind"]} for one in store.get(artifact_id, _version_of(request)).outputs],
+                        "destinations": [told(access, one) for one in access.list() if "use" in one.actions], "person": who.user,
+                        "sends": [_logged(one) for one in who.sends.list(artifact_id)] if who.sends is not None else None}
+            fields = body if isinstance(body, dict) else {}
+            version = fields.get("version")
+            if version is not None and type(version) is not int:
+                raise ValueError("version is the number of a version of the artifact, from 1")
+            saved = store.get(artifact_id, version)
+            options = render_options(who, saved) if callable(render_options) else render_options or {}
+            sent = send_artifact(who, engine, artifact_id, fields.get("deliveries"), version=saved.version, test=fields.get("test") is True, **{"lang": lang, **options})
+            return {"ok": all(one.ok for one in sent), "sends": [_logged(one) for one in sent]}
+
+        return await on_store(request, "artifacts", work)
 
     async def directory(request: Request) -> Response:
         """The people and groups whose name matches `?q=`, as the policy of the caller gives them (`Policy.directory`)."""
@@ -569,6 +653,11 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         Route("/api/artifacts/{artifact}/versions", artifact_versions, methods=["GET", "POST"]),
         Route("/api/artifacts/{id}/sharing", sharing, methods=["GET", "POST", "PUT", "DELETE"]),
         Route("/api/skills/{id}/sharing", sharing, methods=["GET", "POST", "PUT", "DELETE"]),
+        Route("/api/destinations/{id}/sharing", sharing, methods=["GET", "POST", "PUT", "DELETE"]),
+        Route("/api/artifacts/{id}/send", send, methods=["GET", "POST"]),
+        Route("/api/destinations", destinations, methods=["GET", "POST"]),
+        Route("/api/destinations/{id}", destination, methods=["PATCH", "DELETE"]),
+        Route("/api/destinations/{id}/test", destination_test, methods=["POST"]),
         Route("/api/directory", directory),
         Route("/api/conversations", conversations_list),
         Route("/api/conversations/{conversation}", conversation, methods=["GET", "PUT", "PATCH", "DELETE"]),
@@ -628,12 +717,17 @@ def _page_of(request: Request) -> dict:
     return {"limit": int(limit) if limit is not None else PAGE_SIZE, "cursor": cursor or None}
 
 
-ACCESS = {"artifacts": ArtifactAccess, "skills": SkillAccess}
+ACCESS = {"artifacts": ArtifactAccess, "skills": SkillAccess, "destinations": DestinationAccess}
 
 
 def _shown(summary: Any) -> dict:
     """A summary as a page reads it: with what the person may do, without whom it is shared with (GET .../sharing)."""
     return {key: value for key, value in summary.to_dict().items() if key != "shares"}
+
+
+def _logged(record: Any) -> dict:
+    """A send as a page reads it."""
+    return {name: value for name, value in record.to_dict().items() if name not in ("contract", "artifact")}
 
 
 def _fields(body: Any, **types: type) -> dict:

@@ -3837,6 +3837,78 @@ await checkInEachBrowser('chat kit: history: an artifact shared, transferred, an
   await page.close();
 });
 
+await checkInEachBrowser('chat kit: history: an artifact sent, tested, and the destinations of the person', async () => {
+  const page = await historyPage('/hist/chat/c-old', { storageKey: 'hist-send', sends: true });
+  await page.waitForFunction(() => location.search === '?artifact=a-other');
+  const button = page.locator('[data-action="send-artifact"]');
+  assert.equal(await button.isVisible(), false);   // read only
+  await page.locator('[data-action="show-artifact"][data-id="a-linked"][data-version="1"]').click();
+  await button.click();
+  const dialog = page.getByRole('dialog', { name: 'Send “Countries”' });
+  const now = dialog.getByRole('button', { name: 'Send now' });
+  const status = dialog.locator('[role="alert"]');
+  // The first output that has a destination; the test goes to a personal one
+  assert.deepEqual([await dialog.getByLabel('Output').inputValue(), await dialog.getByLabel('To').inputValue()], ['email', 'me']);
+  await dialog.getByRole('button', { name: 'Send me a test' }).click();
+  await status.filter({ hasText: '✓ Sent' }).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.sent[0].body), { viewer: 'me', version: 1, deliveries: [{ output: 'email', destination: 'me' }], test: true });
+  await dialog.getByLabel('Output').selectOption('slack');
+  assert.equal(await dialog.getByRole('button', { name: 'Send me a test' }).isVisible(), false);
+  await now.click();
+  await status.filter({ hasText: '✕ Slack refused the message' }).waitFor();
+  await page.evaluate(() => { window.quota = true; });
+  await now.click();
+  await status.filter({ hasText: 'You sent your 5 sends of the day' }).waitFor();
+  await dialog.getByRole('tab', { name: 'Sends' }).click();
+  const sends = dialog.locator('[data-sends] li');
+  assert.equal(await sends.count(), 2);
+  assert.match(await sends.first().textContent(), /Slack → Sales.*ana@x\.com · Version 1.*Slack refused the message/);
+  assert.match(await sends.nth(1).textContent(), /Email → My email.* · test/);
+  await dialog.getByRole('tab', { name: 'Send', exact: true }).click();
+  // No destination for the Teams card: one is added from there, then the window of the send again
+  await dialog.getByLabel('Output').selectOption('card');
+  assert.equal(await now.isDisabled(), true);
+  await dialog.getByText('You have no destination for this output.').waitFor();
+  await dialog.getByRole('button', { name: 'Destinations' }).click();
+  const places = page.getByRole('dialog', { name: 'Destinations' });
+  const rows = places.locator('.bic-chat-people > li');
+  assert.match(await rows.nth(1).textContent(), /SalesSlack · hooks\.slack\.com\/…cret · User · bob@x\.com/);
+  assert.equal(await rows.locator('[data-do="edit"], [data-do="share"], [data-do="ask-delete"]').count(), 0);   // not theirs
+  await rows.nth(1).getByRole('button', { name: 'Test' }).click();
+  await rows.nth(1).getByText('✓ Sent to Slack').waitFor();
+  await places.getByRole('button', { name: 'Add a destination' }).click();
+  await places.getByLabel('Name').fill('Stores');
+  await places.getByLabel('Webhook address').fill('https://hooks.example/T9/a');
+  await places.getByLabel('Webhook address').press('Enter');
+  await places.getByText('This webhook is not of our company').waitFor();   // what was typed is kept
+  await places.getByLabel('Webhook address').fill('https://hooks.example/T0/last');
+  await places.getByLabel('Webhook address').press('Enter');
+  await rows.nth(2).filter({ hasText: /StoresTeams · hooks\/…last · Owner/ }).waitFor();
+  await places.getByRole('button', { name: 'Edit: Stores' }).click();
+  await places.getByLabel('Name').fill('Shops');
+  await places.getByRole('button', { name: 'Save' }).click();
+  await rows.nth(2).filter({ hasText: 'Shops' }).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.posted.findLast(([method]) => method === 'PATCH')), ['PATCH', '/destinations/d2', { name: 'Shops' }]);
+  await places.getByRole('button', { name: 'Share: Shops' }).click();
+  await page.getByRole('dialog', { name: 'Share “Shops”' }).getByRole('button', { name: 'Close' }).click();
+  await places.waitFor();
+  await places.getByRole('button', { name: 'Close' }).click();
+  await dialog.getByLabel('Output').selectOption('card');
+  assert.equal(await dialog.getByLabel('To').inputValue(), 'd2');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  // From the sidebar, and from a menu of the host (chat.openDestinations)
+  await page.evaluate(() => { window.chat.openDestinations(); });
+  await places.getByRole('button', { name: 'Delete: Shops' }).click();
+  await places.getByRole('button', { name: 'Delete' }).click();
+  await page.waitForFunction(() => window.places.length === 2);
+  await page.keyboard.press('Escape');
+  await page.locator('.bic-chat-sidebar [data-action="open-destinations"]').click();
+  await places.waitFor();
+  await page.keyboard.press('Escape');
+  assert.deepEqual(problems(page), []);
+  await page.close();
+});
+
 await checkInEachBrowser('chat kit: history: a new conversation has its address before the first word of its answer, its draft kept', async () => {
   const page = await historyPage('/hist/', { storageKey: 'hist-new' });
   await page.waitForFunction(() => location.pathname === '/hist/new');

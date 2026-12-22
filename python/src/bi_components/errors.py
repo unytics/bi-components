@@ -88,6 +88,12 @@ class NotFound(ArtifactError, SkillError):
     status = 404
 
 
+class QuotaExceeded(ArtifactError):
+    """Too many sends, as `Policy.check_quota` counts them: its message is shown to the person. HTTP 429."""
+
+    status = 429
+
+
 class Conflict(ArtifactError):
     """Another version was saved since the one the person worked on (`expected_version`): `version`, `author` and
     `created_at` are those of the latest. HTTP 409."""
