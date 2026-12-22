@@ -15,7 +15,7 @@ Then <http://localhost:8000/docs/examples/sales-dashboard/>.
 ## Run the tests
 
 ```bash
-scripts/check.sh          # build, npm test, the Python tests, the example server, the docs: about a minute
+scripts/check.sh          # build, npm test, the Python tests, the example server, the docs: about a minute (no Python tests when only JavaScript changed)
 scripts/check.sh --all    # and the browser tests (Chromium), the FastAPI sandbox, Streamlit, Open WebUI, Python without fastmcp
 ```
 

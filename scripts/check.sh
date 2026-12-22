@@ -11,7 +11,8 @@
 #      python-no-fastmcp), at once: the first that fails stops the others
 #   4. browser-e2e, apps-e2e                  with --all or --e2e
 #
-#   scripts/check.sh                    the fast set: steps 1 to 3
+#   scripts/check.sh                    the fast set: steps 1 to 3 (without the Python tests when only JavaScript changed
+#                                       since main: JS_ONLY below; the CI runs them. --only js,python,docs has them)
 #   scripts/check.sh --all              and the browser tests, the apps, Streamlit, Open WebUI, Python without fastmcp
 #   scripts/check.sh --keep-going       every step even after a failure (the Python tests without -x too)
 #   scripts/check.sh --only python      only one group (js, python, docs, e2e; several: --only js,docs)
@@ -47,16 +48,21 @@ LINT_TESTS="babel_loose components_folders diagrams example_sources i18n validat
 SLOW_TESTS="conformance duckdb_host host_bridge iframe_bridge measures_engine outputs source_files supabase supabase_demo
   validate wrappers"
 
+# The files the Python tests do not depend on, or so little that the CI is enough: the JavaScript, its styles and tests,
+# the Markdown. Not src/outputs/ (the renderer Python runs) nor src/components/ (the attributes Python validates)
+JS_ONLY='^(src/|packages/|tests/.*\.(mjs|html|js)$|docs/examples/server/static/|changes/|docs/.*\.md$|[^/]+\.md$)'
+NOT_JS_ONLY='^src/(outputs|components)/'
+
 groups="js,python,docs"
-all=0 e2e=0 nofastmcp=0 verbose=0 serial=0 keepgoing=0
+all=0 e2e=0 nofastmcp=0 verbose=0 serial=0 keepgoing=0 chosen=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --all) all=1; e2e=1; nofastmcp=1; groups="js,python,docs,e2e" ;;
     --e2e) e2e=1; groups="$groups,e2e" ;;
     --no-fastmcp) nofastmcp=1 ;;
-    --only) shift; groups="${1:?--only takes js, python, docs or e2e}"
+    --only) shift; chosen=1; groups="${1:?--only takes js, python, docs or e2e}"
             case ",$groups," in *,e2e,*) e2e=1 ;; esac ;;
-    --only=*) groups="${1#--only=}"; case ",$groups," in *,e2e,*) e2e=1 ;; esac ;;
+    --only=*) chosen=1; groups="${1#--only=}"; case ",$groups," in *,e2e,*) e2e=1 ;; esac ;;
     --keep-going|-k) keepgoing=1 ;;
     --serial) serial=1 ;;
     -v|--verbose) verbose=1 ;;
@@ -68,6 +74,18 @@ done
 for group in ${groups//,/ }; do
   case "$group" in js|python|docs|e2e) ;; *) echo "Unknown group $group: js, python, docs or e2e" >&2; exit 2 ;; esac
 done
+# What changed since main: committed, not committed, not yet added. Nothing, or no origin/main: every test
+only_js_changed() {
+  local base changed
+  base="$(git merge-base origin/main HEAD 2> /dev/null)" || return 1
+  changed="$(git diff --no-renames --name-only "$base"; git ls-files --others --exclude-standard)"
+  [ -n "$changed" ] || return 1
+  ! grep -qvE "$JS_ONLY" <<< "$changed" && ! grep -qE "$NOT_JS_ONLY" <<< "$changed"
+}
+if [ "$chosen$all$nofastmcp" = 000 ] && only_js_changed; then
+  groups="${groups/python,/}"
+  echo "Only JavaScript changed since main: the Python tests are left to the CI (--only js,python,docs runs them)"
+fi
 wants() { case ",$groups," in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
 # Fail fast inside the Python steps too: pytest and unittest stop at their first failure
 if [ "$keepgoing" = 1 ]; then failfast=() unittest_failfast=(); else failfast=(-x) unittest_failfast=(-f); fi

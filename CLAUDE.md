@@ -52,6 +52,9 @@ CI (about 6 minutes) aside. A larger request: say so at the start, and push it i
 - **Step back.** Before any wait of more than a minute, after 10 minutes without a push, and when a second attempt
   fails, ask: what takes the time, is it needed, what is the shortest proof? Change the approach, or say what blocks.
   Past twice the expected time, say so with the reason.
+- **PyPI is the signal of a release.** Once PyPI serves the version, say so and hand back: the next request can start.
+  npm takes 5 to 15 minutes more to show it: never wait for it, nor make the release wait. Check it in the background,
+  and speak of it again only if it is still missing after 20 minutes.
 - **Delegate small.** A brief holds one result, the decisions already taken, the files and the tests to run. A red CI
   goes to a new agent with the failed logs, not to the one that carries the whole history.
 
@@ -60,7 +63,8 @@ Fast is not careless: a test is never skipped or loosened to go faster, and noth
 ## Checks
 
 Before pushing: the tests of what changed, then `scripts/check.sh` (about a minute: build, JS and Python tests, example
-server, docs). The browser tests in Chromium, Firefox and WebKit, and the apps, are the work of the CI;
+server, docs). When only JavaScript changed since main, it leaves the Python tests to the CI, which runs them all.
+The browser tests in Chromium, Firefox and WebKit, and the apps, are the work of the CI;
 `scripts/check.sh --all` runs those of Chromium locally, for when there is no CI. It works from any worktree;
 `--only python|js|docs|e2e` runs one group, logs in `.check/logs/`.
 The recorded conversations: `PYTHONPATH=python/src python docs/examples/server/record.py`, deterministic (a rerun
