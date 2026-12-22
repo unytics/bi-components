@@ -148,13 +148,6 @@ export const MANIFEST = {
       example: '<bi-row><line-chart measure="revenue"></line-chart><pie-chart measure="revenue" by="region"></pie-chart></bi-row>',
       attributes: {},
     },
-    'script-slot': {
-      kind: 'layout',
-      css: true,
-      summary: 'A place the page script fills.',
-      example: '<script-slot id="by-measure"></script-slot>',
-      attributes: {},
-    },
     'bi-dashboard': {
       kind: 'layout',
       css: true,

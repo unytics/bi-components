@@ -1303,15 +1303,17 @@ def _validate_dashboard(
             if problem.get("output"):
                 (errors if problem["level"] == "error" else warnings)[-1]["output"] = problem["output"]
 
-    # The page script, its slots and from (outputs/_page_script.py)
-    if re.search(r"text/bi-page|<script-slot|\sfrom\s*=", text, re.IGNORECASE):
-        from .outputs._page_script import check_page_script
+    # The dashboard script and from (outputs/_dashboard_script.py)
+    if re.search(r"<script|\sfrom\s*=", text, re.IGNORECASE):
+        from .outputs._dashboard_script import check_dashboard_script, check_ordinary_scripts
         from .outputs._tree import line_of, parse_tree
 
         tree = parse_tree(text)
         _with_view_defaults(tree)
-        for problem in check_page_script(tree, the_manifest):
-            report(errors if problem["level"] == "error" else warnings, problem["code"], line_of(text, problem["offset"]), problem["tag"], problem["attribute"], problem["message"])
+        for problem in check_dashboard_script(tree, the_manifest):
+            report(errors, problem["code"], line_of(text, problem["offset"]), problem["tag"], problem["attribute"], problem["message"])
+        for problem in check_ordinary_scripts(tree):
+            report(warnings, problem["code"], line_of(text, problem["offset"]), problem["tag"], None, problem["message"])
 
     # <bi-markdown> and <bi-value> (_markdown_check.py): where they are, and what the text holds
     if re.search(r"<bi-(markdown|value)(?![\w-])", text, re.IGNORECASE):

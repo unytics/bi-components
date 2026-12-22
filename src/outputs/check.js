@@ -146,7 +146,7 @@ export function checkOutputs(root, { bundle = null, defined = null } = {}) {
     const { node, tag, kind, attrs } = output;
     const name = output.name;
     for (const attribute of TEMPLATE_ATTRIBUTES.filter((one) => Object.hasOwn(attrs, one))) {
-      // Written by the page script, from the answers
+      // Written by the dashboard script, from the answers
       if (node.scripted?.has(attribute)) {
         continue;
       }
@@ -263,7 +263,7 @@ export function checkOutputs(root, { bundle = null, defined = null } = {}) {
       }
       if (kind === 'slack' && isSlackChart(node)) {
         slackCharts += 1;
-        // One the page script wrote is drawn as a table (slack.js): `include` cannot take it out of its slot
+        // One the dashboard script added is drawn as a table (slack.js): `include` cannot name it before it exists
         if (slackCharts > LIMITS.slackCharts && node.answer) {
           add('warning', 'output-limit', node, `${componentName(node)}: Slack shows ${LIMITS.slackCharts} charts per message: this one is a table there.`, { output: name });
         }

@@ -15,7 +15,7 @@ import { base64 } from './mime.js';
 import { definedBy } from './scope.js';
 import { readBundle } from '../bundle.js';
 import { validateDashboard } from '../validate.js';
-import { runPageScript } from './page_script_node.js';
+import { runDashboardScript } from './dashboard_script_node.js';
 
 // On a server, the components a document defines in its own <script> are read without running it: the outputs draw
 // a table of their data (src/outputs/kinds.js). `bundle`: the manifest of a bundle of your own (bi-components
@@ -25,9 +25,9 @@ const scoped = (options = {}) => {
   return { ...options, bundle, defined: definedBy(bundle) };
 };
 export const planOutputs = (html, options) => plan(html, scoped(options));
-// What the page script puts in a slot is checked as a dashboard is
-const slotError = (html) => validateDashboard(html, { slot: true }).errors[0]?.message ?? null;
-export const renderOutputs = (html, answers, options) => render(html, answers, { runScript: runPageScript, validate: slotError, ...scoped(options) });
+// The page the dashboard script leaves is checked as a page of the author is (its outputs: by the render, check.js)
+const errorsOf = (html) => validateDashboard(html, { scripted: true }).errors.filter((error) => !error.code.startsWith('output-')).map((error) => error.message);
+export const renderOutputs = (html, answers, options) => render(html, answers, { runScript: runDashboardScript, validate: errorsOf, ...scoped(options) });
 export const checkOutputs = (root, options) => check(root, scoped(options));
 export { parseTree };
 export { checkAnswersFile } from './render.js';

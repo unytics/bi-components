@@ -10,11 +10,12 @@ import * as resvg from '@resvg/resvg-wasm';
 import wasm from '@resvg/resvg-wasm/index_bg.wasm';
 import regular from '../../src/outputs/fonts/inter-regular.otf';
 import semibold from '../../src/outputs/fonts/inter-semibold.otf';
-import pageScript from 'bic:page-script-worker';
+import dashboardScript from 'bic:dashboard-script-worker';
+import dashboardScriptVm from 'bic:dashboard-script-vm';
 import { nodePlatform } from '../../src/outputs/png_node.js';
 import { runRender } from '../../bin/render.mjs';
 
-globalThis.__BIC_RENDER_ASSETS__ = { echarts, resvg, wasm, fonts: [regular, semibold], pageScript };
+globalThis.__BIC_RENDER_ASSETS__ = { echarts, resvg, wasm, fonts: [regular, semibold], dashboardScript, dashboardScriptVm };
 globalThis.__BIC_RENDER_PLATFORM__ = nodePlatform;
 
 const args = process.argv.slice(2);

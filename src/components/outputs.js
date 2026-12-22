@@ -14,6 +14,7 @@ const TAGS = ['output-email', 'output-teams', 'output-slack', 'output-google-cha
 
 let scheduled = false;
 let mounted = null;
+let mounting = false;
 
 // `for="xlsx, #data"` on an element: it belongs to these outputs only, and the dashboard hides it unless the list says
 // dashboard. The words as src/outputs/select.js reads them (a <label for> or an <output for> is HTML's own)
@@ -59,6 +60,10 @@ function schedule() {
       mounted.refresh?.();
       return;
     }
+    if (mounting) {
+      return;
+    }
+    mounting = true;
     try {
       const library = await loadLibrary('outputs');
       mounted = library.mountOutputs({ document, dashboard: () => window.dashboard, preview: setting === 'preview' });
@@ -66,6 +71,7 @@ function schedule() {
     catch (error) {
       console.error(`The tabs of the outputs could not start: ${error.message}`);
     }
+    mounting = false;
   }, 0);
 }
 

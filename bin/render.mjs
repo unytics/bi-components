@@ -166,7 +166,7 @@ export async function renderCommand(args) {
     if (error instanceof UsageError || /^(today is|The document has no output|answers file: )|^No image for <[^>]+>: the module that draws it is not loaded/.test(error.message)) {
       throw new UsageError(error.message);
     }
-    if (error.name === 'PageScriptError') {
+    if (error.name === 'DashboardScriptError') {
       console.error(error.message);
       return 1;
     }

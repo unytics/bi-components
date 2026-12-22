@@ -41,14 +41,15 @@ const POSTJECT = 'postject@1.0.0-alpha.6';
 export async function buildBundle() {
   mkdirSync(OUT, { recursive: true });
   const file = path.join(OUT, 'bic-render.cjs');
-  // The thread of the page script, with QuickJS in it: a text of the renderer, which starts it (src/outputs/page_script_node.js)
-  const worker = path.join(OUT, 'page_script_worker.txt');
+  // The thread of the dashboard script, with QuickJS in it: a text of the renderer, which starts it (src/outputs/dashboard_script_node.js)
+  const worker = path.join(OUT, 'dashboard_script_worker.txt');
   await build({
-    entryPoints: [path.join(ROOT, 'scripts/renderer/page_script_worker.mjs')],
+    entryPoints: [path.join(ROOT, 'scripts/renderer/dashboard_script_worker.mjs')],
     outfile: worker, bundle: true, platform: 'node', format: 'cjs', target: 'node18', minify: true, legalComments: 'none',
     loader: { '.wasm': 'binary' },
-    define: { 'import.meta.url': '"file:///page_script_worker.js"' },
+    define: { 'import.meta.url': '"file:///dashboard_script_worker.js"' },
   });
+  copyFileSync(path.join(ROOT, 'dist', 'dashboard-script-vm.js'), path.join(OUT, 'dashboard_script_vm.txt'));
   await build({
     entryPoints: [path.join(ROOT, 'scripts/renderer/entry.mjs')],
     outfile: file,
@@ -59,7 +60,7 @@ export async function buildBundle() {
     minify: true,
     legalComments: 'eof',
     loader: { '.wasm': 'binary', '.otf': 'binary', '.txt': 'text' },
-    alias: { 'bic:page-script-worker': worker },
+    alias: { 'bic:dashboard-script-worker': worker, 'bic:dashboard-script-vm': path.join(OUT, 'dashboard_script_vm.txt') },
     // The components of the library without what draws in the page (bin/define_keys.mjs)
     plugins: [definitionKeysPlugin('outputs', { filter: componentModules(ROOT), prune: true })],
     define: { __BIC_VERSION__: JSON.stringify(VERSION) },

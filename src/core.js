@@ -34,16 +34,16 @@ import './components/tabs.js';
 import './components/markdown.js';
 import './components/outputs.js';
 
-// <script type="text/bi-page">: the page script (src/page_script_dom.js), once the page is read and its connector is there
-import { startPageScript } from './page_script_dom.js';
+// <script type="dashboard">: the dashboard script (src/dashboard_script_dom.js), once the page is read and its connector is there
+import { startDashboardScript } from './dashboard_script_dom.js';
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', startPageScript, { once: true });
+  document.addEventListener('DOMContentLoaded', startDashboardScript, { once: true });
 }
 else {
-  setTimeout(startPageScript, 0);
+  setTimeout(startDashboardScript, 0);
 }
-document.addEventListener('dashboard-ready', () => document.readyState !== 'loading' && setTimeout(startPageScript, 0));
+document.addEventListener('dashboard-ready', () => document.readyState !== 'loading' && setTimeout(startDashboardScript, 0));
 
 // The texts of the interface (src/i18n.js): BIComponents.setMessages('fr', { 'table.search': 'Chercher' }) adds or
 // replaces texts of a language; BIComponents.messages holds the shipped ones (English and French)

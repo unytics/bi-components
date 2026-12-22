@@ -272,9 +272,9 @@ class RenderTest(unittest.TestCase):
         with self.assertRaisesRegex(TypeError, "rights"):
             Artifact(html=WEEKLY).render(engine, outputs="teams", today="2026-12-01")
 
-    def test_a_page_script(self):
+    def test_a_dashboard_script(self):
         """The query of the script is in the plan, one answer fills a slot by a loop, and its error is the one of the render."""
-        html = (FIXTURES / "page_script" / "sales.html").read_text(encoding="utf-8")
+        html = (FIXTURES / "dashboard_script" / "sales.html").read_text(encoding="utf-8")
         rows = [{"country": "France", "revenue": 30, "orders": 4, "margin": 0.2}, {"country": "Italy", "revenue": 50, "orders": 2, "margin": 0.1}]
         columns = [{"name": "country"}, {"name": "revenue", "format": "eur"}, {"name": "orders"}, {"name": "margin"}]
         queries = plan(html, today="2026-12-01").queries
@@ -283,7 +283,7 @@ class RenderTest(unittest.TestCase):
         result = render(html, file, "email", now=NOW)
         self.assertIn("Italy leads", result.file("email.html").data.decode("utf-8"))
         self.assertEqual(sum(one.name.startswith("email/chart") for one in result.files), 3)
-        with self.assertRaisesRegex(RenderError, "page script did not end within 1000 ms"):
+        with self.assertRaisesRegex(RenderError, "dashboard script did not end within 1000 ms"):
             render(html.replace("const rows", "while (true) {} const rows"), file, "email", now=NOW)
 
     def test_commentary_with_an_engine(self):

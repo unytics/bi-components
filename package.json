@@ -77,16 +77,16 @@
     "screenshots": "node scripts/screenshots.mjs"
   },
   "peerDependencies": {
-    "react": ">=18",
-    "vue": ">=3.3",
     "@a2ui/web_core": ">=0.17",
-    "lit": ">=3",
-    "zod": ">=4",
     "@json-render/core": ">=0.23",
     "@json-render/react": ">=0.23",
     "@markdoc/markdoc": ">=0.7",
+    "acorn": ">=8",
     "esbuild": ">=0.20",
-    "acorn": ">=8"
+    "lit": ">=3",
+    "react": ">=18",
+    "vue": ">=3.3",
+    "zod": ">=4"
   },
   "peerDependenciesMeta": {
     "esbuild": {
@@ -137,6 +137,7 @@
     "ajv": "8.20.0",
     "daisyui": "5.8.3",
     "esbuild": "^0.25.0",
+    "linkedom": "0.18.15",
     "lit": "3.3.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",

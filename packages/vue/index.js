@@ -134,7 +134,7 @@ export const {
   ScatterChart, HistogramChart, HeatmapChart, FunnelChart, WaterfallChart,
   ScoreCard, BiValue, DataTable, LeaderboardTable, PeriodTable,
   PeriodFilter, ValueFilter, OptionFilter, ActiveFilters, UrlState,
-  TabGroup, BiRow, ScriptSlot, BiDashboard, BiMarkdown,
+  TabGroup, BiRow, BiDashboard, BiMarkdown,
   SourceView,
   BarChartGrid, MeasuresExplorer, TablesList, TableColumns,
   OutputEmail, OutputTeams, OutputSlack, OutputGoogleChat, OutputXlsx, OutputPng,

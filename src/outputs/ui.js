@@ -14,8 +14,8 @@ import { msg } from '../i18n.js';
 import { saveFile, PNG, XLSX, EML } from '../export.js';
 import { planOutputs } from './plan.js';
 import { renderOutputs } from './render.js';
-import { ORIGINAL, runInPage } from '../page_script_dom.js';
-import { SCRIPT_TYPE } from '../page_script.js';
+import { originalAttributes, originalChildren, runInPage } from '../dashboard_script_dom.js';
+import { SCRIPT_TYPE } from '../dashboard_script.js';
 import { readOutputs } from './select.js';
 import { chartPng, browserPlatform } from './png.js';
 import { KIND_LABELS } from './kinds.js';
@@ -208,24 +208,13 @@ export function treeFromDom(body) {
   const read = (element, parent) => {
     const node = { tag: element.localName, attrs: {}, children: [], offset: nodes.length, parent };
     nodes.push(element);
-    for (const attribute of element.attributes) {
-      node.attrs[attribute.name] = attribute.value;
-    }
-    // The page as it was written: the page script runs again for the outputs
-    const original = element[ORIGINAL];
-    for (const [name, value] of Object.entries(original?.attrs || {})) {
-      if (value === null) {
-        delete node.attrs[name];
-      }
-      else {
-        node.attrs[name] = value;
-      }
-    }
-    for (const child of original?.nodes || element.childNodes) {
+    // The page as it was written: the dashboard script runs again for the outputs
+    Object.assign(node.attrs, originalAttributes(element));
+    for (const child of originalChildren(element)) {
       if (child.nodeType === 3) {
         node.children.push({ tag: '#text', text: child.data, offset: nodes.length, parent: node });
       }
-      else if (child.nodeType === 1 && !child.classList.contains(UI) && (child.type === SCRIPT_TYPE || !['script', 'style', 'template', 'example-bar'].includes(child.localName)) && child.id !== 'bic-page-script-error') {
+      else if (child.nodeType === 1 && !child.classList.contains(UI) && (child.type === SCRIPT_TYPE || !['script', 'style', 'template', 'example-bar'].includes(child.localName))) {
         node.children.push(read(child, node));
       }
     }

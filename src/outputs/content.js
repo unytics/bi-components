@@ -30,7 +30,7 @@ const drawsAnswer = (node) => {
 };
 
 
-const CONTAINERS = new Set(['div', 'section', 'article', 'header', 'footer', 'aside', 'main', 'figure', 'details', 'nav', 'bi-dashboard', 'script-slot', 'body', 'html', 'form', 'fieldset', 'center']);
+const CONTAINERS = new Set(['div', 'section', 'article', 'header', 'footer', 'aside', 'main', 'figure', 'details', 'nav', 'bi-dashboard', 'body', 'html', 'form', 'fieldset', 'center']);
 const TEXT_BLOCKS = new Set(['p', 'blockquote', 'figcaption', 'summary', 'address', 'pre', 'dd', 'dt', 'caption']);
 const HEADINGS = { h1: 1, h2: 2, h3: 3, h4: 4, h5: 5, h6: 6 };
 const ISO_DAY = /^(\d{4}-\d{2}-\d{2})(T00:00:00(\.000)?Z?)?$/;
@@ -184,7 +184,7 @@ export function buildContent(root, output, options) {
 
   // The answer of a query of a component: { columns, rows, meta }, { error }, or null when the answers have none
   const answerOf = (node, role = 'main') => {
-    // A component the page script wrote: the answer it reuses (page_script.js)
+    // A component the dashboard script added: the answer it reuses (dashboard_script.js)
     if (node.answer) {
       return role === 'main' ? node.answer : null;
     }

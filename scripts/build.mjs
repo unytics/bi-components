@@ -111,6 +111,16 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
     plugins: [definitionKeysPlugin('outputs', { filter: COMPONENTS, texts: { keepOutputs: true }, prune: true }), stripTextsPlugin(ROOT, { keepOutputs: true })],
     banner: { js: banner('the tabs of the outputs of a page: email, Teams, Slack, Google Chat, Excel, PNG; loaded by bi-components.js') },
   });
+  // The document of the dashboard script on a server (linkedom, in QuickJS): read by src/outputs/dashboard_script_node.js, and put in the
+  // renderer of the Python package
+  await build({
+    ...common,
+    entryPoints: ['src/outputs/dashboard_script_linkedom.js'],
+    outfile: path.join(outdir, 'dashboard-script-vm.js'),
+    format: 'iife',
+    target: 'es2022',
+    banner: { js: banner('the document of the dashboard script on a server, with linkedom, ISC, https://github.com/WebReflection/linkedom') },
+  });
   const duckdbEngine = path.join(outdir, 'bi-components-duckdb.js');
   writeFileSync(duckdbEngine, leaveImportsToTheBrowser(readFileSync(duckdbEngine, 'utf8')));
   // For models and tools: the tags and attributes as data, and as a short text for a system prompt.

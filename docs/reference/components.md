@@ -1148,8 +1148,6 @@ A dashboard is its tags in reading order. With [layout.css](theme.md#layout), th
 
 `<bi-row>` puts its children side by side, in equal columns that end together, and stacks them below 600 px. It has no attribute and no script: `layout.css` styles it. A row of one element is a column, so the validator warns about a `<bi-row>` with fewer than two. It replaced `<div class="bic-row">` in 1.12.0. In a page of your own, `<bi-dashboard>` gives its children the layout of a dashboard (a frame gets it on `<body>`): see [Layout](theme.md#layout).
 
-`<script-slot id="...">` is a place the script of the page fills, laid out as the page is; empty, it takes no room.
-
 ### Tabs
 
 <tab-group>

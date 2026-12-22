@@ -16,7 +16,7 @@ import { queryOf } from '../registry.js';
 import { isKeyFigure } from '../verdicts.js';
 import '../components/index.js';
 import { todayIn } from './text.js';
-import { scriptPlan } from './page_script.js';
+import { scriptPlan } from './dashboard_script.js';
 
 const OPTIONS_OF_THE_PAGE = ['date_granularity', 'period_comparison_method'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -169,7 +169,7 @@ export function planOutputs(html, { today, timezone = 'UTC', outputs: asked, bun
       keys.push(key);
     }
   };
-  // The page script writes what every output shows: each output needs what it reads
+  // The dashboard script writes what every output shows: each output needs what it reads
   const read = scriptPlan(root, state)?.sources || [];
   const outputs = askedOutputs(readOutputs(root), asked).map((output) => {
     const keys = [];
