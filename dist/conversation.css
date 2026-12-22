@@ -549,7 +549,22 @@ button.bic-sidebar-button svg { display: block; }
 .bic-chat-people.wrapped li > span:nth-child(2) { display: flex; align-items: center; gap: 4px; }
 .bic-chat-people[data-sends] { margin: 0; }
 .bic-chat-people[data-sends] li:first-child { border-top: 0; }
+.bic-chat-dialog form[data-form="schedule"] { grid-template-columns: 1fr 1fr; }
+.bic-chat-dialog fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.bic-chat-dialog legend { padding: 0 0 4px; font-size: 12px; color: var(--bic-chat-muted); }
+.bic-chat-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.bic-chat-days span { display: grid; place-items: center; height: 32px; border: 1px solid var(--bic-chat-line-strong); border-radius: 8px; cursor: pointer; }
+.bic-chat-dialog .bic-chat-days input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.bic-chat-days input:checked + span { border-color: var(--bic-chat-accent); background: var(--bic-chat-accent); color: #fff; }
+.bic-chat-days input:focus-visible + span { outline: 2px solid var(--bic-chat-accent); outline-offset: 2px; }
+.bic-chat-choices { max-height: 180px; overflow: auto; }
+.bic-chat-dialog .bic-chat-choices label { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 14px; color: var(--bic-chat-ink); overflow-wrap: anywhere; }
+.bic-chat-dialog .bic-chat-choices input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--bic-chat-accent); }
+.bic-chat-waiting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 14px; border-bottom: 1px solid var(--bic-chat-line); background: var(--bic-chat-surface); color: var(--bic-chat-ink); font-size: 13px; }
+.bic-chat-waiting[hidden] { display: none; }
+.bic-chat-waiting b { font-weight: 500; }
+.bic-chat-waiting small { font-size: 13px; color: var(--bic-chat-muted); }
 .bic-chat-dialog b { font-weight: 500; }
 .bic-chat-dialog small { color: var(--bic-chat-muted); font-size: 13px; }
 .bic-chat-versions li[aria-current] b { color: var(--bic-chat-accent); }
-@media (max-width: 480px) { .bic-chat-back-label { display: none; } .bic-chat-dialog form { grid-template-columns: 1fr auto; } .bic-chat-dialog form label:first-child, .bic-chat-dialog form[data-form] label { grid-column: 1 / -1; } }
+@media (max-width: 480px) { .bic-chat-back-label { display: none; } .bic-chat-dialog form { grid-template-columns: 1fr auto; } .bic-chat-dialog form > label:first-child, .bic-chat-dialog form[data-form] > label { grid-column: 1 / -1; } }

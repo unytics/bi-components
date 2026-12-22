@@ -4925,6 +4925,8 @@
     <span class="n">destinations</span><span class="p">:</span> <span class="n">DestinationStore</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>     <span class="c1"># the webhooks people add and share</span>
     <span class="n">personal_destinations</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">PersonalDestination</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>      <span class="c1"># « My email », « Me on Teams »</span>
     <span class="n">sends</span><span class="p">:</span> <span class="n">SendLog</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>         <span class="c1"># what was sent</span>
+    <span class="n">schedules</span><span class="p">:</span> <span class="n">ScheduleStore</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>           <span class="c1"># what is sent by itself, and when</span>
+    <span class="n">email_list</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span> <span class="n">Channel</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>         <span class="c1"># the email to addresses typed by the person</span>
     <span class="n">context</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>                  <span class="c1"># anything of yours, for your tools: the library never reads it</span>
 <span class="c1"># bi_components.mcp</span>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -5258,19 +5260,19 @@
 <td><code>{deleted: true}</code></td>
 </tr>
 <tr>
-<td><code>GET api/artifacts?limit=&amp;cursor=</code></td>
+<td><code>GET api/artifacts?limit=&amp;cursor=&amp;output=&amp;destination=</code></td>
 <td></td>
-<td><code>{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}</code>: each with its <code>outline</code> and <code>outputs</code>, and the conversation of the caller that holds it</td>
+<td>Those with an output (<code>teams</code>), those scheduled to a destination (its id): <code>{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}</code>: each with its <code>outline</code> and <code>outputs</code>, and the conversation of the caller that holds it</td>
 </tr>
 <tr>
 <td><code>GET api/artifacts/{id}?version=</code></td>
 <td></td>
-<td><code>{id, version, title, html, owner, author, created_at, versions, actions, conversation}</code>: its last version or the one asked; <code>versions</code>, who saved each and when, the first first (<code>[{version, author, created_at}]</code>), its <code>version</code> what <code>?version=</code> takes; <code>actions</code>, what the caller may do with it (<a href="../artifacts/#policy">policy</a>); <code>conversation</code>, the most recent conversation of the caller that holds it (<code>{id, title}</code>, or null): <strong>Show conversation</strong> of the artifact alone</td>
+<td><code>{id, version, title, html, owner, author, created_at, versions, actions, waiting, conversation}</code>: its last version or the one asked; <code>versions</code>, who saved each and when, the first first (<code>[{version, author, created_at}]</code>), its <code>version</code> what <code>?version=</code> takes; <code>actions</code>, what the caller may do with it (<a href="../artifacts/#policy">policy</a>); <code>waiting</code>, the schedules that do not send its latest version, of someone else (<code>[{id, author, destinations, may_confirm}]</code>); <code>conversation</code>, the most recent conversation of the caller that holds it (<code>{id, title}</code>, or null): <strong>Show conversation</strong> of the artifact alone</td>
 </tr>
 <tr>
 <td><code>GET api/artifacts/{id}/versions</code></td>
 <td></td>
-<td><code>{id, versions, actions}</code>, as above, without its HTML</td>
+<td><code>{id, versions, actions, waiting}</code>, as above, without its HTML</td>
 </tr>
 <tr>
 <td><code>POST api/artifacts/{id}/versions</code></td>
@@ -5290,12 +5292,27 @@
 <tr>
 <td><code>GET api/artifacts/{id}/send?version=</code></td>
 <td></td>
-<td><code>{outputs: [{name, kind}], destinations, sends, person}</code>: what may be sent and where, and what was (<code>sends</code> null without a log). 403 without the action <code>send</code></td>
+<td><code>{outputs: [{name, kind}], destinations, sends, person, actions, directory}</code>: what may be sent and where, and what was (<code>sends</code> null without a log). 403 without the action <code>send</code> or <code>schedule</code></td>
 </tr>
 <tr>
 <td><code>POST api/artifacts/{id}/send</code></td>
-<td><code>{version, deliveries: [{output, destination}], test}</code>, and the <code>body</code> of the page</td>
+<td><code>{version, deliveries: [{output, destination} or {output, emails}], test}</code>, and the <code>body</code> of the page</td>
 <td><code>{ok, sends: [SendRecord]}</code>, sent now with the rights of the caller, rendered with <code>render_options</code>. 400 with what is refused, 429 with the message of <code>Policy.check_quota</code></td>
+</tr>
+<tr>
+<td><code>GET api/artifacts/{id}/schedules</code></td>
+<td></td>
+<td><code>{schedules: [{id, version, author, every, weekdays, day, time, timezone, deliveries, on, next, last, waiting}]}</code>: <code>version</code>, the one sent; <code>next</code>, in UTC; <code>waiting</code>, a version of someone else, or null. 403 without the action <code>schedule</code></td>
+</tr>
+<tr>
+<td><code>POST api/artifacts/{id}/schedules</code></td>
+<td><code>{version, every, weekdays, day, time, timezone, deliveries}</code>, with <code>id</code> to change one, and the <code>body</code> of the page</td>
+<td>The schedule: the caller confirms <code>version</code> and becomes its author. 400 with what is refused, 429 with the message of <code>Policy.check_quota</code></td>
+</tr>
+<tr>
+<td><code>PATCH</code>, <code>DELETE api/schedules/{id}</code></td>
+<td><code>{on}</code> to suspend it or enable it again, or <code>{version}</code> to send that one from now on</td>
+<td>The schedule, or <code>{deleted: true}</code></td>
 </tr>
 <tr>
 <td><code>GET api/destinations</code></td>

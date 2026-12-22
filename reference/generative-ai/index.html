@@ -5345,8 +5345,8 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 <td><code>PUT</code>, <code>PATCH</code>, <code>DELETE &lt;api&gt;/conversations/{id}</code>; <code>savedConversation</code> keeps its <code>metadata</code></td>
 </tr>
 <tr>
-<td><code>artifacts.list({ cursor, limit })</code>, <code>artifacts.open(id, version?)</code></td>
-<td><code>GET &lt;api&gt;/artifacts</code>: each with its <code>outline</code>, <code>outputs</code> and <code>conversation</code>; <code>GET &lt;api&gt;/artifacts/{id}?version=</code>, with <code>versions</code> and <code>actions</code></td>
+<td><code>artifacts.list({ cursor, limit, output, destination })</code>, <code>artifacts.open(id, version?)</code></td>
+<td><code>GET &lt;api&gt;/artifacts</code>, those with an output or scheduled to a destination: each with its <code>outline</code>, <code>outputs</code> and <code>conversation</code>; <code>GET &lt;api&gt;/artifacts/{id}?version=</code>, with <code>versions</code>, <code>actions</code> and <code>waiting</code></td>
 </tr>
 <tr>
 <td><code>artifacts.versions(id)</code>, <code>artifacts.restore(id, version, expectedVersion)</code></td>
@@ -5358,7 +5358,11 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td><code>artifacts.sendable(id, version?)</code>, <code>artifacts.send(id, { version, deliveries, test, body })</code></td>
-<td><code>GET</code>, <code>POST &lt;api&gt;/artifacts/{id}/send</code>: what may be sent and where; <code>deliveries</code> is <code>[{ output, destination }]</code></td>
+<td><code>GET</code>, <code>POST &lt;api&gt;/artifacts/{id}/send</code>: what may be sent and where; <code>deliveries</code> is <code>[{ output, destination }]</code>, or <code>{ output, emails }</code> for a list of addresses</td>
+</tr>
+<tr>
+<td><code>schedules.list(artifact)</code>, <code>.save(artifact, schedule, { body })</code>, <code>.update(id, { on } or { version }, { body })</code>, <code>.delete(id)</code></td>
+<td><code>&lt;api&gt;/artifacts/{id}/schedules</code>, <code>&lt;api&gt;/schedules/{id}</code>: <a href="../python/artifacts/#schedules">schedules</a></td>
 </tr>
 <tr>
 <td><code>destinations.list()</code>, <code>.add({ name, kind, url })</code>, <code>.update(id, { name, url })</code>, <code>.delete(id)</code>, <code>.test(id)</code></td>
@@ -5475,7 +5479,11 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td>A send</td>
-<td><code>sendTitle</code> (<code>{title}</code>), <code>sendOutput</code>, <code>sendTo</code>, <code>sendNow</code>, <code>sendTest</code>, <code>sending</code>, <code>sends</code>, <code>noSend</code>, <code>sendTested</code>, <code>noDestination</code></td>
+<td><code>sendTitle</code> (<code>{title}</code>), <code>sendOutput</code>, <code>sendTo</code>, <code>sendNow</code>, <code>sendTest</code>, <code>sending</code>, <code>sends</code>, <code>noSend</code>, <code>sendTested</code>, <code>noDestination</code>, <code>sendEmails</code>, <code>sendEmailsHint</code></td>
+</tr>
+<tr>
+<td>The schedules</td>
+<td><code>schedules</code>, <code>noSchedule</code>, <code>addSchedule</code>, <code>scheduleEvery</code>, <code>everyDay</code>, <code>everyWeek</code>, <code>everyMonth</code>, <code>scheduleDay</code>, <code>scheduleOnDay</code> (<code>{day}</code>), <code>scheduleAt</code> (<code>{days}</code>, <code>{time}</code>, <code>{timezone}</code>), <code>scheduleTime</code>, <code>scheduleZone</code>, <code>scheduleWhat</code>, <code>scheduleMine</code>, <code>scheduleRights</code> (<code>{name}</code>), <code>scheduleNext</code> (<code>{date}</code>), <code>scheduled</code>, <code>suspended</code>, <code>suspend</code>, <code>resume</code>, <code>confirmDeleteSchedule</code>, <code>scheduleWaiting</code> (<code>{name}</code>), <code>scheduleWaitingTo</code> (<code>{destinations}</code>), <code>scheduleConfirm</code>, <code>scheduleConfirmed</code></td>
 </tr>
 <tr>
 <td>The destinations</td>

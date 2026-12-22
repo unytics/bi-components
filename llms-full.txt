@@ -877,7 +877,7 @@ A model that answers with figures and dashboards, every query checked by your se
 1. The model of the playground calls the **tools of a chat page** (no `run_queries`): `describe_data`, `bi_components_reference`, `query_data`, `show_dashboard`, `save_artifact`. `agent.py` calls the MCP server of `tools.py` through the in-memory client of FastMCP. No model runs online: the server reads recorded conversations.
 2. A **visual** of the thread holds frozen figures (`table="q_..."`), in a sandboxed frame that asks nothing. A **live dashboard** is an artifact, opened in the panel: `embedDashboard` checks each query and sends it alone to `POST api/queries`, with the profile and the engine.
 3. The MCP tools and the API are two doors to one function, `answer` of the engine (`bi_components.Engine`): the same caps, the same errors. Every query is rebuilt from known names and read with the rights of the viewer.
-4. The demo is open. Asking the model, **Send** and **Schedule** need an account (Firebase Auth): the server checks the ID token, and a user sends only to themselves, their address or their own webhooks, within the quotas of `settings.yaml`.
+4. The demo is open. Asking the model and **Send** need an account (Firebase Auth): the server checks the ID token, and a user sends only to themselves, their address or their own webhooks, within the quotas of `settings.yaml`.
 
 ## Run it locally
 
@@ -928,7 +928,7 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `record.py`, `data/` | The recordings, and the files it writes |
 | `playground.py`, `static/playground_ui.*` | The page of the playground, a [host of the chat kit](https://unytics.io/bi-components/guides/chat-kit/#3-make-the-shell-yours): its shell around `createChat` and `createClient` |
 | `artifact_page.py`, `static/artifact.js` | The page of a dashboard saved by `save_artifact` |
-| `sending.py` | **Schedule**, « My email », the limit of sends |
+| `sending.py` | « My email », the limit of sends |
 | `demo_data.py` | The sample orders, generated from 2025-01-01 to yesterday |
 | `tests/` | `pytest docs/examples/server`: no browser, no network |
 | `Dockerfile` | The online server, deployed by `deploy-example-apps.yml` |
@@ -5280,7 +5280,7 @@ The Teams, Slack and Chat tabs open on **Preview**: an approximate mock-up of th
 | Slack | `{ "blocks": [...] }` | [Block Kit Builder](https://app.slack.com/block-kit-builder) |
 | Chat | the `card` of `cardsV2` | [Card Builder](https://addons.gsuite.google.com/uikit/builder) |
 
-In a sandboxed dashboard (the playground, `embedDashboard`), the Host copies for your click unless its [`clipboard`](../reference/embed-dashboard.md) is `false`; otherwise the JSON is selected, for Ctrl+C. The tabs never send: in the playground, **Schedule** and its **Send now** render on the server and post each output ([Slack](outputs-slack.md#send-it-from-your-server)).
+In a sandboxed dashboard (the playground, `embedDashboard`), the Host copies for your click unless its [`clipboard`](../reference/embed-dashboard.md) is `false`; otherwise the JSON is selected, for Ctrl+C. The tabs never send: in the playground, **Send** and its **Schedules** render on the server and post each output ([Slack](outputs-slack.md#send-it-from-your-server)).
 
 The order of the tabs: in a published dashboard, **Dashboard** comes first and opens. In a preview, `<meta name="bi-components-outputs" content="preview">` (or `embedDashboard({ outputs: 'preview' })`, as the playground does), the messages (email, Teams, Slack, Chat) come first in the order of the page, then Dashboard, then the files (Excel, PNG); the first tab opens.
 
@@ -5406,7 +5406,7 @@ Check a message in the [Block Kit Builder](https://app.slack.com/block-kit-build
 
 ## Send it from your server
 
-Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python/outputs.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-slack), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or an incoming webhook you paste (at [api.slack.com/apps](https://api.slack.com/apps), **Incoming Webhooks**, **Add New Webhook**), used for that send only.
+Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python/outputs.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-slack), **Send**, in the header of the panel, does it on its server, at once or by its **Schedules**, to an incoming webhook (at [api.slack.com/apps](https://api.slack.com/apps), **Incoming Webhooks**, **Add New Webhook**) you add in **Destinations**.
 
 ---
 
@@ -5495,7 +5495,7 @@ Check a card in the [Adaptive Cards Designer](https://adaptivecards.microsoft.co
 
 ## Send it from your server
 
-Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python/outputs.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-teams), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or the URL of a workflow you paste (step 1; the playground's server takes the addresses of Azure Logic Apps, `https://prod-….logic.azure.com/workflows/…`, only), used for that send only.
+Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python/outputs.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-teams), **Send**, in the header of the panel, does it on its server, at once or by its **Schedules**, to the URL of a workflow (step 1) you add in **Destinations**.
 
 ---
 
@@ -5574,7 +5574,7 @@ Check a card in the [Card Builder](https://addons.gsuite.google.com/uikit/builde
 
 ## Send it from your server
 
-Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python/outputs.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-google-chat), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or the webhook of a space you paste (step 1), used for that send only.
+Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python/outputs.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-google-chat), **Send**, in the header of the panel, does it on its server, at once or by its **Schedules**, to the webhook of a space (step 1) you add in **Destinations**.
 
 ---
 
@@ -6803,7 +6803,7 @@ A sandboxed frame may not write the clipboard. **Copy**, in the Code view of a c
 
 ### Sending
 
-The library renders the outputs and never sends them: no option of `embedDashboard` sends, no message of the frame asks the Host to send, and the tabs show no button to send. A frame has no network, and holds no address, token or recipient. Sending is your server's job: it renders the outputs again with the [Python package](outputs.md) (`Artifact.render`, with the rights of whoever the output is for) and posts them with its own secrets, on a schedule or when a viewer asks. The [destinations](python/artifacts.md#destinations) of the chat kit do it: one render on the server, with the rights of whoever sends, then each output to its destination. The address of a webhook must be on `hooks.slack.com`, `*.environment.api.powerplatform.com`, `*.logic.azure.com` or `chat.googleapis.com` (the checks of `bi_components.channels`); it is sealed by the key of the host, read on the server for a send only, and never in an answer, a message or a log: not even its owner sees it again.
+The library renders the outputs and never sends them: no option of `embedDashboard` sends, no message of the frame asks the Host to send, and the tabs show no button to send. A frame has no network, and holds no address, token or recipient. Sending is your server's job: it renders the outputs again with the [Python package](outputs.md) (`Artifact.render`, with the rights of whoever the output is for) and posts them with its own secrets, on a schedule or when a viewer asks. The [destinations](python/artifacts.md#destinations) of the chat kit do it: one render on the server, with the rights of whoever sends (of its author, as they are at that moment, for a [schedule](python/artifacts.md#schedules)), then each output to its destination. The address of a webhook must be on `hooks.slack.com`, `*.environment.api.powerplatform.com`, `*.logic.azure.com` or `chat.googleapis.com` (the checks of `bi_components.channels`); it is sealed by the key of the host, read on the server for a send only, and never in an answer, a message or a log: not even its owner sees it again.
 
 ## Links
 
@@ -8718,7 +8718,7 @@ A `<histogram-chart table="...">` needs `bin-width`, and a `<bar-chart-grid>` ne
 - `<meta name="bi-components-outputs" content="always">` shows the tab bar for one output too, `content="off"` never. `content="preview"`, for a page that previews its outputs (the playground): the tab bar for one output too, the messages (email, Teams, Slack, Chat) first in the order of the page, then Dashboard, then the files (Excel, PNG), and the first tab opens. Otherwise Dashboard comes first and opens.
 - A Teams, Slack or Google Chat tab: **Preview | Code** at its top, Preview first. **Code** shows the JSON, pretty-printed, with **Copy** in its corner, in two forms: **Card** (the Adaptive Card alone, for the Designer; the `blocks` for the Block Kit Builder; the `card` of `cardsV2` for the Card Builder) and **Message** (what a webhook or an API takes: `teams.message.json`, `slack.json`, `google_chat.json`). These tabs offer no download: copy from Code, and paste in the official tool for the exact rendering. In a sandboxed frame the Host copies for the click (`clipboard`, on by default), else the JSON is selected for Ctrl+C.
 - The files keep their buttons: the `.eml`, the `.xlsx`, the `.png`. In a sandboxed frame, the `outputs` option of [`embedDashboard`](embed-dashboard.md) writes that line, and the Host [checks and saves](security-controls.md#downloads) the files with `downloads`.
-- No tab sends: the library renders, your server sends ([Sending](security-controls.md#sending)). The playground's **Schedule**, and **Send** of the [chat kit](python/artifacts.md#destinations), render on its server with `Artifact.render` and post each output.
+- No tab sends: the library renders, your server sends ([Sending](security-controls.md#sending)). **Send** and **Schedules** of the [chat kit](python/artifacts.md#destinations) render on its server with `Artifact.render` and post each output.
 - An element whose `for` does not name `dashboard` is hidden in the dashboard.
 - The [Open Data Analytics](https://opendata.unytics.io) gallery shows the dashboard only (`outputs: false`): its rules neither require nor refuse output tags, it sends nothing, and a page keeps them in its source for whoever reuses it.
 
@@ -10635,10 +10635,11 @@ The routes of [`create_chat_app`](python/conversation.md#routes), for the shell 
 | `conversations.list({ cursor, limit })` | `GET <api>/conversations`: `{ conversations, next_cursor }`, paged as the server pages them |
 | `conversations.open(id)` | `GET <api>/conversations/{id}`: the conversation, refused when of another `contract` |
 | `conversations.save(id, savedConversation(conversation))`, `.rename(id, title)`, `.delete(id)` | `PUT`, `PATCH`, `DELETE <api>/conversations/{id}`; `savedConversation` keeps its `metadata` |
-| `artifacts.list({ cursor, limit })`, `artifacts.open(id, version?)` | `GET <api>/artifacts`: each with its `outline`, `outputs` and `conversation`; `GET <api>/artifacts/{id}?version=`, with `versions` and `actions` |
+| `artifacts.list({ cursor, limit, output, destination })`, `artifacts.open(id, version?)` | `GET <api>/artifacts`, those with an output or scheduled to a destination: each with its `outline`, `outputs` and `conversation`; `GET <api>/artifacts/{id}?version=`, with `versions`, `actions` and `waiting` |
 | `artifacts.versions(id)`, `artifacts.restore(id, version, expectedVersion)` | `GET`, `POST <api>/artifacts/{id}/versions`; changed meanwhile, the error has `status` 409 and `latest` |
 | `sharing.open(kind, id)`, `.share(kind, id, principal, level)`, `.unshare(kind, id, principal)`, `.transfer(kind, id, owner)`, `directory(text)` | `<api>/{kind}/{id}/sharing`, `<api>/directory?q=`; `kind`: `"artifacts"`, `"skills"` or `"destinations"` |
-| `artifacts.sendable(id, version?)`, `artifacts.send(id, { version, deliveries, test, body })` | `GET`, `POST <api>/artifacts/{id}/send`: what may be sent and where; `deliveries` is `[{ output, destination }]` |
+| `artifacts.sendable(id, version?)`, `artifacts.send(id, { version, deliveries, test, body })` | `GET`, `POST <api>/artifacts/{id}/send`: what may be sent and where; `deliveries` is `[{ output, destination }]`, or `{ output, emails }` for a list of addresses |
+| `schedules.list(artifact)`, `.save(artifact, schedule, { body })`, `.update(id, { on } or { version }, { body })`, `.delete(id)` | `<api>/artifacts/{id}/schedules`, `<api>/schedules/{id}`: [schedules](python/artifacts.md#schedules) |
 | `destinations.list()`, `.add({ name, kind, url })`, `.update(id, { name, url })`, `.delete(id)`, `.test(id)` | `<api>/destinations`, `<api>/destinations/{id}`, `<api>/destinations/{id}/test` |
 | `skills.list()`, `skills.open(id)`, `skills.delete(id)` | `GET <api>/skills`, `GET`, `DELETE <api>/skills/{id}` (403: read-only) |
 | `modelInput()` | `GET <api>/model-input`: `{ contract, system, tools }`, what the model receives with each question of this caller; refused when of another `contract` |
@@ -10681,7 +10682,8 @@ The other pages of a shell read the same texts and conversations as the thread:
 | The panel | `dashboard`, `view`, `preview`, `code`, `previous`, `next`, `empty`, `emptyText`, `codeText`, `of`, `back`, `backTitle`, `backPage`, `expand`, `expandTitle`, `shrink`, `shrinkTitle`, `close` |
 | The sidebar | `newChat`, `sidebar`, `openSidebar`, `closeSidebar`, `conversations`, `noConversation`, `artifacts`, `skills`, `more`, `rename`, `delete`, `cancel`, `confirmDelete`, `untitled`, `skill`, `closeSkill`, `useSkill`, `skillQuestion` (`{name}`, `{id}`), `confirmDeleteSkill`, `skillDeleted` |
 | The windows | `share`, `shareTitle` (`{title}`), `shareWith`, `shareLevel`, `owner`, `transfer`, `confirmTransfer` (`{name}`), `unshare`, `versions`, `versionsTitle` (`{title}`), `restore`, `restored`, `conflict` (`{name}`, `{date}`), `someone`, `reload`, `closeWindow` |
-| A send | `sendTitle` (`{title}`), `sendOutput`, `sendTo`, `sendNow`, `sendTest`, `sending`, `sends`, `noSend`, `sendTested`, `noDestination` |
+| A send | `sendTitle` (`{title}`), `sendOutput`, `sendTo`, `sendNow`, `sendTest`, `sending`, `sends`, `noSend`, `sendTested`, `noDestination`, `sendEmails`, `sendEmailsHint` |
+| The schedules | `schedules`, `noSchedule`, `addSchedule`, `scheduleEvery`, `everyDay`, `everyWeek`, `everyMonth`, `scheduleDay`, `scheduleOnDay` (`{day}`), `scheduleAt` (`{days}`, `{time}`, `{timezone}`), `scheduleTime`, `scheduleZone`, `scheduleWhat`, `scheduleMine`, `scheduleRights` (`{name}`), `scheduleNext` (`{date}`), `scheduled`, `suspended`, `suspend`, `resume`, `confirmDeleteSchedule`, `scheduleWaiting` (`{name}`), `scheduleWaitingTo` (`{destinations}`), `scheduleConfirm`, `scheduleConfirmed` |
 | The destinations | `destinations`, `destinationsText`, `addDestination`, `destinationName`, `destinationKind`, `destinationUrl`, `destinationKeep`, `destinationSecret`, `test`, `edit`, `save`, `confirmDeleteDestination` (`{name}`) |
 
 A message of a server (the `detail` of a refusal) and a refusal of `contract` stay as the server or the kit writes them. The other exports (`icon`, `blockHtml`, `toolCallsHtml`...) may change.
@@ -11703,6 +11705,7 @@ Every path that reads data takes `rights`, a required keyword: `engine.answer`, 
 | `Skill`, `SkillSummary`, `SkillStore`, `FileSystemSkillStore`, `MemorySkillStore`, `LayeredSkillStore` | [Skills](skills.md) |
 | `Caller` | [Caller and HostTool](conversation.md#caller) |
 | `DestinationStore`, `PersonalDestination`, `DestinationAccess`, `send_artifact`, `SendLog`, `SendRecord`, `FernetVault` | [Destinations and sends](artifacts.md#destinations) |
+| `ScheduleStore`, `Schedule`, `ScheduleAccess`, `run_schedule`, `run_due_schedules` | [Schedules](artifacts.md#schedules) |
 | `Policy`, `Level`, `Share`, `Sharing`, `ArtifactAccess`, `SkillAccess` | [Policy](artifacts.md#policy) |
 | `QueryOrigin`, `query_origin`, `query_origin_set` | [Where a query comes from](engines.md#query-origin) |
 | `QueryError`, `BIComponentsError` (and in `bi_components.errors`: `Forbidden`, `NotFound`, `Invalid`...) | [Errors](errors.md) |
@@ -12392,7 +12395,7 @@ class ArtifactStore:
 ``` python
 # bi_components
 class Policy:                              # Caller(policy=MyPolicy()); every method has a default
-    artifact_levels = (Level("edit", "Editor", ("view", "edit", "restore", "send")), Level("read", "Reader", ("view",)))
+    artifact_levels = (Level("edit", "Editor", ("view", "edit", "restore", "send", "schedule")), Level("read", "Reader", ("view",)))
     skill_levels = (Level("edit", "Editor", ("view", "edit")), Level("read", "Reader", ("view",)))
     def actions(self, person: Caller, obj) -> Iterable[str]
     def validate_share(self, person, obj, principal, level) -> None     # raise Invalid; level None: a transfer
@@ -12400,11 +12403,12 @@ class Policy:                              # Caller(policy=MyPolicy()); every me
     destination_levels = (Level("use", "User", ("use",)),)
     def may_add_destination(self, person) -> bool                       # by default, whoever is signed in
     def validate_destination(self, person, kind, url) -> None           # raise Invalid
-    def check_quota(self, person, action, count) -> None                # "send" or "test"; raise QuotaExceeded
+    def validate_recipients(self, person, emails) -> None               # raise Invalid; the addresses typed by a person
+    def check_quota(self, person, action, count) -> None                # "send", "test", "schedule" (a new one), "scheduled_send"
     def directory(self, person, query) -> list[dict]                    # [{"id", "label", "kind": "user" | "group"}]
 
 class ArtifactAccess:                      # ArtifactAccess(caller): the artifacts as this person sees them
-    def list(self, *, limit=None, cursor=None) -> Page[ArtifactSummary]
+    def list(self, *, limit=None, cursor=None, output=None, destination=None) -> Page[ArtifactSummary]
     def get(self, artifact_id, version=None) -> Artifact
     def summary(self, artifact_id) -> ArtifactSummary                   # with its actions
     def history(self, artifact_id) -> list[dict]
@@ -12431,10 +12435,11 @@ class CompanyPolicy(Policy):
 Caller(rights=rights, user="ana@example.com", groups=("sales",), policy=CompanyPolicy(), artifacts=shared_store)
 ```
 
-The library does the mechanism, the host decides. An artifact or a [skill](skills.md) has one owner, who saved it first, and shares: a `principal` (the `user` of a person or one of their `groups`) at a level. The policy answers what a person may do with it, among `view`, `edit`, `restore`, `send`, `delete`, `share` and `transfer` for an artifact, and the same without `restore` for a skill. By default, the owner may do everything, a person it is shared with what their level says, and nobody else anything. An object with no owner, saved with nobody signed in, is everyone's to change.
+The library does the mechanism, the host decides. An artifact or a [skill](skills.md) has one owner, who saved it first, and shares: a `principal` (the `user` of a person or one of their `groups`) at a level. The policy answers what a person may do with it, among `view`, `edit`, `restore`, `send`, `schedule`, `email_list`, `delete`, `share` and `transfer` for an artifact, and `view`, `edit`, `delete`, `share` and `transfer` for a skill. By default, the owner may do everything, a person it is shared with what their level says, and nobody else anything. An object with no owner, saved with nobody signed in, is everyone's to change.
 
 - **Everything goes through it**: the tools `save_artifact`, `get_skill` and `save_skill`, and the [routes](conversation.md#routes) of the chat kit. Use `ArtifactAccess(caller)` and `SkillAccess(caller)` in the pages and the routes of yours. Without `view`, an object does not exist for the person (`NotFound`); another missing action raises `Forbidden`. The primitives of a store check nothing.
 - **What cannot be done is not offered**: `share` and `transfer` need a store that keeps the sharing, `edit`, `restore`, `delete`, `share` and `transfer` one that can be written there (`writable(id)`), whatever the policy answers.
+- **`list` filters**: `output="teams"`, the artifacts with that output; `destination=id`, those one of its [schedules](#schedules) goes to.
 - **The levels are yours**: their ids, their labels in your language, their actions. A share at a level you no longer declare gives nothing.
 - **A refusal is a message**: raise `Invalid` or `Forbidden` with the text to show; the page writes it under the field.
 - **A transfer** makes someone else the owner of every version; the former owner keeps the first level.
@@ -12493,7 +12498,53 @@ A dashboard goes from the page to a channel of [`bi_components.channels`](output
 - **A send** renders the artifact once, with the rights of the person who sends, then posts each output to its destination: `[{"output": "teams", "destination": id}]`. A channel takes its own card; an email takes the email, the Excel file and the images. What is refused is refused before anything is rendered; an output that cannot be rendered is not sent, and does not stop the others.
 - **A test** goes to a personal destination.
 - **The log** keeps each send once done, the refusals of a channel too, by the name of the destination.
-- Without a store and without a personal destination, the page shows nothing of this.
+- **An email to a list of addresses**, for whoever has the action `email_list` (the owner, by default): `Caller(email_list=lambda emails: SmtpEmail("smtp.example.com", "bi@example.com", emails))` makes the channel, `Policy.validate_recipients` refuses an address, and `Policy.directory` completes what is typed. Its delivery is `{"output": "email", "emails": ["ana@example.com"]}`, 50 addresses at most. The log says how many, not which.
+- Without a store, a personal destination and `email_list`, the page shows nothing of this.
+
+### Schedules { #schedules }
+
+``` python
+# bi_components
+class ScheduleStore:                       # FileSystemScheduleStore(root), MemoryScheduleStore()
+    def list(self, artifact_id=None) -> list[Schedule]
+    def get(self, schedule_id) -> Schedule | None
+    def save(self, schedule) -> Schedule
+    def delete(self, schedule_id) -> bool
+    def due(self, now=None) -> list[Schedule]
+    # the extension points: read, ids, write, remove, record(id, last), claim(id, occurrence) -> bool
+Schedule: id, artifact, version, author, deliveries, every ("day", "week", "month"), weekdays (1 Monday to 7), day (1 to 28), time, timezone, on, last
+    def cron(self) -> tuple[str, str]      # ("0 8 * * 1,3", "Europe/Paris")
+    def next(self, now=None), def due(self, now=None) -> str | None     # an occurrence, in UTC
+
+ScheduleAccess(caller)                     # as this person sees them: list, get, save, turn, confirm, delete, may_confirm
+run_due_schedules(engine, schedules, caller_of, *, now=None, render_options=None) -> list[ScheduleRun]    # schedule, sends, error
+run_schedule(schedule_id, engine, schedules, caller_of, *, now=None, render_options=None) -> list[SendRecord]
+```
+
+``` python
+schedules = FileSystemScheduleStore("data/schedules")        # Caller(..., schedules=schedules)
+
+def caller_of(schedule):                                     # its author, as they are now
+    user = directory.get(schedule.author)
+    if user is None:
+        raise NotFound("this person has left")
+    return caller_for(user)                                  # the Caller your routes make for them
+
+for run in run_due_schedules(engine, schedules, caller_of):  # every 5 minutes: cron, Cloud Scheduler
+    if run.error:
+        alert(run.schedule.id, run.error.code, str(run.error))
+```
+
+**Schedules**, a tab of **Send**, says when, in which time zone, and what goes where. The library keeps them and sends; your scheduler calls it.
+
+- **A schedule sends a version**: the one confirmed by whoever saved it last, its `author`. A later version of theirs is followed. One of someone else is not sent: the frame says so, and whoever may `schedule` the artifact and use every destination confirms it, and becomes the author. A destination personal to the author is theirs only.
+- **With the rights of the author**, as they are at each run: `caller_of(schedule)` returns their `Caller`, with the same stores and policy as a request.
+- **Once**: `claim(id, occurrence)` takes an occurrence before it is sent, by a conditional write (`INSERT` on a unique key, an object created only if it is absent). Two schedulers never send it twice; a run cut in the middle is not sent again.
+- **Late**: an occurrence missed for more than 24 hours is not sent.
+- **What fails** is a [`ScheduleError`](errors.md), raised by `run_schedule` once the other outputs are sent. It is kept in `Schedule.last`, which the page shows.
+- **A scheduler per schedule** instead: `cron()` gives its expression and time zone; the job calls `run_schedule`. Override `write` and `remove` of the store to make and delete the job.
+- `check_quota` is asked for `"schedule"` when one is made, and `"scheduled_send"` at each run.
+- The time zones are those of the system: on a server without them (Windows, a slim image), install `tzdata`.
 
 A store of yours writes `read(id)`, `ids()`, `write(destination, secret)`, `remove(id)` and `get_secret(id)`, and to share them `read_sharing(id)` and `write_sharing(id, sharing)`. `Destination.to_dict()` and `SendRecord.to_dict()` carry `contract`.
 
@@ -12923,6 +12974,8 @@ class Caller:
     destinations: DestinationStore | None = None     # the webhooks people add and share
     personal_destinations: tuple[PersonalDestination, ...] = ()      # « My email », « Me on Teams »
     sends: SendLog | None = None         # what was sent
+    schedules: ScheduleStore | None = None           # what is sent by itself, and when
+    email_list: Callable[[list[str]], Channel] | None = None         # the email to addresses typed by the person
     context: Any = None                  # anything of yours, for your tools: the library never reads it
 # bi_components.mcp
 @dataclass(frozen=True)
@@ -13178,14 +13231,17 @@ Each route is a contract: a page of yours, or a route of yours in place of one o
 | `PUT api/conversations/{id}` | `{contract, title, messages, history, model, metadata}`, as the page holds it, at each question and after its answer (`metadata` optional, `{}` by default) | `{id, title, updated_at}`: the same id replaces it, its artifacts linked from their parts |
 | `PATCH api/conversations/{id}` | `{title}`, `{metadata}` or both | `{id, title, updated_at}` |
 | `DELETE api/conversations/{id}` | | `{deleted: true}` |
-| `GET api/artifacts?limit=&cursor=` | | `{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}`: each with its `outline` and `outputs`, and the conversation of the caller that holds it |
-| `GET api/artifacts/{id}?version=` | | `{id, version, title, html, owner, author, created_at, versions, actions, conversation}`: its last version or the one asked; `versions`, who saved each and when, the first first (`[{version, author, created_at}]`), its `version` what `?version=` takes; `actions`, what the caller may do with it ([policy](artifacts.md#policy)); `conversation`, the most recent conversation of the caller that holds it (`{id, title}`, or null): **Show conversation** of the artifact alone |
-| `GET api/artifacts/{id}/versions` | | `{id, versions, actions}`, as above, without its HTML |
+| `GET api/artifacts?limit=&cursor=&output=&destination=` | | Those with an output (`teams`), those scheduled to a destination (its id): `{artifacts: [ArtifactSummary and conversation: {id, title} or null], next_cursor}`: each with its `outline` and `outputs`, and the conversation of the caller that holds it |
+| `GET api/artifacts/{id}?version=` | | `{id, version, title, html, owner, author, created_at, versions, actions, waiting, conversation}`: its last version or the one asked; `versions`, who saved each and when, the first first (`[{version, author, created_at}]`), its `version` what `?version=` takes; `actions`, what the caller may do with it ([policy](artifacts.md#policy)); `waiting`, the schedules that do not send its latest version, of someone else (`[{id, author, destinations, may_confirm}]`); `conversation`, the most recent conversation of the caller that holds it (`{id, title}`, or null): **Show conversation** of the artifact alone |
+| `GET api/artifacts/{id}/versions` | | `{id, versions, actions, waiting}`, as above, without its HTML |
 | `POST api/artifacts/{id}/versions` | `{version, expected_version}` | That version saved again, as a new one (**Restore**): the same answer. 409 when `expected_version` is not the latest, `{detail, latest: {version, author, created_at}}` |
 | `GET api/artifacts/{id}/sharing`, `GET api/skills/{id}/sharing`, `GET api/destinations/{id}/sharing` | | `{owner, shares: [{principal, level, label, kind}], levels: [{id, label}], directory, actions}`; `directory`: true when the policy has one. 403 without the action `share` |
 | `POST`, `DELETE` and `PUT` of the same | `{principal, level}`; `?principal=`; `{owner}` | Shared at that level, not any more, transferred: the same answer (only `actions` when the caller may no longer share it). 400 with the message of the policy |
-| `GET api/artifacts/{id}/send?version=` | | `{outputs: [{name, kind}], destinations, sends, person}`: what may be sent and where, and what was (`sends` null without a log). 403 without the action `send` |
-| `POST api/artifacts/{id}/send` | `{version, deliveries: [{output, destination}], test}`, and the `body` of the page | `{ok, sends: [SendRecord]}`, sent now with the rights of the caller, rendered with `render_options`. 400 with what is refused, 429 with the message of `Policy.check_quota` |
+| `GET api/artifacts/{id}/send?version=` | | `{outputs: [{name, kind}], destinations, sends, person, actions, directory}`: what may be sent and where, and what was (`sends` null without a log). 403 without the action `send` or `schedule` |
+| `POST api/artifacts/{id}/send` | `{version, deliveries: [{output, destination} or {output, emails}], test}`, and the `body` of the page | `{ok, sends: [SendRecord]}`, sent now with the rights of the caller, rendered with `render_options`. 400 with what is refused, 429 with the message of `Policy.check_quota` |
+| `GET api/artifacts/{id}/schedules` | | `{schedules: [{id, version, author, every, weekdays, day, time, timezone, deliveries, on, next, last, waiting}]}`: `version`, the one sent; `next`, in UTC; `waiting`, a version of someone else, or null. 403 without the action `schedule` |
+| `POST api/artifacts/{id}/schedules` | `{version, every, weekdays, day, time, timezone, deliveries}`, with `id` to change one, and the `body` of the page | The schedule: the caller confirms `version` and becomes its author. 400 with what is refused, 429 with the message of `Policy.check_quota` |
+| `PATCH`, `DELETE api/schedules/{id}` | `{on}` to suspend it or enable it again, or `{version}` to send that one from now on | The schedule, or `{deleted: true}` |
 | `GET api/destinations` | | `{destinations: [{id, name, kind, label, address, owner, level, actions, outputs, personal, off}], may_add, kinds: [{id, label}]}`, empty when the host keeps none; `address` masked |
 | `POST api/destinations`, `PATCH`, `DELETE api/destinations/{id}` | `{name, kind, url}`; `{name}`, `{url}` or both | The destination, as above, or `{deleted: true}`. 400 with the message of `Policy.validate_destination` |
 | `POST api/destinations/{id}/test` | | `{ok, message}`: a sample sent to it |
@@ -13501,6 +13557,7 @@ class SkillError(BIComponentsError, ValueError)        # a refused skill: its fr
 class Forbidden(ArtifactError, SkillError)             # status 403: an object the person may not write, an action not given
 class NotFound(ArtifactError, SkillError)              # status 404: no such artifact or skill, for this person
 class QuotaExceeded(ArtifactError)                     # status 429: Policy.check_quota refuses a send
+class ScheduleError(ArtifactError)                     # a schedule that did not send; .code, .schedule_id, .sends
 class Conflict(ArtifactError)                          # status 409: another version was saved since; .version, .author, .created_at
 class Invalid(ArtifactError, SkillError)               # status 422: an id, a document or a dashboard refused
 ```
@@ -13514,7 +13571,7 @@ raise QueryError("Unknown measure: profit")  # shown where the chart would be
 
 `engine.answer` shows the message of a `QueryError` only: any other exception, a `BIComponentsError` too, is "Query failed", its detail in the log. See [What each function checks](engines.md#what-each-function-checks).
 
-`Forbidden`, `NotFound` and `Invalid` are what a store of [artifacts](artifacts.md#artifactstore) or [skills](skills.md) refuses, each both an `ArtifactError` and a `SkillError`, with its HTTP `status`. The methods of the stores raise `Invalid` for a text that is no id and `Forbidden` in a read-only store; your [`Policy`](artifacts.md#policy) raises them with the message to show. Their messages can be shown to the model: `save_artifact`, `get_skill` and `save_skill` tell it, and it can react (save a copy of an object it may not write).
+`Forbidden`, `NotFound` and `Invalid` are what a store of [artifacts](artifacts.md#artifactstore) or [skills](skills.md) refuses, each both an `ArtifactError` and a `SkillError`, with its HTTP `status`. The methods of the stores raise `Invalid` for a text that is no id and `Forbidden` in a read-only store; your [`Policy`](artifacts.md#policy) raises them with the message to show. `ScheduleError` is what a run of a [schedule](artifacts.md#schedules) gives your monitoring: its message for a person, and its `code`: `author` (unknown, or without the rights any more), `artifact` (deleted), `output` (not in the page any more), `destination` (deleted, or off), `quota`, `send` (refused by the channel). Their messages can be shown to the model: `save_artifact`, `get_skill` and `save_skill` tell it, and it can react (save a copy of an object it may not write).
 
 ---
 
@@ -15368,6 +15425,7 @@ The two files below are those of the repository, included as they are, and run b
     import mimetypes
     import os
     from contextlib import asynccontextmanager
+    from functools import partial
     from pathlib import Path
     from typing import Annotated, Any, AsyncIterator, Callable, Iterator
     from urllib.parse import urlsplit
@@ -15380,7 +15438,7 @@ The two files below are those of the repository, included as they are, and run b
     from fastapi.staticfiles import StaticFiles
     from pydantic import BaseModel
 
-    from bi_components import Artifact, MemoryResultStore, static_dir
+    from bi_components import MemoryResultStore, run_due_schedules, static_dir
     from bi_components.agent import STREAM_HEADERS, Turn, sse
     from bi_components.chat import create_chat_app
 
@@ -15399,7 +15457,7 @@ The two files below are those of the repository, included as they are, and run b
     from identity import SETTINGS, DemoIdentity
     from origin_auth import OriginAuth
     from playground import SOURCE_FOLDER, Playground
-    from sending import SendError, dashboard_renderer, destinations_of, email_sender, outputs_of, run_schedules, send_to, set_schedule
+    from sending import email_sender
     from stores import (artifact_json, artifact_store, certified_skills, demo_skills, find_artifact, seeded_artifact_store, seeded_conversation_store, usage_log,
                         user_spaces)
     from tools import mcp_server
@@ -15487,22 +15545,6 @@ The two files below are those of the repository, included as they are, and run b
     IMMUTABLE = "public, max-age=31536000, immutable"
 
 
-    class Delivery(BaseModel):
-        """One output of a dashboard (email, teams, slack, google_chat, xlsx, png) and where it goes: the id of a destination of
-        the signed-in user (« email »: their own address)."""
-        output: str
-        destination: str | None = None
-
-
-    class ScheduleRequest(BaseModel):
-        """The schedule of an artifact: how often (None: none), for which viewer and engine, each output to a destination
-        of the user."""
-        frequency: str | None = None
-        deliveries: list[Delivery] = []
-        profile: str | None = None
-        engine: str | None = None
-
-
     class Question(BaseModel):
         contract: Any = None         # the contract of the page: checked first (Turn.check_contract), a 400 for another or none
         question: str
@@ -15542,8 +15584,7 @@ The two files below are those of the repository, included as they are, and run b
 
     def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, playground: Playground | None = None,
                    public_url: str = PUBLIC_URL, playground_path: str = PLAYGROUND_PATH, instructions: str = "",
-                   origin_auth: str | None = None, send: Any = send_to, render: Any = None,
-                   on_start: Callable[[], Any] | None = None) -> FastAPI:
+                   origin_auth: str | None = None, on_start: Callable[[], Any] | None = None) -> FastAPI:
         """The ASGI app: the MCP endpoint at the path of `public_url`, the files of the library and the page of the saved
         artifacts under it, and the playground page at `playground_path` (none without `playground`): its own routes,
         then the app of the chat kit (`create_chat_app`) for every other, as a host mounts it. With `origin_auth`
@@ -15679,62 +15720,11 @@ The two files below are those of the repository, included as they are, and run b
                 opened = json.loads(answer.body)
                 return JSONResponse({**opened, "conversation": opened["conversation"] or example})
 
-            # How a scheduled run renders a dashboard: with the Python package, on this server
-            renderer = render or dashboard_renderer(playground.engines, identity)
             signed_in = user_dependency(playground.auth, playground.spaces)
             router.include_router(account_router(auth=playground.auth, spaces=playground.spaces, usage=playground.usage, identity=identity))
 
-            def mine(user: Any, space: Any) -> Any:
-                return destinations_of(space, user.verified_email, playground.email)
-
-            def logger(user_name: str, uid: str, saved: Any, *, scheduled: bool = False) -> Any:
-                def log(output: str, target: Any, status: dict) -> None:
-                    playground.usage.log_send(uid=uid, user=user_name, artifact=saved.id, title=saved.title, output=output,
-                                              destination=target.name, kind=target.kind, ok=bool(status.get("ok")), message=str(status.get("message", "")),
-                                              scheduled=scheduled, version=saved.version)
-                return log
-
-            def find_mine(space: Any, artifact: str) -> Any:
-                """An artifact for a signed-in user: their copy first, then the shared ones (the recordings)."""
-                return find_artifact(space.artifacts, artifact) or find_artifact(playground.artifacts, artifact)
-
-            @router.get("/api/artifacts/{artifact}/schedule")
-            def get_schedule(artifact: str, account: tuple = Depends(signed_in)) -> dict:
-                """The schedule of the user on an artifact, the outputs its dashboard declares (one row each in the
-                dialog), and their destinations."""
-                user, space = account
-                saved = find_mine(space, artifact)
-                if saved is None:
-                    raise HTTPException(status_code=404, detail="No such artifact")
-                own = find_artifact(space.artifacts, artifact)
-                return {"schedule": own.metadata.get("schedule") if own else None, "outputs": outputs_of(saved.html),
-                        "destinations": [{"id": item.id, "name": item.name, "kind": item.kind, **({"off": item.off} if item.off else {})}
-                                         for item in mine(user, space).entries.values()]}
-
-            @router.post("/api/artifacts/{artifact}/schedule")
-            def schedule(artifact: str, body: ScheduleRequest, account: tuple = Depends(signed_in)) -> dict:
-                """Keeps the schedule in the metadata of the user's copy of the artifact (a recorded one is copied into
-                their store first): it runs with their destinations."""
-                user, space = account
-                saved = find_mine(space, artifact)
-                if saved is None:
-                    raise HTTPException(status_code=404, detail="No such artifact")
-                if find_artifact(space.artifacts, artifact) is None:
-                    if body.frequency is None:
-                        return {"schedule": None}
-                    limit = int(playground.usage.limits.get("schedules_per_user") or 0)
-                    scheduled = sum(1 for item in space.artifacts.list(limit=500) if item.metadata.get("schedule"))
-                    if limit and scheduled >= limit:
-                        raise HTTPException(status_code=429, detail=f"{limit} schedules at most: turn one off first")
-                    space.artifacts.save(Artifact(html=saved.html, title=saved.title, id=saved.id, author=user.email))
-                try:
-                    return {"schedule": set_schedule(space.artifacts, artifact, frequency=body.frequency, deliveries=[item.model_dump() for item in body.deliveries],
-                                                     destinations=mine(user, space), profile=body.profile, engine=body.engine)}
-                except SendError as error:
-                    raise HTTPException(status_code=422, detail=str(error)) from None
-
             @router.post("/api/run-schedules")
-            def run_due_schedules(x_schedule_token: Annotated[str | None, Header()] = None) -> dict:
+            def run_schedules(x_schedule_token: Annotated[str | None, Header()] = None) -> dict:
                 """Runs the schedules that are due, of every user, to their destinations (called by a scheduler: Cloud
                 Scheduler, cron), with the shared token of SCHEDULE_TOKEN in X-Schedule-Token. Off when it is unset."""
                 token = os.environ.get("SCHEDULE_TOKEN", "")
@@ -15743,13 +15733,12 @@ The two files below are those of the repository, included as they are, and run b
                 if not x_schedule_token or not hmac.compare_digest(x_schedule_token.encode(), token.encode()):
                     raise HTTPException(status_code=401, detail="Wrong or missing X-Schedule-Token")
 
-                def destinations(space: Any) -> Any:
-                    return destinations_of(space, space.account.get("email"), playground.email)
-
-                def log(space: Any, saved: Any, output: str, target: Any, status: dict) -> None:
-                    logger(space.account.get("email") or "?", f"key:{space.key}", saved, scheduled=True)(output, target, status)
-
-                return {"runs": run_schedules(playground.spaces, render=renderer, destinations=destinations, send=send, log=log)}
+                done = []
+                for key in playground.spaces.keys():
+                    space = playground.spaces.by_key(key)
+                    done += run_due_schedules(PageEngine(playground.engines), space.schedules(), partial(playground.author_of, space))
+                return {"runs": [{"id": run.schedule.id, "artifact": run.schedule.artifact, "ok": run.error is None, "error": str(run.error) if run.error else None,
+                                  "sends": [{"output": one.output, "ok": one.ok, "message": one.message} for one in run.sends]} for run in done]}
 
             @router.post("/api/ask", response_model=None)
             def ask(body: Question, request: Request, account: tuple = Depends(signed_in)) -> Any:
