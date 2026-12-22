@@ -297,6 +297,14 @@ class RenderTest(unittest.TestCase):
         with self.assertRaisesRegex(RenderError, "dashboard script did not end within 1000 ms"):
             plan(html.replace("const { rows }", "while (true) {} const { rows }"), today="2026-12-01")
 
+    def test_a_link_of_a_dashboard_script_needs_link_hosts(self):
+        html = """<h1>Sales</h1><p id="more">More</p><output-email></output-email><script type="dashboard">
+          document.getElementById('more').innerHTML = '<a href="https://example.com/?r=50">More</a>';</script>"""
+        refused = Artifact(html=html).render(mock.Mock(), rights=None, today="2026-12-01", now=NOW)
+        self.assertEqual((refused.ok, refused.email), (False, None))
+        self.assertIn("a link to example.com, which an output refuses", json.dumps(refused.report))
+        self.assertIn('href="https://example.com/?r=50"', Artifact(html=html).render(mock.Mock(), rights=None, today="2026-12-01", now=NOW, link_hosts=["example.com"]).email.html)
+
     def test_the_queries_of_a_dashboard_script_have_the_rights_of_the_reader(self):
         asked = []
 

@@ -12,12 +12,12 @@
     "gzip": 7576
   },
   "bi-components-outputs.js": {
-    "bytes": 261598,
-    "gzip": 90398
+    "bytes": 263187,
+    "gzip": 91047
   },
   "bi-components-host.js": {
-    "bytes": 258628,
-    "gzip": 93513
+    "bytes": 258977,
+    "gzip": 93654
   },
   "bi-components-duckdb.js": {
     "bytes": 79000,

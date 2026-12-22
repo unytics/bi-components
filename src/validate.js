@@ -31,7 +31,7 @@ import { checkOutputs } from './outputs/check.js';
 import { definedBy } from './outputs/scope.js';
 import { parseTree } from './outputs/tree.js';
 import { scopeDocument } from './outputs/kinds.js';
-import { checkDashboardScript, checkOrdinaryScripts } from './dashboard_script.js';
+import { checkDashboardScript, checkOrdinaryScripts, readScript } from './dashboard_script.js';
 import { checkMarkdown } from './markdown_check.js';
 import { variationError } from './answer.js';
 
@@ -61,6 +61,7 @@ const VOID = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link'
 const DATA_KINDS = ['chart', 'value', 'table', 'explore'];
 const PAGE_FILTERS = ['period-filter', 'value-filter', 'option-filter'];
 const FROZEN_FILTER = 'Frozen figures (table="q_…") cannot be filtered: remove the filters, or make a live dashboard / artifact to explore.';
+const FROZEN_SCRIPT = 'A visual of the conversation has no <script type="dashboard">: its figures never change, and it asks no query. Write the texts from the results of query_data; a script is for an artifact.';
 const NOT_FROZEN = (name) => `<${name}> reads no result of query_data: here every component draws one. Call query_data, then cite its name: table="q_...". A live dashboard (named measures, filters) is an artifact.`;
 const ROW = 'bi-row';
 const OLD_CLASSES = { 'bic-row': 'bi-row', 'bic-dashboard': 'bi-dashboard' };
@@ -1080,7 +1081,11 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
   // and by the outputs, which say what it gets wrong.
   if (!scripted && /<script/i.test(text)) {
     const root = scopeDocument(withViewDefaults(parseTree(text)), { bundle: manifest.bundle, defined: definedBy(manifest.bundle, () => inline) });
-    for (const problem of checkDashboardScript(root)) {
+    const refused = frozenOnly ? readScript(root)?.node : null;
+    if (refused) {
+      error('frozen-script', refused.offset, 'script', null, FROZEN_SCRIPT);
+    }
+    for (const problem of refused ? [] : checkDashboardScript(root)) {
       error(problem.code, problem.offset, problem.tag, problem.attribute, problem.message);
     }
     for (const problem of checkOrdinaryScripts(root)) {

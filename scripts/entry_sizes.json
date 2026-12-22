@@ -4,39 +4,39 @@
     "gzip": 23992
   },
   "bi-components/validate": {
-    "bytes": 154751,
-    "gzip": 54587
+    "bytes": 155100,
+    "gzip": 54723
   },
   "bi-components/render": {
-    "bytes": 286818,
-    "gzip": 102810
+    "bytes": 288333,
+    "gzip": 103419
   },
   "bi-components/conversation": {
-    "bytes": 166214,
-    "gzip": 59174
+    "bytes": 166563,
+    "gzip": 59291
   },
   "bi-components/dashboard-json": {
-    "bytes": 162856,
-    "gzip": 57513
+    "bytes": 163205,
+    "gzip": 57634
   },
   "bi-components/a2ui": {
-    "bytes": 174352,
-    "gzip": 61521
+    "bytes": 174701,
+    "gzip": 61643
   },
   "bi-components/a2ui/lit": {
     "bytes": 530410,
-    "gzip": 180002
+    "gzip": 180000
   },
   "bi-components/json-render": {
-    "bytes": 170773,
-    "gzip": 60242
+    "bytes": 171122,
+    "gzip": 60350
   },
   "bi-components/json-render/react": {
-    "bytes": 791432,
-    "gzip": 274451
+    "bytes": 791795,
+    "gzip": 274578
   },
   "bi-components/markdoc": {
-    "bytes": 161533,
-    "gzip": 57005
+    "bytes": 161882,
+    "gzip": 57122
   }
 }

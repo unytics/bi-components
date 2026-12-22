@@ -11,6 +11,7 @@ import { columnLabel, figureFormat, formatValue, formatVariation, isDateColumn, 
 import { checkAnswer, formatOf as columnFormat, previousColumn, variationColumn, variationFormat } from '../answer.js';
 import { readMarkdown, isSafeMarkdownLink } from '../markdown.js';
 import { sourceOfNode } from '../markdown_check.js';
+import { refusedLink } from './links.js';
 import { describeChart } from '../describe.js';
 import { definitionOf } from '../registry.js';
 import { attrOf } from '../definition_context.js';
@@ -107,7 +108,7 @@ function partsOf(node, ctx, style = {}) {
     }
     else if (child.tag === 'a') {
       const href = (child.attrs.href || '').trim();
-      const safe = /^https?:\/\//i.test(href) && isSafeLink(href) && ctx.linkAllowed(href);
+      const safe = ctx.ofThePage(child, href) && /^https?:\/\//i.test(href) && isSafeLink(href) && ctx.linkAllowed(href);
       parts.push(...partsOf(child, ctx, safe ? { ...style, href } : style));
     }
     else {
@@ -154,7 +155,8 @@ export function mergeParts(parts) {
 
 // The content of an output: { title, lang, locale, selectionText, dataAt, link, blocks, verdicts, problems }
 // ctx: { output, kind, answers: { key: { columns, rows, meta } }, errors: { key: { message } }, state, selection, lang, locale,
-//        timezone, computedAt, link, linkHosts, ref(node), maxRows }
+//        timezone, computedAt, link, linkHosts, writtenLinks (linksOf of the page, when it has a dashboard script),
+//        scriptLinks: 'text' (a preview: a link of the script refused is its text, and a warning), ref(node), maxRows }
 export function buildContent(root, output, options) {
   const kind = output.kind;
   const lang = (output.attrs.lang || options.lang || 'en').trim() || 'en';
@@ -168,6 +170,14 @@ export function buildContent(root, output, options) {
   const ctx = {
     output,
     linkAllowed: (href) => !linkHosts || linkHosts.some((host) => new URL(href).host === host),
+    // Whether an output takes the address as far as the dashboard script goes; one refused is a problem, once
+    ofThePage(node, address) {
+      const refused = options.writtenLinks ? refusedLink(address, { written: options.writtenLinks, hosts: linkHosts }) : null;
+      if (refused && !problems.some((problem) => problem.node === node && problem.message === refused)) {
+        problems.push({ level: options.scriptLinks === 'text' ? 'warning' : 'error', code: 'output-script-link', node, message: refused });
+      }
+      return !refused;
+    },
   };
 
   // An answer of the file, checked against its query (src/answer.js): one without `columns`, or with the `meta` keys of
@@ -401,12 +411,13 @@ export function buildContent(root, output, options) {
         columns.splice(index + 1, 0, { key: `${measure}__change`, label: `${labelOf(answer, measure)} · ${msg('output.change', {}, lang)}`, format, numeric: true, change: { measure } });
       }
     }
+    const written = (attrs.link || '').trim();
+    const link = written && ctx.ofThePage(node, written) ? written : '';
     const withChanges = rows.map((row) => {
       const out = { ...row };
       for (const column of columns.filter((one) => one.change)) {
         out[column.key] = readVariation(row, answer, column.change.measure, { attr }).value;
       }
-      const link = (attrs.link || '').trim();
       const href = link ? linkOf(link, row, keys) : null;
       if (href && /^https?:\/\//i.test(href) && ctx.linkAllowed(href)) {
         out.__link = href;
@@ -455,7 +466,7 @@ export function buildContent(root, output, options) {
           out.push(...parts(inline.children, { ...style, [inline.type]: true }));
         }
         else if (inline.type === 'link') {
-          const href = inline.href;
+          const href = ctx.ofThePage(node, inline.href) ? inline.href : '';
           const mailto = /^mailto:/i.test(href) && isSafeMarkdownLink(href) ? href.slice(7) : null;
           const web = !mailto && /^https?:\/\//i.test(href) && isSafeLink(href) && ctx.linkAllowed(href) ? href : null;
           out.push(...parts(inline.children, web ? { ...style, href: web } : mailto ? { ...style, mailto } : style));
@@ -603,6 +614,7 @@ export function buildContent(root, output, options) {
   if (firstHeading !== -1 && blocks[firstHeading].text === title) {
     blocks = blocks.filter((_, index) => index !== firstHeading);
   }
+  const ownLink = output.attrs.link?.trim() || null;
   return {
     kind,
     title,
@@ -611,7 +623,7 @@ export function buildContent(root, output, options) {
     timezone,
     selectionText: selectionLine(options.selection || [], lang),
     dataAt: options.computedAt ? msg('output.data_at', { date: dateTimeText(options.computedAt, lang, timezone) }, lang) : '',
-    link: options.link || output.attrs.link?.trim() || null,
+    link: options.link || (ownLink && ctx.ofThePage(output.node ?? output, ownLink) ? ownLink : null),
     blocks,
     // The <bi-value>s of the text, as key figures: { title, value, raw, delta, ... }
     values: values.map(({ node }) => kpi(node)),

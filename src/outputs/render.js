@@ -21,6 +21,7 @@ import { fillPlaceholders, shortPeriod, dayText, todayIn, dateTimeText } from '.
 import { fileName } from '../export.js';
 import { LIMITS, scopeDocument } from './kinds.js';
 import { checkAnswersFile } from './answers_file.js';
+import { linksOf } from './links.js';
 
 const encoder = new TextEncoder();
 const json = (value) => encoder.encode(`${JSON.stringify(value, null, 2)}\n`);
@@ -35,7 +36,8 @@ function computedAt(answers) {
 // answers: the file of the answers ({ contract, computed_at, as_of, state, answers, errors }), checked by
 // checkAnswersFile
 // options: { today, timezone, outputs, link, linkHosts, allowErrors, lang, now, png(block, options), bundle,
-// defined (scopeDocument of kinds.js), runScript(code, input) (what runs the dashboard script), validate(html) }
+// defined (scopeDocument of kinds.js), runScript(code, input) (what runs the dashboard script), validate(html),
+// scriptLinks ('text' in a preview: src/outputs/content.js) }
 export async function renderOutputs(html, answers, options = {}) {
   checkAnswersFile(answers);
   const given = typeof html === 'string' ? parseTree(html) : html;
@@ -55,6 +57,7 @@ export async function renderOutputs(html, answers, options = {}) {
   if (!root) {
     throw new DashboardScriptError(`The dashboard script asks ${missing.length === 1 ? 'a query that has' : `${missing.length} queries that have`} no answer (key ${missing.map((query) => query.key).join(', ')}): plan again with these answers, answer the queries it gives, until the plan is complete.`);
   }
+  const writtenLinks = page ? linksOf(written) : null;
   const all = readOutputs(root);
   const asked = askedOutputs(all, options.outputs);
   const ref = componentRef(root);
@@ -95,6 +98,8 @@ export async function renderOutputs(html, answers, options = {}) {
         computedAt: at,
         link: options.link || null,
         linkHosts: options.linkHosts || null,
+        writtenLinks,
+        scriptLinks: options.scriptLinks,
         ref,
         allowErrors: Boolean(options.allowErrors),
       });

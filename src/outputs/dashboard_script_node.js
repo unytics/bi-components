@@ -10,8 +10,9 @@ import { DashboardScriptError, SCRIPT_MS, tooLong } from '../dashboard_script.js
 const GRACE_MS = 250;
 const START_MS = 15000;
 
-// The document of the script (linkedom), bundled by scripts/build.mjs
-const LIBRARY = new URL('../../dist/dashboard-script-vm.js', import.meta.url);
+// The document of the script (linkedom), bundled by scripts/build.mjs. (read when it is needed: the executable of the
+// Python package has it inside, and no address of its own)
+const readLibrary = () => readFile(new URL('../../dist/dashboard-script-vm.js', import.meta.url), 'utf8');
 
 // (code, { html, day, lang, state, answers, errors }) -> { asked, html } with the answers it needs, else { asked, missing }: the
 // queries to answer, [{ key, spec }], before it is run again from the start. Throws a DashboardScriptError
@@ -19,7 +20,7 @@ export async function runDashboardScript(code, input, { ms = SCRIPT_MS } = {}) {
   const { Worker } = await import('node:worker_threads');
   const bundled = globalThis.__BIC_RENDER_ASSETS__?.dashboardScript;
   const { lang, answers, errors, ...given } = input;
-  const library = globalThis.__BIC_RENDER_ASSETS__?.dashboardScriptVm ?? await readFile(LIBRARY, 'utf8');
+  const library = globalThis.__BIC_RENDER_ASSETS__?.dashboardScriptVm ?? await readLibrary();
   const options = { workerData: { library, code, input: given, answers, errors, lang, ms }, env: {}, resourceLimits: { maxOldGenerationSizeMb: 512 } };
   const worker = bundled ? new Worker(bundled, { ...options, eval: true }) : new Worker(new URL('./dashboard_script_worker.js', import.meta.url), options);
   let timer;

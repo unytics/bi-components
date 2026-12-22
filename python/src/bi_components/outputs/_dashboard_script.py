@@ -35,6 +35,11 @@ _MEMBERS = [
 _AFTER = {"call": r"\s*\(", "set": r"\s*=(?!=)", "read": r"\b"}
 
 
+def find_dashboard_script(root: Node) -> Node | None:
+    """The dashboard script of a page."""
+    return next((node for node in elements(root) if _is_script(node)), None)
+
+
 def check_dashboard_script(root: Node) -> list[dict]:
     """The problems: [{code, offset, tag, attribute, message}]."""
     problems: list[dict] = []

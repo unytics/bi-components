@@ -61,7 +61,7 @@ Not drawn anywhere but the dashboard: filters (frozen at their default, and writ
 
 A component of your own says what each channel does with it in `outputs` of its [definition](define.md#outputs): without it, a chart is an image of its option in the email and a PNG, and a table of its data in a message. A render on a server draws it once given its module (`--components`, `components=[...]` in Python); one a dashboard defines in its own `<script>` is a table of its data. See [Add your own components](../guides/own-components.md).
 
-A `<histogram-chart table="...">` needs `bin-width`, and a `<bar-chart-grid>` needs `by`, in any output: a static output asks its queries once.
+A `<histogram-chart table="...">` needs `bin-width`, and a `<bar-chart-grid>` needs `by`, in any output: a static output knows its queries before their answers (only a [dashboard script](#dashboard-script) asks after another answer).
 
 ## The dashboard script { #dashboard-script }
 
@@ -91,9 +91,16 @@ Refused, each with a message that says what to write instead (most are found by 
 - a [named query](query-contract.md#from-a-tag-to-a-query), `dashboard.sql`, `subscribe`, a change of filter;
 - `Intl`, `toLocaleString`, `localeCompare` and the like, which depend on the machine: `dashboard.format(value, 'eur')`, `a < b`;
 - adding a script of any type, an `<iframe>`, a style sheet, an `on...` attribute, a `javascript:` address, a filter, a source or an output;
-- changing the query of a filter or a source, and removing an output.
+- changing the query of a filter or a source, and removing an output;
+- in an output, a link it writes to a host you did not name: [below](#dashboard-script-links).
 
 It runs again from the top each time the selection changes. The page stays as it is until the new result is ready, and then changes only where the result differs: a chart that did not change stays drawn, a field keeps its focus, and what an ordinary script wrote since is kept. A run made obsolete by another change of filter is dropped.
+
+### The links it writes { #dashboard-script-links }
+
+An address a script writes (an `href`, the `link` of a component or of an output, a link in a `<bi-markdown>`) could carry figures to another site. An output refuses it (`output-script-link`, an error: nothing is rendered) unless its host is in `linkHosts` (`link_hosts` in Python, `--link-host`). Without it none is accepted, and `mailto:` never is. The links written in the page are unchanged, also when the script writes the same address again.
+
+The preview in the page knows no host list: it shows such a link as its text, with the message in **Details**. So it never shows a link the sent output refuses.
 
 ### A component on one value { #dashboard-script-value }
 
@@ -249,6 +256,6 @@ A value of the data, a label or a title becomes inert text in every channel; eac
 - **Teams**: TextBlock Markdown escaped (`*`, `_`, `[`, `]`, `#`, lists…): a value cannot write a link nor a format. Chart labels are plain text.
 - **Slack**: `&`, `<` and `>` as entities, so `<!channel>`, `<@U123>` and `<https://x|y>` written in the data neither notify nor link; `*`, `_`, `~` and `` ` `` neutralised. Headers, chart labels and table cells are plain text.
 - **Google Chat**: `<`, `>` and `&` escaped (its format is a few HTML tags); no `<users/...>` mention can be formed.
-- **Links**: `link` and `--link` must be https; `--link-host` limits them to your hosts.
+- **Links**: `link` and `--link` must be https; `--link-host` limits them to your hosts, and is the only way to accept one [a dashboard script writes](#dashboard-script-links).
 
-Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. The host delivers, with its own credentials (SMTP or Microsoft Graph, a Slack bot token, a Teams workflow, a Google Chat webhook). The queries of a render are those of the dashboard with its default filters, and those of its [dashboard script](#dashboard-script), asked once, by the host, with the rights of whoever the output is for (`rights` in Python, `restrictFilters` in JavaScript).
+Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. The host delivers, with its own credentials (SMTP or Microsoft Graph, a Slack bot token, a Teams workflow, a Google Chat webhook). The queries of a render are those of the dashboard with its default filters, and those of its [dashboard script](#dashboard-script), round after round; each is asked once, by the host, with the rights of whoever the output is for (`rights` in Python, `restrictFilters` in JavaScript).

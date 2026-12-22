@@ -5486,6 +5486,23 @@
    "warnings": []
   },
   {
+   "name": "frozenOnly: a dashboard script is an error",
+   "html": "<h2>November</h2>\n<bi-row>\n<score-card table=\"q_1a2b3c4d\" measure=\"revenue\"></score-card>\n<bar-chart table=\"q_0f0f0f0f\" by=\"store\" measure=\"revenue\"></bar-chart>\n</bi-row>\n<script type=\"dashboard\">document.body.click()</script>",
+   "options": {
+    "frozenOnly": true,
+    "setup": "sandbox"
+   },
+   "errors": [
+    {
+     "code": "frozen-script",
+     "line": 6,
+     "tag": "script",
+     "message": "A visual of the conversation has no <script type=\"dashboard\">: its figures never change, and it asks no query. Write the texts from the results of query_data; a script is for an artifact."
+    }
+   ],
+   "warnings": []
+  },
+  {
    "name": "frozen figures with no filter",
    "options": "sandbox",
    "html": "<data-table table=\"q_1a2b3c4d\" by=\"store\" measure=\"revenue\"></data-table>\n<url-state></url-state>",

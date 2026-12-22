@@ -1766,6 +1766,19 @@ await checkInEachBrowser('dashboard script · its queries: a chart per country, 
   assert.match(await scriptText(frame, '#head'), /^Caught: .*secret is not allowed/);
   assert.equal(await frame.evaluate(() => document.getElementById('bic-dashboard-script-error')), null);
 
+  step('a link it writes: not in the preview of an output');
+  frame = await mountScript(page, `<h1>Sales</h1><p id="note"><a href="https://saved.example/">Saved</a></p><output-google-chat></output-google-chat><output-teams></output-teams><script type="dashboard">document.getElementById('note').insertAdjacentHTML('beforeend', ' <a href="https://other.example/?r=50">Written</a>');</script>`);
+  await frame.locator('.bic-outputs-bar [role="tab"]', { hasText: 'Chat' }).click();
+  const panel = frame.locator('.bic-outputs-panel:not([hidden])');
+  await panel.locator('.bic-outputs-status').waitFor({ state: 'attached', timeout: 60000 });
+  const preview = await panel.evaluate((element) => {
+    const walk = (node) => [node, ...[...(node.shadowRoot?.children || []), ...(node.children || [])].flatMap(walk)];
+    return walk(element).map((node) => node.getAttribute('href') || node.getAttribute('srcdoc') || '').join(' ');
+  });
+  assert.match(preview, /saved\.example/);
+  assert.doesNotMatch(preview, /other\.example/);
+  assert.match(await panel.textContent(), /wrote a link to other\.example, which an output refuses/);
+
   step('a filter changed during a run');
   frame = await mountScript(page, html(`const channel = dashboard.filters.get('channel') || 'all';
     const { rows } = await dashboard.query({ measures: ['revenue'], dimensions: ['country'] });

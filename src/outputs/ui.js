@@ -840,7 +840,7 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
       plan = await planOutputs(treeFromDom(doc.body).root, { today, timezone, bundle, answers: file, runScript });
       await ask(plan.queries);
     } while (!plan.complete);
-    const result = await renderOutputs(root, file, { today, timezone, allowErrors: true, png: draw, bundle, runScript });
+    const result = await renderOutputs(root, file, { today, timezone, allowErrors: true, png: draw, bundle, runScript, scriptLinks: 'text' });
     // The period of the default selection, as the outputs write it ("November 2026"), for the line under a preview
     const range = plan.selection.find((item) => item.kind === 'period')?.range;
     state = { root, nodes, result, timezone, period: range ? shortPeriod(range, lang) : '' };

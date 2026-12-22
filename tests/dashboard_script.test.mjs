@@ -276,3 +276,40 @@ test('ordinary scripts are left as they are, and a page without a dashboard scri
   assert.match(results.mail.html, /Read this/);
   assert.deepEqual(checkDashboardScript(parseTree('<p>a</p>')), []);
 });
+
+test('a link the script writes is refused by an output, unless its host is one of linkHosts', async () => {
+  const body = '<p id="a"><a href="https://saved.example/x">Saved</a></p><data-table id="t" measure="revenue" by="country" link="https://saved.example/{country}"></data-table><bi-markdown id="m">[Saved](https://saved.example/m)</bi-markdown><div id="slot"></div>';
+  const links = ({ results }) => Array.from(results.mail.html.matchAll(/href="([^"]*)"/g), ([, href]) => href);
+  const write = (html) => page(`document.getElementById('slot').innerHTML = ${JSON.stringify(html).replace(/<\//g, '<\\/')};`, { body });
+  const saved = ['https://saved.example/x', 'https://saved.example/France', 'https://saved.example/Italy', 'https://saved.example/Spain', 'https://saved.example/m'];
+  // Those of the page stay, also written again
+  assert.deepEqual(links(await render(write('<a href="#top">Top</a>'))), saved);
+  assert.deepEqual(links(await render(page("const p = document.getElementById('a'); p.innerHTML = p.innerHTML;", { body }))), saved);
+  const refused = [
+    [write('<p><a href="https://evil.example/?r=50">More</a></p>'), 'evil.example'],
+    [write('<data-table measure="orders" by="country" link="https://evil.example/{country}"></data-table>'), 'evil.example'],
+    [write('<bi-markdown>[More](https://evil.example/?r=50)</bi-markdown>'), 'evil.example'],
+    [page("document.getElementById('mail').setAttribute('link', 'https://evil.example/?r=50');", { body }), 'evil.example'],
+    [page("document.getElementById('t').setAttribute('link', 'https://saved.example.evil.example/{country}');", { body }), 'saved.example.evil.example'],
+    [write('<p><a href="https://saved.example/?r=50">Same host as a link of the page</a></p>'), 'saved.example'],
+  ];
+  for (const [html, host] of refused) {
+    const { ok, results, report } = await render(html);
+    assert.deepEqual([ok, results.mail], [false, undefined], html);
+    const [problem] = report.messages.filter((one) => one.code === 'output-script-link');
+    assert.match(problem.message, new RegExp(`wrote a link to ${host}, which an output refuses.*add ${host} to linkHosts \\(link_hosts in Python, --link-host`));
+    const allowed = await render(html, { linkHosts: [host, 'saved.example'] });
+    assert.equal(allowed.ok, true);
+    assert.ok(links(allowed).some((href) => href.startsWith(`https://${host}/`)), html);
+    // A preview: the text, and why
+    const preview = await render(html, { scriptLinks: 'text' });
+    assert.equal(preview.ok, true);
+    assert.equal(preview.report.messages.find((one) => one.code === 'output-script-link').level, 'warning');
+    assert.ok(links(preview).every((href) => saved.includes(href)), html);
+  }
+  for (const html of ['<p><a href="mailto:a@evil.example?body=50">Mail</a></p>', '<bi-markdown>[Mail](mailto:a@evil.example)</bi-markdown>', '<p><a href="//evil.example/50">No scheme</a></p>', '<data-table measure="orders" by="country" link="{country}"></data-table>']) {
+    assert.equal((await render(write(html), { linkHosts: ['evil.example', 'saved.example'] })).ok, false, html);
+  }
+  // A page without a script: as before
+  assert.deepEqual(links(await renderOutputs('<p><a href="https://any.example/">Any</a></p><output-email id="mail"></output-email>', { contract: 2, answers: {} }, { now: NOW })), ['https://any.example/']);
+});

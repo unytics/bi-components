@@ -7,6 +7,9 @@ A dashboard and its outputs can now say what the figures say: one script, run by
 - `planOutputs(html, { answers })`, `bi-components render plan --answers` and `Plan.next(answers)` in Python give the queries still missing, for a page whose script asks some. `Artifact.render`, the schedules and the tabs of the outputs do it by themselves.
 - The validator warns when an ordinary script changes a page that has an output (`script-not-in-outputs`): the outputs do not run it.
 
+- An output refuses a link a dashboard script writes unless its host is in `linkHosts` (`link_hosts`, `--link-host`): an address could carry figures to another site ([security](docs/reference/security-controls.md#outputs)).
+- A visual of the conversation (`show_dashboard`, `frozenOnly`) refuses a dashboard script (`frozen-script`).
+
 ### Changed: `planOutputs` returns a promise
 
 A dashboard script runs in the plan. In Node, add `await`; the plan has a new key, `complete`, false while the script asks more queries. A page without a script takes one plan, as before.
