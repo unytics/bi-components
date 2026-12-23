@@ -920,7 +920,7 @@ export function createChat(root, settings = {}) {
       </div>
     </form>
     <p class="bic-chat-note">${settings.note ?? escapeHtml(texts.note)}</p>
-    <p class="bic-chat-note bic-chat-quota" hidden></p>
+    <p class="bic-chat-quota" hidden></p>
   </div>
   <section class="bic-chat-recent" aria-label="${escapeHtml(texts.recentArtifacts)}" hidden>
     <header><h3>${escapeHtml(texts.recentArtifacts)}</h3>${settings.onViewArtifacts ? `<button type="button" data-action="view-artifacts">${escapeHtml(texts.viewArtifacts)}</button>` : ''}</header>
