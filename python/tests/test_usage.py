@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from bi_components import Caller, FileSystemUsageLog, MemoryUsageLog, ModelUsage, Policy, Quota, UsageLog  # noqa: E402
+from bi_components import Caller, FileSystemUsageLog, MemoryUsageLog, ModelUsage, Policy, Quota, UsageLog, check_chat_quota  # noqa: E402
 from bi_components.errors import Invalid, QuotaExceeded  # noqa: E402
 
 try:
@@ -27,14 +27,31 @@ class QuotaTest(unittest.TestCase):
     def test_the_percentage_and_the_refusal(self):
         self.assertEqual([Quota(used, 200).percent for used in (0, 1, 199.9, 200, 900)], [0, 0, 99, 100, 100])
         self.assertTrue(Quota(0, 0).exceeded)
-        Quota(199, 200).check()
-        with self.assertRaisesRegex(QuotaExceeded, "all of your quota: it starts again on 2027-01-01"):
-            Quota(200, 200, "2027-01-01T00:00:00Z").check()
-        with self.assertRaisesRegex(QuotaExceeded, "^Ask Ana$"):
-            Quota(200, 200, message="Ask Ana").check()
-        self.assertEqual(Quota(50, 200, datetime.date(2027, 1, 1)).to_dict(), {"percent": 25, "exceeded": False, "resets_at": "2027-01-01"})
-        for wrong in ((-1, 2), ("1", 2), (True, 2), (1, float("inf")), (1, 2, "soon"), (1, 2, datetime.datetime(2027, 1, 1)), (1, 2, "2027-01-01T00:00")):
+        self.assertEqual(Quota(50, 200, datetime.date(2027, 1, 1)).to_dict(), {"label": None, "percent": 25, "exceeded": False, "resets_at": "2027-01-01"})
+        for wrong in ((-1, 2), ("1", 2), (True, 2), (1, float("inf")), (1, 2, "soon"), (1, 2, datetime.datetime(2027, 1, 1)), (1, 2, "2027-01-01T00:00"), (1, 2, None, None, " ")):
             self.assertRaises(TypeError, lambda: Quota(*wrong))
+
+
+class CheckTest(unittest.TestCase):
+    def check(self, given):
+        policy = type("Given", (Policy,), {"chat_quota": lambda _self, _person: given})()
+        check_chat_quota(Caller(rights=None, policy=policy))
+
+    def test_the_first_reached_refuses_with_its_message(self):
+        day = lambda used: Quota(used, 10, "2026-12-24T00:00:00+01:00", "Come back tomorrow", "Today")
+        month = lambda used: Quota(used, 100, "2027-01-01", label="This month")
+        for left in (None, [], Quota(1, 2), [day(9), month(99)], iter((day(9), month(99)))):
+            self.check(left)
+        for given, message in ((Quota(2, 2, "2027-01-01T00:00:00Z"), "^You have used all of your quota: it starts again on 2027-01-01$"), (Quota(2, 2, message="Ask Ana"), "^Ask Ana$"),
+                               ([day(10), month(50)], "^Come back tomorrow$"), ([day(1), month(100)], r"quota \(This month\): it starts again on 2027-01-01"),
+                               # both: the one that holds them back the longest
+                               ([day(10), month(100)], "This month"), ([month(100), Quota(1, 1, message="For good", label="Trial")], "^For good$")):
+            with self.subTest(message), self.assertRaisesRegex(QuotaExceeded, message):
+                self.check(given)
+        for wrong in (3, "x", {"used": 1}, [day(1), 3]):
+            self.assertRaisesRegex(TypeError, "a list of them", lambda: self.check(wrong))
+        for unnamed in ([Quota(1, 2), Quota(1, 2)], [day(1), day(1)], [day(1), Quota(1, 2)]):
+            self.assertRaisesRegex(ValueError, "label of their own", lambda: self.check(unnamed))
 
 
 class LogTest(unittest.TestCase):
@@ -87,19 +104,19 @@ class ChatTest(unittest.TestCase):
     def test_a_question_is_counted_shown_then_refused(self):
         client = self.client()
         quota = lambda: client.get("/api/quota").json()
-        self.assertEqual(quota(), {"contract": 2, "quota": {"percent": 0, "exceeded": False, "resets_at": "2027-01-01"}})
+        self.assertEqual(quota(), {"contract": 2, "quotas": [{"label": None, "percent": 0, "exceeded": False, "resets_at": "2027-01-01"}]})
         self.assertEqual(self.ask(client).status_code, 200)
-        self.assertEqual(quota()["quota"]["percent"], 60)
+        self.assertEqual(quota()["quotas"][0]["percent"], 60)
         self.assertEqual(self.ask(client, accept="text/event-stream").status_code, 200)   # over the limit during the answer: it ends
         self.assertEqual([(one.person, one.model, one.usage) for one in self.log.records], [("ana", "Claude", {"tokens": 60})] * 2)
         self.assertEqual(len({one.question for one in self.log.records}), 2)
-        self.assertTrue(quota()["quota"]["exceeded"])
+        self.assertTrue(quota()["quotas"][0]["exceeded"])
         for headers in ({}, {"accept": "text/event-stream"}):
             refused = self.ask(client, **headers)
             self.assertEqual((refused.status_code, refused.json()), (429, {"detail": "You have used all of your quota: it starts again on 2027-01-01"}))
         self.assertEqual(len(self.asked), 2)   # the model was not asked
         self.user = None
-        self.assertIsNone(quota()["quota"])
+        self.assertEqual(quota()["quotas"], [])
 
     def test_a_log_that_fails_does_not_stop_the_answer(self):
         class Broken(UsageLog):

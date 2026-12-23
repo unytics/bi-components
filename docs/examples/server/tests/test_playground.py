@@ -110,7 +110,7 @@ class InterfaceTest(unittest.TestCase):
         return playground.build_interface_js(**options)
 
     def test_the_page_imports_the_library_of_the_package_from_this_server(self):
-        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, newId, savedConversation, skillCardHtml }} from "{CHAT}";', self.build())
+        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, newId, quotaHtml, savedConversation, skillCardHtml }} from "{CHAT}";', self.build())
         # Served under the page: the files of bi_components.static_dir(), at the version of the package
         for path in (f"{LIBRARY}/bi-components-chat.js", f"{LIBRARY}/bi-components-host.js", f"{LIBRARY}/bi-components.js", f"{LIBRARY}/echarts.js", f"{LIBRARY}/layout.css", f"{LIBRARY}/chat.css", "src/connectors/cube.js"):
             response = CLIENT.get(f"/{path}")
@@ -146,7 +146,7 @@ class InterfaceTest(unittest.TestCase):
         self.assertNotIn("export default", js)  # served as a file, by this server only
         for left in ("__BI_COMPONENTS_CHAT__", "__BI_COMPONENTS_CUBE__", "__RESOURCES__"):
             self.assertNotIn(left, js)
-        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, newId, savedConversation, skillCardHtml }} from "{CHAT}";', js)
+        self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, newId, quotaHtml, savedConversation, skillCardHtml }} from "{CHAT}";', js)
         self.assertIn("const RESOURCES = [];", js)
         # The rules of the integration: the kit of the library creates the sandboxed frames (mountVisual, the panel)
         self.assertIn('const chat = createChat(root.querySelector(".pg-chat"), {', js)

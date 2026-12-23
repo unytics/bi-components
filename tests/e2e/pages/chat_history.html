@@ -98,10 +98,10 @@
       const about = (id, parts) => ({ versions: [...new Set(parts.map((one) => one.version)), ...(id === 'a-linked' ? kept.restored : [])].sort((a, b) => a - b).map(dated),
         actions: id === 'a-linked' ? [...kept.sharing.actions, ...sending()] : ['view'],
         waiting: id === 'a-linked' ? (window.plans || []).filter((one) => one.version < 2 && kept.sharing.actions).map((one) => ({ id: one.id, author: one.author, destinations: ['Sales'], may_confirm: !window.CHAT_SETTINGS.stranger })) : [] });
-      // The quota of the person (window.CHAT_SETTINGS?.quota): 40% more at each question
+      // The quotas of the person (window.CHAT_SETTINGS?.quota): that of the day has 40% more at each question
       if (path === '/quota') {
         window.used = (window.used ?? 0) + 40;
-        return reply({ contract: 2, quota: { percent: Math.min(used, 100), exceeded: used >= 100, resets_at: '2027-01-01' } });
+        return reply({ contract: 2, quotas: [{ label: 'This month', percent: 50, exceeded: false, resets_at: '2027-01-01' }, { label: 'Today', percent: Math.min(used, 100), exceeded: used >= 100, resets_at: '2026-12-24' }] });
       }
       if (path === '/directory') { return reply({ entries: 'sales team'.includes(address.searchParams.get('q')) ? [{ id: 'sales', label: 'Sales team', kind: 'group' }] : [] }); }
       // The destinations and the sends (window.CHAT_SETTINGS?.sends): the addresses stay in window.posted, never given back

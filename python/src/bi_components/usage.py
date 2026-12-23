@@ -3,8 +3,9 @@
     from bi_components import FileSystemUsageLog, Policy, Quota
 
     class CompanyPolicy(Policy):
-        def chat_quota(self, person):                      # before each question, and to show it
-            return Quota(used=spent_this_month(person.user), limit=20, resets_at="2027-01-01")
+        def chat_quota(self, person):                      # before each question, and to show it; one Quota, or several
+            return [Quota(spent_today(person.user), limit=2, resets_at=tomorrow(), label="Today"),
+                    Quota(spent_this_month(person.user), limit=20, resets_at=next_month(), label="This month")]
 
     Caller(rights=..., user=user.email, policy=CompanyPolicy(), usage=FileSystemUsageLog("data/usage"))
 
@@ -24,7 +25,7 @@ import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any, Callable, Iterable
 
 from .contract import CONTRACT, _is_contract, _show_contract
 from .errors import Invalid, QuotaExceeded
@@ -33,22 +34,26 @@ from .store import _now
 if TYPE_CHECKING:
     from .caller import Caller
 
-__all__ = ["Quota", "ModelUsage", "UsageLog", "MemoryUsageLog", "FileSystemUsageLog"]
+__all__ = ["Quota", "check_chat_quota", "ModelUsage", "UsageLog", "MemoryUsageLog", "FileSystemUsageLog"]
 
 
 @dataclass(frozen=True)
 class Quota:
-    """The quota of a person (`Policy.chat_quota`): what they `used` and the `limit`, in the unit you count (tokens,
+    """A quota of a person (`Policy.chat_quota`): what they `used` and the `limit`, in the unit you count (tokens,
     euros, questions); `resets_at`, when it starts again (a `date`, a `datetime` with its time zone, or its ISO text; None: never);
-    `message`, what a person over it reads (a sentence by default). The page gets the percentage and the date, never the amounts.
+    `message`, what a person over it reads (a sentence by default); `label`, its name, one each when there are several ("Today", "This month"). The page gets the
+    label, the percentage and the date, never the amounts.
     Extension points: none (a value)."""
 
     used: float
     limit: float
     resets_at: datetime.date | datetime.datetime | str | None = None
     message: str | None = None
+    label: str | None = None
 
     def __post_init__(self) -> None:
+        if self.label is not None and (not isinstance(self.label, str) or not self.label.strip()):
+            raise TypeError(f"label of a Quota is its name, a text, not {self.label!r:.80}")
         for name in ("used", "limit"):
             value = getattr(self, name)
             if isinstance(value, bool) or not hasattr(value, "__float__") or not 0 <= float(value) < float("inf"):
@@ -73,15 +78,9 @@ class Quota:
         """What is used, from 0 to 100; 100 only when nothing is left."""
         return 100 if self.exceeded else int(float(self.used) / float(self.limit) * 100)
 
-    def check(self) -> None:
-        """Raises `QuotaExceeded` when nothing is left. The kit calls it before a question; so does an endpoint of yours."""
-        if self.exceeded:
-            again = f": it starts again on {self.resets_at[:10]}" if self.resets_at else ""
-            raise QuotaExceeded(self.message or f"You have used all of your quota{again}")
-
     def to_dict(self) -> dict:
         """What the page gets."""
-        return {"percent": self.percent, "exceeded": self.exceeded, "resets_at": self.resets_at}
+        return {"label": self.label, "percent": self.percent, "exceeded": self.exceeded, "resets_at": self.resets_at}
 
 
 @dataclass(frozen=True)
@@ -158,12 +157,38 @@ class FileSystemUsageLog(UsageLog):
         return [ModelUsage.from_dict(json.loads(line)) for line in lines]
 
 
-def _quota_of(person: Caller) -> Quota | None:
-    """`Policy.chat_quota` of the person, checked."""
-    quota = person.policy.chat_quota(person)
-    if quota is not None and not isinstance(quota, Quota):
-        raise TypeError(f"Policy.chat_quota returns a Quota(used, limit, resets_at), or None for no quota, not {type(quota).__name__}")
-    return quota
+def _quotas_of(person: Caller) -> list[Quota]:
+    """`Policy.chat_quota` of the person, checked: every quota, in their order; [] for none."""
+    given = person.policy.chat_quota(person)
+    if given is None:
+        return []
+    quotas = [given] if isinstance(given, Quota) else list(given) if isinstance(given, Iterable) and not isinstance(given, (str, dict)) else [given]
+    wrong = next((one for one in quotas if not isinstance(one, Quota)), None)
+    if wrong is not None:
+        raise TypeError(f"Policy.chat_quota returns a Quota(used, limit, resets_at), a list of them, or None for no quota, not {type(wrong).__name__}")
+    if len(quotas) > 1 and len({one.label for one in quotas} - {None}) < len(quotas):
+        raise ValueError('Several quotas each have a label of their own: Quota(..., label="Today"), Quota(..., label="This month")')
+    return quotas
+
+
+def _again(quota: Quota) -> float:
+    """When it starts again, to compare a date (midnight UTC) with a time; never: after all of them."""
+    if quota.resets_at is None:
+        return float("inf")
+    at = datetime.datetime.fromisoformat(quota.resets_at)
+    return (at if at.tzinfo is not None else at.replace(tzinfo=datetime.timezone.utc)).timestamp()
+
+
+def check_chat_quota(person: Caller) -> None:
+    """Raises `QuotaExceeded` when nothing is left of a quota of `person` (`Policy.chat_quota`), with its message; of
+    several, that of the last to start again: until then, no question is answered. The kit calls it before a question;
+    so does an `api/ask` of yours."""
+    over = [quota for quota in _quotas_of(person) if quota.exceeded]
+    if over:
+        quota = max(over, key=_again)
+        named = f" ({quota.label})" if quota.label else ""
+        again = f": it starts again on {quota.resets_at[:10]}" if quota.resets_at else ""
+        raise QuotaExceeded(quota.message or f"You have used all of your quota{named}{again}")
 
 
 def _recorder(person: Caller, model: str) -> Callable[[dict], None] | None:

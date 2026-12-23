@@ -300,7 +300,7 @@ Each route is a contract: a page of yours, or a route of yours in place of one o
 | `GET api/artifacts/{id}/schedules` | | `{schedules: [{id, version, author, every, weekdays, day, time, timezone, deliveries, on, next, last, waiting}]}`: `version`, the one sent; `next`, in UTC; `waiting`, a version of someone else, or null. 403 without the action `schedule` |
 | `POST api/artifacts/{id}/schedules` | `{version, every, weekdays, day, time, timezone, deliveries}`, with `id` to change one, and the `body` of the page | The schedule: the caller confirms `version` and becomes its author. 400 with what is refused, 429 with the message of `Policy.check_quota` |
 | `PATCH`, `DELETE api/schedules/{id}` | `{on}` to suspend it or enable it again, or `{version}` to send that one from now on | The schedule, or `{deleted: true}` |
-| `GET api/quota` | | `{contract, quota: {percent, exceeded, resets_at}}` of the caller; `quota` null without one |
+| `GET api/quota` | | `{contract, quotas: [{label, percent, exceeded, resets_at}]}` of the caller, `[]` without one |
 | `GET api/destinations` | | `{destinations: [{id, name, kind, label, address, owner, level, actions, outputs, personal, off}], may_add, kinds: [{id, label}]}`, empty when the host keeps none; `kinds`: those of `Policy.destination_kinds`; `address` masked |
 | `POST api/destinations`, `PATCH`, `DELETE api/destinations/{id}` | `{name, kind, url}`; `{name}`, `{url}` or both | The destination, as above, or `{deleted: true}`. 400 with the message of `Policy.validate_destination` |
 | `POST api/destinations/{id}/test` | | `{ok, message}`: a sample sent to it |
@@ -320,7 +320,7 @@ A caller without the store: 404, which says so (the page then hides the artifact
 
 ### Quota of questions { #quota }
 
-`Policy.chat_quota(person)` says what a person used and their limit, in the unit you count. The page shows the percentage under the composer, and a question asked once nothing is left is refused (429), with your `message` in the conversation. It is checked before a question, never during an answer: the last one may go over.
+`Policy.chat_quota(person)` says what a person used and their limit, in the unit you count: a `Quota`, or several, each with its `label`. A question asked once nothing is left of one of them is refused (429), with its `message` in the conversation (of several, that of the last to start again). It is checked before a question, never during an answer: the last one may go over.
 
 ``` python
 from datetime import datetime, timedelta, timezone
@@ -332,15 +332,18 @@ usage = FileSystemUsageLog("data/usage")          # a file per month; or a Usage
 class CompanyPolicy(Policy):
     def chat_quota(self, person):
         today = datetime.now(timezone.utc).date()
-        used = sum(one.usage.get("cost_eur", 0) for one in usage.list(f"{today:%Y-%m}") if one.person == person.user)
-        return Quota(used, limit=20, resets_at=(today.replace(day=1) + timedelta(days=32)).replace(day=1), message="Your 20 € of the month are used")
+        mine = [one for one in usage.list(f"{today:%Y-%m}") if one.person == person.user]
+        spent = lambda since: sum(one.usage.get("cost_eur", 0) for one in mine if one.at >= since)
+        next_month = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
+        return [Quota(spent(f"{today}"), limit=2, resets_at=today + timedelta(days=1), label="Today"),
+                Quota(spent(""), limit=20, resets_at=next_month, label="This month", message="Your 20 € of the month are used")]
 
 Caller(rights=..., user=user.email, policy=CompanyPolicy(), usage=usage)
 ```
 
 The log gets a `ModelUsage` per call of the model: `at`, `person`, `model`, `question` (the calls of one question share it) and `usage`, the dict your model function gave, as it is: `{"text", "tool_calls", "usage": {"input_tokens": 1200, "cost_eur": 0.01}}`, or `{"usage": {...}}` chunks of `ask.stream` (the last value of each key; the input tokens first, so that a stopped answer counts them). Without it, the call is logged with `{}` and nothing counts. A log that fails is said in the logs of the server, and the answer goes on.
 
-The page shows « 42% of your quota used » (`texts.quota`, `texts.quotaResets`), never the amounts. `quota: false` in `createChat` hides it: show it where you want with `chat.client.quota()`. An `api/ask` of yours calls `quota.check()` (raises `QuotaExceeded`) and gives `on_usage=` to `agent.stream`.
+Under the composer, the page shows the most used one, « Today: 42% used » (`texts.quotaOf`; `texts.quota` without a label), never the amounts. `quota: false` in `createChat` hides it; `quotaHtml(await chat.client.quota())` draws them all, a round gauge and a bar each, where you want: the account menu. An `api/ask` of yours calls `check_chat_quota(person)` (raises `QuotaExceeded`) and gives `on_usage=` to `agent.stream`.
 
 **A shell of your own.** `page=` is your page, its HTML or `page(request)` (which returns the HTML or a Starlette `Response`), served wherever the kit serves its own, your pages (`onRoute`) included. Every other route stays; to replace `api/ask`, declare yours before mounting the app, keeping its contract. The page reads `api/settings` with [`createClient`](../generative-ai.md#createclient) and gives them to `createChat` (`history` with them). Write the addresses of your page from the path of the app, never relative to the page: `chat/{id}` would read `static/` under `chat/`. The library is at `static/<version>/` (`f"{base}static/{bi_components.__version__}/bi-components-chat.js"`); an address without the version is refused. A page opened before an update still loads its files, those of the new version, not kept.
 

@@ -158,7 +158,7 @@ class Policy:                              # Caller(policy=MyPolicy()); every me
     def validate_recipients(self, person, emails) -> None               # raise Invalid; the addresses typed by a person
     def check_quota(self, person, action, count) -> None                # "send", "test", "schedule" (a new one), "scheduled_send"
     def schedule_time_step(self, person) -> int                         # minutes, a divisor of 60: that of your scheduler; 1 by default
-    def chat_quota(self, person) -> Quota | None                        # before each question: conversation.md#quota
+    def chat_quota(self, person) -> Quota | Iterable[Quota] | None      # before each question: conversation.md#quota
     def directory(self, person, query) -> list[dict]                    # [{"id", "label", "kind": "user" | "group"}]
 
 class ArtifactAccess:                      # ArtifactAccess(caller): the artifacts as this person sees them

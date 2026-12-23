@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { artifactCardHtml, artifactOutline, createClient, readAnswer, skillCardHtml, TEXTS, thumbnailHtml, toolCallsHtml } from '../src/bi-components-chat.js';
+import { artifactCardHtml, artifactOutline, artifactsOf, createClient, quotaHtml, readAnswer, skillCardHtml, TEXTS, thumbnailHtml, toolCallsHtml } from '../src/bi-components-chat.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
 const stream = (...events) => new Response(events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
@@ -130,4 +130,26 @@ test('the thumbnail and the cards: one glyph per component, everything escaped',
   assert.match(artifactCardHtml({ id: 'a1' }, { texts: { card: 'Tableau' } }), /<b>Tableau<\/b>/);
   const skill = skillCardHtml({ id: 'churn', name: 'churn-analysis', description: 'Read <churn>' }, { details: ['Updated 1 Dec 2026'] });
   assert.match(skill, /class="bic-card-open bic-card-skill" data-action="open-skill" data-id="churn">\s*<b>churn-analysis<\/b><span class="bic-card-description">Read &lt;churn&gt;<\/span><small>Updated 1 Dec 2026<\/small>/);
+});
+
+test('artifactsOf: the artifact saved last comes last, a new version of an earlier one included', () => {
+  const part = (id, version) => ({ type: 'artifact', id, version });
+  const found = artifactsOf({ messages: [{ parts: [part('a', 1), part('b', 1)] }, { parts: [part('a', 2)] }] });
+  assert.deepEqual([...found].map(([id, versions]) => [id, versions.map((one) => one.version)]), [['b', [1]], ['a', [1, 2]]]);
+});
+
+test('quotaHtml: the gauge of the most used, a bar per quota, its words escaped; nothing without a quota', () => {
+  assert.equal(quotaHtml([]) + quotaHtml(null), '');
+  const html = quotaHtml([{ label: '<b>Jour', percent: 0, exceeded: false, resets_at: null }, { label: 'Mois', percent: 100, exceeded: true, resets_at: '2027-01-01' }],
+    { lang: 'fr', texts: { quotaOf: '{label} : {percent} %', quotaResets: 'Reprend le {date}' } });
+  assert.match(html, /aria-label="Mois : 100 %" data-exceeded/);
+  assert.match(html, /<li><span>&lt;b&gt;Jour : 0 %<\/span><span class="bic-quota-bar" aria-hidden="true"><i style="width: 0%"><\/i><\/span><\/li>/);
+  assert.match(html, /<li data-exceeded>.*<small>Reprend le 1 janvier 2027<\/small>/);
+  assert.match(quotaHtml([{ label: null, percent: 7, exceeded: false, resets_at: null }]), /7% of your quota used/);
+});
+
+test('client.quota(): a list, or an error that says what the server must give', async () => {
+  const quota = (data) => createClient({ request: async () => json(data) }).quota();
+  assert.deepEqual(await quota({ contract: 2, quotas: [] }), []);
+  await assert.rejects(quota({ contract: 2, quota: null }), /no list of quotas/);
 });

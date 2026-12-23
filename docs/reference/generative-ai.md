@@ -192,7 +192,7 @@ All optional.
 | `texts` | The words of the interface: the thread, the composer, the panel, the sidebar, the errors and the buttons ([below](#createchat-texts)). |
 | `status`, `note`, `connected` | The line of the composer and the line under it (HTML); the dot of the status in green. |
 | `models` | The names of the models of the server, the first by default: with two or more, a selector in place of the status, whose choice stays with its conversation (`conversation.model`) and goes with each question (`model`); with one, its name as the status, connected; with none, `texts.offline`. `GET <api>/settings` gives them. |
-| `quota` | True (`GET <api>/settings` gives it): the share of their [quota](python/conversation.md#quota) the person used, under the composer, read again after each question. False: show it yourself, with `chat.client.quota()`. |
+| `quota` | True (`GET <api>/settings` gives it): the share of their [quota](python/conversation.md#quota) the person used, under the composer, read again after each question. Of several, the most used. False: show them yourself, with `quotaHtml`. |
 | `sidebar` | `true` for a sidebar before the thread: **New chat**, the person's conversations (open, rename, delete), their artifacts (each opened alone, on the whole width, with **Show conversation** when the server says which holds it) and their skills (each read in a view of its own). `{ api }`: the address of these routes (the `api` of the chat by default); when the server keeps no conversation (404), they are kept in the browser (`storageKey`). `sidebar.storageKey` is gone: `createChat` refuses it, with `storageKey` in its place. Its button and Ctrl+B (Cmd+B on a Mac) hide and show it, the same in every view; over the view, and closed at first, on a narrow screen. `false` (the default): no sidebar, the shell is yours. `newChatButton` is gone: `createChat` refuses it. |
 | `onSidebar(open)` | With a sidebar of your own (`sidebar: false`): the kit keeps whether it is open (in `localStorage`), listens to Ctrl+B (⌘B on a Mac), in the dashboards too, and puts **Show sidebar** first in the header of each of its views; called at each change. Read `chat.sidebarOpen` at the start; put `chat.sidebarButtonHtml('hide')` at the top of your sidebar and `chat.sidebarButtonHtml()` in the header of your pages. |
 | `save` | Whether each conversation is saved when a question is asked, then after its answer (`PUT <api>/conversations/{id}`; in the browser when the server keeps none): with the sidebar by default. |
@@ -269,7 +269,7 @@ The routes of [`create_chat_app`](python/conversation.md#routes), for the shell 
 | `schedules.list(artifact)`, `.save(artifact, schedule, { body })`, `.update(id, { on } or { version }, { body })`, `.delete(id)` | `<api>/artifacts/{id}/schedules`, `<api>/schedules/{id}`: [schedules](python/artifacts.md#schedules) |
 | `destinations.list()`, `.add({ name, kind, url })`, `.update(id, { name, url })`, `.delete(id)`, `.test(id)` | `<api>/destinations`, `<api>/destinations/{id}`, `<api>/destinations/{id}/test` |
 | `skills.list()`, `skills.open(id)`, `skills.delete(id)` | `GET <api>/skills`, `GET`, `DELETE <api>/skills/{id}` (403: read-only) |
-| `quota()` | `GET <api>/quota`: `{ percent, exceeded, resets_at }` of the person, null without a [quota](python/conversation.md#quota) |
+| `quota()` | `GET <api>/quota`: `[{ label, percent, exceeded, resets_at }]` of the person, `[]` without a [quota](python/conversation.md#quota) |
 | `modelInput()` | `GET <api>/model-input`: `{ contract, system, tools }`, what the model receives with each question of this caller; refused when of another `contract` |
 | `settings()` | `GET <api>/settings`: `{ title, models, note, history, visual?, dashboard? }`, to spread in the settings of `createChat`; refused when of another `contract`, or of none |
 | `ask(question, { onEvent, signal, body })` | `POST <api>/ask` with `contract`, read by `readAnswer` |
@@ -287,6 +287,7 @@ The same cards as the pages of the [playground](../examples/code/server.md), for
 | `thumbnailHtml(outline)` | Its thumbnail: a glyph per component (`.bic-thumb`); a bar and a line without one. |
 | `artifactCardHtml(artifact, { tags, details, foot, action, texts })` | A card, `<li class="bic-card">`: the thumbnail (of `artifact.outline`, which `GET <api>/artifacts` gives, or read from `artifact.html` for one not saved), the title, `tags` and `details` (text), `foot` (HTML of yours under it). Its button has `data-action="open-artifact"`, `data-id` and `data-version`. |
 | `skillCardHtml(skill, { details, foot, action })` | The card of a skill: its name and its description; `data-action="open-skill"`, `data-id`. |
+| `quotaHtml(quotas, { texts, lang })` | The [quotas](python/conversation.md#quota) of `await chat.client.quota()`: a round gauge (the most used), then a bar for each with the date it starts again; `''` without one. Call it again when your menu opens. |
 
 Put them in `<ul class="bic-cards">`. Their colours are the `--bic-card-*` variables of `chat.css`.
 
@@ -304,7 +305,7 @@ The other pages of a shell read the same texts and conversations as the thread:
 
 | Where | Keys |
 |---|---|
-| The thread and the composer | `title` (a new conversation), `greeting`, `newPlaceholder` (a new conversation; your `placeholder` when you give only that one), `recentArtifacts`, `viewArtifacts`, `placeholder`, `send`, `stop`, `stopped`, `copy`, `copied`, `noCopy`, `retry`, `answering`, `thinking`, `thought`, `call`, `calls`, `refused`, `visual` (the title of a frame), `card`, `open`, `version`, `model`, `status`, `note`, `offline`, `quota` (`{percent}`), `quotaResets` (`{date}`) |
+| The thread and the composer | `title` (a new conversation), `greeting`, `newPlaceholder` (a new conversation; your `placeholder` when you give only that one), `recentArtifacts`, `viewArtifacts`, `placeholder`, `send`, `stop`, `stopped`, `copy`, `copied`, `noCopy`, `retry`, `answering`, `thinking`, `thought`, `call`, `calls`, `refused`, `visual` (the title of a frame), `card`, `open`, `version`, `model`, `status`, `note`, `offline`, `quota` (`{percent}`), `quotaOf` (`{label}`, `{percent}`), `quotaResets` (`{date}`) |
 | The errors | `noAnswer`, `interrupted`, `failed`, `cutShort`, `noModel`, `serverError`, `notSaved`, `loadFailed`, `missing` |
 | The addresses | `unavailable` (an unknown conversation), `artifactGone`, `artifactGoneText` (an unknown artifact of a conversation), `notFound`, `notFoundText` (an unknown artifact alone) |
 | The panel | `dashboard`, `view`, `preview`, `code`, `previous`, `next`, `empty`, `emptyText`, `codeText`, `of`, `back`, `backTitle`, `backPage`, `expand`, `expandTitle`, `shrink`, `shrinkTitle`, `close` |

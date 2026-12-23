@@ -32,7 +32,7 @@
 // One engine is not on the server: Cube. With it, this page answers the queries of the panel itself, as a Host with
 // DuckDB-WASM does: each query of the frame, checked by embedDashboard, goes to Cube with the token of the viewer
 // (createCubeEngine of bi-components/cube). The frame keeps no network access and never sees a token.
-import { artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, newId, savedConversation, skillCardHtml } from "__BI_COMPONENTS_CHAT__";
+import { artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, newId, quotaHtml, savedConversation, skillCardHtml } from "__BI_COMPONENTS_CHAT__";
 
 // The Cube engine of BI Components (src/connectors/cube.js), loaded when Cube is first chosen
 const CUBE_MODULE = "__BI_COMPONENTS_CUBE__";
@@ -501,6 +501,7 @@ function create(root, data, { api, request, client, settings, auth }) {
   function renderMenu() {
     const email = account.state.user ? account.state.me?.email || account.state.user.email || "" : "";
     slot("menu").innerHTML = `<div class="pg-menu-head" title="${escapeHtml(email)}">${email ? escapeHtml(email) : "Not signed in"}</div>
+      <div class="pg-menu-quota" data-slot="menu-quota" hidden></div>
       <div class="pg-menu-label" id="pg-viewing-as">Viewing as</div>
       <div role="group" aria-labelledby="pg-viewing-as">${data.profiles.map((item) => `<button class="pg-menu-item" role="menuitemradio" tabindex="-1" data-action="profile" data-id="${escapeHtml(item.id)}" aria-checked="${item.id === ui.profile}">
         <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.description)}</small></span>${icon("check", 16, 2.25)}</button>`).join("")}</div>
@@ -517,6 +518,13 @@ function create(root, data, { api, request, client, settings, auth }) {
         : `<button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="sign-in">${icon("user")}<span>Sign in</span></button>`}` : ""}`;
   }
 
+  // The questions of the day of a signed-in user, read each time the menu opens (Policy.chat_quota, quotaHtml of the kit)
+  async function showQuota() {
+    const quotas = account.state.user ? await client.quota().catch(() => []) : [];
+    slot("menu-quota").innerHTML = quotaHtml(quotas, { lang: "en" });
+    slot("menu-quota").hidden = !quotas.length;
+  }
+
   const menuItems = () => [...slot("menu").querySelectorAll('[role^="menuitem"]:not(:disabled)')];
   function setMenu(open, { focus = "checked", restore = false } = {}) {
     const menu = slot("menu");
@@ -524,6 +532,7 @@ function create(root, data, { api, request, client, settings, auth }) {
     menu.hidden = !open;
     slot("account").setAttribute("aria-expanded", String(open));
     if (open) {
+      showQuota();
       const items = menuItems();
       const first = focus === "last" ? items.at(-1) : focus === "first" ? items[0] : items.find((item) => item.getAttribute("aria-checked") === "true") || items[0];
       first?.focus();

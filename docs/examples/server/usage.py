@@ -113,7 +113,7 @@ class Usage:
         """The questions of the day, which the page of the kit shows (Policy.chat_quota): it starts again at midnight UTC."""
         limit = int(self.limits.get("questions_per_day") or 0)
         midnight = datetime.datetime.combine(datetime.datetime.now(datetime.timezone.utc).date() + datetime.timedelta(days=1), datetime.time(), datetime.timezone.utc)
-        return Quota(self.asked_today(uid), limit, midnight) if limit else None
+        return Quota(self.asked_today(uid), limit, midnight, label="Questions today") if limit else None
 
     def check_question(self, uid: str) -> None:
         """Raises QuotaError when `uid` asked their questions of the day, or when everyone's spend reached the cap."""

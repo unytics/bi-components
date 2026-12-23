@@ -97,6 +97,7 @@
 .pg-menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px -6px; }
 .pg-menu-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px; font-size: 13.5px; }
 .pg-menu-note { padding: 4px 8px 6px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.pg-menu-quota { padding: 6px 10px 10px; }
 /* An action's current value on its right (the engine), the theme as a toggle */
 .pg-menu-item small.pg-menu-value { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
 /* The theme of the dashboards, in the menu: its label, then Light and Dark side by side (two menuitemradio) */

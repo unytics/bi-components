@@ -93,7 +93,7 @@ from .mcp import HostTool, _refuse_gone, _server
 from .origin import QueryOrigin, query_origin_set
 from .policy import ArtifactAccess, Policy, SkillAccess
 from .store import ID, Conversation, FileSystemArtifactStore, _check_id
-from .usage import _quota_of, _recorder
+from .usage import _quotas_of, _recorder, check_chat_quota
 from .validate import LIBRARY_SCRIPT, static_dir
 
 __all__ = ["create_chat_app", "create_chat_server"]
@@ -342,9 +342,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         request.state.body = body   # what the page sent with the question (body() of createChat), for caller(request)
         who = await run_in_threadpool(caller_of, request)   # once: the tools of this question get this caller
         try:
-            quota = await run_in_threadpool(_quota_of, who)
-            if quota is not None:
-                quota.check()
+            await run_in_threadpool(check_chat_quota, who)
         except QuotaExceeded as error:
             return JSONResponse({"detail": str(error)}, status_code=429)
         on_usage = _recorder(who, chosen_model)
@@ -362,9 +360,9 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         return JSONResponse(turn.to_dict())
 
     async def quota_endpoint(request: Request) -> JSONResponse:
-        """GET: `{contract, quota: {percent, exceeded, resets_at}}` of the caller, `quota` null without one."""
-        quota = await run_in_threadpool(lambda: _quota_of(caller_of(request)))
-        return JSONResponse({"contract": CONTRACT, "quota": quota.to_dict() if quota is not None else None}, headers={"Cache-Control": "no-store"})
+        """GET: `{contract, quotas: [{label, percent, exceeded, resets_at}]}` of the caller, [] without one."""
+        quotas = await run_in_threadpool(lambda: _quotas_of(caller_of(request)))
+        return JSONResponse({"contract": CONTRACT, "quotas": [quota.to_dict() for quota in quotas]}, headers={"Cache-Control": "no-store"})
 
     async def queries_endpoint(request: Request) -> Response:
         body = await _json_body(request)

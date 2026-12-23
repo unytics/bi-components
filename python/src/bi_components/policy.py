@@ -118,10 +118,10 @@ class Policy:
         `run_due_schedules` runs every 5 minutes). The field of the window goes by it, and saving a schedule checks it. 1 by default."""
         return 1
 
-    def chat_quota(self, person: Caller) -> Quota | None:
-        """What `person` may ask the model: `Quota(used, limit, resets_at)`, in the unit you count (None, the default: no
-        quota). Called before each question, refused when nothing is left (never in the middle of an answer), and by the
-        page, which shows the percentage: make it fast. The log of the host (`Caller.usage`) says what was consumed."""
+    def chat_quota(self, person: Caller) -> Quota | Iterable[Quota] | None:
+        """What `person` may ask the model: `Quota(used, limit, resets_at)`, in the unit you count, or several, each with
+        its `label` (a day and a month); None, the default: no quota. Called before each question, refused when nothing is left (never in the middle of an answer), and by the
+        page, which shows the percentages: make it fast. The log of the host (`Caller.usage`) says what was consumed."""
         return None
 
     def directory(self, person: Caller, query: str) -> list[dict] | None:
