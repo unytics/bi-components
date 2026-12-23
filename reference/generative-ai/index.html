@@ -5113,7 +5113,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td><code>quota</code></td>
-<td>True (<code>GET &lt;api&gt;/settings</code> gives it): the share of their <a href="../python/conversation/#quota">quota</a> the person used, under the composer, read again after each question. False: show it yourself, with <code>chat.client.quota()</code>.</td>
+<td>True (<code>GET &lt;api&gt;/settings</code> gives it): the share of their <a href="../python/conversation/#quota">quota</a> the person used, under the composer, read again after each question. Of several, the most used. False: show them yourself, with <code>quotaHtml</code>.</td>
 </tr>
 <tr>
 <td><code>sidebar</code></td>
@@ -5378,7 +5378,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 </tr>
 <tr>
 <td><code>quota()</code></td>
-<td><code>GET &lt;api&gt;/quota</code>: <code>{ percent, exceeded, resets_at }</code> of the person, null without a <a href="../python/conversation/#quota">quota</a></td>
+<td><code>GET &lt;api&gt;/quota</code>: <code>[{ label, percent, exceeded, resets_at }]</code> of the person, <code>[]</code> without a <a href="../python/conversation/#quota">quota</a></td>
 </tr>
 <tr>
 <td><code>modelInput()</code></td>
@@ -5425,6 +5425,10 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 <td><code>skillCardHtml(skill, { details, foot, action })</code></td>
 <td>The card of a skill: its name and its description; <code>data-action="open-skill"</code>, <code>data-id</code>.</td>
 </tr>
+<tr>
+<td><code>quotaHtml(quotas, { texts, lang })</code></td>
+<td>The <a href="../python/conversation/#quota">quotas</a> of <code>await chat.client.quota()</code>: a round gauge (the most used), then a bar for each with the date it starts again; <code>''</code> without one. Call it again when your menu opens.</td>
+</tr>
 </tbody>
 </table>
 <p>Put them in <code>&lt;ul class="bic-cards"&gt;</code>. Their colours are the <code>--bic-card-*</code> variables of <code>chat.css</code>.</p>
@@ -5463,7 +5467,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 <tbody>
 <tr>
 <td>The thread and the composer</td>
-<td><code>title</code> (a new conversation), <code>greeting</code>, <code>newPlaceholder</code> (a new conversation; your <code>placeholder</code> when you give only that one), <code>recentArtifacts</code>, <code>viewArtifacts</code>, <code>placeholder</code>, <code>send</code>, <code>stop</code>, <code>stopped</code>, <code>copy</code>, <code>copied</code>, <code>noCopy</code>, <code>retry</code>, <code>answering</code>, <code>thinking</code>, <code>thought</code>, <code>call</code>, <code>calls</code>, <code>refused</code>, <code>visual</code> (the title of a frame), <code>card</code>, <code>open</code>, <code>version</code>, <code>model</code>, <code>status</code>, <code>note</code>, <code>offline</code>, <code>quota</code> (<code>{percent}</code>), <code>quotaResets</code> (<code>{date}</code>)</td>
+<td><code>title</code> (a new conversation), <code>greeting</code>, <code>newPlaceholder</code> (a new conversation; your <code>placeholder</code> when you give only that one), <code>recentArtifacts</code>, <code>viewArtifacts</code>, <code>placeholder</code>, <code>send</code>, <code>stop</code>, <code>stopped</code>, <code>copy</code>, <code>copied</code>, <code>noCopy</code>, <code>retry</code>, <code>answering</code>, <code>thinking</code>, <code>thought</code>, <code>call</code>, <code>calls</code>, <code>refused</code>, <code>visual</code> (the title of a frame), <code>card</code>, <code>open</code>, <code>version</code>, <code>model</code>, <code>status</code>, <code>note</code>, <code>offline</code>, <code>quota</code> (<code>{percent}</code>), <code>quotaOf</code> (<code>{label}</code>, <code>{percent}</code>), <code>quotaResets</code> (<code>{date}</code>)</td>
 </tr>
 <tr>
 <td>The errors</td>

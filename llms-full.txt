@@ -5311,7 +5311,7 @@ The outputs run no other script.
 
 ## 3. See them in the page
 
-A page with two outputs or more shows a tab bar: **Dashboard · Email · Teams · Slack · Chat · Excel · PNG**. Each tab renders its output from the answers of the page, the same way for every output: the preview first; under it, one line, « Approximate preview · November 2026 (default selection) »; one row of actions (the official tool; the files: `.eml`, `.xlsx`, `.png`); then a status line, « ✓ 6 checks · 3.0 KB of 28.0 KB ». What the channel refuses stays in view; its warnings (the experimental charts of Slack and Teams) and each check are in **Details**. The Excel tab draws the file as a spreadsheet: a grid per sheet, the sheet tabs at the bottom, the value of the cell you click. In a sandboxed dashboard (`embedDashboard`), the Host checks and saves them. The [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-complete) shows each output: [the examples](../examples/outputs/README.md).
+A page with an output shows a tab bar: **Dashboard · Email · Teams · Slack · Chat · Excel · PNG**. Each tab renders its output from the answers of the page, the same way for every output: the preview first; under it, one line, « Approximate preview · November 2026 (default selection) »; one row of actions (the official tool; the files: `.eml`, `.xlsx`, `.png`); then a status line, « ✓ 6 checks · 3.0 KB of 28.0 KB ». What the channel refuses stays in view; its warnings (the experimental charts of Slack and Teams) and each check are in **Details**. The Excel tab draws the file as a spreadsheet: a grid per sheet, the sheet tabs at the bottom, the value of the cell you click. In a sandboxed dashboard (`embedDashboard`), the Host checks and saves them. The [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-complete) shows each output: [the examples](../examples/outputs/README.md).
 
 The Teams, Slack and Chat tabs open on **Preview**: an approximate mock-up of the message of a bot, « BI reports », drawn by BI Components (no library of Microsoft, Slack or Google). **Code** shows its JSON, with **Copy**: what the official tool takes, or the whole **Message** a webhook takes. Paste it in the tool for the exact rendering.
 
@@ -8482,7 +8482,7 @@ In a static page, `<tables-list>` lists the tables of the page and `<table-colum
 
 ## Outputs
 
-The same page can also be sent: as an email, a Microsoft Teams card, a Slack message, a Google Chat card, an Excel file or PNG images. One tag per output, at the end of the page, after the content. They draw nothing in the dashboard; a page with two outputs or more gets a row of tabs at its top that previews each one. A render on a server (`bi-components render`, or the Python package) writes the files, and your scheduler sends them: see [One dashboard, every output](../guides/outputs.md).
+The same page can also be sent: as an email, a Microsoft Teams card, a Slack message, a Google Chat card, an Excel file or PNG images. One tag per output, at the end of the page, after the content. They draw nothing in the dashboard; a page with an output gets a row of tabs at its top that previews each one. A render on a server (`bi-components render`, or the Python package) writes the files, and your scheduler sends them: see [One dashboard, every output](../guides/outputs.md).
 
 ``` html
 <section id="kpis">
@@ -8856,9 +8856,9 @@ In Node, the script needs `quickjs-emscripten-core` and `@jitl/quickjs-wasmfile-
 
 ## In the browser
 
-- **0 or 1 output**: the page is the dashboard, unchanged; the output tags draw nothing.
-- **2 outputs or more**: a tab bar at the top, **Dashboard · Email · Teams · Slack · Google Chat · Excel · PNG**, only those declared. Each tab renders from the answers of the page, through the same code as `render`: first the preview (the email in a 600 px frame, an approximate mock-up of each card, the Excel file as a spreadsheet with its sheet tabs, the images); under it a line with the period of the default selection; one row of actions (the official tool, the files); a status line (the checks, the size against the limit), the errors in view, the warnings and each check in **Details**, open when something is refused. Its code, `bi-components-outputs.js`, loads only then.
-- `<meta name="bi-components-outputs" content="always">` shows the tab bar for one output too, `content="off"` never. `content="preview"`, for a page that previews its outputs (the playground): the tab bar for one output too, the messages (email, Teams, Slack, Chat) first in the order of the page, then Dashboard, then the files (Excel, PNG), and the first tab opens. Otherwise Dashboard comes first and opens.
+- **No output**: the page is the dashboard.
+- **1 output or more**: a tab bar at the top, **Dashboard · Email · Teams · Slack · Google Chat · Excel · PNG**, only those declared. Each tab renders from the answers of the page, through the same code as `render`: first the preview (the email in a 600 px frame, an approximate mock-up of each card, the Excel file as a spreadsheet with its sheet tabs, the images); under it a line with the period of the default selection; one row of actions (the official tool, the files); a status line (the checks, the size against the limit), the errors in view, the warnings and each check in **Details**, open when something is refused. Its code, `bi-components-outputs.js`, loads only then.
+- `<meta name="bi-components-outputs" content="off">` never shows the tab bar. `content="preview"`, for a page that previews its outputs (the playground): the messages (email, Teams, Slack, Chat) first in the order of the page, then Dashboard, then the files (Excel, PNG), and the first tab opens. Otherwise Dashboard comes first and opens.
 - A Teams, Slack or Google Chat tab: **Preview | Code** at its top, Preview first. **Code** shows the JSON, pretty-printed, with **Copy** in its corner, in two forms: **Card** (the Adaptive Card alone, for the Designer; the `blocks` for the Block Kit Builder; the `card` of `cardsV2` for the Card Builder) and **Message** (what a webhook or an API takes: `teams.message.json`, `slack.json`, `google_chat.json`). These tabs offer no download: copy from Code, and paste in the official tool for the exact rendering. In a sandboxed frame the Host copies for the click (`clipboard`, on by default), else the JSON is selected for Ctrl+C.
 - The files keep their buttons: the `.eml`, the `.xlsx`, the `.png`. In a sandboxed frame, the `outputs` option of [`embedDashboard`](embed-dashboard.md) writes that line, and the Host [checks and saves](security-controls.md#downloads) the files with `downloads`.
 - No tab sends: the library renders, your server sends ([Sending](security-controls.md#sending)). **Send** and **Schedules** of the [chat kit](python/artifacts.md#destinations) render on its server with `Artifact.render` and post each output.
@@ -9532,7 +9532,7 @@ const dashboard = embedDashboard(container, options);
 | `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](security-controls.md#downloads) (CSV, Excel and PNG; with [outputs](outputs.md), the files of the Email, Excel and PNG tabs: `.eml`, `.xlsx`, `.png`, never the cards, which are copied from their Code view; a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
 | `onSidebarKey()` | Called when the viewer presses Ctrl+B (⌘B on a Mac) in the dashboard, whose keys your page does not see: for a page that shows and hides its sidebar with it. Without it, the frame sends nothing. No other key is ever sent. |
 | `clipboard` | `true` by default: **Copy** in the Code view of a card of the [outputs](outputs.md) asks the Host to copy the JSON, as the frame may not write the clipboard. The Host copies only a JSON object or list of 1 MB at most, only right after a click of the viewer, and tells the frame, which shows the JSON to copy by hand otherwise. `false`: the request is ignored. See [its checks](security-controls.md#copy-the-code-of-a-card). |
-| `outputs` | `true` (the default): a page with two outputs or more shows a tab bar, the dashboard then each [output](outputs.md) as it will be sent. `'always'`: the tab bar for one output too. `'preview'`: the tab bar for one output too, the messages first and open (a playground). `false`: the dashboard only. |
+| `outputs` | `true` (the default): a page with an output shows a tab bar, the dashboard then each [output](outputs.md) as it will be sent. `'preview'`: the messages first and open (a playground). `false`: the dashboard only. |
 | `print` | `false` by default. `true`: `print()` of the handle can ask the frame for a copy of the dashboard and print it. See [Print a dashboard](#print) and [its checks](security-controls.md#print). |
 | `autoHeight` | `false` by default: the iframe takes the height of `container`. `true`: the iframe takes the height of the dashboard, which its frame reports with a `SIZE` message, at most 5,000 px; a number of pixels is the highest height instead. For a page that grows with its content, a Streamlit app, an [MCP App](../guides/claude-chatgpt.md). See the [security model](security-controls.md#the-height-of-the-frame). |
 | `onReady()` | The first render of the dashboard is done. |
@@ -10716,7 +10716,7 @@ All optional.
 | `texts` | The words of the interface: the thread, the composer, the panel, the sidebar, the errors and the buttons ([below](#createchat-texts)). |
 | `status`, `note`, `connected` | The line of the composer and the line under it (HTML); the dot of the status in green. |
 | `models` | The names of the models of the server, the first by default: with two or more, a selector in place of the status, whose choice stays with its conversation (`conversation.model`) and goes with each question (`model`); with one, its name as the status, connected; with none, `texts.offline`. `GET <api>/settings` gives them. |
-| `quota` | True (`GET <api>/settings` gives it): the share of their [quota](python/conversation.md#quota) the person used, under the composer, read again after each question. False: show it yourself, with `chat.client.quota()`. |
+| `quota` | True (`GET <api>/settings` gives it): the share of their [quota](python/conversation.md#quota) the person used, under the composer, read again after each question. Of several, the most used. False: show them yourself, with `quotaHtml`. |
 | `sidebar` | `true` for a sidebar before the thread: **New chat**, the person's conversations (open, rename, delete), their artifacts (each opened alone, on the whole width, with **Show conversation** when the server says which holds it) and their skills (each read in a view of its own). `{ api }`: the address of these routes (the `api` of the chat by default); when the server keeps no conversation (404), they are kept in the browser (`storageKey`). `sidebar.storageKey` is gone: `createChat` refuses it, with `storageKey` in its place. Its button and Ctrl+B (Cmd+B on a Mac) hide and show it, the same in every view; over the view, and closed at first, on a narrow screen. `false` (the default): no sidebar, the shell is yours. `newChatButton` is gone: `createChat` refuses it. |
 | `onSidebar(open)` | With a sidebar of your own (`sidebar: false`): the kit keeps whether it is open (in `localStorage`), listens to Ctrl+B (⌘B on a Mac), in the dashboards too, and puts **Show sidebar** first in the header of each of its views; called at each change. Read `chat.sidebarOpen` at the start; put `chat.sidebarButtonHtml('hide')` at the top of your sidebar and `chat.sidebarButtonHtml()` in the header of your pages. |
 | `save` | Whether each conversation is saved when a question is asked, then after its answer (`PUT <api>/conversations/{id}`; in the browser when the server keeps none): with the sidebar by default. |
@@ -10793,7 +10793,7 @@ The routes of [`create_chat_app`](python/conversation.md#routes), for the shell 
 | `schedules.list(artifact)`, `.save(artifact, schedule, { body })`, `.update(id, { on } or { version }, { body })`, `.delete(id)` | `<api>/artifacts/{id}/schedules`, `<api>/schedules/{id}`: [schedules](python/artifacts.md#schedules) |
 | `destinations.list()`, `.add({ name, kind, url })`, `.update(id, { name, url })`, `.delete(id)`, `.test(id)` | `<api>/destinations`, `<api>/destinations/{id}`, `<api>/destinations/{id}/test` |
 | `skills.list()`, `skills.open(id)`, `skills.delete(id)` | `GET <api>/skills`, `GET`, `DELETE <api>/skills/{id}` (403: read-only) |
-| `quota()` | `GET <api>/quota`: `{ percent, exceeded, resets_at }` of the person, null without a [quota](python/conversation.md#quota) |
+| `quota()` | `GET <api>/quota`: `[{ label, percent, exceeded, resets_at }]` of the person, `[]` without a [quota](python/conversation.md#quota) |
 | `modelInput()` | `GET <api>/model-input`: `{ contract, system, tools }`, what the model receives with each question of this caller; refused when of another `contract` |
 | `settings()` | `GET <api>/settings`: `{ title, models, note, history, visual?, dashboard? }`, to spread in the settings of `createChat`; refused when of another `contract`, or of none |
 | `ask(question, { onEvent, signal, body })` | `POST <api>/ask` with `contract`, read by `readAnswer` |
@@ -10811,6 +10811,7 @@ The same cards as the pages of the [playground](../examples/code/server.md), for
 | `thumbnailHtml(outline)` | Its thumbnail: a glyph per component (`.bic-thumb`); a bar and a line without one. |
 | `artifactCardHtml(artifact, { tags, details, foot, action, texts })` | A card, `<li class="bic-card">`: the thumbnail (of `artifact.outline`, which `GET <api>/artifacts` gives, or read from `artifact.html` for one not saved), the title, `tags` and `details` (text), `foot` (HTML of yours under it). Its button has `data-action="open-artifact"`, `data-id` and `data-version`. |
 | `skillCardHtml(skill, { details, foot, action })` | The card of a skill: its name and its description; `data-action="open-skill"`, `data-id`. |
+| `quotaHtml(quotas, { texts, lang })` | The [quotas](python/conversation.md#quota) of `await chat.client.quota()`: a round gauge (the most used), then a bar for each with the date it starts again; `''` without one. Call it again when your menu opens. |
 
 Put them in `<ul class="bic-cards">`. Their colours are the `--bic-card-*` variables of `chat.css`.
 
@@ -10828,7 +10829,7 @@ The other pages of a shell read the same texts and conversations as the thread:
 
 | Where | Keys |
 |---|---|
-| The thread and the composer | `title` (a new conversation), `greeting`, `newPlaceholder` (a new conversation; your `placeholder` when you give only that one), `recentArtifacts`, `viewArtifacts`, `placeholder`, `send`, `stop`, `stopped`, `copy`, `copied`, `noCopy`, `retry`, `answering`, `thinking`, `thought`, `call`, `calls`, `refused`, `visual` (the title of a frame), `card`, `open`, `version`, `model`, `status`, `note`, `offline`, `quota` (`{percent}`), `quotaResets` (`{date}`) |
+| The thread and the composer | `title` (a new conversation), `greeting`, `newPlaceholder` (a new conversation; your `placeholder` when you give only that one), `recentArtifacts`, `viewArtifacts`, `placeholder`, `send`, `stop`, `stopped`, `copy`, `copied`, `noCopy`, `retry`, `answering`, `thinking`, `thought`, `call`, `calls`, `refused`, `visual` (the title of a frame), `card`, `open`, `version`, `model`, `status`, `note`, `offline`, `quota` (`{percent}`), `quotaOf` (`{label}`, `{percent}`), `quotaResets` (`{date}`) |
 | The errors | `noAnswer`, `interrupted`, `failed`, `cutShort`, `noModel`, `serverError`, `notSaved`, `loadFailed`, `missing` |
 | The addresses | `unavailable` (an unknown conversation), `artifactGone`, `artifactGoneText` (an unknown artifact of a conversation), `notFound`, `notFoundText` (an unknown artifact alone) |
 | The panel | `dashboard`, `view`, `preview`, `code`, `previous`, `next`, `empty`, `emptyText`, `codeText`, `of`, `back`, `backTitle`, `backPage`, `expand`, `expandTitle`, `shrink`, `shrinkTitle`, `close` |
@@ -11858,7 +11859,7 @@ Every path that reads data takes `rights`, a required keyword: `engine.answer`, 
 | `Caller` | [Caller and HostTool](conversation.md#caller) |
 | `DestinationStore`, `PersonalDestination`, `DestinationAccess`, `send_artifact`, `SendLog`, `SendRecord`, `FernetVault` | [Destinations and sends](artifacts.md#destinations) |
 | `ScheduleStore`, `Schedule`, `ScheduleAccess`, `run_schedule`, `run_due_schedules` | [Schedules](artifacts.md#schedules) |
-| `Quota`, `UsageLog`, `ModelUsage`, `FileSystemUsageLog`, `MemoryUsageLog` | [Quota of questions](conversation.md#quota) |
+| `Quota`, `check_chat_quota`, `UsageLog`, `ModelUsage`, `FileSystemUsageLog`, `MemoryUsageLog` | [Quota of questions](conversation.md#quota) |
 | `Policy`, `Level`, `Share`, `Sharing`, `ArtifactAccess`, `SkillAccess` | [Policy](artifacts.md#policy) |
 | `QueryOrigin`, `query_origin`, `query_origin_set` | [Where a query comes from](engines.md#query-origin) |
 | `QueryError`, `BIComponentsError` (and in `bi_components.errors`: `Forbidden`, `NotFound`, `Invalid`...) | [Errors](errors.md) |
@@ -12560,7 +12561,7 @@ class Policy:                              # Caller(policy=MyPolicy()); every me
     def validate_recipients(self, person, emails) -> None               # raise Invalid; the addresses typed by a person
     def check_quota(self, person, action, count) -> None                # "send", "test", "schedule" (a new one), "scheduled_send"
     def schedule_time_step(self, person) -> int                         # minutes, a divisor of 60: that of your scheduler; 1 by default
-    def chat_quota(self, person) -> Quota | None                        # before each question: conversation.md#quota
+    def chat_quota(self, person) -> Quota | Iterable[Quota] | None      # before each question: conversation.md#quota
     def directory(self, person, query) -> list[dict]                    # [{"id", "label", "kind": "user" | "group"}]
 
 class ArtifactAccess:                      # ArtifactAccess(caller): the artifacts as this person sees them
@@ -13403,7 +13404,7 @@ Each route is a contract: a page of yours, or a route of yours in place of one o
 | `GET api/artifacts/{id}/schedules` | | `{schedules: [{id, version, author, every, weekdays, day, time, timezone, deliveries, on, next, last, waiting}]}`: `version`, the one sent; `next`, in UTC; `waiting`, a version of someone else, or null. 403 without the action `schedule` |
 | `POST api/artifacts/{id}/schedules` | `{version, every, weekdays, day, time, timezone, deliveries}`, with `id` to change one, and the `body` of the page | The schedule: the caller confirms `version` and becomes its author. 400 with what is refused, 429 with the message of `Policy.check_quota` |
 | `PATCH`, `DELETE api/schedules/{id}` | `{on}` to suspend it or enable it again, or `{version}` to send that one from now on | The schedule, or `{deleted: true}` |
-| `GET api/quota` | | `{contract, quota: {percent, exceeded, resets_at}}` of the caller; `quota` null without one |
+| `GET api/quota` | | `{contract, quotas: [{label, percent, exceeded, resets_at}]}` of the caller, `[]` without one |
 | `GET api/destinations` | | `{destinations: [{id, name, kind, label, address, owner, level, actions, outputs, personal, off}], may_add, kinds: [{id, label}]}`, empty when the host keeps none; `kinds`: those of `Policy.destination_kinds`; `address` masked |
 | `POST api/destinations`, `PATCH`, `DELETE api/destinations/{id}` | `{name, kind, url}`; `{name}`, `{url}` or both | The destination, as above, or `{deleted: true}`. 400 with the message of `Policy.validate_destination` |
 | `POST api/destinations/{id}/test` | | `{ok, message}`: a sample sent to it |
@@ -13423,7 +13424,7 @@ A caller without the store: 404, which says so (the page then hides the artifact
 
 ### Quota of questions { #quota }
 
-`Policy.chat_quota(person)` says what a person used and their limit, in the unit you count. The page shows the percentage under the composer, and a question asked once nothing is left is refused (429), with your `message` in the conversation. It is checked before a question, never during an answer: the last one may go over.
+`Policy.chat_quota(person)` says what a person used and their limit, in the unit you count: a `Quota`, or several, each with its `label`. A question asked once nothing is left of one of them is refused (429), with its `message` in the conversation (of several, that of the last to start again). It is checked before a question, never during an answer: the last one may go over.
 
 ``` python
 from datetime import datetime, timedelta, timezone
@@ -13435,15 +13436,18 @@ usage = FileSystemUsageLog("data/usage")          # a file per month; or a Usage
 class CompanyPolicy(Policy):
     def chat_quota(self, person):
         today = datetime.now(timezone.utc).date()
-        used = sum(one.usage.get("cost_eur", 0) for one in usage.list(f"{today:%Y-%m}") if one.person == person.user)
-        return Quota(used, limit=20, resets_at=(today.replace(day=1) + timedelta(days=32)).replace(day=1), message="Your 20 € of the month are used")
+        mine = [one for one in usage.list(f"{today:%Y-%m}") if one.person == person.user]
+        spent = lambda since: sum(one.usage.get("cost_eur", 0) for one in mine if one.at >= since)
+        next_month = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
+        return [Quota(spent(f"{today}"), limit=2, resets_at=today + timedelta(days=1), label="Today"),
+                Quota(spent(""), limit=20, resets_at=next_month, label="This month", message="Your 20 € of the month are used")]
 
 Caller(rights=..., user=user.email, policy=CompanyPolicy(), usage=usage)
 ```
 
 The log gets a `ModelUsage` per call of the model: `at`, `person`, `model`, `question` (the calls of one question share it) and `usage`, the dict your model function gave, as it is: `{"text", "tool_calls", "usage": {"input_tokens": 1200, "cost_eur": 0.01}}`, or `{"usage": {...}}` chunks of `ask.stream` (the last value of each key; the input tokens first, so that a stopped answer counts them). Without it, the call is logged with `{}` and nothing counts. A log that fails is said in the logs of the server, and the answer goes on.
 
-The page shows « 42% of your quota used » (`texts.quota`, `texts.quotaResets`), never the amounts. `quota: false` in `createChat` hides it: show it where you want with `chat.client.quota()`. An `api/ask` of yours calls `quota.check()` (raises `QuotaExceeded`) and gives `on_usage=` to `agent.stream`.
+Under the composer, the page shows the most used one, « Today: 42% used » (`texts.quotaOf`; `texts.quota` without a label), never the amounts. `quota: false` in `createChat` hides it; `quotaHtml(await chat.client.quota())` draws them all, a round gauge and a bar each, where you want: the account menu. An `api/ask` of yours calls `check_chat_quota(person)` (raises `QuotaExceeded`) and gives `on_usage=` to `agent.stream`.
 
 **A shell of your own.** `page=` is your page, its HTML or `page(request)` (which returns the HTML or a Starlette `Response`), served wherever the kit serves its own, your pages (`onRoute`) included. Every other route stays; to replace `api/ask`, declare yours before mounting the app, keeping its contract. The page reads `api/settings` with [`createClient`](../generative-ai.md#createclient) and gives them to `createChat` (`history` with them). Write the addresses of your page from the path of the app, never relative to the page: `chat/{id}` would read `static/` under `chat/`. The library is at `static/<version>/` (`f"{base}static/{bi_components.__version__}/bi-components-chat.js"`); an address without the version is refused. A page opened before an update still loads its files, those of the new version, not kept.
 

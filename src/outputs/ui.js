@@ -1,5 +1,5 @@
 // The tabs of the outputs in the page (dist/bi-components-outputs.js), loaded by src/components/outputs.js when a
-// page declares two outputs or more: Dashboard · Email · Teams · Slack · Google Chat · Excel · PNG.
+// page declares an output: Dashboard · Email · Teams · Slack · Google Chat · Excel · PNG.
 //
 // Each output tab renders what a render on a server would write, from the same translators (render.js), with the
 // default selection of the page (its filters at their defaults, as sent) and the answers of the page's engine. It

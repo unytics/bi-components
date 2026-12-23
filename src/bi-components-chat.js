@@ -231,6 +231,7 @@ export const TEXTS = Object.freeze({
   note: '',
   offline: 'No model connected',
   quota: '{percent}% of your quota used',
+  quotaOf: '{label}: {percent}% used',
   quotaResets: 'It starts again on {date}',
   dashboard: 'Dashboard',
   visual: 'Visual',
@@ -490,7 +491,7 @@ export function defaultRequest(url, { json, headers, ...init } = {}) {
 //   artifacts.sendable(id, version): what may be sent and where; artifacts.send(id, { version, deliveries, test, body })
 //   destinations: list(), add({ name, kind, url }), update(id, { name, url }), delete(id), test(id)
 //   settings(): what the page of the kit gives createChat (title, models, note, visual, dashboard), contract checked
-//   quota(): the quota of the person, { percent, exceeded, resets_at } (null: none), contract checked
+//   quota(): the quotas of the person, [{ label, percent, exceeded, resets_at }] ([]: none), contract checked
 //   modelInput(): what the model receives with each question of this caller, { system, tools }, contract checked
 //   ask(question, { onEvent, signal, body }): POST ask, with `contract`, read by readAnswer
 //   queries(queries, { artifact, body, signal }): POST queries, the answers of the engine (a panel that asks its own way)
@@ -569,7 +570,10 @@ export function createClient({ api = 'api', request = defaultRequest, texts = {}
     },
     modelInput: () => contracted('/model-input', 'what the model receives with'),
     settings: () => contracted('/settings', 'settings of'),
-    quota: () => contracted('/quota', 'a quota of').then(({ quota }) => quota),
+    quota: () => contracted('/quota', 'the quotas with').then(({ quotas }) => {
+      if (!Array.isArray(quotas)) { throw new Error('The server gave no list of quotas: { contract, quotas: [{ label, percent, exceeded, resets_at }] }. Run the server and the page on the same version of BI Components.'); }
+      return quotas;
+    }),
     async ask(question, { onEvent, signal, body = {} } = {}) {
       const response = await call('/ask', { method: 'POST', signal, headers: { accept: 'text/event-stream' }, json: { ...body, ...question, contract: CONTRACT } });
       if (!response.ok) {
@@ -685,13 +689,39 @@ export function skillCardHtml(skill, { action = 'open-skill', details = [], foot
   </button>${foot ? `<div class="bic-card-foot">${foot}</div>` : ''}</li>`;
 }
 
-// The dashboards of a conversation: each artifact (id), with its versions in the order they were saved
+// When a quota starts again, in the words of the page; '' for never
+const quotaResets = ({ resets_at: at }, words, lang) => {
+  if (!at) { return ''; }
+  const style = at.length === 10 ? { dateStyle: 'long', timeZone: 'UTC' } : { dateStyle: 'long', timeStyle: 'short' };   // a day, or a time
+  return fill(words.quotaResets, { date: new Intl.DateTimeFormat(lang, style).format(new Date(at)) });
+};
+const quotaText = (quota, words) => fill(quota.label ? words.quotaOf : words.quota, quota);
+const mostUsed = (quotas) => quotas.reduce((most, one) => (one.percent > most.percent ? one : most));
+
+// The quotas of the person (client.quota()), where you want them, the account menu for instance: <div class="bic-quota">,
+// a round gauge (the most used), then a bar per quota with the date it starts again. '' without a quota. `lang`: that of
+// the dates (the language of the browser by default)
+export function quotaHtml(quotas, { texts = {}, lang } = {}) {
+  if (!quotas?.length) { return ''; }
+  const words = { ...TEXTS, ...texts };
+  const share = ({ percent }) => Math.min(Math.max(Number(percent) || 0, 0), 100);
+  const most = mostUsed(quotas);
+  const over = (quota) => (quota.exceeded ? ' data-exceeded' : '');
+  return `<div class="bic-quota"><span class="bic-quota-gauge" role="img" aria-label="${escapeHtml(quotaText(most, words))}"${over(most)}><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/>${
+    share(most) ? `<circle class="bic-quota-used" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="${share(most)} 100"/>` : ''}</svg><b aria-hidden="true">${share(most)}%</b></span><ul>${quotas.map((quota) =>
+    `<li${over(quota)}><span>${escapeHtml(quotaText(quota, words))}</span><span class="bic-quota-bar" aria-hidden="true"><i style="width: ${share(quota)}%"></i></span>${smallsHtml([quotaResets(quota, words, lang)])}</li>`).join('')}</ul></div>`;
+}
+
+// The dashboards of a conversation: each artifact (id), with its versions in the order they were saved; the artifact
+// saved last comes last, a new version of an earlier one included
 export function artifactsOf(conversation) {
   const found = new Map();
   for (const message of conversation?.messages || []) {
     for (const part of message.parts || []) {
       if (part.type === 'artifact') {
-        found.set(part.id, [...(found.get(part.id) || []), part]);
+        const versions = [...(found.get(part.id) || []), part];
+        found.delete(part.id);
+        found.set(part.id, versions);
       }
     }
   }
@@ -730,8 +760,8 @@ const thinkingHtml = (text, label) =>
 //   - models: the names of the models of the server, the first by default: with several, a selector in place of the
 //     status, whose choice stays with the conversation (`conversation.model`) and goes with each question (`model`);
 //     with one, its name as the status; with none, texts.offline;
-//   - quota: true (GET <api>/settings gives it) for the quota of the person under the composer, read from <api>/quota at
-//     the start and after each question (nothing without one); false: show it yourself, chat.client.quota();
+//   - quota: true (GET <api>/settings gives it) for the quota of the person under the composer (the most used of several), read from <api>/quota at
+//     the start and after each question (nothing without one); false: show it yourself, quotaHtml(await chat.client.quota());
 //   - sidebar: true for a sidebar before the thread: New chat, the conversations of the person (open, rename,
 //     delete), their artifacts and their skills, from <api> (or { api }: another address). Collapsed on a narrow
 //     screen, and by the person (its button, Ctrl+B or Cmd+B), in every view alike. Without it, the shell is yours:
@@ -1022,8 +1052,8 @@ export function createChat(root, settings = {}) {
     <button type="button" class="bic-chat-wide-off" data-action="show-chat" title="${escapeHtml(texts.shrinkTitle)}">${icon('chat')}${escapeHtml(texts.shrink)}</button>
     <button type="button" class="bic-chat-icon bic-chat-close" data-action="close-panel" title="${escapeHtml(texts.close)}" aria-label="${escapeHtml(texts.close)}">${icon('close', 18)}</button>`);
 
-  // What the person may do with an artifact, and its versions, as the server says: id -> { versions, actions }, asked
-  // once for each version shown. Its frame has Versions, Share and Send accordingly
+  // What the person may do with an artifact, and its versions, as the server says: id -> { versions, actions, asked },
+  // asked once for each version shown (`asked`): a new version may bring an output, thus Send. Its frame has Versions, Share and Send accordingly
   const facts = new Map();
   panel.header.insertAdjacentHTML('afterend', '<div class="bic-chat-waiting" role="status" hidden></div>');
   // Under the header, on the latest version: someone else saved it, and schedules still send the one before
@@ -1067,10 +1097,13 @@ export function createChat(root, settings = {}) {
     markFrame();
     if (!client || !artifact || root.dataset.panel !== 'open') { return; }
     const about = facts.get(artifact.id);
-    if (about && (about.none || about.versions.some((one) => one.version === artifact.version))) { return; }
-    facts.set(artifact.id, { versions: about?.versions || [], actions: about?.actions || [], none: true });   // asked: not again
+    if (about?.asked.includes(artifact.version) || about?.versions.some((one) => one.version === artifact.version)) { return; }
+    const asked = [...(about?.asked || []), artifact.version];
+    const before = { versions: about?.versions || [], actions: about?.actions || [], waiting: about?.waiting, asked };
+    facts.set(artifact.id, before);
     const found = await client.artifacts.versions(artifact.id).catch(() => null);
-    if (found) { facts.set(artifact.id, { versions: found.versions, actions: found.actions, waiting: found.waiting }); }
+    if (facts.get(artifact.id) !== before) { return; }   // a later version was asked meanwhile: its answer is the one
+    if (found) { facts.set(artifact.id, { versions: found.versions, actions: found.actions, waiting: found.waiting, asked }); }
     markFrame();
   }
   const latestOf = (id) => facts.get(id)?.versions.at(-1)?.version ?? 0;
@@ -1082,7 +1115,7 @@ export function createChat(root, settings = {}) {
       catch (error) { toast(error.message || texts.failed); }
     },
     onChange(kind, id, actions) {
-      if (kind === 'artifacts') { facts.set(id, { ...facts.get(id), actions }); markFrame(); }
+      if (kind === 'artifacts') { facts.set(id, { versions: [], asked: [], ...facts.get(id), actions }); markFrame(); }
       else if (kind === 'skills' && skillPage?.id === id) { skillPage.skill.actions = actions; renderSkillActions(); }
     },
     onSchedules: relearn,
@@ -1816,15 +1849,15 @@ export function createChat(root, settings = {}) {
   async function showQuota() {
     if (!limited) { return; }
     try {
-      const quota = await asking.quota();
-      limited = Boolean(quota);
+      const quotas = await asking.quota();
+      limited = quotas.length > 0;
       const place = $('.bic-chat-quota');
-      place.hidden = !quota;
-      if (!quota) { return; }
-      place.toggleAttribute('data-exceeded', quota.exceeded);
-      place.textContent = fill(texts.quota, { percent: quota.percent });
-      const day = quota.resets_at && new Intl.DateTimeFormat(lang, { dateStyle: 'long', ...(quota.resets_at.length === 10 ? { timeZone: 'UTC' } : {}) }).format(new Date(quota.resets_at));
-      place.title = day ? fill(texts.quotaResets, { date: day }) : '';
+      place.hidden = !limited;
+      if (!limited) { return; }
+      const most = mostUsed(quotas);
+      place.toggleAttribute('data-exceeded', most.exceeded);
+      place.textContent = quotaText(most, texts);
+      place.title = quotas.map((one) => [quotas.length > 1 ? quotaText(one, texts) : '', quotaResets(one, texts, lang)].filter(Boolean).join(' · ')).join('\n');
     }
     catch { /* the question is what matters: the server refuses it itself */ }
   }
@@ -2013,7 +2046,7 @@ export function createChat(root, settings = {}) {
   async function readSaved(id, version) {
     const saved = await client.artifacts.open(id, version ?? undefined);
     const alone = { type: 'artifact', id: saved.id, version: saved.version, title: saved.title, html: saved.html };
-    facts.set(saved.id, { versions: saved.versions || [], actions: saved.actions || [], waiting: saved.waiting || [], none: true });
+    facts.set(saved.id, { versions: saved.versions || [], actions: saved.actions || [], waiting: saved.waiting || [], asked: [saved.version] });
     return { id: saved.id, artifact: alone, versions: [alone], latest: saved.versions?.at(-1)?.version ?? saved.version, conversation: saved.conversation || null };
   }
 
