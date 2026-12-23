@@ -341,6 +341,13 @@ class ScheduleAccess:
             kept[(target.output, target.destination)] = one
         return tuple(kept.values())
 
+    def time_step(self) -> int:
+        """The step of the time, in minutes (`Policy.schedule_time_step`)."""
+        step = self.person.policy.schedule_time_step(self.person)
+        if type(step) is not int or not 1 <= step <= 60 or 60 % step:
+            raise ValueError(f"Policy.schedule_time_step gives minutes, a divisor of 60 (1, 5, 10, 15, 30...), not {step!r}"[:200])
+        return step
+
     def save(self, artifact_id: str, *, deliveries: Any, every: str = "day", weekdays: Any = (), day: int | None = None, time: str = "08:00",
              timezone: str = "UTC", version: int | None = None, schedule_id: str | None = None) -> Schedule:
         """A new schedule of an artifact, or `schedule_id` changed. The person confirms `version` (the latest by
@@ -351,6 +358,9 @@ class ScheduleAccess:
             raise NotFound("No such schedule")
         saved = self.artifacts.get(artifact_id, version)
         when = _checked_when(every, weekdays, day, time, timezone)
+        step = self.time_step()
+        if int(when["time"][3:]) % step:
+            raise Invalid(f"The time goes by {step} minutes: {when['time'][:3]}{int(when['time'][3:]) // step * step:02d}, for instance")
         kept = self._deliveries(saved, deliveries)
         if current is None:
             self.person.policy.check_quota(self.person, "schedule", 1)

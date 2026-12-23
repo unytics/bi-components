@@ -95,6 +95,11 @@ class Policy:
         """Whether `person` may add a destination, theirs. By default, whoever is signed in."""
         return person.user is not None
 
+    def destination_kinds(self, person: Caller) -> Iterable[str]:
+        """The channels `person` may add a destination of: the choices of the window, checked again when one is added or
+        its address changed. By default, every channel: teams, slack, google_chat."""
+        return ("teams", "slack", "google_chat")
+
     def validate_destination(self, person: Caller, kind: str, url: str) -> None:
         """Refuses the address of a webhook (`kind`: teams, slack, google_chat; `url`, checked already to be one of that
         channel): raise `Invalid` with a message, shown under the field ("This webhook is not of our company")."""
@@ -106,6 +111,11 @@ class Policy:
     def check_quota(self, person: Caller, action: str, count: int) -> None:
         """Refuses `count` more sends (`action` "send"), tests ("test"), new schedules ("schedule") or sends of a schedule
         ("scheduled_send"), before anything is rendered: raise `QuotaExceeded` with a message, shown to the person. The log of the host (`Caller.sends`) says what was sent."""
+
+    def schedule_time_step(self, person: Caller) -> int:
+        """The step of the time of a schedule, in minutes, a divisor of 60: that of your scheduler (5 when
+        `run_due_schedules` runs every 5 minutes). The field of the window goes by it, and saving a schedule checks it. 1 by default."""
+        return 1
 
     def directory(self, person: Caller, query: str) -> list[dict] | None:
         """The people and groups whose name matches `query`: `[{"id", "label", "kind"}]`, `kind` "user" or "group"

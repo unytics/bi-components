@@ -39,6 +39,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Any
 
+import bi_components
 from bi_components import Caller, Conversation, ConversationStore
 
 from bi_components.errors import NotFound
@@ -61,7 +62,7 @@ PRIVACY_URL_FR = "https://unytics.io/fr/confidentialite/#playground"
 # Where the library of the package (bi_components.static_dir()) is served under the page, by the app of the chat kit
 # (create_chat_app), and the modules of src/ (Cube), by server.py: the page and its interface name them relatively,
 # so the playground works at any path
-LIBRARY_FOLDER = "static"
+LIBRARY_FOLDER = f"static/{bi_components.__version__}"
 SOURCE_FOLDER = "src"
 # What every dashboard gets besides the components, their layout.css and Inter (embedDashboard gives them to each
 # frame): nothing more. A model writes the tags in reading order and no CSS, and the colours are the default theme

@@ -28,7 +28,7 @@ try:
 
     from bi_components import (Artifact, Caller, Conversation, FileSystemArtifactStore, FileSystemConversationStore, MemoryArtifactStore,
                                MemoryConversationStore, MemorySkillStore, Skill)
-    from bi_components import Policy
+    from bi_components import Policy, __version__ as VERSION
     from bi_components.errors import Forbidden, Invalid
     from bi_components.testing import recorded_model
     from bi_components.chat import _guess_measures as guess_measures, _load_engine as load_engine, _main as main, create_chat_app
@@ -148,9 +148,9 @@ class ChatAppTest(unittest.TestCase):
         page = body.decode()
         self.assertEqual(status, 200)
         # Every address of the page starts at the path of the app, never at the address of the page
-        self.assertIn('href="/static/chat.css"', page)
+        self.assertIn(f'href="/static/{VERSION}/chat.css"', page)
         self.assertIn('const base = "/";', page)
-        self.assertIn("await import(`${base}static/bi-components-chat.js`)", page)
+        self.assertIn(f"await import(`${{base}}static/{VERSION}/bi-components-chat.js`)", page)
         # Its settings are those of api/settings, read by the page as the page of a host reads them
         self.assertIn("await createClient({ api: `${base}api` }).settings()", page)
         self.assertIn("createChat(root, { api: `${base}api`, sidebar: true, ...settings })", page)  # New chat, the conversations, the artifacts and the skills of the caller
@@ -175,9 +175,18 @@ class ChatAppTest(unittest.TestCase):
         self.assertEqual((status, headers["cache-control"]), (200, "no-cache"))
         self.assertEqual(json.loads(body), {"contract": 2, "title": "BI Components chat", "models": [], "history": {"base": "/"},
                                             "note": "The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel."})
-        status, headers, _ = call(self.app(None), "GET", "/static/bi-components-chat.js")
+        status, headers, _ = call(self.app(None), "GET", f"/static/{VERSION}/bi-components-chat.js")
         self.assertEqual(status, 200)
         self.assertEqual(headers.get("access-control-allow-origin"), "*")
+        self.assertEqual(headers["cache-control"], "public, max-age=31536000, immutable")
+        # A page opened before an update: the file of this version, not kept. Without a version: refused, with the address
+        status, headers, _ = call(self.app(None), "GET", "/static/1.0.0/layout.css")
+        self.assertEqual((status, headers["cache-control"]), (200, "no-store"))
+        status, headers, body = call(self.app(None), "GET", "/static/chat.css")
+        self.assertEqual((status, "immutable" in headers.get("cache-control", "")), (404, False))
+        self.assertIn(f"static/{VERSION}/chat.css".encode(), body)
+        for path in (f"/static/{VERSION}/nothing.js", f"/static/{VERSION}/../../chat.py", f"/static/{VERSION}/"):
+            self.assertEqual(call(self.app(None), "GET", path)[0], 404, path)
 
     def test_ask_runs_the_loop_and_answers_parts(self):
         model = recorded_model([
@@ -366,7 +375,7 @@ class ChatAppTest(unittest.TestCase):
             self.assertEqual(call(host, "GET", address)[2], b"<p>The shell of the host</p>")
         self.assertEqual(json.loads(call(host, "GET", "/api/settings")[2])["contract"], 2)
         self.assertEqual(call(host, "POST", "/api/ask", {"contract": 2, "question": "Hi"})[0], 200)
-        self.assertEqual(call(host, "GET", "/static/bi-components-chat.js")[0], 200)
+        self.assertEqual(call(host, "GET", f"/static/{VERSION}/bi-components-chat.js")[0], 200)
         # A version of an artifact: ?version=, the latest without it
         first = self.store.save(Artifact(html=LIVE, title="Countries"))
         self.store.save(Artifact(html=FROZEN, title="Countries", id=first.id))
@@ -398,12 +407,12 @@ class ChatAppTest(unittest.TestCase):
 
         host = Starlette(routes=[Mount("/tools/chat", app=self.app(None))])
         page = call(host, "GET", "/tools/chat/chat/c-1")[2].decode()
-        self.assertIn('href="/tools/chat/static/chat.css"', page)
+        self.assertIn(f'href="/tools/chat/static/{VERSION}/chat.css"', page)
         self.assertIn('const base = "/tools/chat/";', page)
         for address in ("/tools/chat/", "/tools/chat/new", "/tools/chat/artifact/a-1"):
             self.assertEqual(call(host, "GET", address)[2].decode(), page)
         self.assertEqual(json.loads(call(host, "GET", "/tools/chat/api/settings")[2])["history"], {"base": "/tools/chat/"})
-        self.assertEqual(call(host, "GET", "/tools/chat/static/bi-components-chat.js")[0], 200)
+        self.assertEqual(call(host, "GET", f"/tools/chat/static/{VERSION}/bi-components-chat.js")[0], 200)
 
     def test_an_artifact_says_the_conversation_that_holds_it(self):
         saved = self.store.save(Artifact(html=LIVE, title="Countries"))

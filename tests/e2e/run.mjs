@@ -4331,6 +4331,12 @@ await checkInEachBrowser('chat kit: history: an artifact scheduled, sent to a li
   await dialog.getByLabel('Time', { exact: true }).fill('03:00');
   await save.click();
   await dialog.getByText('You have 10 schedules already').waitFor();
+  // The step of the host, 5 minutes: another time is not sent
+  await dialog.getByLabel('Time', { exact: true }).fill('08:07');
+  const asked = await page.evaluate(() => window.planned.length);
+  await save.click();
+  assert.equal(await dialog.getByLabel('Time', { exact: true }).evaluate((field) => field.validity.stepMismatch), true);
+  assert.equal(await page.evaluate(() => window.planned.length), asked);
   await dialog.getByLabel('Time', { exact: true }).fill('08:30');
   await save.click();
   const row = dialog.locator('[data-part="schedules"] li');

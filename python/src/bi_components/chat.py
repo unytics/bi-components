@@ -12,7 +12,7 @@ Or in Python, an ASGI app (Starlette, which FastMCP brings):
 
 A page and the routes of the kit: the page (`createChat` of bi-components-chat.js, chat.css, with the settings of
 api/settings), served at /, new, chat/{id}, artifact/{id} and skill/{id}, the address the kit gives each new conversation, each
-conversation, each artifact and each skill (`/` opens a new one, under `new`), the library at the version of this package (`static_dir()`, under static/), and the routes below.
+conversation, each artifact and each skill (`/` opens a new one, under `new`), the library (`static_dir()`, under static/<version>/), and the routes below.
 Their contract, each in detail, `api/ask` first: docs/reference/python/conversation.md#routes.
 
 - GET api/settings -> {contract, title, models, note, history, visual?, dashboard?}: the settings of `createChat` the
@@ -73,6 +73,7 @@ try:
     from fastmcp import FastMCP
     from starlette.applications import Starlette
     from starlette.concurrency import run_in_threadpool
+    from starlette.exceptions import HTTPException
     from starlette.requests import Request
     from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
     from starlette.routing import Mount, Route
@@ -80,11 +81,12 @@ try:
 except ImportError as error:  # pragma: no cover - the extra is not installed
     raise ImportError('bi_components.chat needs Starlette and FastMCP: pip install "bi-components[chat]"') from error
 
+from . import __version__
 from ._components import read_components
 from .caller import Caller
 from .contract import CONTRACT, _is_contract, _show_contract
 from .agent import STREAM_HEADERS, Agent, Turn, model_input, sse
-from .destinations import LABELS, OUTPUTS_OF, WEBHOOKS, Destination, DestinationAccess, send_artifact
+from .destinations import LABELS, OUTPUTS_OF, Destination, DestinationAccess, send_artifact
 from .schedules import Schedule, ScheduleAccess, _sent_version, _waiting
 from .errors import Conflict, Forbidden, NotFound, QuotaExceeded
 from .mcp import HostTool, _refuse_gone, _server
@@ -137,14 +139,14 @@ def _page_html(title: str, base: str, lang: str = "en") -> str:
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{html.escape(title)}</title>
-  <link rel="stylesheet" href="{html.escape(base)}static/chat.css">
+  <link rel="stylesheet" href="{html.escape(base)}static/{__version__}/chat.css">
   <style>html, body {{ height: 100%; margin: 0; }} #chat {{ position: fixed; inset: 0; }}</style>
 </head>
 <body>
   <div id="chat"></div>
   <script type="module">
     const base = {script};
-    const {{ createChat, createClient }} = await import(`${{base}}static/bi-components-chat.js`);
+    const {{ createChat, createClient }} = await import(`${{base}}static/{__version__}/bi-components-chat.js`);
     const root = document.getElementById("chat");
     try {{
       const {{ title, ...settings }} = await createClient({{ api: `${{base}}api` }}).settings();
@@ -494,7 +496,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
             def read() -> dict:
                 access = DestinationAccess(who)
                 return {"destinations": [told(access, one) for one in access.list()], "may_add": access.may_add(),
-                        "kinds": [{"id": kind, "label": LABELS[kind]} for kind in WEBHOOKS]}
+                        "kinds": [{"id": kind, "label": LABELS[kind]} for kind in access.kinds()]}
 
             return JSONResponse(await run_in_threadpool(read))
         body = await _json_body(request)
@@ -567,7 +569,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
                 "waiting": {**waiting, "may_confirm": access.may_confirm(one)} if waiting is not None else None}
 
     async def artifact_schedules(request: Request) -> Response:
-        """GET: `{schedules}` of an artifact. POST `{version, every, weekdays, day, time, timezone, deliveries, id}`: a new
+        """GET: `{schedules, time_step}` of an artifact. POST `{version, every, weekdays, day, time, timezone, deliveries, id}`: a new
         one, or `id` changed: the caller becomes its author, and `version` is the one sent."""
         body = await _json_body(request) if request.method == "POST" else {}
         if isinstance(body, Response):
@@ -578,7 +580,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         def work(access: ScheduleAccess, _who: Caller) -> dict:
             artifact_id = _check_id(request.path_params["id"])
             if request.method == "GET":
-                return {"schedules": [planned(access, one) for one in access.list(artifact_id)]}
+                return {"schedules": [planned(access, one) for one in access.list(artifact_id)], "time_step": access.time_step()}
             fields = body if isinstance(body, dict) else {}
             given = {name: fields[name] for name in ("version", "every", "weekdays", "day", "time", "timezone", "deliveries") if name in fields}
             if type(given.get("version")) is not int:
@@ -686,11 +688,17 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         return JSONResponse(await model_input(server), headers={"Cache-Control": "no-cache"})
 
     class Library(StaticFiles):
-        """The library at the version of this package. The sandboxed frames have no origin: they read layout.css and
-        Inter with CORS."""
+        """The library, under its version: static/<version>/chat.css, and what its files load next to them. Kept for
+        good by the browser: another version has another address. A page opened before the server was updated still asks
+        its own version: it gets the file of this one, not kept. The sandboxed frames have no origin: they read
+        layout.css and Inter with CORS."""
 
         async def get_response(self, path: str, scope: Any):
-            response = await super().get_response(path, scope)
+            version, _, name = path.replace("\\", "/").partition("/")
+            if not re.match(r"\d+\.\d+\.\d+", version):
+                raise HTTPException(404, f"The library is under its version: static/{__version__}/{path} (bi_components.__version__)")
+            response = await super().get_response(name, scope)
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable" if version == __version__ else "no-store"
             response.headers["Access-Control-Allow-Origin"] = "*"
             return response
 

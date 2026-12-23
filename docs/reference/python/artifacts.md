@@ -153,9 +153,11 @@ class Policy:                              # Caller(policy=MyPolicy()); every me
     def validate_save(self, person, current, draft) -> None             # raise Forbidden
     destination_levels = (Level("use", "User", ("use",)),)
     def may_add_destination(self, person) -> bool                       # by default, whoever is signed in
+    def destination_kinds(self, person) -> Iterable[str]                # the channels one may add: teams, slack, google_chat by default
     def validate_destination(self, person, kind, url) -> None           # raise Invalid
     def validate_recipients(self, person, emails) -> None               # raise Invalid; the addresses typed by a person
     def check_quota(self, person, action, count) -> None                # "send", "test", "schedule" (a new one), "scheduled_send"
+    def schedule_time_step(self, person) -> int                         # minutes, a divisor of 60: that of your scheduler; 1 by default
     def directory(self, person, query) -> list[dict]                    # [{"id", "label", "kind": "user" | "group"}]
 
 class ArtifactAccess:                      # ArtifactAccess(caller): the artifacts as this person sees them

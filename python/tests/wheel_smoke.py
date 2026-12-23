@@ -54,6 +54,11 @@ def main(repository: Path, kind: str) -> None:
     book = zipfile.ZipFile(io.BytesIO(result.file("weekly-sales.xlsx").data))
     assert "xl/workbook.xml" in book.namelist()
     assert result.file("countries.png").data[16:20] == (1200).to_bytes(4, "big")
+    # A dashboard script: its thread has no file, whose address each system must take (Windows: a drive)
+    page = '<h1 id="head">Sales</h1><output-email></output-email><script type="dashboard">document.getElementById("head").textContent = `Sales ${1 + 1}`;</script>'
+    scripted = Artifact(html=page).plan(today="2026-12-01")
+    assert scripted.complete and not scripted.queries, scripted
+    assert b"Sales 2" in scripted.render({"contract": answers["contract"], "answers": {}}, now="2026-12-01T07:00:00Z").file("email.html").data
     print("ok")
 
 

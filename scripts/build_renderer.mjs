@@ -38,6 +38,9 @@ const VERSION = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')
 const FUSE = 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2';
 const POSTJECT = 'postject@1.0.0-alpha.6';
 
+// The address of the worker, a text with no file: an absolute path on Windows too, where one needs its drive (createRequire)
+export const WORKER_URL = 'file:///C:/dashboard_script_worker.js';
+
 export async function buildBundle() {
   mkdirSync(OUT, { recursive: true });
   const file = path.join(OUT, 'bic-render.cjs');
@@ -47,7 +50,7 @@ export async function buildBundle() {
     entryPoints: [path.join(ROOT, 'scripts/renderer/dashboard_script_worker.mjs')],
     outfile: worker, bundle: true, platform: 'node', format: 'cjs', target: 'node18', minify: true, legalComments: 'none',
     loader: { '.wasm': 'binary' },
-    define: { 'import.meta.url': '"file:///dashboard_script_worker.js"' },
+    define: { 'import.meta.url': JSON.stringify(WORKER_URL) },
   });
   copyFileSync(path.join(ROOT, 'dist', 'dashboard-script-vm.js'), path.join(OUT, 'dashboard_script_vm.txt'));
   await build({

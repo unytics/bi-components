@@ -2508,8 +2508,8 @@ export function createChat(root, settings = {}) {
         if (client) {
           load('artifacts');
           load('skills');
-          // Destinations: only where the host keeps some
-          client.destinations.list().then(({ kinds = [] }) => { part('[data-action="open-destinations"]').hidden = !kinds.length; }, () => {});
+          // Destinations: only where the person has some, or may add one
+          client.destinations.list().then(({ destinations = [], kinds = [] }) => { part('[data-action="open-destinations"]').hidden = !kinds.length && !destinations.length; }, () => {});
         }
         else {
           part('[data-section="artifacts"]').hidden = true;

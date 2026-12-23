@@ -182,7 +182,7 @@ export function mountDialogs(root, { client, texts, fill, icon, lang, body, onVe
     const known = await client.artifacts.sendable(id, version);
     const may = (action) => known.actions.includes(action);
     let sends = known.sends;
-    let schedules = may('schedule') ? (await client.schedules.list(id)).schedules : null;
+    let { schedules = null, time_step: step = 1 } = may('schedule') ? await client.schedules.list(id) : {};
     const EMAILS = 'emails:';   // no id is: the choice of a list of addresses
     const toEmails = (output) => may('email_list') && ['email', 'xlsx', 'png'].includes(output.kind);
     const taking = (output) => known.destinations.filter((one) => one.outputs.includes(output.kind));
@@ -275,7 +275,7 @@ export function mountDialogs(root, { client, texts, fill, icon, lang, body, onVe
         <label class="wide">${escapeHtml(texts.scheduleEvery)}<select name="every">${[['day', texts.everyDay], ['week', texts.everyWeek], ['month', texts.everyMonth]].map(([value, text]) => `<option value="${value}" ${one.every === value ? 'selected' : ''}>${escapeHtml(text)}</option>`).join('')}</select></label>
         <fieldset class="wide bic-chat-days" data-every="week">${[1, 2, 3, 4, 5, 6, 7].map((day) => `<label title="${escapeHtml(weekday(day, 'long'))}"><input type="checkbox" name="weekday" value="${day}" aria-label="${escapeHtml(weekday(day, 'long'))}" ${(one.weekdays?.length ? one.weekdays : [1]).includes(day) ? 'checked' : ''}><span>${escapeHtml(weekday(day, 'short'))}</span></label>`).join('')}</fieldset>
         <label class="wide" data-every="month">${escapeHtml(texts.scheduleDay)}<input name="day" type="number" min="1" max="28" value="${one.day || 1}"></label>
-        <label>${escapeHtml(texts.scheduleTime)}<input name="time" type="time" required value="${escapeHtml(one.time || '08:00')}"></label>
+        <label>${escapeHtml(texts.scheduleTime)}<input name="time" type="time" required min="00:00" step="${Number(step) * 60}" value="${escapeHtml(one.time || '08:00')}"></label>
         <label>${escapeHtml(texts.scheduleZone)}<input name="timezone" required list="${zones}" autocomplete="off" value="${escapeHtml(zone)}"></label>
         <datalist id="${zones}">${(Intl.supportedValuesOf?.('timeZone') || []).map((name) => `<option value="${escapeHtml(name)}"></option>`).join('')}</datalist>
         <fieldset class="wide bic-chat-choices"><legend>${escapeHtml(texts.scheduleWhat)}</legend>${choices.map((choice, index) => `<label><input type="checkbox" name="choice" value="${index}" ${had(choice) || (choices.length === 1 && !one.id) ? 'checked' : ''}><span>${escapeHtml(`${labelOf(choice.output)} → ${choice.name}`)}</span></label>`).join('')
@@ -300,7 +300,7 @@ export function mountDialogs(root, { client, texts, fill, icon, lang, body, onVe
       say(place, '');
       try {
         await work();
-        ({ schedules } = await client.schedules.list(id));
+        ({ schedules, time_step: step = 1 } = await client.schedules.list(id));
         editing = deleting = null;
         renderPlans();
         onSchedules(id);

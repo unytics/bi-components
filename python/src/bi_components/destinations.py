@@ -349,8 +349,21 @@ class DestinationAccess(_Access):
         return super().summary(object_id, action)
 
     def may_add(self) -> bool:
-        """Whether the person may add a destination (`Policy.may_add_destination`)."""
-        return self.store is not None and bool(self.policy.may_add_destination(self.person))
+        """Whether the person may add a destination (`Policy.may_add_destination`), of one channel at least."""
+        return self.store is not None and bool(self.policy.may_add_destination(self.person)) and bool(self.kinds())
+
+    def kinds(self) -> tuple[str, ...]:
+        """The channels the person may add a destination of (`Policy.destination_kinds`)."""
+        given = self.policy.destination_kinds(self.person)
+        if isinstance(given, str) or not set(given := tuple(given)) <= set(WEBHOOKS):
+            raise ValueError(f"Policy.destination_kinds gives a list of {', '.join(WEBHOOKS)}, not {given!r}"[:200])
+        return tuple(kind for kind in WEBHOOKS if kind in given)
+
+    def _validate(self, kind: str, url: str) -> None:
+        address = _checked_url(kind, url)
+        if kind not in (kinds := self.kinds()):
+            raise Invalid(f"{LABELS[kind]} is not one of your channels: {', '.join(LABELS[one] for one in kinds) or 'none'}")
+        self.policy.validate_destination(self.person, kind, address)
 
     def list(self) -> list[Destination]:
         """Those the host gives them, then those of the store they may do something with."""
@@ -374,14 +387,14 @@ class DestinationAccess(_Access):
         """Adds a webhook, theirs."""
         if not self.may_add():
             raise Forbidden("You may not add a destination")
-        self.policy.validate_destination(self.person, kind, _checked_url(kind, url))
+        self._validate(kind, url)
         return self.summary(self.store.add(name, kind, url, owner=self.person.user).id)
 
     def update(self, destination_id: str, *, name: str | None = None, url: str | None = None) -> Destination:
         """Changes its name or its address (`edit`)."""
         current = self.summary(destination_id, "edit")
         if url is not None:
-            self.policy.validate_destination(self.person, current.kind, _checked_url(current.kind, url))
+            self._validate(current.kind, url)
         self.store.update(destination_id, name=name, url=url)
         return self.summary(destination_id)
 

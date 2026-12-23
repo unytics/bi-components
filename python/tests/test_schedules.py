@@ -122,6 +122,22 @@ class AccessTest(Base):
         self.assertRaises(Forbidden, lambda: reader.save(self.saved.id, deliveries=mine))
         self.assertRaises(NotFound, lambda: ScheduleAccess(self.caller("ana", schedules=None)))
 
+    def test_the_step_of_the_time_is_that_of_the_host(self):
+        class Every5(Policy):
+            step = 5
+
+            def schedule_time_step(self, person):
+                return self.step
+
+        policy = Every5()
+        access = ScheduleAccess(self.caller("ana", policy=policy))
+        mine = [{"output": "teams", "destination": "me"}]
+        self.assertEqual(access.save(self.saved.id, deliveries=mine, time="08:10").time, "08:10")
+        with self.assertRaisesRegex(Invalid, "by 5 minutes: 08:05"):
+            access.save(self.saved.id, deliveries=mine, time="08:07")
+        for policy.step in (0, 7, 90, "5", True):
+            self.assertRaisesRegex(ValueError, "divisor of 60", access.time_step)
+
     def test_the_actions_follow_what_the_host_gives(self):
         actions = lambda **changes: ArtifactAccess(self.caller("ana", **changes)).summary(self.saved.id).actions
         self.assertLessEqual({"send", "schedule", "email_list"}, set(actions()))
@@ -289,7 +305,7 @@ class RouteTest(Base):
         kept = answer.json()
         self.assertEqual((kept["author"], kept["version"], kept["weekdays"], kept["deliveries"][0]["name"], kept["waiting"]), ("ana", 1, [1, 5], "Sales", None))
         self.assertTrue(kept["next"])
-        self.assertEqual(ana.get(f"{path}/schedules").json()["schedules"], [kept])
+        self.assertEqual(ana.get(f"{path}/schedules").json(), {"schedules": [kept], "time_step": 1})
         self.assertEqual(ana.post(f"{path}/schedules", json={"version": 1, **when}).status_code, 400)
         self.assertEqual(ana.post(f"{path}/schedules", json=when).status_code, 400)
         self.assertEqual(ana.get(f"{path}/versions").json()["waiting"], [])

@@ -222,6 +222,10 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
         # (those of the playground are served by the app of the chat kit, which allows it too)
         if request.url.path.startswith(f"{mcp_path}/static/"):
             response.headers["Access-Control-Allow-Origin"] = "*"
+        # The chat kit has the browser keep the library for good, under its version. This demo is deployed from the main
+        # branch, where the files change within a version: checked again at each visit. Yours runs a released package: delete this
+        elif response.headers.get("cache-control") == IMMUTABLE and "/static/" in request.url.path:
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
     @app.get("/health")

@@ -140,7 +140,7 @@
         }
         if (method === 'PATCH') { Object.assign(plans.find((one) => one.id === id), 'on' in body ? { on: body.on } : { version: body.version }); return reply(plans.find((one) => one.id === id)); }
         if (method === 'DELETE') { plans = plans.filter((one) => one.id !== id); return reply({ deleted: true }); }
-        return reply({ schedules: plans });
+        return reply({ schedules: plans, time_step: 5 });
       }
       if (path.endsWith('/sharing')) {
         window.shared = [...(window.shared || []), [method, path, body, address.searchParams.get('principal')]];

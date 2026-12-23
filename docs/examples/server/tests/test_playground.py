@@ -57,7 +57,8 @@ from stores import artifact_store  # noqa: E402
 ORDERS = playground.REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
 DAISY = "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"
 TAILWIND = "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"
-CHAT = "./static/bi-components-chat.js"   # the chat kit of the package, served by create_chat_app under the page
+LIBRARY = f"static/{bi_components.__version__}"
+CHAT = f"./{LIBRARY}/bi-components-chat.js"   # the chat kit of the package, served by create_chat_app under the page
 PAGE = server.playground          # the playground of the server
 # The tools of data of the package, before those of the skills and save_artifact
 DATA_TOOLS = ["describe_data", "bi_components_reference", "query_data", "show_dashboard"]
@@ -111,13 +112,14 @@ class InterfaceTest(unittest.TestCase):
     def test_the_page_imports_the_library_of_the_package_from_this_server(self):
         self.assertIn(f'import {{ artifactCardHtml, artifactOutline, artifactsOf, createChat, createClient, defaultRequest, escapeHtml, newId, savedConversation, skillCardHtml }} from "{CHAT}";', self.build())
         # Served under the page: the files of bi_components.static_dir(), at the version of the package
-        for path in ("static/bi-components-chat.js", "static/bi-components-host.js", "static/bi-components.js", "static/echarts.js", "static/layout.css", "static/chat.css", "src/connectors/cube.js"):
+        for path in (f"{LIBRARY}/bi-components-chat.js", f"{LIBRARY}/bi-components-host.js", f"{LIBRARY}/bi-components.js", f"{LIBRARY}/echarts.js", f"{LIBRARY}/layout.css", f"{LIBRARY}/chat.css", "src/connectors/cube.js"):
             response = CLIENT.get(f"/{path}")
             self.assertEqual(response.status_code, 200, path)
-        self.assertEqual(CLIENT.get("/static/bi-components-host.js").content, (bi_components.static_dir() / "bi-components-host.js").read_bytes())
-        self.assertIn("javascript", CLIENT.get("/static/bi-components-host.js").headers["content-type"])
+        self.assertEqual(CLIENT.get(f"/{LIBRARY}/bi-components-host.js").content, (bi_components.static_dir() / "bi-components-host.js").read_bytes())
+        self.assertIn("javascript", CLIENT.get(f"/{LIBRARY}/bi-components-host.js").headers["content-type"])
         # The sandboxed frames (no origin) read layout.css and Inter with CORS
-        self.assertEqual(CLIENT.get("/static/layout.css").headers.get("access-control-allow-origin"), "*")
+        self.assertEqual(CLIENT.get(f"/{LIBRARY}/layout.css").headers.get("access-control-allow-origin"), "*")
+        self.assertEqual(CLIENT.get(f"/{LIBRARY}/layout.css").headers["cache-control"], "no-cache")   # deployed from the main branch
         self.assertNotIn("access-control-allow-origin", CLIENT.get("/api/config").headers)
         # "How it works": the six tools of the model (those of the skills too), and the address of the same MCP server for any client
         config = CLIENT.get("/api/config").json()
@@ -195,11 +197,11 @@ class InterfaceTest(unittest.TestCase):
     def test_the_page_links_the_chat_css_of_the_library(self):
         # chat.css of the same folder as the components, served under the page: the thread, the composer, the cards
         # and the panel look as in any page with the kit, and the playground's own file copies nothing of it
-        self.assertEqual(PAGE.stylesheets(), ["static/chat.css"])
-        self.assertIn('<link rel="stylesheet" href="/static/chat.css">', PAGE.page_html())
+        self.assertEqual(PAGE.stylesheets(), [f"{LIBRARY}/chat.css"])
+        self.assertIn(f'<link rel="stylesheet" href="/{LIBRARY}/chat.css">', PAGE.page_html())
         # Every address of the page starts at the path of the playground, never at the address of the page
         page = PAGE.page_html("/demo/playground/")
-        self.assertIn('<link rel="stylesheet" href="/demo/playground/static/chat.css">', page)
+        self.assertIn(f'<link rel="stylesheet" href="/demo/playground/{LIBRARY}/chat.css">', page)
         self.assertIn('const base = "/demo/playground/";', page)
         self.assertIn("startHttp(document.querySelector(\".pg\"), { api: `${base}api` });", page)
         css = PAGE.interface_css

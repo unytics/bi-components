@@ -112,6 +112,26 @@ class StoreTest(unittest.TestCase):
         self.assertRaises(Forbidden, lambda: bob.add("X", "slack", SLACK))
         self.assertEqual(store.list(), [])
 
+    def test_the_channels_are_those_of_the_host(self):
+        class TeamsOnly(Policy):
+            given = ["teams"]
+
+            def destination_kinds(self, person):
+                return self.given
+
+        store = MemoryDestinationStore()
+        kept = store.add("Before", "slack", SLACK, owner="ana")
+        access = DestinationAccess(Caller(rights=None, user="ana", destinations=store, policy=(policy := TeamsOnly())))
+        self.assertEqual((access.kinds(), access.may_add()), (("teams",), True))
+        with self.assertRaisesRegex(Invalid, "Slack is not one of your channels: "):
+            access.add("X", "slack", SLACK)
+        self.assertRaises(Invalid, lambda: access.update(kept.id, url=SLACK))
+        self.assertEqual(access.update(kept.id, name="Renamed").name, "Renamed")
+        policy.given = []
+        self.assertFalse(access.may_add())
+        for policy.given in ("teams", ["fax"]):
+            self.assertRaisesRegex(ValueError, "destination_kinds", access.kinds)
+
     def test_the_sample_of_an_email_has_a_subject_and_a_text(self):
         from unittest import mock
 
