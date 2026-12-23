@@ -1473,7 +1473,7 @@ In a static page, `<tables-list>` lists the tables of the page and `<table-colum
 
 ## Outputs
 
-The same page can also be sent: as an email, a Microsoft Teams card, a Slack message, a Google Chat card, an Excel file or PNG images. One tag per output, at the end of the page, after the content. They draw nothing in the dashboard; a page with two outputs or more gets a row of tabs at its top that previews each one. A render on a server (`bi-components render`, or the Python package) writes the files, and your scheduler sends them: see [One dashboard, every output](../guides/outputs.md).
+The same page can also be sent: as an email, a Microsoft Teams card, a Slack message, a Google Chat card, an Excel file or PNG images. One tag per output, at the end of the page, after the content. They draw nothing in the dashboard; a page with an output gets a row of tabs at its top that previews each one. A render on a server (`bi-components render`, or the Python package) writes the files, and your scheduler sends them: see [One dashboard, every output](../guides/outputs.md).
 
 ``` html
 <section id="kpis">

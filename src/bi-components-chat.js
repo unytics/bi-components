@@ -1022,8 +1022,8 @@ export function createChat(root, settings = {}) {
     <button type="button" class="bic-chat-wide-off" data-action="show-chat" title="${escapeHtml(texts.shrinkTitle)}">${icon('chat')}${escapeHtml(texts.shrink)}</button>
     <button type="button" class="bic-chat-icon bic-chat-close" data-action="close-panel" title="${escapeHtml(texts.close)}" aria-label="${escapeHtml(texts.close)}">${icon('close', 18)}</button>`);
 
-  // What the person may do with an artifact, and its versions, as the server says: id -> { versions, actions }, asked
-  // once for each version shown. Its frame has Versions, Share and Send accordingly
+  // What the person may do with an artifact, and its versions, as the server says: id -> { versions, actions, asked },
+  // asked once for each version shown (`asked`): a new version may bring an output, thus Send. Its frame has Versions, Share and Send accordingly
   const facts = new Map();
   panel.header.insertAdjacentHTML('afterend', '<div class="bic-chat-waiting" role="status" hidden></div>');
   // Under the header, on the latest version: someone else saved it, and schedules still send the one before
@@ -1067,10 +1067,13 @@ export function createChat(root, settings = {}) {
     markFrame();
     if (!client || !artifact || root.dataset.panel !== 'open') { return; }
     const about = facts.get(artifact.id);
-    if (about && (about.none || about.versions.some((one) => one.version === artifact.version))) { return; }
-    facts.set(artifact.id, { versions: about?.versions || [], actions: about?.actions || [], none: true });   // asked: not again
+    if (about?.asked.includes(artifact.version) || about?.versions.some((one) => one.version === artifact.version)) { return; }
+    const asked = [...(about?.asked || []), artifact.version];
+    const before = { versions: about?.versions || [], actions: about?.actions || [], waiting: about?.waiting, asked };
+    facts.set(artifact.id, before);
     const found = await client.artifacts.versions(artifact.id).catch(() => null);
-    if (found) { facts.set(artifact.id, { versions: found.versions, actions: found.actions, waiting: found.waiting }); }
+    if (facts.get(artifact.id) !== before) { return; }   // a later version was asked meanwhile: its answer is the one
+    if (found) { facts.set(artifact.id, { versions: found.versions, actions: found.actions, waiting: found.waiting, asked }); }
     markFrame();
   }
   const latestOf = (id) => facts.get(id)?.versions.at(-1)?.version ?? 0;
@@ -1082,7 +1085,7 @@ export function createChat(root, settings = {}) {
       catch (error) { toast(error.message || texts.failed); }
     },
     onChange(kind, id, actions) {
-      if (kind === 'artifacts') { facts.set(id, { ...facts.get(id), actions }); markFrame(); }
+      if (kind === 'artifacts') { facts.set(id, { versions: [], asked: [], ...facts.get(id), actions }); markFrame(); }
       else if (kind === 'skills' && skillPage?.id === id) { skillPage.skill.actions = actions; renderSkillActions(); }
     },
     onSchedules: relearn,
@@ -2013,7 +2016,7 @@ export function createChat(root, settings = {}) {
   async function readSaved(id, version) {
     const saved = await client.artifacts.open(id, version ?? undefined);
     const alone = { type: 'artifact', id: saved.id, version: saved.version, title: saved.title, html: saved.html };
-    facts.set(saved.id, { versions: saved.versions || [], actions: saved.actions || [], waiting: saved.waiting || [], none: true });
+    facts.set(saved.id, { versions: saved.versions || [], actions: saved.actions || [], waiting: saved.waiting || [], asked: [saved.version] });
     return { id: saved.id, artifact: alone, versions: [alone], latest: saved.versions?.at(-1)?.version ?? saved.version, conversation: saved.conversation || null };
   }
 

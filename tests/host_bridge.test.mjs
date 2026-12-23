@@ -315,10 +315,9 @@ test('srcdoc: CSP first in <head>, no outgoing connection allowed', () => {
   assert.match(html, /<script src="https:\/\/cdn\.acme\.com\/bi-components\.js" defer><\/script>/);
   assert.match(html, /<head>\n<meta http-equiv="Content-Security-Policy"/);
   assert.match(html, /data-theme="dark"/);
-  // The tabs of the outputs: on by default, off, or for one output too
+  // The tabs of the outputs: on by default, or off
   assert.doesNotMatch(html, /bi-components-outputs/);
   assert.match(buildDashboardDocument({ outputs: false }), /<meta name="bi-components-outputs" content="off">/);
-  assert.match(buildDashboardDocument({ outputs: 'always' }), /<meta name="bi-components-outputs" content="always">/);
   // A preview (a playground): the messages first and open
   assert.match(buildDashboardDocument({ outputs: 'preview' }), /<meta name="bi-components-outputs" content="preview">/);
   assert.match(DEFAULT_CSP, /connect-src 'none'/);

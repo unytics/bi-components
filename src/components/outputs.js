@@ -2,12 +2,11 @@
 // dashboard they draw nothing and query nothing: they say what a render (bi-components render, the Python package)
 // writes for each channel, from the same page (src/outputs/).
 //
-// A page with two outputs or more gets a row of tabs at its top (Dashboard · Email · Teams · ...): each tab shows
+// A page with an output gets a row of tabs at its top (Dashboard · Email · Teams · ...): each tab shows
 // what that output would send, rendered in the page. Its code (dist/bi-components-outputs.js) is loaded then, and
 // only then: the components do not grow. <meta name="bi-components-outputs" content="off"> turns the tabs off
-// (embedDashboard({ outputs: false }), as the gallery of Open Data Analytics does); content="always" shows them for
-// one output too; content="preview" too, for a page that previews its outputs (the examples of the site, the
-// playground): the messages come first, the first tab opens (src/outputs/ui.js).
+// (embedDashboard({ outputs: false }), as the gallery of Open Data Analytics does); content="preview", for a page that
+// previews its outputs (the examples of the site, the playground): the messages come first, the first tab opens (src/outputs/ui.js).
 import { loadLibrary } from './libraries.js';
 
 const TAGS = ['output-email', 'output-teams', 'output-slack', 'output-google-chat', 'output-xlsx', 'output-png'];
@@ -35,12 +34,12 @@ function hideOutputOnly() {
   }
 }
 
-// off, always, preview, or '' (two outputs or more)
+// off, preview, or ''
 function outputsSetting() {
   return (document.querySelector('meta[name="bi-components-outputs"]')?.content || '').trim().toLowerCase();
 }
 
-// Once the page settled: two outputs or more, and the tabs come
+// Once the page settled: one output or more, and the tabs come
 function schedule() {
   if (scheduled) {
     return;
@@ -51,7 +50,10 @@ function schedule() {
     hideOutputOnly();
     const count = document.querySelectorAll(TAGS.join(', ')).length;
     const setting = outputsSetting();
-    if (count < (setting === 'always' || setting === 'preview' ? 1 : 2) || setting === 'off') {
+    if (setting === 'always') {
+      console.error('<meta name="bi-components-outputs" content="always"> is gone: remove it, one output is enough for the tabs.');
+    }
+    if (!count || setting === 'off') {
       mounted?.unmount?.();
       mounted = null;
       return;

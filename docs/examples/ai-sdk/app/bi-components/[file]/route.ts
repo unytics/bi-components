@@ -11,7 +11,7 @@ const TYPES: Record<string, string> = {
   'bi-components.js': 'text/javascript; charset=utf-8',
   'echarts.js': 'text/javascript; charset=utf-8',
   'ssf.js': 'text/javascript; charset=utf-8',
-  'bi-components-outputs.js': 'text/javascript; charset=utf-8',  // the tabs of a page with two outputs or more
+  'bi-components-outputs.js': 'text/javascript; charset=utf-8',  // the tabs of a page with an output
   'layout.css': 'text/css; charset=utf-8',
   'inter.woff2': 'font/woff2',  // the font of layout.css
 };

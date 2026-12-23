@@ -61,7 +61,9 @@
       if (path === '/ask') {
         if (window.failing) { return reply({ detail: 'The model is busy' }, 503); }
         const dashboard = body.question.includes('dashboard');
-        const parts = [{ type: 'text', text: 'Margins are up.' }, ...(dashboard ? [{ type: 'artifact', id: 'a-new', version: 1, title: 'Margins', html: LIVE }] : [])];
+        const parts = [{ type: 'text', text: 'Margins are up.' }, ...(dashboard ? [{ type: 'artifact', id: 'a-new', version: 1, title: 'Margins', html: LIVE }] : []),
+          ...(body.question.includes('card') ? [{ type: 'artifact', id: 'a-linked', version: 3, title: 'Countries, v3', html: `${V2}<output-teams></output-teams>` }] : [])];
+        if (body.question.includes('card')) { window.kept.restored.push(3); }
         const done = { contract: 2, type: 'done', title: 'Margins', history: [...body.history, { role: 'user', content: body.question }, { role: 'assistant', content: 'Margins are up.' }], parts };
         const encoder = new TextEncoder();
         const held = window.hold;
@@ -73,6 +75,7 @@
             if (held) { await new Promise((resolve) => { window.release = resolve; }); }
             if (stopped) { return; }
             controller.enqueue(encoder.encode(`data: ${JSON.stringify({ contract: 2, type: 'text', text: ' are up.' })}\n\n`));
+            for (const part of parts.filter((one) => one.type === 'artifact')) { controller.enqueue(encoder.encode(`data: ${JSON.stringify({ contract: 2, type: 'part', part })}\n\n`)); }
             controller.enqueue(encoder.encode(`data: ${JSON.stringify(done)}\n\n`));
             controller.close();
           },
