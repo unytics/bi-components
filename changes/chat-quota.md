@@ -1,0 +1,4 @@
+### Added
+
+- A quota of questions per person: `Policy.chat_quota(person)` returns `Quota(used, limit, resets_at, message)`, in the unit you count (tokens, euros, questions). The page shows the percentage under the composer, and a question asked once nothing is left is refused with your message, never in the middle of an answer. `GET api/quota` and `chat.client.quota()` give it to a shell of your own; `quota: false` in `createChat` hides the line.
+- `Caller.usage`, a `UsageLog` (`FileSystemUsageLog`, `MemoryUsageLog`, or yours with `write(record)`): each call of the model, with who asked, the model, the question and the `usage` your model function gives (`{"text", "tool_calls", "usage": {...}}`, or `{"usage": {...}}` chunks of `ask.stream`). `Agent.turn`, `stream` and `turn_sync` take `on_usage=` for an endpoint of yours.

@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from .caller import Caller
     from .skills import Skill
     from .store import Artifact, Page, Sharing
+    from .usage import Quota
 
 __all__ = ["ArtifactAccess", "Level", "Policy", "SkillAccess"]
 
@@ -116,6 +117,12 @@ class Policy:
         """The step of the time of a schedule, in minutes, a divisor of 60: that of your scheduler (5 when
         `run_due_schedules` runs every 5 minutes). The field of the window goes by it, and saving a schedule checks it. 1 by default."""
         return 1
+
+    def chat_quota(self, person: Caller) -> Quota | None:
+        """What `person` may ask the model: `Quota(used, limit, resets_at)`, in the unit you count (None, the default: no
+        quota). Called before each question, refused when nothing is left (never in the middle of an answer), and by the
+        page, which shows the percentage: make it fast. The log of the host (`Caller.usage`) says what was consumed."""
+        return None
 
     def directory(self, person: Caller, query: str) -> list[dict] | None:
         """The people and groups whose name matches `query`: `[{"id", "label", "kind"}]`, `kind` "user" or "group"

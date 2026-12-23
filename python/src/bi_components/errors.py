@@ -90,7 +90,7 @@ class NotFound(ArtifactError, SkillError):
 
 
 class QuotaExceeded(ArtifactError):
-    """Too many sends, as `Policy.check_quota` counts them: its message is shown to the person. HTTP 429."""
+    """Too many sends, as `Policy.check_quota` counts them, or a question over `Policy.chat_quota`: its message is shown to the person. HTTP 429."""
 
     status = 429
 

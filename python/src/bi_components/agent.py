@@ -13,8 +13,13 @@
 The model is yours, any provider: `ask(*, system, messages, tools)` returns a text, or `{"text", "tool_calls"}`, or
 `{"text", "tool_calls", "provider_data"}` (it may be async). No provider SDK here: the adapter to each provider is
 yours. A model that streams also has `ask.stream(*, system, messages, tools)`, an iterable (sync or async) of chunks:
-`{"thinking": delta}`, `{"text": delta}` (or a bare text), `{"tool_calls": [...]}`, `{"provider_data": ...}` and
-anything else (`{"usage": ...}`) the loop ignores. Without it, the loop asks `ask` and gives its text at once.
+`{"thinking": delta}`, `{"text": delta}` (or a bare text), `{"tool_calls": [...]}`, `{"provider_data": ...}`,
+`{"usage": {...}}` and anything else the loop ignores. Without it, the loop asks `ask` and gives its text at once.
+
+`usage`: what the call consumed, a dict of yours (`{"input_tokens": 1200, "output_tokens": 80}`), beside the text of
+`ask` or as chunks of `ask.stream` (several: the last value of each key; give the input tokens as soon as they are known,
+an answer that is stopped counts them). The loop gives it to `on_usage`, once per call of the model, and never reads it: the chat
+app writes it in `Caller.usage` (bi_components.usage).
 
     system:   the instructions of the MCP server (`create_mcp_server(..., instructions=...)`), with the skills of
               whoever asks when it has get_skill (`caller_instructions`): the same text for every client of the server
@@ -84,6 +89,7 @@ if TYPE_CHECKING:
     from fastmcp import Client
 
 from ._state import _without_state
+from .usage import _usage_in, _written
 from .validate import _without_page_tags
 from .contract import CONTRACT, _is_contract, _show_contract
 
@@ -279,7 +285,8 @@ class Agent:
 
     `turn(messages)` answers the last message of `messages` (a question, `{"role": "user", "content": text}`, after
     the history: `Turn.check_history` when a browser sent it back), `stream(messages)` gives the same turn as
-    events, `turn_sync(messages)` outside an event loop. `messages` is not changed.
+    events, `turn_sync(messages)` outside an event loop. `messages` is not changed. `on_usage(usage)`, in the three:
+    called in a thread after each call of the model, with the `usage` it gave ({}: none).
     Extension points: none; the model and the server are yours."""
 
     def __init__(self, model: _Ask, server: Any, *, hidden: tuple[str, ...] = HIDDEN_TOOLS, max_steps: int = MAX_STEPS,
@@ -300,25 +307,25 @@ class Agent:
         self.hidden = tuple(hidden)
         self.max_steps = max_steps
 
-    async def turn(self, messages: list[dict]) -> Turn:
+    async def turn(self, messages: list[dict], *, on_usage: Callable[[dict], Any] | None = None) -> Turn:
         """The answer to the last message of `messages`: the last event of `stream`, as a `Turn`."""
-        async for event in self.stream(messages):
+        async for event in self.stream(messages, on_usage=on_usage):
             if event["type"] == "done":
                 return Turn(parts=event["parts"], history=event["history"], title=event["title"])
         raise RuntimeError("the turn ended without its last event")  # pragma: no cover - stream always ends with it
 
-    async def stream(self, messages: list[dict]) -> AsyncIterator[dict]:
+    async def stream(self, messages: list[dict], *, on_usage: Callable[[dict], Any] | None = None) -> AsyncIterator[dict]:
         """The turn as events, as they happen (see above): the thinking and the text of the model as it writes them
         (with `model.stream`; at once otherwise), each call as it starts and ends, then `done` with the turn. What the
         model or a tool raises is raised. Closing the iterator stops the turn."""
         async with _opened(self.server) as client:
             system, tools = await _inputs(self.server, client, self.hidden)
-            async for event in _events(self.model, list(messages), client, system, tools, self.max_steps):
+            async for event in _events(self.model, list(messages), client, system, tools, self.max_steps, on_usage):
                 yield event
 
-    def turn_sync(self, messages: list[dict]) -> Turn:
+    def turn_sync(self, messages: list[dict], *, on_usage: Callable[[dict], Any] | None = None) -> Turn:
         """`turn` outside an event loop (a script, a Streamlit app, a sync endpoint)."""
-        return asyncio.run(self.turn(messages))
+        return asyncio.run(self.turn(messages, on_usage=on_usage))
 
 
 @contextlib.asynccontextmanager
@@ -375,33 +382,45 @@ def _folded(parts: list[Part], kind: str, text: str) -> None:
         parts.append({"type": kind, "text": text})
 
 
-async def _events(model: _Ask, messages: list[dict], client: Client, system: str, tools: list[dict], max_steps: int) -> AsyncIterator[dict]:
+async def _events(model: _Ask, messages: list[dict], client: Client, system: str, tools: list[dict], max_steps: int,
+                  on_usage: Callable[[dict], Any] | None = None) -> AsyncIterator[dict]:
     parts: list[Part] = []
     offered = [tool["name"] for tool in tools]
     stream = getattr(model, "stream", None)
     for _ in range(max_steps):
         arguments = {"system": system, "messages": list(messages), "tools": tools}
-        if callable(stream):
-            text, calls, kept = [], [], None
-            async for chunk in _chunks(stream(**arguments)):
-                chunk = {"text": chunk} if isinstance(chunk, str) else chunk
-                if not isinstance(chunk, dict):
-                    raise TypeError("model.stream gives texts, or {'thinking' | 'text' | 'tool_calls' | 'provider_data': ...}")
-                for kind in ("thinking", "text"):
-                    if chunk.get(kind):
-                        _folded(parts, kind, str(chunk[kind]))
-                        yield {"type": kind, "text": str(chunk[kind])}
-                text.append(str(chunk.get("text") or ""))
-                calls.extend(chunk.get("tool_calls") or [])
-                if chunk.get("provider_data") is not None:
-                    kept = chunk["provider_data"]
-            reply = _reply_of({"text": "".join(text), "tool_calls": calls, "provider_data": kept})
-        else:
-            answer = model(**arguments)
-            reply = _reply_of(await answer if inspect.isawaitable(answer) else answer)
-            if reply["text"].strip():
-                _folded(parts, "text", reply["text"])
-                yield {"type": "text", "text": reply["text"]}
+        usage: dict = {}
+        try:
+            if callable(stream):
+                text, calls, kept = [], [], None
+                async for chunk in _chunks(stream(**arguments)):
+                    chunk = {"text": chunk} if isinstance(chunk, str) else chunk
+                    if not isinstance(chunk, dict):
+                        raise TypeError("model.stream gives texts, or {'thinking' | 'text' | 'tool_calls' | 'provider_data' | 'usage': ...}")
+                    usage.update(_usage_in(chunk))
+                    for kind in ("thinking", "text"):
+                        if chunk.get(kind):
+                            _folded(parts, kind, str(chunk[kind]))
+                            yield {"type": kind, "text": str(chunk[kind])}
+                    text.append(str(chunk.get("text") or ""))
+                    calls.extend(chunk.get("tool_calls") or [])
+                    if chunk.get("provider_data") is not None:
+                        kept = chunk["provider_data"]
+                reply = _reply_of({"text": "".join(text), "tool_calls": calls, "provider_data": kept})
+            else:
+                answer = model(**arguments)
+                answer = await answer if inspect.isawaitable(answer) else answer
+                usage.update(_usage_in(answer) if isinstance(answer, dict) else {})
+                reply = _reply_of(answer)
+        except BaseException:   # stopped by the person, or the model failed: what was consumed so far counts
+            if on_usage is not None and usage:
+                asyncio.get_running_loop().run_in_executor(None, _written, on_usage, usage)   # nothing can be awaited here
+            raise
+        if on_usage is not None:
+            await asyncio.to_thread(_written, on_usage, usage)
+        if not callable(stream) and reply["text"].strip():
+            _folded(parts, "text", reply["text"])
+            yield {"type": "text", "text": reply["text"]}
         # provider_data: given back to the next calls of this question as it is, never read
         messages.append({"role": "assistant", "content": reply["text"], **({"tool_calls": reply["tool_calls"]} if reply["tool_calls"] else {}),
                          **({"provider_data": reply["provider_data"]} if "provider_data" in reply else {})})

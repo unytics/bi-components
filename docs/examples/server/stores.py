@@ -138,6 +138,9 @@ class OwnSpace(Policy):
         self.usage.check_send(self.uid, count)
         self.rate.take()
 
+    def chat_quota(self, person: Any) -> Any:
+        return self.usage.quota(self.uid) if self.uid is not None and self.usage is not None else None
+
     def actions(self, person: Any, obj: Any) -> tuple[str, ...]:
         return tuple(action for action in self.every(obj) if action not in ("share", "transfer"))
 

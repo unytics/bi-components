@@ -19,7 +19,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Callable
 
-from bi_components import SendLog, SendRecord
+from bi_components import Quota, SendLog, SendRecord
 from bi_components.errors import QuotaExceeded
 
 
@@ -106,10 +106,18 @@ class Usage:
     def spent_today(self) -> float:
         return sum(float(entry.get("cost_usd") or 0) for entry in self._today("model.jsonl"))
 
+    def asked_today(self, uid: str) -> int:
+        return sum(1 for entry in self._today("model.jsonl") if entry.get("uid") == uid)
+
+    def quota(self, uid: str) -> Quota | None:
+        """The questions of the day, which the page of the kit shows (Policy.chat_quota): it starts again at midnight UTC."""
+        limit = int(self.limits.get("questions_per_day") or 0)
+        midnight = datetime.datetime.combine(datetime.datetime.now(datetime.timezone.utc).date() + datetime.timedelta(days=1), datetime.time(), datetime.timezone.utc)
+        return Quota(self.asked_today(uid), limit, midnight) if limit else None
+
     def check_question(self, uid: str) -> None:
         """Raises QuotaError when `uid` asked their questions of the day, or when everyone's spend reached the cap."""
-        limit = int(self.limits.get("questions_per_day") or 0)
-        asked = sum(1 for entry in self._today("model.jsonl") if entry.get("uid") == uid)
+        limit, asked = int(self.limits.get("questions_per_day") or 0), self.asked_today(uid)
         if limit and asked >= limit:
             raise QuotaError(f"You asked your {limit} questions of the day: the quota starts again at midnight UTC")
         cap = float(self.limits.get("daily_spend_usd") or 0)

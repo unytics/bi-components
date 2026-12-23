@@ -4305,6 +4305,22 @@ await checkInEachBrowser('chat kit: history: an artifact sent, tested, and the d
   await page.close();
 });
 
+await checkInEachBrowser('chat kit: history: the quota of the person under the composer, read again after a question', async () => {
+  const page = await historyPage('/hist/new', { storageKey: 'hist-quota', quota: true });
+  const quota = page.locator('.bic-chat-quota');
+  await quota.getByText('40% of your quota used').waitFor();
+  assert.equal(await quota.getAttribute('title'), 'It starts again on January 1, 2027');
+  await page.locator('.bic-chat-composer textarea').fill('Sales?');
+  await page.keyboard.press('Enter');
+  await quota.getByText('80% of your quota used').waitFor();
+  assert.equal(await quota.getAttribute('data-exceeded'), null);
+  // Without the setting, it is neither asked nor shown
+  const without = await historyPage('/hist/new', { storageKey: 'hist-no-quota' });
+  await without.locator('.bic-chat-composer').waitFor();
+  assert.equal(await without.evaluate(() => window.used), undefined);
+  assert.equal(await without.locator('.bic-chat-quota').isVisible(), false);
+});
+
 await checkInEachBrowser('chat kit: history: an artifact scheduled, sent to a list of addresses, and a version of someone else confirmed', async () => {
   const page = await historyPage('/hist/chat/c-old?artifact=a-linked&version=1', { storageKey: 'hist-plan', sends: true, schedules: true });
   const dialog = page.getByRole('dialog', { name: 'Send “Countries”' });

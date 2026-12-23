@@ -93,6 +93,7 @@ from .mcp import HostTool, _refuse_gone, _server
 from .origin import QueryOrigin, query_origin_set
 from .policy import ArtifactAccess, Policy, SkillAccess
 from .store import ID, Conversation, FileSystemArtifactStore, _check_id
+from .usage import _quota_of, _recorder
 from .validate import LIBRARY_SCRIPT, static_dir
 
 __all__ = ["create_chat_app", "create_chat_server"]
@@ -164,11 +165,11 @@ def _settings(title: str, names: list[str], served: Any, base: str) -> dict:
     """What GET api/settings answers: the settings of `createChat` the page of the kit computes, for it and for the
     page of a host. `models`: the names of the models (a selector with several, the name of the one as the status);
     `history`: {base}, the path the app is served at, under which the kit gives each conversation and each artifact
-    its address (new, chat/{id}, artifact/{id}: the routes of the page); `visual` and `dashboard`: the options of the
+    its address (new, chat/{id}, artifact/{id}: the routes of the page); `quota`: the page reads GET api/quota; `visual` and `dashboard`: the options of the
     frames, `{components, bundle}` (the address of the bundle the app serves, from the base, and its manifest), with a
     bundle only."""
     drawn = {"components": f"{base}bundle/{served.path.name}", "bundle": served.manifest} if served is not None else None
-    return {"contract": CONTRACT, "title": title, "models": names, "history": {"base": base},
+    return {"contract": CONTRACT, "title": title, "models": names, "history": {"base": base}, "quota": True,
             "note": "The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel.",
             **({"visual": drawn, "dashboard": drawn} if drawn else {})}
 
@@ -340,18 +341,30 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         messages = [*history, {"role": "user", "content": question.strip()}]
         request.state.body = body   # what the page sent with the question (body() of createChat), for caller(request)
         who = await run_in_threadpool(caller_of, request)   # once: the tools of this question get this caller
+        try:
+            quota = await run_in_threadpool(_quota_of, who)
+            if quota is not None:
+                quota.check()
+        except QuotaExceeded as error:
+            return JSONResponse({"detail": str(error)}, status_code=429)
+        on_usage = _recorder(who, chosen_model)
         _CALLER.set(who)  # the agent opens its client in this context
         if "text/event-stream" in request.headers.get("accept", ""):
             async def events():
                 _CALLER.set(who)
                 try:
-                    async for event in agent.stream(messages):
+                    async for event in agent.stream(messages, on_usage=on_usage):
                         yield sse(event)
                 except Exception:  # noqa: BLE001 - the answer has started: the page is told in the stream
                     yield sse({"type": "error", "message": "The model could not answer. Try again in a moment."})   # with contract
             return StreamingResponse(events(), media_type="text/event-stream", headers=STREAM_HEADERS)
-        turn = await agent.turn(messages)
+        turn = await agent.turn(messages, on_usage=on_usage)
         return JSONResponse(turn.to_dict())
+
+    async def quota_endpoint(request: Request) -> JSONResponse:
+        """GET: `{contract, quota: {percent, exceeded, resets_at}}` of the caller, `quota` null without one."""
+        quota = await run_in_threadpool(lambda: _quota_of(caller_of(request)))
+        return JSONResponse({"contract": CONTRACT, "quota": quota.to_dict() if quota is not None else None}, headers={"Cache-Control": "no-store"})
 
     async def queries_endpoint(request: Request) -> Response:
         body = await _json_body(request)
@@ -728,6 +741,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         Route("/api/skills/{id}/sharing", sharing, methods=["GET", "POST", "PUT", "DELETE"]),
         Route("/api/destinations/{id}/sharing", sharing, methods=["GET", "POST", "PUT", "DELETE"]),
         Route("/api/artifacts/{id}/send", send, methods=["GET", "POST"]),
+        Route("/api/quota", quota_endpoint),
         Route("/api/artifacts/{id}/schedules", artifact_schedules, methods=["GET", "POST"]),
         Route("/api/schedules/{id}", one_schedule, methods=["PATCH", "DELETE"]),
         Route("/api/destinations", destinations, methods=["GET", "POST"]),

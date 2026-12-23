@@ -173,7 +173,7 @@ class ChatAppTest(unittest.TestCase):
         self.assertEqual(call(self.app(None), "POST", "/library", {}, headers=browser)[0], 405)
         status, headers, body = call(self.app(None), "GET", "/api/settings")
         self.assertEqual((status, headers["cache-control"]), (200, "no-cache"))
-        self.assertEqual(json.loads(body), {"contract": 2, "title": "BI Components chat", "models": [], "history": {"base": "/"},
+        self.assertEqual(json.loads(body), {"contract": 2, "title": "BI Components chat", "models": [], "history": {"base": "/"}, "quota": True,
                                             "note": "The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel."})
         status, headers, _ = call(self.app(None), "GET", f"/static/{VERSION}/bi-components-chat.js")
         self.assertEqual(status, 200)

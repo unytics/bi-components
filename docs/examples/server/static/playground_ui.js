@@ -306,6 +306,8 @@ function create(root, data, { api, request, client, settings, auth }) {
     body: () => ({ engine: ui.engine, profile: ui.profile }),
     // The model of the server, as GET api/settings names it: its name as the status, or "No model connected"
     models: settings.models,
+    // The questions of the day a signed-in user has asked, under the composer (OwnSpace.chat_quota)
+    quota: settings.quota,
     // A question goes to POST api/ask (the playground's own route, which keeps the contract of the kit's) with the
     // engine and the viewer: the server runs the loop of the package, the model calling the tools of the MCP server.
     // It goes with the ID token of the user (`request`): the server counts it in their quota. The first answer of a

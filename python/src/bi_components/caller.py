@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from .schedules import ScheduleStore
     from .skills import SkillStore
     from .store import ArtifactStore, ConversationStore
+    from .usage import UsageLog
 
 __all__ = ["Caller"]
 
@@ -55,6 +56,7 @@ class Caller:
     - `destinations`: the `DestinationStore` where people add and share the webhooks they send to (None: none is added);
     - `personal_destinations`: the `PersonalDestination`s the host gives them (« My email », « Me on Teams »);
     - `sends`: the `SendLog` where each send is kept (None: not kept);
+    - `usage`: the `UsageLog` where each call of the model for them is kept (None: not kept);
     - `schedules`: the `ScheduleStore` of the sends that go by themselves (None: none is made);
     - `email_list(emails)`: the channel that sends to a list of addresses, `lambda emails: SmtpEmail(..., to=emails)`
       (None: nobody sends to a list);
@@ -74,12 +76,14 @@ class Caller:
     sends: SendLog | None = None
     schedules: ScheduleStore | None = None
     email_list: Callable[[list[str]], Channel] | None = None
+    usage: UsageLog | None = None
 
     def __post_init__(self) -> None:
         from .destinations import DestinationStore, PersonalDestination, SendLog
         from .schedules import ScheduleStore
         from .skills import SkillStore
         from .store import ArtifactStore, ConversationStore
+        from .usage import UsageLog
 
         if self.user is not None and not isinstance(self.user, str):
             raise TypeError("user is a text (an email, an id), or None")
@@ -104,6 +108,8 @@ class Caller:
             raise TypeError("sends is a SendLog (FileSystemSendLog, MemorySendLog, yours), or None")
         if self.schedules is not None and not isinstance(self.schedules, ScheduleStore):
             raise TypeError("schedules is a ScheduleStore (FileSystemScheduleStore, MemoryScheduleStore, yours), or None")
+        if self.usage is not None and not isinstance(self.usage, UsageLog):
+            raise TypeError("usage is a UsageLog (FileSystemUsageLog, MemoryUsageLog, yours), or None")
         if self.email_list is not None and not callable(self.email_list):
             raise TypeError("email_list is a function email_list(emails) that returns a channel, or None")
 
