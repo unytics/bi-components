@@ -230,6 +230,8 @@ export const TEXTS = Object.freeze({
   status: '',
   note: '',
   offline: 'No model connected',
+  quota: '{percent}% of your quota used',
+  quotaResets: 'It starts again on {date}',
   dashboard: 'Dashboard',
   visual: 'Visual',
   back: 'Chat',
@@ -488,6 +490,7 @@ export function defaultRequest(url, { json, headers, ...init } = {}) {
 //   artifacts.sendable(id, version): what may be sent and where; artifacts.send(id, { version, deliveries, test, body })
 //   destinations: list(), add({ name, kind, url }), update(id, { name, url }), delete(id), test(id)
 //   settings(): what the page of the kit gives createChat (title, models, note, visual, dashboard), contract checked
+//   quota(): the quota of the person, { percent, exceeded, resets_at } (null: none), contract checked
 //   modelInput(): what the model receives with each question of this caller, { system, tools }, contract checked
 //   ask(question, { onEvent, signal, body }): POST ask, with `contract`, read by readAnswer
 //   queries(queries, { artifact, body, signal }): POST queries, the answers of the engine (a panel that asks its own way)
@@ -502,6 +505,13 @@ export function createClient({ api = 'api', request = defaultRequest, texts = {}
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : fill(words.serverError, { status: response.status })), { status: response.status, ...(data.latest ? { latest: data.latest } : {}) });
+    }
+    return data;
+  };
+  const contracted = async (path, what) => {
+    const { contract, ...data } = await call(path).then(json);
+    if (contract !== CONTRACT) {
+      throw new Error(`The server gave ${what} contract ${showContract(contract).slice(0, 50)}: this page reads contract ${CONTRACT}. Run the server and the page on the same version of BI Components.`);
     }
     return data;
   };
@@ -557,22 +567,9 @@ export function createClient({ api = 'api', request = defaultRequest, texts = {}
       open: (id) => call(one('skills', id)).then(json),
       delete: (id) => call(one('skills', id), { method: 'DELETE' }).then(json),
     },
-    async modelInput() {
-      const data = await call('/model-input').then(json);
-      if (data?.contract !== CONTRACT) {
-        throw new Error(`The server gave what the model receives with contract ${showContract(data?.contract).slice(0, 50)}: this page reads contract ${CONTRACT}. Run the server and the page on the same version of BI Components.`);
-      }
-      const { contract, ...input } = data;
-      return input;
-    },
-    async settings() {
-      const data = await call('/settings').then(json);
-      if (data?.contract !== CONTRACT) {
-        throw new Error(`The server gave settings of contract ${showContract(data?.contract).slice(0, 50)}: this page reads contract ${CONTRACT}. Run the server and the page on the same version of BI Components.`);
-      }
-      const { contract, ...settings } = data;
-      return settings;
-    },
+    modelInput: () => contracted('/model-input', 'what the model receives with'),
+    settings: () => contracted('/settings', 'settings of'),
+    quota: () => contracted('/quota', 'a quota of').then(({ quota }) => quota),
     async ask(question, { onEvent, signal, body = {} } = {}) {
       const response = await call('/ask', { method: 'POST', signal, headers: { accept: 'text/event-stream' }, json: { ...body, ...question, contract: CONTRACT } });
       if (!response.ok) {
@@ -733,6 +730,8 @@ const thinkingHtml = (text, label) =>
 //   - models: the names of the models of the server, the first by default: with several, a selector in place of the
 //     status, whose choice stays with the conversation (`conversation.model`) and goes with each question (`model`);
 //     with one, its name as the status; with none, texts.offline;
+//   - quota: true (GET <api>/settings gives it) for the quota of the person under the composer, read from <api>/quota at
+//     the start and after each question (nothing without one); false: show it yourself, chat.client.quota();
 //   - sidebar: true for a sidebar before the thread: New chat, the conversations of the person (open, rename,
 //     delete), their artifacts and their skills, from <api> (or { api }: another address). Collapsed on a narrow
 //     screen, and by the person (its button, Ctrl+B or Cmd+B), in every view alike. Without it, the shell is yours:
@@ -921,6 +920,7 @@ export function createChat(root, settings = {}) {
       </div>
     </form>
     <p class="bic-chat-note">${settings.note ?? escapeHtml(texts.note)}</p>
+    <p class="bic-chat-quota" hidden></p>
   </div>
   <section class="bic-chat-recent" aria-label="${escapeHtml(texts.recentArtifacts)}" hidden>
     <header><h3>${escapeHtml(texts.recentArtifacts)}</h3>${settings.onViewArtifacts ? `<button type="button" data-action="view-artifacts">${escapeHtml(texts.viewArtifacts)}</button>` : ''}</header>
@@ -1811,7 +1811,26 @@ export function createChat(root, settings = {}) {
   // A button of this chat: in it, or in the page of its host (never in another chat)
   const ownButton = (button) => [null, root].includes(button.closest('.bic-chat'));
 
+  // The quota of the person, under the composer. Without one, it is not asked again; one that cannot be read stays as it was
+  let limited = Boolean(settings.quota && asking);
+  async function showQuota() {
+    if (!limited) { return; }
+    try {
+      const quota = await asking.quota();
+      limited = Boolean(quota);
+      const place = $('.bic-chat-quota');
+      place.hidden = !quota;
+      if (!quota) { return; }
+      place.toggleAttribute('data-exceeded', quota.exceeded);
+      place.textContent = fill(texts.quota, { percent: quota.percent });
+      const day = quota.resets_at && new Intl.DateTimeFormat(lang, { dateStyle: 'long', ...(quota.resets_at.length === 10 ? { timeZone: 'UTC' } : {}) }).format(new Date(quota.resets_at));
+      place.title = day ? fill(texts.quotaResets, { date: day }) : '';
+    }
+    catch { /* the question is what matters: the server refuses it itself */ }
+  }
+
   function setAsking(asking) {
+    if (chat.asking && !asking) { showQuota(); }
     chat.asking = asking;
     form.querySelector('.bic-chat-send[type="submit"]').hidden = asking;
     form.querySelector('.bic-chat-stop').hidden = !asking;
@@ -2704,6 +2723,7 @@ export function createChat(root, settings = {}) {
     });
   }
   sidebar?.load();
+  showQuota();
   return chat;
 }
 

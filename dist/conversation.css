@@ -336,8 +336,10 @@ bi-code-view [data-token="comment"] { font-style: italic; color: var(--bic-muted
 .bic-chat-send:disabled { opacity: .45; cursor: default; }
 .bic-chat-stop { background: var(--bic-chat-ink); color: var(--bic-chat-ground); }
 .bic-chat-stop:hover { background: var(--bic-chat-ink-2); }
-.bic-chat-note { margin: 8px 0 0; text-align: center; font-size: 11.5px; color: var(--bic-chat-muted); }
-.bic-chat-note:empty { display: none; }
+.bic-chat-note, .bic-chat-quota { margin: 8px 0 0; text-align: center; font-size: 11.5px; color: var(--bic-chat-muted); }
+.bic-chat-note:empty, .bic-chat-quota[hidden] { display: none; }
+.bic-chat-note + .bic-chat-quota { margin-top: 4px; }
+.bic-chat-quota[data-exceeded] { color: var(--bic-chat-danger); }
 /* A new conversation (data-new): the greeting, the composer in the middle, the recent artifacts. Its colours:
    --bic-chat-new-ground (behind it all), --bic-chat-tint-1, -2 and -3 (behind the thumbnails) */
 .bic-chat-greeting, .bic-chat-recent { display: none; }

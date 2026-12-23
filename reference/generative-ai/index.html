@@ -5112,6 +5112,10 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 <td>The names of the models of the server, the first by default: with two or more, a selector in place of the status, whose choice stays with its conversation (<code>conversation.model</code>) and goes with each question (<code>model</code>); with one, its name as the status, connected; with none, <code>texts.offline</code>. <code>GET &lt;api&gt;/settings</code> gives them.</td>
 </tr>
 <tr>
+<td><code>quota</code></td>
+<td>True (<code>GET &lt;api&gt;/settings</code> gives it): the share of their <a href="../python/conversation/#quota">quota</a> the person used, under the composer, read again after each question. False: show it yourself, with <code>chat.client.quota()</code>.</td>
+</tr>
+<tr>
 <td><code>sidebar</code></td>
 <td><code>true</code> for a sidebar before the thread: <strong>New chat</strong>, the person's conversations (open, rename, delete), their artifacts (each opened alone, on the whole width, with <strong>Show conversation</strong> when the server says which holds it) and their skills (each read in a view of its own). <code>{ api }</code>: the address of these routes (the <code>api</code> of the chat by default); when the server keeps no conversation (404), they are kept in the browser (<code>storageKey</code>). <code>sidebar.storageKey</code> is gone: <code>createChat</code> refuses it, with <code>storageKey</code> in its place. Its button and Ctrl+B (Cmd+B on a Mac) hide and show it, the same in every view; over the view, and closed at first, on a narrow screen. <code>false</code> (the default): no sidebar, the shell is yours. <code>newChatButton</code> is gone: <code>createChat</code> refuses it.</td>
 </tr>
@@ -5373,6 +5377,10 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 <td><code>GET &lt;api&gt;/skills</code>, <code>GET</code>, <code>DELETE &lt;api&gt;/skills/{id}</code> (403: read-only)</td>
 </tr>
 <tr>
+<td><code>quota()</code></td>
+<td><code>GET &lt;api&gt;/quota</code>: <code>{ percent, exceeded, resets_at }</code> of the person, null without a <a href="../python/conversation/#quota">quota</a></td>
+</tr>
+<tr>
 <td><code>modelInput()</code></td>
 <td><code>GET &lt;api&gt;/model-input</code>: <code>{ contract, system, tools }</code>, what the model receives with each question of this caller; refused when of another <code>contract</code></td>
 </tr>
@@ -5455,7 +5463,7 @@ You answer the questions of a retail company about its sales, in a chat page. Th
 <tbody>
 <tr>
 <td>The thread and the composer</td>
-<td><code>title</code> (a new conversation), <code>greeting</code>, <code>newPlaceholder</code> (a new conversation; your <code>placeholder</code> when you give only that one), <code>recentArtifacts</code>, <code>viewArtifacts</code>, <code>placeholder</code>, <code>send</code>, <code>stop</code>, <code>stopped</code>, <code>copy</code>, <code>copied</code>, <code>noCopy</code>, <code>retry</code>, <code>answering</code>, <code>thinking</code>, <code>thought</code>, <code>call</code>, <code>calls</code>, <code>refused</code>, <code>visual</code> (the title of a frame), <code>card</code>, <code>open</code>, <code>version</code>, <code>model</code>, <code>status</code>, <code>note</code>, <code>offline</code></td>
+<td><code>title</code> (a new conversation), <code>greeting</code>, <code>newPlaceholder</code> (a new conversation; your <code>placeholder</code> when you give only that one), <code>recentArtifacts</code>, <code>viewArtifacts</code>, <code>placeholder</code>, <code>send</code>, <code>stop</code>, <code>stopped</code>, <code>copy</code>, <code>copied</code>, <code>noCopy</code>, <code>retry</code>, <code>answering</code>, <code>thinking</code>, <code>thought</code>, <code>call</code>, <code>calls</code>, <code>refused</code>, <code>visual</code> (the title of a frame), <code>card</code>, <code>open</code>, <code>version</code>, <code>model</code>, <code>status</code>, <code>note</code>, <code>offline</code>, <code>quota</code> (<code>{percent}</code>), <code>quotaResets</code> (<code>{date}</code>)</td>
 </tr>
 <tr>
 <td>The errors</td>
