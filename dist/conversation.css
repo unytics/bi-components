@@ -562,9 +562,21 @@ button.bic-sidebar-button svg { display: block; }
 .bic-chat-dialog .bic-chat-days input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .bic-chat-days input:checked + span { border-color: var(--bic-chat-accent); background: var(--bic-chat-accent); color: #fff; }
 .bic-chat-days input:focus-visible + span { outline: 2px solid var(--bic-chat-accent); outline-offset: 2px; }
-.bic-chat-choices { max-height: 180px; overflow: auto; }
-.bic-chat-dialog .bic-chat-choices label { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 14px; color: var(--bic-chat-ink); overflow-wrap: anywhere; }
-.bic-chat-dialog .bic-chat-choices input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--bic-chat-accent); }
+.bic-chat-to ul { margin: 0; padding: 0; list-style: none; }
+.bic-chat-to li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 6px 0; border-bottom: 1px solid var(--bic-chat-line); font-size: 14px; }
+.bic-chat-to li > b { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.bic-chat-to li > span { display: flex; align-items: center; gap: 4px; }
+.bic-chat-to li > p { flex-basis: 100%; margin: 0; }
+.bic-chat-to .bic-chat-primary.small { height: 28px; padding: 0 10px; font-size: 13px; }
+.bic-chat-to button:disabled:not([aria-busy]) { opacity: .5; }
+.bic-chat-chips { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: 4px; box-sizing: border-box; max-width: 100%; min-height: 34px; padding: 3px 4px; border: 1px solid var(--bic-chat-line-strong); border-radius: 8px; }
+.bic-chat-chips:focus-within { outline: 2px solid var(--bic-chat-accent); outline-offset: 1px; }
+.bic-chat-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 26px; padding: 0 6px 0 8px; border-radius: 6px; background: var(--bic-chat-hover); font-size: 13px; overflow-wrap: anywhere; }
+.bic-chat-chip button { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; color: var(--bic-chat-muted); }
+.bic-chat-chip button:hover { color: var(--bic-chat-ink); }
+.bic-chat-dialog .bic-chat-chips input { flex: 1 1 130px; height: 26px; padding: 0 4px; border: 0; outline: 0; }
+.bic-chat-dialog .bic-chat-add { width: auto; max-width: 100%; margin-top: 8px; border: 0; padding: 0; color: var(--bic-chat-accent); cursor: pointer; }
+.bic-chat-webhook { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; padding: 12px; border: 1px solid var(--bic-chat-line); border-radius: 10px; }
 .bic-chat-dialog b { font-weight: 500; }
 .bic-chat-dialog small { color: var(--bic-chat-muted); font-size: 13px; }
 .bic-chat-versions li[aria-current] b { color: var(--bic-chat-accent); }

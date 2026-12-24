@@ -5294,7 +5294,7 @@
 <tr>
 <td><code>GET api/artifacts/{id}/send?version=</code></td>
 <td></td>
-<td><code>{outputs: [{name, kind}], destinations, sends, person, actions, directory, schedules, editors}</code>: what may be sent and where, and what was (<code>sends</code> null without a log); <code>editors</code>, who else writes its versions. 403 without the action <code>send</code> or <code>manage_schedules</code></td>
+<td><code>{outputs: [{name, kind}], destinations, sends, person, actions, directory, schedules, editors, may_add, kinds}</code>: what may be sent and where, and what was (<code>sends</code>, those of the caller, or all with <code>manage_schedules</code>; null without a log); <code>editors</code>, who else writes its versions. 403 without the action <code>send</code> or <code>manage_schedules</code></td>
 </tr>
 <tr>
 <td><code>POST api/artifacts/{id}/send</code></td>
