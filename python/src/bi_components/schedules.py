@@ -12,9 +12,9 @@ do with them (`ScheduleAccess`), and their run (`run_schedule`, `run_due_schedul
     run_due_schedules(engine, schedules, caller_of)                 # every few minutes
     run_schedule(schedule_id, engine, schedules, caller_of)         # or a job of yours for each, at schedule.cron()
 
-A schedule is attached to a version: the one confirmed by its author, whose rights, as they are at that moment, read the
-figures. A later version of theirs is followed; a version of someone else waits until somebody who may confirms it, and
-becomes the author. Each occurrence is claimed before it is sent: at most once, even when two schedulers run.
+A schedule sends the latest version of its artifact, or the one its author chose, with the rights of its author as they
+are at that moment, whoever wrote that version. Only its author changes it. Each occurrence is claimed before it is sent:
+at most once, even when two schedulers run.
 """
 
 from __future__ import annotations
@@ -69,14 +69,14 @@ class Schedule:
     - `every`: "day", "week" (on `weekdays`, 1 Monday to 7 Sunday) or "month" (on `day`, 1 to 28), at `time` ("08:00") in
       `timezone` ("Europe/Paris");
     - `deliveries`: `{"output", "destination", "name", "personal"}`, or `{"output", "emails"}`;
-    - `author`: who confirmed it, whose rights read the figures; `version`: the version they confirmed;
-    - `on`, `since` (its occurrences before it are not sent), `created_at`, and `last`, what its last run gave:
-      `{"occurrence", "at", "ok", "message"}`.
+    - `author`: who made it, whose rights read the figures; `version`: the version it sends, None for the latest at each run;
+    - `on`, `suspended_by` (who suspended it), `since` (its occurrences before it are not sent), `created_at`, and `last`,
+      what its last run gave: `{"occurrence", "at", "ok", "message"}`.
     Extension points: none (a value)."""
 
     id: str
     artifact: str
-    version: int
+    version: int | None
     author: str
     deliveries: tuple[dict, ...]
     every: str = "day"
@@ -88,6 +88,7 @@ class Schedule:
     since: str = ""
     created_at: str = ""
     last: dict | None = None
+    suspended_by: str | None = None
 
     def cron(self) -> tuple[str, str]:
         """For a scheduler of yours: its cron expression (minute, hour, day, month, weekday, 0 Sunday) and its time zone."""
@@ -129,8 +130,8 @@ class Schedule:
         """From `to_dict`. Raises `Invalid` for another contract."""
         if not _is_contract(data.get("contract")):
             raise Invalid(f"A schedule kept with contract {_show_contract(data.get('contract'))[:50]}: this version of BI Components reads contract {CONTRACT}")
-        fields = {name: data[name] for name in cls.__dataclass_fields__ if name != "last"}
-        return cls(**{**fields, "deliveries": tuple(data["deliveries"]), "weekdays": tuple(data["weekdays"])}, last=last)
+        fields = {name: data[name] for name in cls.__dataclass_fields__ if name not in ("last", "suspended_by")}
+        return cls(**{**fields, "deliveries": tuple(data["deliveries"]), "weekdays": tuple(data["weekdays"])}, suspended_by=data.get("suspended_by"), last=last)
 
 
 def _checked_when(every: Any, weekdays: Any, day: Any, time: Any, timezone: Any) -> dict:
@@ -306,8 +307,8 @@ class FileSystemScheduleStore(ScheduleStore):
 # --- what a person may do with them ---
 
 class ScheduleAccess:
-    """The schedules as a person sees them: `ScheduleAccess(caller)`. Whoever may `schedule` an artifact reads and changes
-    all of its schedules. Each method asks `caller.policy` first, and raises `NotFound`, `Forbidden`, `Invalid` or
+    """The schedules as a person sees them: `ScheduleAccess(caller)`. Whoever may `send` an artifact makes schedules of it,
+    and sees and changes theirs; whoever may `manage_schedules` sees them all, and suspends or deletes them. Each method asks `caller.policy` first, and raises `NotFound`, `Forbidden`, `Invalid` or
     `QuotaExceeded`. Extension points: none (the policy is)."""
 
     def __init__(self, person: Caller):
@@ -317,15 +318,32 @@ class ScheduleAccess:
         self.artifacts = ArtifactAccess(person)
 
     def list(self, artifact_id: str) -> list[Schedule]:
-        """The schedules of an artifact (`schedule`)."""
-        self.artifacts.summary(artifact_id, "schedule")
-        return self.store.list(artifact_id)
+        """The schedules of an artifact: theirs (`send`), or all of them (`manage_schedules`)."""
+        every = "manage_schedules" in self._may(artifact_id)
+        return [one for one in self.store.list(artifact_id) if every or self.is_mine(one)]
+
+    def _may(self, artifact_id: str) -> tuple[str, ...]:
+        actions = self.artifacts.summary(artifact_id).actions
+        if "manage_schedules" not in actions:
+            self.artifacts.summary(artifact_id, "send")
+        return actions
+
+    def is_mine(self, schedule: Schedule) -> bool:
+        return self.person.user is not None and schedule.author == self.person.user
+
+    def actions(self, schedule: Schedule) -> tuple[str, ...]:
+        """What the person may do with a schedule they see: `edit` (its author only), `turn` (suspend it, enable it again)
+        and `delete`. One its author suspended is theirs to enable again."""
+        if self.is_mine(schedule):
+            return ("edit", "turn", "delete")
+        return ("turn", "delete") if schedule.on or schedule.suspended_by not in (None, schedule.author) else ("delete",)
 
     def get(self, schedule_id: str) -> Schedule:
         found = self.store.get(schedule_id)
         if found is None:
             raise NotFound("No such schedule")
-        self.artifacts.summary(found.artifact, "schedule")
+        if "manage_schedules" not in self._may(found.artifact) and not self.is_mine(found):
+            raise NotFound("No such schedule")
         return found
 
     def _deliveries(self, saved: Any, given: Any) -> tuple[dict, ...]:
@@ -348,14 +366,17 @@ class ScheduleAccess:
             raise ValueError(f"Policy.schedule_time_step gives minutes, a divisor of 60 (1, 5, 10, 15, 30...), not {step!r}"[:200])
         return step
 
-    def save(self, artifact_id: str, *, deliveries: Any, every: str = "day", weekdays: Any = (), day: int | None = None, time: str = "08:00",
-             timezone: str = "UTC", version: int | None = None, schedule_id: str | None = None) -> Schedule:
-        """A new schedule of an artifact, or `schedule_id` changed. The person confirms `version` (the latest by
-        default) and becomes its author: it is sent with their rights, to destinations they may use."""
-        self.artifacts.summary(artifact_id, "schedule")
+    def save(self, artifact_id: str, *, version: int | None, deliveries: Any, every: str = "day", weekdays: Any = (), day: int | None = None, time: str = "08:00",
+             timezone: str = "UTC", schedule_id: str | None = None) -> Schedule:
+        """A new schedule of an artifact, theirs, or `schedule_id`, one of theirs, changed (`send`): sent with their rights,
+        to destinations they may use. `version`: the one it sends, or None for the latest at each run, whoever writes it: an
+        editor who is among those it goes to then chooses the figures they receive with the rights of the author."""
+        self.artifacts.summary(artifact_id, "send")
         current = self.get(schedule_id) if schedule_id is not None else None
         if current is not None and current.artifact != artifact_id:
             raise NotFound("No such schedule")
+        if current is not None and not self.is_mine(current):
+            raise Forbidden(f"This schedule is sent with the rights of {current.author}: only they change it")
         saved = self.artifacts.get(artifact_id, version)
         when = _checked_when(every, weekdays, day, time, timezone)
         step = self.time_step()
@@ -364,56 +385,19 @@ class ScheduleAccess:
         kept = self._deliveries(saved, deliveries)
         if current is None:
             self.person.policy.check_quota(self.person, "schedule", 1)
-            current = Schedule("", artifact_id, saved.version, self.person.user, kept)
-        return self.store.save(replace(current, version=saved.version, author=self.person.user, deliveries=kept, since=_now(), **when))
+            current = Schedule("", artifact_id, version, self.person.user, kept)
+        return self.store.save(replace(current, version=version, deliveries=kept, since=_now(), **when))
 
     def turn(self, schedule_id: str, on: bool) -> Schedule:
-        """Suspends it, or enables it again: its author and its version do not change."""
-        return self.store.save(replace(self.get(schedule_id), on=bool(on), since=_now()))
-
-    def confirm(self, schedule_id: str, version: int) -> Schedule:
-        """Sends `version` from now on, with the rights of the person: whoever may use every destination of it."""
+        """Suspends it, which says who did (`suspended_by`), or enables it again: nothing else of it changes."""
         current = self.get(schedule_id)
-        saved = self.artifacts.get(current.artifact, version)
-        self._own(current)
-        kept = self._deliveries(saved, current.deliveries)
-        return self.store.save(replace(current, version=saved.version, author=self.person.user, deliveries=kept))
+        if "turn" not in self.actions(current):
+            raise Forbidden(f"{current.author} suspended this schedule: only they enable it again")
+        return self.store.save(replace(current, on=bool(on), suspended_by=None if on else self.person.user, since=_now()))
 
     def delete(self, schedule_id: str) -> bool:
         self.get(schedule_id)
         return self.store.delete(schedule_id)
-
-    def _own(self, schedule: Schedule) -> None:
-        """A personal destination is that of its author: nobody else confirms for them, nor receives in their place."""
-        if schedule.author != self.person.user and any(one.get("personal") for one in schedule.deliveries):
-            raise Forbidden(f"This schedule sends to {schedule.author} in person: only they confirm it")
-
-    def may_confirm(self, schedule: Schedule) -> bool:
-        """Whether the person may confirm it: every destination is one they may use."""
-        try:
-            self._own(schedule)
-            access = DestinationAccess(self.person)
-            mine = self.artifacts.summary(schedule.artifact, "schedule").actions
-            for one in schedule.deliveries:
-                if "emails" in one:
-                    if "email_list" not in mine:
-                        return False
-                    self.person.policy.validate_recipients(self.person, one["emails"])
-                else:
-                    access.summary(one["destination"], "use")
-        except (Forbidden, NotFound, Invalid):
-            return False
-        return True
-
-
-def _sent_version(schedule: Schedule, history: list[dict]) -> int:
-    """The version a run sends: the one confirmed, or a later one of the same author."""
-    return max((one["version"] for one in history if one["version"] >= schedule.version and one["author"] == schedule.author), default=schedule.version)
-
-
-def _waiting(schedule: Schedule, history: list[dict]) -> dict | None:
-    """The latest version when it is not the one sent: that of someone else, `{"version", "author", "created_at"}`."""
-    return history[-1] if history and history[-1]["version"] > _sent_version(schedule, history) else None
 
 
 # --- a run ---
@@ -492,16 +476,16 @@ def _run(schedule: Schedule, engine: Any, schedules: ScheduleStore, caller_of: C
     person = replace(person, schedules=schedules)
     artifacts = ArtifactAccess(person)
     try:
-        artifacts.summary(schedule.artifact, "schedule")
-        saved = artifacts.get(schedule.artifact, _sent_version(schedule, artifacts.history(schedule.artifact)))
+        artifacts.summary(schedule.artifact, "send")
+        saved = artifacts.get(schedule.artifact, schedule.version)
     except NotFound:
         raise failed("artifact", f"The page was deleted, or {schedule.author} does not see it any more") from None
     except Forbidden:
-        raise failed("author", f"{schedule.author}, whose rights it is sent with, may not schedule this page any more") from None
+        raise failed("author", f"{schedule.author}, whose rights it is sent with, may not send this page any more") from None
 
     def refused(item: dict, message: str) -> SendRecord:
         return _log(person, SendRecord(
-            at=_now(), action="scheduled_send", person=person.user, rights_of=person.user, artifact=saved.id, version=saved.version, title=saved.title, output=item["output"],
+            at=_now(), action="scheduled_send", person=person.user, rights_of=person.rights_of or person.user, artifact=saved.id, version=saved.version, title=saved.title, output=item["output"],
             destination=item.get("destination", ""), destination_name=item.get("name") or "Email",
             kind=next((one["kind"] for one in saved.outputs if one["name"] == item["output"]), item["output"]), message=message))
 

@@ -736,3 +736,19 @@ test('a time series names its periods by their grain: the alt text, the head of 
   assert.match(sheets, />Mois</);
   assert.doesNotMatch(sheets, />date</);
 });
+
+test('note: who sent it, first in the email and the cards, escaped, in the language of the render', async () => {
+  const outputs = ['email', 'teams', 'slack', 'google_chat'];
+  const said = async (note, lang) => {
+    const { files } = await renderOutputs(WEEKLY, ANSWERS, { now: NOW, outputs, note, lang, png: async () => ({ bytes: new Uint8Array([137, 80, 78, 71]), width: 600, height: 300, alt: 'chart' }) });
+    return Object.fromEntries(files.filter((file) => /\.(html|json)$/.test(file.name) && file.name !== 'report.json').map((file) => [file.name, new TextDecoder().decode(file.bytes)]));
+  };
+  const all = Object.values(await said({ by: 'ana@x.com', scheduled: true, rights_of: '<b>Bob</b>' }, 'fr'));
+  assert.ok(all.length >= 4, Object.keys(all).join());
+  for (const text of all) {
+    assert.match(text, /Planifié par ana@x\.com, chiffres calculés avec les droits de/);
+  }
+  assert.ok(all.filter((text) => text.startsWith('<!DOCTYPE')).every((text) => text.includes('&lt;b&gt;Bob') && !text.includes('<b>Bob')));
+  assert.ok(Object.values(await said({ by: 'ana@x.com' }, 'en')).every((text) => text.includes('Sent by ana@x.com') && !text.includes('rights of')));
+  assert.ok(Object.values(await said('Weekly mail of the team')).every((text) => text.includes('Weekly mail of the team')));
+});

@@ -126,7 +126,7 @@ function tableBlock(columns, rows, { total, locale, budget }) {
 export function slackMessage(content, { text: notification = null } = {}) {
   const { lang, locale } = content;
   const problems = [];
-  const blocks = [{ type: 'header', text: { type: 'plain_text', text: plainText(content.title, 150) || ' ', emoji: false } }];
+  const blocks = [...(content.note ? [context([escapeSlack(content.note)])] : []), { type: 'header', text: { type: 'plain_text', text: plainText(content.title, 150) || ' ', emoji: false } }];
   const meta = [content.selectionText, content.dataAt].filter(Boolean).map((text) => escapeSlack(text));
   if (meta.length) {
     blocks.push(context(meta));

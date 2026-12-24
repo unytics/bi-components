@@ -146,7 +146,7 @@ class ArtifactStore:
 ``` python
 # bi_components
 class Policy:                              # Caller(policy=MyPolicy()); every method has a default
-    artifact_levels = (Level("edit", "Editor", ("view", "edit", "restore", "send", "schedule")), Level("read", "Reader", ("view",)))
+    artifact_levels = (Level("edit", "Editor", ("view", "edit", "restore", "send")), Level("read", "Reader", ("view",)))
     skill_levels = (Level("edit", "Editor", ("view", "edit")), Level("read", "Reader", ("view",)))
     def actions(self, person: Caller, obj) -> Iterable[str]
     def validate_share(self, person, obj, principal, level) -> None     # raise Invalid; level None: a transfer
@@ -189,10 +189,11 @@ class CompanyPolicy(Policy):
 Caller(rights=rights, user="ana@example.com", groups=("sales",), policy=CompanyPolicy(), artifacts=shared_store)
 ```
 
-The library does the mechanism, the host decides. An artifact or a [skill](skills.md) has one owner, who saved it first, and shares: a `principal` (the `user` of a person or one of their `groups`) at a level. The policy answers what a person may do with it, among `view`, `edit`, `restore`, `send`, `schedule`, `email_list`, `delete`, `share` and `transfer` for an artifact, and `view`, `edit`, `delete`, `share` and `transfer` for a skill. By default, the owner may do everything, a person it is shared with what their level says, and nobody else anything. An object with no owner, saved with nobody signed in, is everyone's to change.
+The library does the mechanism, the host decides. An artifact or a [skill](skills.md) has one owner, who saved it first, and shares: a `principal` (the `user` of a person or one of their `groups`) at a level. The policy answers what a person may do with it, among `view`, `edit`, `restore`, `send`, `manage_schedules`, `email_list`, `delete`, `share` and `transfer` for an artifact, and `view`, `edit`, `delete`, `share` and `transfer` for a skill. By default, the owner may do everything, a person it is shared with what their level says, and nobody else anything. An object with no owner, saved with nobody signed in, is everyone's to change.
 
 - **Everything goes through it**: the tools `save_artifact`, `get_skill` and `save_skill`, and the [routes](conversation.md#routes) of the chat kit. Use `ArtifactAccess(caller)` and `SkillAccess(caller)` in the pages and the routes of yours. Without `view`, an object does not exist for the person (`NotFound`); another missing action raises `Forbidden`. The primitives of a store check nothing.
 - **What cannot be done is not offered**: `share` and `transfer` need a store that keeps the sharing, `edit`, `restore`, `delete`, `share` and `transfer` one that can be written there (`writable(id)`), whatever the policy answers.
+- **`send`** sends an artifact with the rights of the person, now or by [schedules](#schedules) of theirs: give it to the readers too if they may. Without `Caller.schedules`, it only sends now. **`manage_schedules`** (the owner, by default) sees the schedules of everyone, suspends and deletes them, and sends nothing.
 - **`list` filters**: `output="teams"`, the artifacts with that output; `destination=id`, those one of its [schedules](#schedules) goes to.
 - **The levels are yours**: their ids, their labels in your language, their actions. A share at a level you no longer declare gives nothing.
 - **A refusal is a message**: raise `Invalid` or `Forbidden` with the text to show; the page writes it under the field.
@@ -216,7 +217,7 @@ PersonalDestination(id, name, channel=None, kind="", address="", off=None)
 FernetVault(key)                           # or yours: seal(text) -> text, open(sealed) -> text
 
 DestinationAccess(caller)                  # as this person sees them: list, add, update, delete, share, unshare, transfer, test
-send_artifact(person, engine, artifact_id, deliveries, *, version=None, test=False, **render_options) -> list[SendRecord]
+send_artifact(person, engine, artifact_id, deliveries, *, version=None, **render_options) -> list[SendRecord]
 
 class SendLog:                             # FileSystemSendLog(root), MemorySendLog()
     def write(self, record: SendRecord) -> None
@@ -244,13 +245,13 @@ def caller(request):
                   personal_destinations=[PersonalDestination("email", "My email", mail, address=user.email)], sends=sends)
 ```
 
-A dashboard goes from the page to a channel of [`bi_components.channels`](outputs.md#channels), sent by your server. The [chat kit](../generative-ai.md#createchat) has the windows: **Send** in the frame of a dashboard, **Destinations** in the sidebar or by `chat.openDestinations()` from a menu of yours.
+A dashboard goes from the page to a channel of [`bi_components.channels`](outputs.md#channels), sent by your server. The [chat kit](../generative-ai.md#createchat) has the windows: **Schedule** in the frame of a dashboard (**Send** without `Caller.schedules`), **Destinations** in the sidebar or by `chat.openDestinations()` from a menu of yours.
 
 - **A destination** is a webhook with an owner and shares, as an artifact: `use`, `edit`, `delete`, `share` and `transfer`. Give one store to everyone: the policy decides who sees what.
 - **The address is a secret**: whoever has it posts to the channel. The vault seals it, `get_secret` reads it on the server for a send, and nothing gives it back: no route, no message, no log, not to its owner either.
 - **A personal destination** is given by the host to each person, always there, never shared. Its `channel` is one made for them, a `Channel` of yours (`send(output)` answers a `SendResult`), or a function that makes it, called for a send only. `off` says why nothing can be sent to it.
 - **A send** renders the artifact once, with the rights of the person who sends, then posts each output to its destination: `[{"output": "teams", "destination": id}]`. A channel takes its own card; an email takes the email, the Excel file and the images. What is refused is refused before anything is rendered; an output that cannot be rendered is not sent, and does not stop the others.
-- **A test** goes to a personal destination.
+- **It says who sent it**, first, in the language of the render: "Sent by ana@example.com", "Scheduled by ...", and ", figures read with the rights of ..." when `Caller.rights_of` names someone else than `user`. Your own text: `note="..."` in `render_options`; none: `note=""`.
 - **The log** keeps each send once done, the refusals of a channel too, by the name of the destination.
 - **An email to a list of addresses**, for whoever has the action `email_list` (the owner, by default): `Caller(email_list=lambda emails: SmtpEmail("smtp.example.com", "bi@example.com", emails))` makes the channel, `Policy.validate_recipients` refuses an address, and `Policy.directory` completes what is typed. Its delivery is `{"output": "email", "emails": ["ana@example.com"]}`, 50 addresses at most. The log says how many, not which.
 - Without a store, a personal destination and `email_list`, the page shows nothing of this.
@@ -266,11 +267,11 @@ class ScheduleStore:                       # FileSystemScheduleStore(root), Memo
     def delete(self, schedule_id) -> bool
     def due(self, now=None) -> list[Schedule]
     # the extension points: read, ids, write, remove, record(id, last), claim(id, occurrence) -> bool
-Schedule: id, artifact, version, author, deliveries, every ("day", "week", "month"), weekdays (1 Monday to 7), day (1 to 28), time, timezone, on, last
+Schedule: id, artifact, version, author, deliveries, every ("day", "week", "month"), weekdays (1 Monday to 7), day (1 to 28), time, timezone, on, suspended_by, last
     def cron(self) -> tuple[str, str]      # ("0 8 * * 1,3", "Europe/Paris")
     def next(self, now=None), def due(self, now=None) -> str | None     # an occurrence, in UTC
 
-ScheduleAccess(caller)                     # as this person sees them: list, get, save, turn, confirm, delete, may_confirm
+ScheduleAccess(caller)                     # as this person sees them: list, get, save, turn, delete, actions(schedule)
 run_due_schedules(engine, schedules, caller_of, *, now=None, render_options=None) -> list[ScheduleRun]    # schedule, sends, error
 run_schedule(schedule_id, engine, schedules, caller_of, *, now=None, render_options=None) -> list[SendRecord]
 ```
@@ -289,9 +290,10 @@ for run in run_due_schedules(engine, schedules, caller_of):  # every 5 minutes: 
         alert(run.schedule.id, run.error.code, str(run.error))
 ```
 
-**Schedules**, a tab of **Send**, says when, in which time zone, and what goes where. The library keeps them and sends; your scheduler calls it.
+**Schedule**, in the frame of a dashboard, lists the schedules of the person and adds one: when, in which time zone, what goes where. **Send now**, in the same form, sends it at once, saved or not. The library keeps them and sends; your scheduler calls it.
 
-- **A schedule sends a version**: the one confirmed by whoever saved it last, its `author`. A later version of theirs is followed. One of someone else is not sent: the frame says so, and whoever may `schedule` the artifact and use every destination confirms it, and becomes the author. A destination personal to the author is theirs only.
+- **Theirs only**: whoever may `send` the artifact makes schedules, sees and changes theirs. `manage_schedules` sees them all, suspends one (`suspended_by` says who) or deletes it, and never changes it.
+- **The version** it sends: one of them (`version`), or the latest at each run (`None`), whoever writes it. An editor who is among the recipients may then write a version with figures they may not see, sent with the rights of the author: the page proposes the latest for oneself, a given version for others, and says so.
 - **With the rights of the author**, as they are at each run: `caller_of(schedule)` returns their `Caller`, with the same stores and policy as a request.
 - **Once**: `claim(id, occurrence)` takes an occurrence before it is sent, by a conditional write (`INSERT` on a unique key, an object created only if it is absent). Two schedulers never send it twice; a run cut in the middle is not sent again.
 - **Late**: an occurrence missed for more than 24 hours is not sent.

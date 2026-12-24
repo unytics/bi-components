@@ -439,7 +439,7 @@ def _sample(kind: str) -> Any:
 
 @dataclass(frozen=True)
 class SendRecord:
-    """One send, as the log keeps it: when (`at`), `action` (send, test, scheduled_send), who asked (`person`), with whose rights the
+    """One send, as the log keeps it: when (`at`), `action` (send, scheduled_send, or test: a sample to a destination), who asked (`person`), with whose rights the
     figures were read (`rights_of`), the artifact, its version and its title, the `output`, the destination (its id, its
     name and its kind, never its address), whether it was sent (`ok`) and the `message`.
     Extension points: none (a value)."""
@@ -542,7 +542,7 @@ def _checked_emails(given: Any) -> tuple[str, ...]:
     return emails
 
 
-def _target(person: Caller, access: DestinationAccess, saved: Any, item: Any, *, test: bool = False) -> _Target:
+def _target(person: Caller, access: DestinationAccess, saved: Any, item: Any) -> _Target:
     """A delivery `{"output", "destination"}` or `{"output", "emails"}` of a person, checked now. Raises `Invalid`,
     `NotFound`, `Forbidden`."""
     outputs = {output["name"]: output for output in saved.outputs}
@@ -553,8 +553,6 @@ def _target(person: Caller, access: DestinationAccess, saved: Any, item: Any, *,
     if "emails" in item:
         ArtifactAccess(person).summary(saved.id, "email_list")
         emails = _checked_emails(item["emails"])
-        if test:
-            raise Invalid("A test goes to a destination of yours")
         if output["kind"] not in OUTPUTS_OF["email"]:
             raise Invalid(f"The {name} output does not go to an email")
         person.policy.validate_recipients(person, list(emails))
@@ -564,8 +562,6 @@ def _target(person: Caller, access: DestinationAccess, saved: Any, item: Any, *,
         raise Invalid(f"The {name} output does not go to {destination.name}")
     if access.off(destination.id) is not None:
         raise Invalid(str(access.off(destination.id)))
-    if test and not access.is_personal(destination.id):
-        raise Invalid("A test goes to a destination of yours")
     return _Target(name, destination.id, destination.name, destination.kind, lambda: access.channel(destination.id))
 
 
@@ -586,35 +582,37 @@ def _sent(person: Caller, record: SendRecord, channel: Callable[[], Channel], ou
     return _log(person, replace(record, ok=result.ok, message=result.message))
 
 
-def send_artifact(person: Caller, engine: Any, artifact_id: str, deliveries: Iterable[dict], *, version: int | None = None, test: bool = False,
+def send_artifact(person: Caller, engine: Any, artifact_id: str, deliveries: Iterable[dict], *, version: int | None = None,
                   **render_options: Any) -> list[SendRecord]:
     """Sends outputs of an artifact now: rendered once on this server with the rights of `person`, each output to its
     destination: `[{"output", "destination"}]` (the name of an output, its id or its kind, and the id of a destination),
-    or `{"output", "emails": [...]}` (`email_list`). `version`: the latest by default. `test`: to destinations of the
-    person only, counted and logged as a test. `render_options` go to `Artifact.render` (`link`, `lang`, `timezone`,
-    `components`...).
+    or `{"output", "emails": [...]}` (`email_list`). `version`: the latest by default. `render_options` go to `Artifact.render`
+    (`link`, `lang`, `timezone`, `components`...). Each message says first who sent it (`note`: a text of yours, or "").
 
     One `SendRecord` per delivery, in order: an output that cannot be rendered or a channel that refuses does not stop
     the others. Raises, before anything is rendered or sent, `Forbidden` (the policy: `send` on the artifact, `use` on
     each destination), `NotFound`, `Invalid` (an output the page has not, or that does not go there) and
     `QuotaExceeded`."""
+    if "test" in render_options:
+        raise TypeError("send_artifact has no test: it sends, to whoever is chosen")
     artifacts, access = ArtifactAccess(person), DestinationAccess(person)
     artifacts.summary(artifact_id, "send")
     saved = artifacts.get(artifact_id, version)
     given = list(deliveries) if isinstance(deliveries, (list, tuple)) else []
     if not given or len(given) > MAX_DELIVERIES:
         raise Invalid(f"Choose 1 to {MAX_DELIVERIES} destinations")
-    targets = [_target(person, access, saved, item, test=test) for item in given]
-    action = "test" if test else "send"
-    person.policy.check_quota(person, action, len(targets))
-    return _deliver(person, engine, saved, targets, action, render_options)
+    targets = [_target(person, access, saved, item) for item in given]
+    person.policy.check_quota(person, "send", len(targets))
+    return _deliver(person, engine, saved, targets, "send", render_options)
 
 
 def _deliver(person: Caller, engine: Any, saved: Any, targets: list[_Target], action: str, render_options: dict) -> list[SendRecord]:
     """Renders a version once with the rights of `person`, then sends each output: a record each, logged."""
     failure, rendered = "", None
+    whose = person.rights_of or person.user
+    note = {"by": person.user, "scheduled": action == "scheduled_send", "rights_of": whose if whose != person.user else None} if person.user is not None else None
     try:
-        rendered = saved.render(engine, rights=person.rights, outputs=list(dict.fromkeys(one.output for one in targets)), **render_options)
+        rendered = saved.render(engine, rights=person.rights, outputs=list(dict.fromkeys(one.output for one in targets)), **{"note": note, **render_options})
     except Exception as error:  # noqa: BLE001 - said in each record; the detail is for the log of the server
         import logging
 
@@ -622,7 +620,7 @@ def _deliver(person: Caller, engine: Any, saved: Any, targets: list[_Target], ac
         failure = f"The page could not be rendered ({type(error).__name__})"
     done = []
     for one in targets:
-        record = SendRecord(at=_now(), action=action, person=person.user, rights_of=person.user, artifact=saved.id, version=saved.version, title=saved.title,
+        record = SendRecord(at=_now(), action=action, person=person.user, rights_of=whose, artifact=saved.id, version=saved.version, title=saved.title,
                             output=one.output, destination=one.destination, destination_name=one.name, kind=one.kind)
         found = rendered.outputs.get(one.output) if rendered is not None else None
         wrong = failure or _errors(rendered, one.output) or ("" if found is not None else f"The {one.output} output was not rendered")

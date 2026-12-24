@@ -178,7 +178,6 @@ class SendTest(unittest.TestCase):
         self.assertEqual(self.sends.list(self.saved.id), done)
 
     def test_refused_before_anything_is_rendered(self):
-        added = self.destinations.add("Sales", "slack", SLACK, owner="bob")
         private = self.destinations.add("Theirs", "slack", SLACK, owner="bob")
         asked = []
 
@@ -194,20 +193,29 @@ class SendTest(unittest.TestCase):
             (Invalid, "Choose", self.caller(), None, {}),
             (NotFound, "", self.caller("eve"), [{"output": "card", "destination": "me"}], {}),
             (QuotaExceeded, "1 send too many", self.caller(policy=Few()), [{"output": "card", "destination": "me"}], {}),
-            (Invalid, "A test goes to a destination of yours", self.caller(destinations=self.shared(added)), [{"output": "slack", "destination": added.id}], {"test": True}),
+            (TypeError, "no test", self.caller(), [{"output": "card", "destination": "me"}], {"test": True}),
         ):
             with self.subTest(message=message, error=error.__name__), self.assertRaisesRegex(error, message):
                 send_artifact(person, engine(asked), self.saved.id, deliveries, **options)
         self.assertEqual((asked, self.sends.records), ([], []))
 
-    def shared(self, added):
-        DestinationAccess(Caller(rights=None, user="bob", destinations=self.destinations)).share(added.id, "ana", "use")
-        return self.destinations
+    def test_a_message_says_who_sent_it_and_with_whose_rights(self):
+        to = [{"output": "card", "destination": "me"}]
+        first = lambda: self.mine.sent[-1].payload["attachments"][0]["content"]["body"][0]["text"]
+        send_artifact(self.caller(), engine(), self.saved.id, to)
+        self.assertEqual(first(), "Sent by ana")
+        [record] = send_artifact(self.caller(rights_of="bob"), engine(), self.saved.id, to, lang="fr")
+        self.assertEqual((first(), record.person, record.rights_of), ("Envoyé par ana, chiffres calculés avec les droits de bob", "ana", "bob"))
+        send_artifact(self.caller(), engine(), self.saved.id, to, note="From Ana, of the sales team")
+        self.assertEqual(first(), "From Ana, of the sales team")
+        send_artifact(self.caller(), engine(), self.saved.id, to, note="")
+        self.assertNotIn("ana", first())
+        self.assertRaisesRegex(TypeError, "rights_of", lambda: self.caller(rights_of=3))
 
     def test_a_channel_that_fails_says_no_secret_and_is_logged(self):
         self.mine.fails = True
-        record = send_artifact(self.caller(), engine(), self.saved.id, [{"output": "card", "destination": "me"}], test=True)[0]
-        self.assertEqual((record.ok, record.message, record.action), (False, "Could not send (RuntimeError)", "test"))
+        record = send_artifact(self.caller(), engine(), self.saved.id, [{"output": "card", "destination": "me"}])[0]
+        self.assertEqual((record.ok, record.message, record.action), (False, "Could not send (RuntimeError)", "send"))
 
     def test_a_query_that_fails_sends_nothing(self):
         failing = MeasuresEngine({"contract": 2, "table": "secret_detail", "measures": [{"name": "revenue", "sql": "sum(revenue)"}]}, duckdb.connect())

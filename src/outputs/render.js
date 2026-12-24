@@ -22,6 +22,8 @@ import { fileName } from '../export.js';
 import { LIMITS, scopeDocument } from './kinds.js';
 import { checkAnswersFile } from './answers_file.js';
 import { linksOf } from './links.js';
+import { clip } from './escape.js';
+import { msg } from '../i18n.js';
 
 const encoder = new TextEncoder();
 const json = (value) => encoder.encode(`${JSON.stringify(value, null, 2)}\n`);
@@ -33,9 +35,16 @@ function computedAt(answers) {
   return times.sort()[0] || null;
 }
 
+// What a message says first: a text of the host, or { by, scheduled, rights_of }, who sends it, in the language of the render
+export function noteText(note, lang) {
+  if (!note || typeof note === 'string') { return clip((note || '').trim(), 500); }
+  const said = msg(note.scheduled ? 'output.scheduled_by' : 'output.sent_by', { name: note.by }, lang);
+  return note.rights_of ? msg('output.rights_of', { note: said, name: note.rights_of }, lang) : said;
+}
+
 // answers: the file of the answers ({ contract, computed_at, as_of, state, answers, errors }), checked by
 // checkAnswersFile
-// options: { today, timezone, outputs, link, linkHosts, allowErrors, lang, now, png(block, options), bundle,
+// options: { today, timezone, outputs, link, linkHosts, allowErrors, note (noteText), lang, now, png(block, options), bundle,
 // defined (scopeDocument of kinds.js), runScript(code, input) (what runs the dashboard script), validate(html),
 // scriptLinks ('text' in a preview: src/outputs/content.js) }
 export async function renderOutputs(html, answers, options = {}) {
@@ -103,6 +112,7 @@ export async function renderOutputs(html, answers, options = {}) {
         ref,
         allowErrors: Boolean(options.allowErrors),
       });
+      content.note = noteText(options.note, content.lang);
       content.renderedAt = dateTimeText(now.toISOString(), content.lang, content.timezone);
       messages.push(...content.problems.map((problem) => message(output, problem)));
       const fill = (template) => fillPlaceholders(template, { period: shortPeriod(period, content.lang), asOf: dayText(today, content.lang), title: content.title });

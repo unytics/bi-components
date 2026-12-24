@@ -4240,31 +4240,42 @@ await checkInEachBrowser('chat kit: history: an artifact sent, tested, and the d
   assert.equal(await button.isVisible(), false);   // read only
   await page.locator('[data-action="show-artifact"][data-id="a-linked"][data-version="1"]').click();
   await button.click();
+  assert.equal(await button.getAttribute('title'), 'Send');   // no schedule is kept here
   const dialog = page.getByRole('dialog', { name: 'Send “Countries”' });
   const now = dialog.getByRole('button', { name: 'Send now' });
-  const status = dialog.locator('[role="alert"]');
-  // The first output that has a destination; the test goes to a personal one
-  assert.deepEqual([await dialog.getByLabel('Output').inputValue(), await dialog.getByLabel('To').inputValue()], ['email', 'me']);
-  await dialog.getByRole('button', { name: 'Send me a test' }).click();
+  const status = dialog.locator('form [role="alert"]');
+  const box = (name) => dialog.getByLabel(name);
+  assert.equal(await dialog.getByRole('button', { name: 'Save' }).count() + await dialog.getByLabel('Repeat').count() + await dialog.getByLabel('Version').count(), 0);
+  assert.deepEqual(await dialog.locator('.bic-chat-choices label').allTextContents(), ['Email → My email', 'Slack → Sales']);
+  assert.equal(await now.isDisabled(), true);
+  // The button clicked turns until the answer, and is not clicked twice
+  await box('Email → My email').check();
+  await page.evaluate(() => { window.held = new Promise((resolve) => { window.release = resolve; }); });
+  await now.click();
+  const clicked = dialog.locator('[data-do="send-now"][aria-busy="true"]');
+  await clicked.waitFor();
+  assert.deepEqual([await clicked.isDisabled(), await clicked.evaluate((node) => getComputedStyle(node, '::before').animationName)], [true, 'bic-chat-turn']);
+  await page.evaluate(() => window.release());
   await status.filter({ hasText: '✓ Sent' }).waitFor();
-  assert.deepEqual(await page.evaluate(() => window.sent[0].body), { viewer: 'me', version: 1, deliveries: [{ output: 'email', destination: 'me' }], test: true });
-  await dialog.getByLabel('Output').selectOption('slack');
-  assert.equal(await dialog.getByRole('button', { name: 'Send me a test' }).isVisible(), false);
+  assert.deepEqual([await clicked.count(), await now.isEnabled()], [0, true]);
+  assert.deepEqual(await page.evaluate(() => window.sent[0].body), { viewer: 'me', version: 1, deliveries: [{ output: 'email', destination: 'me' }] });
+  // To others: they read with the rights of the person
+  await box('Email → My email').uncheck();
+  assert.equal(await dialog.locator('[data-others]').textContent(), '');
+  await box('Slack → Sales').check();
+  assert.equal(await dialog.locator('[data-others]').textContent(), 'They will receive the figures as you see them, with your rights.');
   await now.click();
   await status.filter({ hasText: '✕ Slack refused the message' }).waitFor();
   await page.evaluate(() => { window.quota = true; });
   await now.click();
   await status.filter({ hasText: 'You sent your 5 sends of the day' }).waitFor();
   await dialog.getByRole('tab', { name: 'Sends' }).click();
-  const sends = dialog.locator('[data-sends] li');
+  const sends = dialog.locator('[data-part="sends"] li');
   assert.equal(await sends.count(), 2);
   assert.match(await sends.first().textContent(), /Slack → Sales.*ana@x\.com · Version 1.*Slack refused the message/);
-  assert.match(await sends.nth(1).textContent(), /Email → My email.* · test/);
+  assert.match(await sends.nth(1).textContent(), /Email → My email/);
   await dialog.getByRole('tab', { name: 'Send', exact: true }).click();
   // No destination for the Teams card: one is added from there, then the window of the send again
-  await dialog.getByLabel('Output').selectOption('card');
-  assert.equal(await now.isDisabled(), true);
-  await dialog.getByText('You have no destination for this output.').waitFor();
   await dialog.getByRole('button', { name: 'Destinations' }).click();
   const places = page.getByRole('dialog', { name: 'Destinations' });
   const rows = places.locator('.bic-chat-people > li');
@@ -4289,8 +4300,7 @@ await checkInEachBrowser('chat kit: history: an artifact sent, tested, and the d
   await page.getByRole('dialog', { name: 'Share “Shops”' }).getByRole('button', { name: 'Close' }).click();
   await places.waitFor();
   await places.getByRole('button', { name: 'Close' }).click();
-  await dialog.getByLabel('Output').selectOption('card');
-  assert.equal(await dialog.getByLabel('To').inputValue(), 'd2');
+  await box('Teams (card) → Shops').waitFor();
   await dialog.getByRole('button', { name: 'Close' }).click();
   // From the sidebar, and from a menu of the host (chat.openDestinations)
   await page.evaluate(() => { window.chat.openDestinations(); });
@@ -4351,28 +4361,41 @@ await checkInEachBrowser('chat kit: history: the quota of the person under the c
   assert.equal(await without.locator('.bic-chat-quota').isVisible(), false);
 });
 
-await checkInEachBrowser('chat kit: history: an artifact scheduled, sent to a list of addresses, and a version of someone else confirmed', async () => {
+await checkInEachBrowser('chat kit: history: an artifact scheduled, sent at once from the same form, and a schedule of someone else', async () => {
   const page = await historyPage('/hist/chat/c-old?artifact=a-linked&version=1', { storageKey: 'hist-plan', sends: true, schedules: true });
-  const dialog = page.getByRole('dialog', { name: 'Send “Countries”' });
-  await page.locator('[data-action="send-artifact"]').click();
-  // A list of addresses, completed by the directory
-  await dialog.getByLabel('To').selectOption('emails:');
-  await dialog.locator('[data-form="send"] [name="emails"]').fill('b@x.com, c@x.com');
-  await dialog.getByRole('button', { name: 'Send now' }).click();
-  await dialog.getByText('✓ Sent').waitFor();
-  assert.deepEqual(await page.evaluate(() => window.sent[0].body.deliveries), [{ output: 'email', emails: ['b@x.com', 'c@x.com'] }]);
-  // A schedule: some days, two places; what the server refuses is said, and what was typed is kept
-  await dialog.getByRole('tab', { name: 'Schedules' }).click();
-  await dialog.getByText('No schedule yet.').waitFor();
-  await dialog.getByRole('button', { name: 'New schedule' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Schedule “Countries”' });
+  const button = page.locator('[data-action="send-artifact"]');
+  await button.waitFor();
+  assert.equal(await button.getAttribute('title'), 'Schedule');
+  await button.click();
+  // None yet: a new one, at once. The latest version for oneself, this one for others, until it is chosen
   const save = dialog.getByRole('button', { name: 'Save' });
+  const version = dialog.getByLabel('Version');
+  const said = dialog.locator('[data-others]');
   assert.equal(await save.isDisabled(), true);
   assert.equal(await dialog.getByLabel('Friday').isVisible(), false);
+  await dialog.getByLabel('Email → My email').check();
+  assert.deepEqual([await version.inputValue(), await said.textContent()], ['', 'Sent with your rights, as they are at that moment.']);
+  await dialog.getByLabel('Slack → Sales').check();
+  assert.deepEqual([await version.inputValue(), await said.textContent()], ['1', 'They will receive the figures as you see them, with your rights.']);
+  await version.selectOption('');
+  assert.match(await said.textContent(), /Later versions, those of bob@x\.com included, are sent to them without your review\.$/);
+  await dialog.getByLabel('Email → My email').uncheck();
+  await dialog.getByLabel('Slack → Sales').uncheck();
+  await version.selectOption('1');
+  // Sent at once, to a list of addresses, as the form says: nothing of it is kept
+  await dialog.getByLabel('Email → Email addresses').check();
+  await dialog.locator('[name="emails"]').fill('b@x.com, c@x.com');
+  await dialog.getByRole('button', { name: 'Send now' }).click();
+  await dialog.getByText('✓ Sent').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.sent[0].body), { viewer: 'me', version: 1, deliveries: [{ output: 'email', emails: ['b@x.com', 'c@x.com'] }] });
+  assert.equal(await page.evaluate(() => window.planned.some(([method]) => method === 'POST')), false);
+  // A schedule: some days, two places; what the server refuses is said, and what was typed is kept
   await dialog.getByLabel('Repeat').selectOption('week');
   await dialog.locator('.bic-chat-days span').nth(4).click();   // and Monday, by default
   await dialog.getByLabel('Slack → Sales').check();
   await dialog.getByLabel('Email → Email addresses').check();
-  await dialog.locator('[data-form="schedule"] [name="emails"]').fill('b@x.com');
+  await dialog.locator('[name="emails"]').fill('b@x.com');
   await dialog.getByLabel('Time zone').fill('Europe/Paris');
   await dialog.getByLabel('Time', { exact: true }).fill('03:00');
   await save.click();
@@ -4385,7 +4408,7 @@ await checkInEachBrowser('chat kit: history: an artifact scheduled, sent to a li
   assert.equal(await page.evaluate(() => window.planned.length), asked);
   await dialog.getByLabel('Time', { exact: true }).fill('08:30');
   await save.click();
-  const row = dialog.locator('[data-part="schedules"] li');
+  const row = dialog.locator('[data-part="plans"] li');
   await row.filter({ hasText: 'Monday, Friday at 08:30 (Europe/Paris)' }).waitFor();
   assert.match(await row.textContent(), /Email → b@x\.com · Slack → Sales.*Sent with the rights of ana@x\.com · Version 1 · next Dec 23, 2026/);
   assert.deepEqual(await page.evaluate(() => window.planned.findLast(([method]) => method === 'POST')[2]), { viewer: 'me', version: 1, every: 'week', time: '08:30', timezone: 'Europe/Paris', weekdays: [1, 5],
@@ -4401,23 +4424,26 @@ await checkInEachBrowser('chat kit: history: an artifact scheduled, sent to a li
   await dialog.getByLabel('Day (1 to 28)').fill('5');
   await save.click();
   await row.filter({ hasText: 'Day 5 of the month at 08:30' }).waitFor();
+  // One of someone else: who manages the schedules suspends it and deletes it, never changes it
+  await page.evaluate(() => { window.plans.push({ ...window.plans[0], id: 'p9', author: 'bob@x.com', version: null, actions: ['turn', 'delete'] }); });
   await dialog.getByRole('button', { name: 'Close' }).click();
-  // Version 2 is of Bob: on it, and only on it, its frame says it is not sent, and where the one before still goes
-  const waiting = page.locator('.bic-chat-waiting');
-  assert.equal(await waiting.isVisible(), false);
-  await page.locator('[data-action="show-artifact"][data-id="a-linked"][data-version="2"]').click();
-  await waiting.getByText('New version by bob@x.com, not sent yet').waitFor();
-  assert.match(await waiting.textContent(), /still sent to Sales/);
-  await waiting.getByRole('button', { name: 'Send this version from now on' }).click();
-  await page.waitForFunction(() => document.querySelector('.bic-chat-waiting').hidden);
-  assert.deepEqual(await page.evaluate(() => window.planned.findLast(([method]) => method === 'PATCH')), ['PATCH', '/schedules/p1', { viewer: 'me', version: 2 }]);
-  // Deleted
-  await page.locator('[data-action="send-artifact"]').click();
-  const again = page.getByRole('dialog', { name: /^Send “/ });
-  await again.getByRole('tab', { name: 'Schedules' }).click();
-  await again.getByRole('button', { name: 'Delete' }).click();
-  await again.getByRole('button', { name: 'Delete' }).click();
-  await again.getByText('No schedule yet.').waitFor();
+  await button.click();
+  const other = dialog.locator('li[data-id="p9"]');
+  assert.match(await other.textContent(), /Sent with the rights of bob@x\.com · latest version/);
+  assert.equal(await other.getByRole('button', { name: 'Edit' }).count(), 0);
+  await page.evaluate(() => { Object.assign(window.plans[1], { on: false, suspended_by: 'carl@x.com' }); });
+  await row.first().getByRole('button', { name: 'Suspend' }).click();
+  await other.filter({ hasText: 'suspended by carl@x.com' }).waitFor();
+  await other.getByRole('button', { name: 'Resume' }).click();
+  await other.filter({ hasText: 'next' }).waitFor();
+  await other.getByRole('button', { name: 'Delete' }).click();
+  await other.getByRole('button', { name: 'Delete' }).click();
+  await other.waitFor({ state: 'detached' });
+  await dialog.getByRole('button', { name: 'Add a schedule' }).click();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.getByRole('button', { name: 'Delete' }).click();
+  await dialog.getByRole('button', { name: 'Delete' }).click();
+  await dialog.getByText('No schedule yet.').waitFor();
   assert.deepEqual(problems(page), []);
   await page.close();
 });

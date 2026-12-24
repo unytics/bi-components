@@ -196,16 +196,18 @@ class Plan:
 
     def render(self, answers: dict, *, outputs: str | Iterable[str] | None = None, link: str | None = None,
                link_hosts: Iterable[str] | None = None, allow_errors: bool = False, today: date | str | None = None,
-               timezone: str | None = None, lang: str | None = None, now: datetime | str | None = None) -> RenderResult:
+               timezone: str | None = None, lang: str | None = None, now: datetime | str | None = None,
+               note: str | dict | None = None) -> RenderResult:
         """The outputs of the dashboard of the plan, rendered from ``answers`` (``answers``, or the answers file a host
         wrote): a ``RenderResult``. ``outputs``: this output, or these; all by default. ``link``: the address of
         "Open the dashboard"; ``link_hosts``: the hosts a link may go to; ``allow_errors``: render an output whose
         queries failed, with "Not available" in their place; ``lang``; ``now``: the time of the render (ISO 8601),
-        for files that do not change between two runs. ``timezone`` defaults to the plan's."""
+        for files that do not change between two runs. ``note``: what an email or a card says first, a text, or
+        ``{"by", "scheduled", "rights_of"}``, who sends it, written in its language. ``timezone`` defaults to the plan's."""
         if not self.html:
             raise RenderError("This plan has no dashboard: make it with Artifact(html=...).plan()")
         return _render(self.html, answers, outputs, link=link, link_hosts=link_hosts, allow_errors=allow_errors,
-                       today=today, timezone=timezone or self.timezone, lang=lang, now=now, components=self.components)
+                       today=today, timezone=timezone or self.timezone, lang=lang, now=now, components=self.components, note=note)
 
 
 def _asked(output: str | Iterable[str] | None) -> list[str] | None:
@@ -556,7 +558,7 @@ def _output(name: str, data: dict, files: dict[str, File]) -> Any:
 
 def _render(html: str, answers: dict, output: str | Iterable[str] | None = None, *, link: str | None = None, link_hosts: Iterable[str] | None = None,
            allow_errors: bool = False, today: date | str | None = None, timezone: str | None = None, lang: str | None = None,
-           now: datetime | str | None = None, components: Iterable[str | os.PathLike] = ()) -> RenderResult:
+           now: datetime | str | None = None, components: Iterable[str | os.PathLike] = (), note: str | dict | None = None) -> RenderResult:
     """Renders the outputs of a document from the answers of its plan (``Plan.answers``, or the answers file a host
     wrote). ``output``: only this one, or these; all by default. ``link``: the address of "Open the dashboard"; ``link_hosts``: the hosts a link may go to;
     ``allow_errors``: render an output whose queries failed, with "Not available" in their place; ``now``: the
@@ -566,6 +568,7 @@ def _render(html: str, answers: dict, output: str | Iterable[str] | None = None,
         "link": link,
         "linkHosts": list(link_hosts) if link_hosts else None,
         "allowErrors": allow_errors or None,
+        "note": note or None,
         "today": _day(today),
         "timezone": timezone,
         "lang": lang,

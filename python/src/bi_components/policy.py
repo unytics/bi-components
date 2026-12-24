@@ -35,10 +35,16 @@ if TYPE_CHECKING:
 __all__ = ["ArtifactAccess", "Level", "Policy", "SkillAccess"]
 
 # What may be done, by kind of object: the words between the page, the routes and the policy
-ARTIFACT_ACTIONS = ("view", "edit", "restore", "send", "schedule", "email_list", "delete", "share", "transfer")
+ARTIFACT_ACTIONS = ("view", "edit", "restore", "send", "email_list", "manage_schedules", "delete", "share", "transfer")
 SKILL_ACTIONS = ("view", "edit", "delete", "share", "transfer")
 DESTINATION_ACTIONS = ("use", "edit", "delete", "share", "transfer")
 MAX_PRINCIPAL = 200
+
+
+def _no_schedule(actions: Iterable[str]) -> None:
+    if "schedule" in actions:
+        raise ValueError('There is no "schedule" action: "send" sends an artifact, now or by a schedule of theirs; "manage_schedules" sees, '
+                         "suspends and deletes those of the others. Who sends without scheduling has a Caller without schedules")
 
 
 @dataclass(frozen=True)
@@ -50,16 +56,20 @@ class Level:
     label: str
     actions: tuple[str, ...] = ("view",)
 
+    def __post_init__(self) -> None:
+        _no_schedule(self.actions)
+
 
 class Policy:
     """What a person may do, one method per decision, each with a default: one owner, and the people and groups the
     object is shared with, at a level. Subclass it and override what differs.
 
     `person` is the `Caller`: its `user`, its `groups`, its `context` (never a request: a schedule has none).
+    `send` on an artifact: now, or by a schedule of theirs. `manage_schedules`: see every schedule of it, suspend and delete them.
     `obj` is the summary of the object (`ArtifactSummary`, `SkillSummary`, `Destination`): its `owner`, its `shares`, its `metadata`.
     Extension points: `artifact_levels`, `skill_levels`, `destination_levels`, and every method."""
 
-    artifact_levels: tuple[Level, ...] = (Level("edit", "Editor", ("view", "edit", "restore", "send", "schedule")), Level("read", "Reader", ("view",)))
+    artifact_levels: tuple[Level, ...] = (Level("edit", "Editor", ("view", "edit", "restore", "send")), Level("read", "Reader", ("view",)))
     skill_levels: tuple[Level, ...] = (Level("edit", "Editor", ("view", "edit")), Level("read", "Reader", ("view",)))
     destination_levels: tuple[Level, ...] = (Level("use", "User", ("use",)),)
 
@@ -110,7 +120,7 @@ class Policy:
         send: raise `Invalid` with a message ("Only addresses of the company")."""
 
     def check_quota(self, person: Caller, action: str, count: int) -> None:
-        """Refuses `count` more sends (`action` "send"), tests ("test"), new schedules ("schedule") or sends of a schedule
+        """Refuses `count` more sends (`action` "send"), samples to a destination ("test"), new schedules ("schedule") or sends of a schedule
         ("scheduled_send"), before anything is rendered: raise `QuotaExceeded` with a message, shown to the person. The log of the host (`Caller.sends`) says what was sent."""
 
     def schedule_time_step(self, person: Caller) -> int:
@@ -234,22 +244,25 @@ class ArtifactAccess(_Access):
     Extension points: none (the policy is)."""
 
     what = "artifact"
-    readable = ("view", "send", "schedule", "email_list")
+    readable = ("view", "send", "email_list", "manage_schedules")
 
     def __init__(self, person: Caller):
         super().__init__(person, person.artifacts)
 
     def actions(self, summary: Any) -> tuple[str, ...]:
-        """As for any object; `send`, `schedule` and `email_list` only for a page that has outputs, and a person who has
-        where to send them (and a store of schedules, a channel for a list of addresses)."""
+        """As for any object; `send` and `email_list` only for a page that has outputs, and a person who has where to send
+        them (and a channel for a list of addresses); `manage_schedules` with outputs and a store of schedules."""
         given, person, less = super().actions(summary), self.person, set()
+        _no_schedule(given)
         if person.email_list is None:
             less.add("email_list")
         if person.schedules is None or person.user is None:
-            less.add("schedule")
+            less.add("manage_schedules")
         somewhere = person.destinations is not None or person.personal_destinations or "email_list" in {*given} - less
         if not summary.outputs or not somewhere:
-            less.update(("send", "schedule", "email_list"))
+            less.update(("send", "email_list"))
+        if not summary.outputs:
+            less.add("manage_schedules")
         return tuple(action for action in given if action not in less)
 
     def list(self, *, limit: int | None = None, cursor: str | None = None, owner: str | None = None, output: str | None = None,

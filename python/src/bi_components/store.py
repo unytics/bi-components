@@ -243,7 +243,8 @@ class Artifact:
                today: datetime.date | str | None = None, timezone: str | None = None, link: str | None = None,
                link_hosts: Iterable[str] | None = None, allow_errors: bool = False, lang: str | None = None,
                now: datetime.datetime | str | None = None, frozen_by: str | None = None,
-               computed_at: datetime.datetime | str | None = None, components: Iterable[str | os.PathLike] = ()) -> RenderResult:
+               computed_at: datetime.datetime | str | None = None, components: Iterable[str | os.PathLike] = (),
+               note: str | dict | None = None) -> RenderResult:
         """Its outputs, rendered statically (an email with its images and attachments, the cards of Teams, Slack and
         Google Chat, Excel, PNG), their queries answered by `engine` (an `Engine`) with `rights`, handed to
         `engine.query` as they are (required): those of whoever the outputs are for, the owner of a scheduled send,
@@ -254,7 +255,7 @@ class Artifact:
 
         - `outputs`: this output, or these (an id, or a kind: email, teams, slack, google_chat, xlsx, png).
         - `today`, `timezone`, `components`: as `plan`; `frozen_by`, `computed_at`: as `Plan.answers`; `link`, `link_hosts`,
-          `allow_errors`, `lang`, `now`: as `Plan.render`.
+          `allow_errors`, `lang`, `now`, `note`: as `Plan.render`.
 
         A query that fails is "Not available" in the outputs, with a message that says nothing of the failure; the
         exception itself is in `RenderResult.query_errors` (and the log). The steps one by one: `plan`,
@@ -275,7 +276,7 @@ class Artifact:
                     # A query the dashboard script asked, refused by the engine: the message says "Query failed", its cause why
                     raise error from next(iter(failures.values()), None)
         result = plan.render(answers, outputs=outputs, timezone=timezone, link=link, link_hosts=link_hosts,
-                             allow_errors=allow_errors, lang=lang, now=now)
+                             allow_errors=allow_errors, lang=lang, now=now, note=note)
         return replace(result, query_errors=failures)
 
     def to_dict(self) -> dict:

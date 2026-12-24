@@ -274,7 +274,7 @@ if (API_URL && !SITE) {
     // What a dashboard gives depends on who asks: signed in, it can be sent
     await page.route('**/api/artifacts/*/versions', async (route) => {
       const answer = await (await route.fetch({ headers: { ...route.request().headers(), authorization: '' } })).json();
-      return route.fulfill({ json: { ...answer, actions: route.request().headers().authorization ? ['view', 'send', 'schedule'] : ['view'] } });
+      return route.fulfill({ json: { ...answer, actions: route.request().headers().authorization ? ['view', 'send', 'manage_schedules'] : ['view'], schedules: true } });
     });
     await page.route('**/api/me', (route) => { tokens.push(route.request().headers().authorization); return route.fulfill({ json: me }); });
     await page.route(/\/api\/conversations(\?.*)?$/, (route) => route.fulfill({ json: { conversations: [], next_cursor: null } }));
@@ -282,7 +282,7 @@ if (API_URL && !SITE) {
     await page.route('**/api/artifacts/*/send*', (route) => {
       tokens.push(route.request().headers().authorization);
       if (route.request().method() === 'GET') {
-        return route.fulfill({ json: { outputs: [{ name: 'email', kind: 'email' }, { name: 'slack', kind: 'slack' }], destinations: places, sends: [], person: 'ana@example.com', actions: ['view', 'send', 'schedule'], directory: false } });
+        return route.fulfill({ json: { outputs: [{ name: 'email', kind: 'email' }, { name: 'slack', kind: 'slack' }], destinations: places, sends: [], person: 'ana@example.com', actions: ['view', 'send', 'manage_schedules'], schedules: true, editors: [], directory: false } });
       }
       posted.push(JSON.parse(route.request().postData()));
       return route.fulfill({ json: { ok: true, sends: [{ at: '2026-12-22T08:00:00Z', action: 'send', person: 'ana@example.com', version: 1, output: 'slack', destination_name: 'Sales', ok: true, message: 'Sent to Slack' }] } });
@@ -292,7 +292,7 @@ if (API_URL && !SITE) {
       tokens.push(route.request().headers().authorization);
       if (route.request().method() === 'POST') {
         const { every, time, timezone, version, deliveries, ...body } = JSON.parse(route.request().postData());
-        schedules.push({ id: 's1', every, time, timezone, version, on: true, weekdays: [], day: null, author: 'ana@example.com', last: null, waiting: null, next: '2026-12-23T07:00:00Z',
+        schedules.push({ id: 's1', every, time, timezone, version, on: true, weekdays: [], day: null, author: 'ana@example.com', last: null, suspended_by: null, actions: ['edit', 'turn', 'delete'], next: '2026-12-23T07:00:00Z',
           deliveries: deliveries.map((one) => ({ ...one, name: 'Sales', personal: false })), body });
       }
       return route.fulfill({ json: route.request().method() === 'POST' ? schedules[0] : { schedules } });
@@ -361,17 +361,14 @@ if (API_URL && !SITE) {
     assert.deepEqual(await window.locator('li b').allTextContents(), ['My email', 'Sales']);
     await page.keyboard.press('Escape');
     assert.equal(await window.count(), 0);
-    // Send, in the frame: the first output that has where to go; with the engine and the viewer of the page
+    // Schedule, in the frame: « My email » is off on this server, so not offered; sent at once too, with the engine and the
+    // viewer of the page
     await page.locator('[data-action="send-artifact"]').click();
-    const send = page.getByRole('dialog', { name: /^Send “/ });
-    assert.deepEqual([await send.getByLabel('Output').inputValue(), await send.getByLabel('To').inputValue()], ['slack', 'd1']);
+    const send = page.getByRole('dialog', { name: /^Schedule “/ });
+    assert.deepEqual(await send.locator('.bic-chat-choices label').allTextContents(), ['Slack → Sales']);
     await send.getByRole('button', { name: 'Send now' }).click();
     await send.getByText('✓ Sent to Slack').waitFor({ timeout: 10000 });
     assert.deepEqual(posted.map(({ deliveries, engine, profile }) => [deliveries, engine, profile]), [[[{ output: 'slack', destination: 'd1' }], engines[0].id, 'global_hq']]);
-    // Its Schedules: « My email » is off on this server, so not offered; with the engine and the viewer of the page
-    await send.getByRole('tab', { name: 'Schedules' }).click();
-    await send.getByRole('button', { name: 'New schedule' }).click();
-    assert.deepEqual(await send.locator('.bic-chat-choices label').allTextContents(), ['Slack → Sales']);
     await send.getByRole('button', { name: 'Save' }).click();
     await send.getByText('Every day at 08:00').waitFor({ timeout: 10000 });
     assert.deepEqual(schedules.map(({ deliveries, body }) => [deliveries[0].destination, body.engine, body.profile]), [['d1', engines[0].id, 'global_hq']]);

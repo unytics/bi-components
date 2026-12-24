@@ -177,6 +177,7 @@ export async function renderEmail(content, { subject, preheader, png, attachment
     pre ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">${escapeHtml(pre)}</div>` : '',
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.page}"><tr><td align="center" style="padding:24px 8px">`,
     `<table role="presentation" width="${WIDTH}" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${WIDTH}px;background:#ffffff;border:1px solid ${C.line}"><tr><td style="padding:${PAD}px">`,
+    content.note ? `<p style="${P};margin-bottom:12px;font-size:13px;color:${C.muted}">${escapeHtml(content.note)}</p>` : '',
     `<h1 style="margin:0 0 6px;font-family:${FONT};font-size:24px;line-height:30px;font-weight:600;color:${C.text}">${escapeHtml(content.title)}</h1>`,
     content.selectionText ? `<p style="${P};margin-bottom:2px;font-size:14px;color:${C.muted}">${escapeHtml(content.selectionText)}</p>` : '',
     content.dataAt ? `<p style="${P};font-size:13px;color:${C.muted}">${escapeHtml(content.dataAt)}</p>` : '',

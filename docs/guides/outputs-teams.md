@@ -80,4 +80,4 @@ Check a card in the [Adaptive Cards Designer](https://adaptivecards.microsoft.co
 
 ## Send it from your server
 
-Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python/outputs.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-teams), **Send**, in the header of the panel, does it on its server, at once or by its **Schedules**, to the URL of a workflow (step 1) you add in **Destinations**.
+Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python/outputs.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/chat/outputs-teams), **Schedule**, in the header of the panel, does it on its server, at once or by itself, to the URL of a workflow (step 1) you add in **Destinations**.

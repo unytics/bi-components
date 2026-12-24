@@ -1,4 +1,4 @@
-"""Schedules: their recurrence, their stores, who confirms which version, a run, and the routes; emails to a list."""
+"""Schedules: their recurrence, their stores, whose they are, a run, and the routes; emails to a list."""
 
 import datetime
 import json
@@ -7,7 +7,7 @@ import threading
 import unittest
 from dataclasses import replace
 
-from bi_components import (Artifact, ArtifactAccess, Caller, DestinationAccess, FileSystemScheduleStore, MemoryArtifactStore, MemoryDestinationStore,
+from bi_components import (Artifact, ArtifactAccess, Caller, DestinationAccess, FileSystemScheduleStore, Level, MemoryArtifactStore, MemoryDestinationStore,
                            MemoryScheduleStore, MemorySendLog, PersonalDestination, Policy, Schedule, ScheduleAccess, run_due_schedules, run_schedule, send_artifact)
 from bi_components.errors import Forbidden, Invalid, NotFound, QuotaExceeded, ScheduleError
 
@@ -42,7 +42,7 @@ class RecurrenceTest(unittest.TestCase):
         self.assertEqual((month.next(at("2026-12-28T12:00:00")), month.cron()), ("2027-01-28T07:00:00Z", ("0 8 28 * *", "Europe/Paris")))
         self.assertEqual(made().cron(), ("0 8 * * *", "UTC"))
 
-    def test_nothing_is_due_when_off_too_late_run_already_or_before_it_was_confirmed(self):
+    def test_nothing_is_due_when_off_too_late_run_already_or_before_it_was_saved(self):
         now = at("2026-12-22T08:10:00")
         self.assertEqual(made().due(now), "2026-12-22T08:00:00Z")
         self.assertIsNone(made(on=False).due(now))
@@ -97,7 +97,7 @@ class Base(unittest.TestCase):
         return self.caller(schedule.author)
 
     def plan(self, user="ana", deliveries=({"output": "teams", "destination": "me"},), **changes):
-        kept = ScheduleAccess(self.caller(user)).save(self.saved.id, deliveries=list(deliveries), **changes)
+        kept = ScheduleAccess(self.caller(user)).save(self.saved.id, **{"version": 1, "deliveries": list(deliveries), **changes})
         self.schedules.save(replace(kept, since="2026-12-01T00:00:00Z"))
         return self.schedules.get(kept.id)
 
@@ -113,14 +113,43 @@ class AccessTest(Base):
                                  ({"timezone": "Mars"}, "time zone"), ({"timezone": None}, "time zone"), ({"deliveries": []}, "1 to 20"), ({"deliveries": [{"output": "xlsx", "destination": "me"}]}, "no such output"),
                                  ({"deliveries": [{"output": "slack", "destination": "me"}]}, "does not go"), ({"deliveries": [{"output": "email", "emails": ["no"]}]}, "not an email")):
             with self.subTest(message), self.assertRaisesRegex(Invalid, message):
-                access.save(self.saved.id, **{"deliveries": mine, **changes})
+                access.save(self.saved.id, **{"version": None, "deliveries": mine, **changes})
         self.assertEqual(self.schedules.list(), [])
         reader = ScheduleAccess(self.caller("ana", user="eve", groups=("readers",)))
         self.assertRaises(NotFound, lambda: reader.list(self.saved.id))
         ArtifactAccess(self.caller("ana")).share(self.saved.id, "readers", "read")
         self.assertRaises(Forbidden, lambda: reader.list(self.saved.id))
-        self.assertRaises(Forbidden, lambda: reader.save(self.saved.id, deliveries=mine))
+        self.assertRaises(Forbidden, lambda: reader.save(self.saved.id, version=None, deliveries=mine))
         self.assertRaises(NotFound, lambda: ScheduleAccess(self.caller("ana", schedules=None)))
+
+    def test_theirs_only_and_those_of_the_others_for_who_manages_them(self):
+        ana, bob = ScheduleAccess(self.caller("ana")), ScheduleAccess(self.caller("bob"))
+        hers, his = self.plan("ana"), self.plan("bob")
+        ids = lambda access: {one.id for one in access.list(self.saved.id)}
+        self.assertEqual((ids(ana), ids(bob)), ({hers.id, his.id}, {his.id}))
+        for refused in (lambda: bob.get(hers.id), lambda: bob.turn(hers.id, False), lambda: bob.delete(hers.id)):
+            self.assertRaises(NotFound, refused)
+        self.assertEqual((ana.actions(his), ana.actions(hers)), (("turn", "delete"), ("edit", "turn", "delete")))
+        mine = [{"output": "teams", "destination": "me"}]
+        self.assertRaisesRegex(Forbidden, "with the rights of bob", lambda: ana.save(self.saved.id, version=None, schedule_id=his.id, deliveries=mine))
+        # Suspended by Ana, whoever reads it knows; she or he enables it again
+        self.assertEqual((ana.turn(his.id, False).suspended_by, bob.get(his.id).on), ("ana", False))
+        self.assertEqual((ana.turn(his.id, True).suspended_by, ana.get(his.id).author), (None, "bob"))
+        ana.turn(his.id, False)
+        self.assertTrue(bob.turn(his.id, True).on)
+        # Suspended by Bob: Ana deletes it, she does not enable it again
+        bob.turn(his.id, False)
+        self.assertEqual(ana.actions(ana.get(his.id)), ("delete",))
+        self.assertRaisesRegex(Forbidden, "bob suspended", lambda: ana.turn(his.id, True))
+        self.assertTrue(ana.delete(his.id))
+
+    def test_the_action_schedule_is_refused(self):
+        class Old(Policy):
+            def actions(self, person, obj):
+                return (*self.every(obj), "schedule")
+
+        self.assertRaisesRegex(ValueError, "manage_schedules", lambda: Level("edit", "Editor", ("view", "send", "schedule")))
+        self.assertRaisesRegex(ValueError, "manage_schedules", lambda: ArtifactAccess(self.caller("ana", policy=Old())).summary(self.saved.id))
 
     def test_the_step_of_the_time_is_that_of_the_host(self):
         class Every5(Policy):
@@ -132,18 +161,20 @@ class AccessTest(Base):
         policy = Every5()
         access = ScheduleAccess(self.caller("ana", policy=policy))
         mine = [{"output": "teams", "destination": "me"}]
-        self.assertEqual(access.save(self.saved.id, deliveries=mine, time="08:10").time, "08:10")
+        self.assertEqual(access.save(self.saved.id, version=None, deliveries=mine, time="08:10").time, "08:10")
         with self.assertRaisesRegex(Invalid, "by 5 minutes: 08:05"):
-            access.save(self.saved.id, deliveries=mine, time="08:07")
+            access.save(self.saved.id, version=None, deliveries=mine, time="08:07")
         for policy.step in (0, 7, 90, "5", True):
             self.assertRaisesRegex(ValueError, "divisor of 60", access.time_step)
 
     def test_the_actions_follow_what_the_host_gives(self):
         actions = lambda **changes: ArtifactAccess(self.caller("ana", **changes)).summary(self.saved.id).actions
-        self.assertLessEqual({"send", "schedule", "email_list"}, set(actions()))
-        self.assertNotIn("schedule", actions(schedules=None))
+        self.assertLessEqual({"send", "manage_schedules", "email_list"}, set(actions()))
+        self.assertFalse({"manage_schedules"} & set(actions(schedules=None)))
+        self.assertIn("send", actions(schedules=None))
+        self.assertEqual({"send", "manage_schedules"} & set(ArtifactAccess(self.caller("bob")).summary(self.saved.id).actions), {"send"})   # an editor
         self.assertNotIn("email_list", actions(email_list=None))
-        self.assertFalse({"send", "schedule", "email_list"} & set(actions(email_list=None, destinations=None, personal_destinations=())))
+        self.assertFalse({"send", "email_list"} & set(actions(email_list=None, destinations=None, personal_destinations=())))
         self.assertNotIn("email_list", ArtifactAccess(self.caller("bob")).summary(self.saved.id).actions)   # not of an editor by default
 
     def test_a_quota_on_new_schedules(self):
@@ -155,7 +186,7 @@ class AccessTest(Base):
         self.policy = Two()
         kept = self.plan()
         self.assertRaisesRegex(QuotaExceeded, "One schedule", self.plan)
-        ScheduleAccess(self.caller("ana")).save(self.saved.id, schedule_id=kept.id, deliveries=[{"output": "teams", "destination": "me"}], time="10:00")
+        ScheduleAccess(self.caller("ana")).save(self.saved.id, version=None, schedule_id=kept.id, deliveries=[{"output": "teams", "destination": "me"}], time="10:00")
         self.assertEqual([one.time for one in self.schedules.list()], ["10:00"])
 
     def test_an_artifact_deleted_takes_its_schedules(self):
@@ -185,14 +216,14 @@ class RunTest(Base):
     def test_a_dashboard_script_asks_with_the_rights_of_the_author(self):
         script = "<h1 id='head'>Sales</h1><script type='dashboard'>const { rows } = await dashboard.query({ measures: ['%s'] }); document.getElementById('head').textContent = 'Total ' + rows.length;</script>"
         self.saved = ArtifactAccess(self.caller("ana")).save(replace(self.saved, html=script % "revenue" + PAGE))
-        self.plan()
+        self.plan(version=None)
         [run] = self.run_it()
         self.assertEqual((run.error, len(self.people["ana"].sent), self.asked), (None, 1, [{"country": ["ana"]}] * len(self.asked)))
         self.assertEqual(len(self.asked), 2)
         self.assertIn("Total 1", json.dumps(self.people["ana"].sent[0].payload))
         # Refused by the engine: nothing is sent
         self.saved = ArtifactAccess(self.caller("ana")).save(replace(self.saved, html=script % "salary" + PAGE))
-        self.plan()
+        self.plan(version=None)
         self.assertTrue(all(run.error for run in self.run_it(at("2026-12-23T08:01:00"))))
         self.assertEqual(len(self.people["ana"].sent), 1)
 
@@ -201,33 +232,23 @@ class RunTest(Base):
         self.schedules.claim(kept.id, "2026-12-22T08:00:00Z")   # the other has it
         self.assertEqual((self.run_it(), self.people["ana"].sent), ([], []))
 
-    def test_a_version_of_someone_else_waits_until_it_is_confirmed(self):
-        shared = DestinationAccess(self.caller("ana")).add("Sales", "slack", SLACK)
-        kept = self.plan(deliveries=[{"output": "slack", "destination": shared.id}])
-        ana, bob = ScheduleAccess(self.caller("ana")), ScheduleAccess(self.caller("bob"))
-        ArtifactAccess(self.caller("ana")).save(replace(self.saved, title="Mine again"))
-        from bi_components.schedules import _sent_version, _waiting
-        history = lambda: self.artifacts.history(self.saved.id)
-        self.assertEqual((_sent_version(kept, history()), _waiting(kept, history())), (2, None))   # theirs: followed
+    def test_the_latest_version_or_the_one_chosen_whoever_wrote_it(self):
+        latest, frozen = self.plan(version=None), self.plan(version=1)
         self.by_bob()
-        self.assertEqual((_sent_version(kept, history()), _waiting(kept, history())["author"]), (2, "bob"))
-        self.assertEqual((ana.may_confirm(kept), bob.may_confirm(kept)), (True, False))   # Bob may not use the channel
-        self.assertRaises(NotFound, lambda: bob.confirm(kept.id, 3))
-        DestinationAccess(self.caller("ana")).share(shared.id, "bob", "use")
-        self.assertTrue(bob.may_confirm(kept))
-        confirmed = bob.confirm(kept.id, 3)
-        self.assertEqual((confirmed.author, confirmed.version, _waiting(confirmed, history())), ("bob", 3, None))
-        self.assertEqual(bob.turn(kept.id, False).author, "bob")
-        self.assertEqual((ana.turn(kept.id, True).author, ana.turn(kept.id, True).version), ("bob", 3))   # enabled again by Ana: still as Bob confirmed it
+        self.assertEqual({run.schedule.id: [(one.version, one.rights_of) for one in run.sends] for run in self.run_it()}, {latest.id: [(2, "ana")], frozen.id: [(1, "ana")]})
 
-    def test_nobody_confirms_for_the_personal_destination_of_another(self):
-        kept = self.plan()
-        self.by_bob()
-        bob = ScheduleAccess(self.caller("bob"))
-        self.assertFalse(bob.may_confirm(kept))
-        self.assertRaisesRegex(Forbidden, "ana in person", lambda: bob.confirm(kept.id, 2))
-        [run] = self.run_it()
-        self.assertEqual((run.sends[0].version, len(self.people["bob"].sent)), (1, 0))
+    def test_a_reader_schedules_with_their_rights_what_they_may_send(self):
+        class Readers(Policy):
+            artifact_levels = (Level("edit", "Editor", ("view", "edit", "restore", "send")), Level("read", "Reader", ("view", "send")))
+
+        self.policy = Readers()
+        ArtifactAccess(self.caller("ana")).share(self.saved.id, "bob", "read")
+        kept = self.plan("bob", version=None)
+        self.assertEqual([(one.person, one.rights_of, one.ok) for one in self.run_it()[0].sends], [("bob", "bob", True)])
+        self.assertIn("Scheduled by bob", json.dumps(self.people["bob"].sent[0].payload))
+        ArtifactAccess(self.caller("ana")).unshare(self.saved.id, "bob")
+        self.assertEqual([one.error.code for one in self.run_it(at("2026-12-23T08:01:00"))], ["artifact"])
+        self.assertEqual(kept.author, "bob")
 
     def test_what_fails_is_said_by_a_typed_error_kept_and_logged(self):
         shared = DestinationAccess(self.caller("ana")).add("Sales", "slack", SLACK)
@@ -254,7 +275,7 @@ class RunTest(Base):
         self.assertEqual([one.error.code for one in self.run_it(day(27))], ["artifact"])
 
     def test_an_output_removed_from_the_page(self):
-        self.plan()
+        self.plan(version=None)
         ArtifactAccess(self.caller("ana")).save(replace(self.saved, html=PAGE.replace("<output-teams></output-teams>", "")))
         self.assertEqual([one.error.code for one in self.run_it()], ["output"])
 
@@ -303,20 +324,18 @@ class RouteTest(Base):
         answer = ana.post(f"{path}/schedules", json={"version": 1, **when, "deliveries": [{"output": "slack", "destination": shared.id}], "engine": "x"})
         self.assertEqual(answer.status_code, 200, answer.text)
         kept = answer.json()
-        self.assertEqual((kept["author"], kept["version"], kept["weekdays"], kept["deliveries"][0]["name"], kept["waiting"]), ("ana", 1, [1, 5], "Sales", None))
+        self.assertEqual((kept["author"], kept["version"], kept["weekdays"], kept["deliveries"][0]["name"], kept["actions"], kept["suspended_by"]), ("ana", 1, [1, 5], "Sales", ["edit", "turn", "delete"], None))
         self.assertTrue(kept["next"])
         self.assertEqual(ana.get(f"{path}/schedules").json(), {"schedules": [kept], "time_step": 1})
         self.assertEqual(ana.post(f"{path}/schedules", json={"version": 1, **when}).status_code, 400)
         self.assertEqual(ana.post(f"{path}/schedules", json=when).status_code, 400)
-        self.assertEqual(ana.get(f"{path}/versions").json()["waiting"], [])
-        self.by_bob()
-        self.assertEqual(bob.get(f"{path}/versions").json()["waiting"], [{"id": kept["id"], "author": "ana", "destinations": ["Sales"], "may_confirm": False}])
-        self.assertEqual(ana.get(f"{path}/schedules").json()["schedules"][0]["waiting"]["author"], "bob")
-        self.assertEqual(ana.patch(f"/api/schedules/{kept['id']}", json={"version": 2}).json()["version"], 2)
-        self.assertEqual(ana.get(f"{path}/versions").json()["waiting"], [])
+        self.assertTrue(ana.get(f"{path}/versions").json()["schedules"])
+        self.assertEqual((bob.get(f"{path}/schedules").json()["schedules"], bob.patch(f"/api/schedules/{kept['id']}", json={"on": False}).status_code), ([], 404))
+        self.assertEqual(ana.patch(f"/api/schedules/{kept['id']}", json={"version": 2}).status_code, 400)
+        self.assertEqual(ana.post(f"{path}/schedules", json={"id": kept["id"], "version": None, **when, "deliveries": [{"output": "slack", "destination": shared.id}]}).json()["version"], None)
         self.assertIsNone(ana.patch(f"/api/schedules/{kept['id']}", json={"on": False}).json()["next"])
         self.assertEqual(ana.patch(f"/api/schedules/{kept['id']}", json={}).status_code, 400)
-        changed = ana.post(f"{path}/schedules", json={"id": kept["id"], "version": 2, "every": "day", "time": "09:00", "timezone": "UTC", "deliveries": [{"output": "teams", "destination": "me"}]})
+        changed = ana.post(f"{path}/schedules", json={"id": kept["id"], "version": 1, "every": "day", "time": "09:00", "timezone": "UTC", "deliveries": [{"output": "teams", "destination": "me"}]})
         self.assertEqual((changed.json()["id"], changed.json()["every"], changed.json()["on"]), (kept["id"], "day", False))
         self.assertEqual((ana.delete(f"/api/schedules/{kept['id']}").json(), ana.delete(f"/api/schedules/{kept['id']}").status_code), ({"deleted": True}, 404))
 
@@ -333,8 +352,9 @@ class RouteTest(Base):
 
     def test_what_the_window_of_a_send_reads(self):
         found = self.client("ana").get(f"/api/artifacts/{self.saved.id}/send").json()
-        self.assertLessEqual({"send", "schedule", "email_list"}, set(found["actions"]))
-        self.assertFalse(found["directory"])
+        self.assertLessEqual({"send", "manage_schedules", "email_list"}, set(found["actions"]))
+        self.assertEqual((found["directory"], found["schedules"], found["editors"]), (False, True, ["bob"]))
+        self.assertIn("no test", self.client("ana").post(f"/api/artifacts/{self.saved.id}/send", json={"test": True, "deliveries": [{"output": "teams", "destination": "me"}]}).text)
 
 
 if __name__ == "__main__":

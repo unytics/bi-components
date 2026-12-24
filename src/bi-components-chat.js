@@ -46,7 +46,8 @@ const ICONS = {
   copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
   retry: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
   share: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6"/><path d="M16 11h6"/>',
   send: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
   mail: '<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/>',
@@ -292,23 +293,21 @@ export const TEXTS = Object.freeze({
   someone: 'someone else',
   reload: 'Reload',
   closeWindow: 'Close',
-  // The window of a send: an output of the artifact, to a destination
+  // The window of a send: the outputs of the artifact, to destinations
   sendTitle: 'Send “{title}”',
-  sendOutput: 'Output',
-  sendTo: 'To',
   sendNow: 'Send now',
-  sendTest: 'Send me a test',
   sending: 'Rendering, then sending...',
   sends: 'Sends',
   noSend: 'Nothing sent yet.',
-  sendTested: 'test',
   noDestination: 'You have no destination for this output.',
   sendEmails: 'Email addresses',
   sendEmailsHint: 'name@company.com, ...',
   // The schedules of an artifact
+  schedule: 'Schedule',
+  scheduleTitle: 'Schedule “{title}”',
   schedules: 'Schedules',
   noSchedule: 'No schedule yet.',
-  addSchedule: 'New schedule',
+  addSchedule: 'Add a schedule',
   scheduleEvery: 'Repeat',
   everyDay: 'Every day',
   everyWeek: 'Some days of the week',
@@ -319,18 +318,22 @@ export const TEXTS = Object.freeze({
   scheduleTime: 'Time',
   scheduleZone: 'Time zone',
   scheduleWhat: 'What is sent, and where',
+  scheduleVersion: 'Version',
+  alwaysLatest: 'Always the latest version',
+  thisVersion: 'This version ({version})',
+  latestVersion: 'latest version',
+  scheduleOthers: 'They will receive the figures as you see them, with your rights.',
+  scheduleLatest: 'Later versions are sent to them without your review.',
+  scheduleLatestOf: 'Later versions, those of {names} included, are sent to them without your review.',
   scheduleMine: 'Sent with your rights, as they are at that moment.',
   scheduleRights: 'Sent with the rights of {name}',
   scheduleNext: 'next {date}',
   scheduled: 'scheduled',
   suspended: 'suspended',
+  suspendedBy: 'suspended by {name}',
   suspend: 'Suspend',
   resume: 'Resume',
   confirmDeleteSchedule: 'Delete this schedule?',
-  scheduleWaiting: 'New version by {name}, not sent yet',
-  scheduleWaitingTo: 'The previous one is still sent to {destinations}',
-  scheduleConfirm: 'Send this version from now on',
-  scheduleConfirmed: 'This version is sent from now on',
   // The window of the destinations
   destinations: 'Destinations',
   destinationsText: 'Where your dashboards can be sent.',
@@ -538,8 +541,8 @@ export function createClient({ api = 'api', request = defaultRequest, texts = {}
       versions: (id) => call(`${one('artifacts', id)}/versions`).then(json),
       restore: (id, version, expected) => call(`${one('artifacts', id)}/versions`, { method: 'POST', json: { version, expected_version: expected } }).then(json),
       sendable: (id, version) => call(`/artifacts/${encodeURIComponent(id)}/send${query({ version })}`).then(json),
-      send: (id, { version, deliveries, test = false, body = {} }) =>
-        call(`${one('artifacts', id)}/send`, { method: 'POST', json: { ...body, version, deliveries, test } }).then(json),
+      send: (id, { version, deliveries, body = {} }) =>
+        call(`${one('artifacts', id)}/send`, { method: 'POST', json: { ...body, version, deliveries } }).then(json),
     },
     // When the outputs of an artifact are sent by themselves
     schedules: {
@@ -1045,7 +1048,7 @@ export function createChat(root, settings = {}) {
   chat.panel = panel;
   panel.header.insertAdjacentHTML('afterbegin', `<button type="button" class="bic-chat-back" data-action="close-panel" title="${escapeHtml(texts.backTitle)}" aria-label="${escapeHtml(texts.backTitle)}">${icon('left', 18)}<span class="bic-chat-back-label">${escapeHtml(texts.back)}</span></button>`);
   if (barred) { panel.header.insertAdjacentHTML('afterbegin', sidebarButtonHtml()); }
-  panel.actions.insertAdjacentHTML('beforeend', `<button type="button" class="bic-chat-icon" data-action="artifact-versions" title="${escapeHtml(texts.versions)}" aria-label="${escapeHtml(texts.versions)}" hidden>${icon('clock', 17)}</button>
+  panel.actions.insertAdjacentHTML('beforeend', `<button type="button" class="bic-chat-icon" data-action="artifact-versions" title="${escapeHtml(texts.versions)}" aria-label="${escapeHtml(texts.versions)}" hidden>${icon('history', 17)}</button>
     <button type="button" class="bic-chat-icon" data-action="share-artifact" title="${escapeHtml(texts.share)}" aria-label="${escapeHtml(texts.share)}" hidden>${icon('share', 17)}</button>
     <button type="button" class="bic-chat-icon" data-action="send-artifact" title="${escapeHtml(texts.send)}" aria-label="${escapeHtml(texts.send)}" hidden>${icon('mail', 17)}</button>
     <button type="button" class="bic-chat-wide-on" data-action="expand" title="${escapeHtml(texts.expandTitle)}">${icon('expand')}${escapeHtml(texts.expand)}</button>
@@ -1055,42 +1058,20 @@ export function createChat(root, settings = {}) {
   // What the person may do with an artifact, and its versions, as the server says: id -> { versions, actions, asked },
   // asked once for each version shown (`asked`): a new version may bring an output, thus Send. Its frame has Versions, Share and Send accordingly
   const facts = new Map();
-  panel.header.insertAdjacentHTML('afterend', '<div class="bic-chat-waiting" role="status" hidden></div>');
-  // Under the header, on the latest version: someone else saved it, and schedules still send the one before
-  function markWaiting(artifact, about) {
-    const place = $('.bic-chat-waiting');
-    const latest = about?.versions?.at(-1);
-    const waiting = latest?.version === artifact?.version ? about?.waiting || [] : [];
-    place.hidden = !waiting.length;
-    if (!waiting.length) { place.innerHTML = ''; return; }
-    const confirmable = waiting.filter((one) => one.may_confirm);
-    const places = new Set((confirmable.length ? confirmable : waiting).flatMap((one) => one.destinations));
-    place.innerHTML = `<span><b>${escapeHtml(fill(texts.scheduleWaiting, { name: latest.author || texts.someone }))}</b> <small>${escapeHtml(fill(texts.scheduleWaitingTo, { destinations: Array.from(places).join(', ') }))}</small></span>${
-      confirmable.length ? `<button type="button" class="bic-chat-plain" data-action="confirm-schedules">${escapeHtml(texts.scheduleConfirm)}</button>` : ''}`;
-  }
-  async function confirmSchedules() {
-    const artifact = panel.artifact;
-    const waiting = facts.get(artifact.id).waiting.filter((one) => one.may_confirm);
-    $('.bic-chat-waiting button').disabled = true;
-    try {
-      for (const one of waiting) { await client.schedules.update(one.id, { version: artifact.version }, { body: body() }); }
-      toast(texts.scheduleConfirmed);
-    }
-    catch (error) { toast(error.message || texts.failed); }
-    relearn(artifact.id);
-  }
-  // Its schedules changed: asked again
-  function relearn(id) {
-    facts.delete(id);
-    learn();
-  }
   function markFrame() {
     const artifact = panel.artifact;
     const about = artifact && facts.get(artifact.id);
     $('[data-action="artifact-versions"]').hidden = !(about?.versions?.length > 1);
     $('[data-action="share-artifact"]').hidden = !about?.actions?.includes('share');
-    $('[data-action="send-artifact"]').hidden = !['send', 'schedule'].some((action) => about?.actions?.includes(action));
-    markWaiting(artifact, about);
+    // One button: Schedule, which sends at once too; Send where no schedule is kept
+    const send = $('[data-action="send-artifact"]');
+    send.hidden = !['send', 'manage_schedules'].some((action) => about?.actions?.includes(action));
+    const word = about?.schedules ? texts.schedule : texts.send;
+    if (send.title !== word) {
+      send.title = word;
+      send.setAttribute('aria-label', word);
+      send.innerHTML = icon(about?.schedules ? 'calendar' : 'mail', 17);
+    }
   }
   async function learn() {
     const artifact = panel.artifact;
@@ -1099,11 +1080,11 @@ export function createChat(root, settings = {}) {
     const about = facts.get(artifact.id);
     if (about?.asked.includes(artifact.version) || about?.versions.some((one) => one.version === artifact.version)) { return; }
     const asked = [...(about?.asked || []), artifact.version];
-    const before = { versions: about?.versions || [], actions: about?.actions || [], waiting: about?.waiting, asked };
+    const before = { versions: about?.versions || [], actions: about?.actions || [], schedules: about?.schedules, asked };
     facts.set(artifact.id, before);
     const found = await client.artifacts.versions(artifact.id).catch(() => null);
     if (facts.get(artifact.id) !== before) { return; }   // a later version was asked meanwhile: its answer is the one
-    if (found) { facts.set(artifact.id, { versions: found.versions, actions: found.actions, waiting: found.waiting, asked }); }
+    if (found) { facts.set(artifact.id, { versions: found.versions, actions: found.actions, schedules: found.schedules, asked }); }
     markFrame();
   }
   const latestOf = (id) => facts.get(id)?.versions.at(-1)?.version ?? 0;
@@ -1118,7 +1099,6 @@ export function createChat(root, settings = {}) {
       if (kind === 'artifacts') { facts.set(id, { versions: [], asked: [], ...facts.get(id), actions }); markFrame(); }
       else if (kind === 'skills' && skillPage?.id === id) { skillPage.skill.actions = actions; renderSkillActions(); }
     },
-    onSchedules: relearn,
   }) : null;
   // The window of the destinations: of the sidebar, or of the account menu of the host
   const openDestinations = ({ onClose } = {}) => (dialogs ? attemptDialog(dialogs.destinations(onClose)) : Promise.resolve());
@@ -2046,7 +2026,7 @@ export function createChat(root, settings = {}) {
   async function readSaved(id, version) {
     const saved = await client.artifacts.open(id, version ?? undefined);
     const alone = { type: 'artifact', id: saved.id, version: saved.version, title: saved.title, html: saved.html };
-    facts.set(saved.id, { versions: saved.versions || [], actions: saved.actions || [], waiting: saved.waiting || [], asked: [saved.version] });
+    facts.set(saved.id, { versions: saved.versions || [], actions: saved.actions || [], schedules: saved.schedules, asked: [saved.version] });
     return { id: saved.id, artifact: alone, versions: [alone], latest: saved.versions?.at(-1)?.version ?? saved.version, conversation: saved.conversation || null };
   }
 
@@ -2601,7 +2581,6 @@ export function createChat(root, settings = {}) {
     'share-skill': () => attemptDialog(dialogs.share('skills', skillPage.id, skillPage.skill.name)),
     'artifact-versions': () => attemptDialog(dialogs.versions(panel.artifact.id, panel.artifact.title, panel.artifact.version)),
     'send-artifact': () => attemptDialog(dialogs.send(panel.artifact.id, panel.artifact.title, panel.artifact.version)),
-    'confirm-schedules': () => confirmSchedules(),
     'open-destinations': () => openDestinations(),
     'delete-skill': () => askDeleteSkill(true),
     'cancel-delete-skill': () => askDeleteSkill(false),

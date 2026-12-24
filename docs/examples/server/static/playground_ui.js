@@ -27,7 +27,7 @@
 // needs one: it opens a sign-in dialog, then goes on (playground_account.js, appended to this module).
 //
 // The library renders and never sends: the tabs of the outputs show them. The server renders them again with the
-// Python package and sends them, at once or on a schedule (Send, of the kit).
+// Python package and sends them, at once or on a schedule (Schedule, of the kit).
 //
 // One engine is not on the server: Cube. With it, this page answers the queries of the panel itself, as a Host with
 // DuckDB-WASM does: each query of the frame, checked by embedDashboard, goes to Cube with the token of the viewer

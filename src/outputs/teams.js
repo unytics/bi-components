@@ -228,6 +228,7 @@ export function teamsCard(content) {
     return out;
   };
   const body = [
+    ...(content.note ? [textBlock(escapeTeams(content.note), { isSubtle: true, size: 'Small' })] : []),
     textBlock(escapeTeams(content.title), { size: 'Large', weight: 'Bolder', style: 'heading' }),
     ...(content.selectionText ? [textBlock(escapeTeams(content.selectionText), { isSubtle: true, spacing: 'None' })] : []),
     ...(content.dataAt ? [textBlock(escapeTeams(content.dataAt), { isSubtle: true, size: 'Small', spacing: 'None' })] : []),

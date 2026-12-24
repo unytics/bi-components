@@ -676,7 +676,7 @@ export function listLines(block, render, { bullet = '-', indent = '   ' } = {}) 
 // The plain text of a content: title, selection, key figures, the sentence of each chart, tables. The text/plain part
 // of the email, the fallback text of the cards, what a screen reader reads.
 export function plainText(content, { tables = true } = {}) {
-  const lines = [content.title, content.selectionText, content.dataAt].filter(Boolean);
+  const lines = [content.note, content.title, content.selectionText, content.dataAt].filter(Boolean);
   lines.push('');
   // A link to an address: its text, then the address
   const text = (parts) => parts.map((part) => (part.mailto ? `${part.text} (${part.mailto})` : part.text)).join('');

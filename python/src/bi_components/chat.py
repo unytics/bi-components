@@ -87,7 +87,7 @@ from .caller import Caller
 from .contract import CONTRACT, _is_contract, _show_contract
 from .agent import STREAM_HEADERS, Agent, Turn, model_input, sse
 from .destinations import LABELS, OUTPUTS_OF, Destination, DestinationAccess, send_artifact
-from .schedules import Schedule, ScheduleAccess, _sent_version, _waiting
+from .schedules import Schedule, ScheduleAccess
 from .errors import Conflict, Forbidden, NotFound, QuotaExceeded
 from .mcp import HostTool, _refuse_gone, _server
 from .origin import QueryOrigin, query_origin_set
@@ -436,14 +436,9 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
 
     def about(store: ArtifactAccess, artifact_id: str) -> dict:
         """What the frame of an artifact shows around it: its versions, the first first, what the person may do, and
-        `waiting`: its schedules that do not send its latest version, someone else's, to whoever may `schedule` it."""
+        `schedules`: whether they make schedules here, or only send."""
         versions, actions = store.history(artifact_id), list(store.summary(artifact_id).actions)
-        waiting = []
-        if "schedule" in actions:
-            access = ScheduleAccess(store.person)
-            waiting = [{"id": one.id, "author": one.author, "destinations": _places(one), "may_confirm": access.may_confirm(one)}
-                       for one in access.list(artifact_id) if one.on and _waiting(one, versions) is not None]
-        return {"versions": versions, "actions": actions, "waiting": waiting}
+        return {"versions": versions, "actions": actions, "schedules": _schedules(store.person)}
 
     async def artifact_versions(request: Request) -> Response:
         """GET: the versions of an artifact (who, when) and what the caller may do with it. POST `{version,
@@ -540,8 +535,9 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         return await on_store(request, "destinations", work)
 
     async def send(request: Request) -> Response:
-        """GET ?version=: what the window of a send shows, `{outputs, destinations, sends, person}`. POST `{version, test,
-        deliveries: [{output, destination}]}`: sent now, with the rights of the caller, `{ok, sends}`."""
+        """GET ?version=: what the window of a send shows, `{outputs, destinations, sends, person,
+        schedules, editors}`. POST `{version, deliveries: [{output, destination}]}`: sent now, with the rights of the
+        caller, `{ok, sends}`."""
         body = await _json_body(request) if request.method == "POST" else {}
         if isinstance(body, Response):
             return body
@@ -552,36 +548,37 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
             artifact_id = _check_id(request.path_params["id"])
             if request.method == "GET":
                 actions = store.summary(artifact_id).actions
-                if "send" not in actions:   # the same window has the schedules
-                    store.summary(artifact_id, "schedule")
+                if "manage_schedules" not in actions:   # the same window has the schedules
+                    store.summary(artifact_id, "send")
                 access = DestinationAccess(who)
                 return {"outputs": [{"name": one["name"], "kind": one["kind"]} for one in store.get(artifact_id, _version_of(request)).outputs],
                         "destinations": [told(access, one) for one in access.list() if "use" in one.actions], "person": who.user, "actions": list(actions),
+                        "schedules": _schedules(who), "editors": _editors(who, store.summary(artifact_id)),
                         "directory": type(who.policy).directory is not Policy.directory,
                         "sends": [_logged(one) for one in who.sends.list(artifact_id)] if who.sends is not None else None}
             store.summary(artifact_id, "send")
             fields = body if isinstance(body, dict) else {}
+            if "test" in fields:
+                raise ValueError("There is no test: it is sent to the deliveries, whoever they are")
             version = fields.get("version")
             if version is not None and type(version) is not int:
                 raise ValueError("version is the number of a version of the artifact, from 1")
             saved = store.get(artifact_id, version)
             options = render_options(who, saved) if callable(render_options) else render_options or {}
-            sent = send_artifact(who, engine, artifact_id, fields.get("deliveries"), version=saved.version, test=fields.get("test") is True, **{"lang": lang, **options})
+            sent = send_artifact(who, engine, artifact_id, fields.get("deliveries"), version=saved.version, **{"lang": lang, **options})
             return {"ok": all(one.ok for one in sent), "sends": [_logged(one) for one in sent]}
 
         return await on_store(request, "artifacts", work)
 
     def planned(access: ScheduleAccess, one: Schedule) -> dict:
-        """A schedule as a page reads it: its recurrence, where it goes, whose rights, the version it sends."""
-        versions = access.artifacts.history(one.artifact)
-        waiting = _waiting(one, versions)
-        return {**{name: getattr(one, name) for name in ("id", "every", "day", "time", "timezone", "on", "author", "last")}, "weekdays": list(one.weekdays),
-                "deliveries": list(one.deliveries), "version": _sent_version(one, versions), "next": one.next(),
-                "waiting": {**waiting, "may_confirm": access.may_confirm(one)} if waiting is not None else None}
+        """A schedule as a page reads it: its recurrence, where it goes, whose rights, the version it sends (None: the
+        latest), what the person may do with it."""
+        return {**{name: getattr(one, name) for name in ("id", "every", "day", "time", "timezone", "on", "author", "last", "version", "suspended_by")}, "weekdays": list(one.weekdays),
+                "deliveries": list(one.deliveries), "next": one.next(), "actions": list(access.actions(one))}
 
     async def artifact_schedules(request: Request) -> Response:
         """GET: `{schedules, time_step}` of an artifact. POST `{version, every, weekdays, day, time, timezone, deliveries, id}`: a new
-        one, or `id` changed: the caller becomes its author, and `version` is the one sent."""
+        one of the caller, or `id`, one of theirs, changed; `version`: the one sent, null for the latest at each run."""
         body = await _json_body(request) if request.method == "POST" else {}
         if isinstance(body, Response):
             return body
@@ -594,15 +591,14 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
                 return {"schedules": [planned(access, one) for one in access.list(artifact_id)], "time_step": access.time_step()}
             fields = body if isinstance(body, dict) else {}
             given = {name: fields[name] for name in ("version", "every", "weekdays", "day", "time", "timezone", "deliveries") if name in fields}
-            if type(given.get("version")) is not int:
-                raise ValueError("version is the number of the version to send, from 1")
+            if "version" not in given or type(given["version"]) not in (int, type(None)):
+                raise ValueError("version is the number of the version to send, from 1, or null for the latest at each run")
             return planned(access, access.save(artifact_id, schedule_id=fields.get("id"), **{"deliveries": None, **given}))
 
         return await on_store(request, "schedules", work)
 
     async def one_schedule(request: Request) -> Response:
-        """PATCH `{on}`: suspended, or enabled again; `{version}`: that version is sent from now on, with the rights of the
-        caller. DELETE: deleted."""
+        """PATCH `{on}`: suspended, or enabled again. DELETE: deleted."""
         body = await _json_body(request) if request.method == "PATCH" else {}
         if isinstance(body, Response):
             return body
@@ -617,9 +613,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
             fields = body if isinstance(body, dict) else {}
             if type(fields.get("on")) is bool:
                 return planned(access, access.turn(schedule_id, fields["on"]))
-            if type(fields.get("version")) is int:
-                return planned(access, access.confirm(schedule_id, fields["version"]))
-            raise ValueError('The body is {"on": true or false} or {"version": a number}')
+            raise ValueError('The body is {"on": true or false}; its author changes its version with POST api/artifacts/{id}/schedules')
 
         return await on_store(request, "schedules", work)
 
@@ -804,17 +798,23 @@ def _page_of(request: Request) -> dict:
     return {"limit": int(limit) if limit is not None else PAGE_SIZE, "cursor": cursor or None}
 
 
+def _schedules(who: Caller) -> bool:
+    return who.schedules is not None and who.user is not None
+
+
+def _editors(who: Caller, summary: Any) -> list[str]:
+    """Who else writes its versions, by name: its owner, and whoever it is shared with at a level that may `edit`."""
+    write = {level.id for level in who.policy.levels(summary) if "edit" in level.actions}
+    others = [(summary.owner, summary.owner), *((share.principal, share.label or share.principal) for share in summary.shares if share.level in write)]
+    return list(dict.fromkeys(label for principal, label in others if principal and principal != who.user))
+
+
 ACCESS = {"artifacts": ArtifactAccess, "skills": SkillAccess, "destinations": DestinationAccess, "schedules": ScheduleAccess}
 
 
 def _shown(summary: Any) -> dict:
     """A summary as a page reads it: with what the person may do, without whom it is shared with (GET .../sharing)."""
     return {key: value for key, value in summary.to_dict().items() if key != "shares"}
-
-
-def _places(schedule: Schedule) -> list[str]:
-    """Where a schedule sends, by name: the addresses of a list as they are."""
-    return list(dict.fromkeys(name for one in schedule.deliveries for name in (one["emails"] if "emails" in one else [one["name"]])))
 
 
 def _logged(record: Any) -> dict:

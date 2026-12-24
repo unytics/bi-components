@@ -1,6 +1,6 @@
 """What a user of the playground may send, and where: the library renders, the host sends.
 
-**Send** and **Schedules**, in the frame of a dashboard, are the chat kit's, with what `Playground.caller` gives it. A
+**Schedule**, in the frame of a dashboard, is the chat kit's, with what `Playground.caller` gives it. A
 user sends only to themselves: to « My email », their verified address (`personal_destinations`, SendGridEmail), and to
 the webhooks of their own Slack, Teams and Google Chat (« Destinations » in the account menu, accounts.py, kept
 encrypted). The schedules that are due run when a scheduler (Cloud Scheduler, cron) calls POST api/run-schedules.

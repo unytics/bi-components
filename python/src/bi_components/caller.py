@@ -45,6 +45,8 @@ class Caller:
       the engines of this package);
     - `user`: who they are, a text (an email, an id): the `author` of what they save, and the `owner` of what they
       create. None: nobody signed in;
+    - `rights_of`: whose `rights` these are, when they are not those of `user` (someone who borrows them to check what
+      another receives): written in what they send, and in the `SendLog`. None: their own;
     - `artifacts`: the `ArtifactStore` of what they see (None: no artifact is kept, save_artifact refuses);
     - `skills`: the `SkillStore` of the skills they read (None: no skill), a `LayeredSkillStore` for several;
     - `conversations`: the `ConversationStore` of their conversations, which the chat app lists, opens, saves after
@@ -57,7 +59,7 @@ class Caller:
     - `personal_destinations`: the `PersonalDestination`s the host gives them (« My email », « Me on Teams »);
     - `sends`: the `SendLog` where each send is kept (None: not kept);
     - `usage`: the `UsageLog` where each call of the model for them is kept (None: not kept);
-    - `schedules`: the `ScheduleStore` of the sends that go by themselves (None: none is made);
+    - `schedules`: the `ScheduleStore` of the sends that go by themselves (None: none is made; they still send by hand);
     - `email_list(emails)`: the channel that sends to a list of addresses, `lambda emails: SmtpEmail(..., to=emails)`
       (None: nobody sends to a list);
     - `context`: anything else of the host (a dict, an object), for its own tools: the library never reads it.
@@ -77,6 +79,7 @@ class Caller:
     schedules: ScheduleStore | None = None
     email_list: Callable[[list[str]], Channel] | None = None
     usage: UsageLog | None = None
+    rights_of: str | None = None
 
     def __post_init__(self) -> None:
         from .destinations import DestinationStore, PersonalDestination, SendLog
@@ -87,6 +90,8 @@ class Caller:
 
         if self.user is not None and not isinstance(self.user, str):
             raise TypeError("user is a text (an email, an id), or None")
+        if self.rights_of is not None and not isinstance(self.rights_of, str):
+            raise TypeError("rights_of is a text (an email, an id): whose rights these are; or None")
         if isinstance(self.groups, str) or not all(isinstance(group, str) for group in self.groups):
             raise TypeError("groups is a list of texts: the groups of the person")
         object.__setattr__(self, "groups", tuple(self.groups))
