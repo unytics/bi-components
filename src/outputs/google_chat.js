@@ -173,6 +173,9 @@ export function googleChatMessage(content) {
       }
     }
   };
+  if (content.note) {
+    push(paragraph(escapeGoogleChat(content.note)));
+  }
   walk(content.blocks);
   const link = safeUrl(content.link);
   if (link) {

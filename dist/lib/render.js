@@ -2195,7 +2195,7 @@ function listLines(block, render, { bullet = "-", indent = "   " } = {}) {
   return lines;
 }
 function plainText(content, { tables = true } = {}) {
-  const lines = [content.title, content.selectionText, content.dataAt].filter(Boolean);
+  const lines = [content.note, content.title, content.selectionText, content.dataAt].filter(Boolean);
   lines.push("");
   const text = (parts) => parts.map((part) => part.mailto ? `${part.text} (${part.mailto})` : part.text).join("");
   for (const block of flatBlocks(content.blocks)) {
@@ -2428,6 +2428,7 @@ function teamsCard(content) {
     return out;
   };
   const body = [
+    ...content.note ? [textBlock(escapeTeams(content.note), { isSubtle: true, size: "Small" })] : [],
     textBlock(escapeTeams(content.title), { size: "Large", weight: "Bolder", style: "heading" }),
     ...content.selectionText ? [textBlock(escapeTeams(content.selectionText), { isSubtle: true, spacing: "None" })] : [],
     ...content.dataAt ? [textBlock(escapeTeams(content.dataAt), { isSubtle: true, size: "Small", spacing: "None" })] : [],
@@ -2570,7 +2571,7 @@ function tableBlock(columns, rows, { total, locale, budget }) {
 function slackMessage(content, { text: notification = null } = {}) {
   const { lang, locale } = content;
   const problems = [];
-  const blocks = [{ type: "header", text: { type: "plain_text", text: plainText3(content.title, 150) || " ", emoji: false } }];
+  const blocks = [...content.note ? [context([escapeSlack(content.note)])] : [], { type: "header", text: { type: "plain_text", text: plainText3(content.title, 150) || " ", emoji: false } }];
   const meta = [content.selectionText, content.dataAt].filter(Boolean).map((text2) => escapeSlack(text2));
   if (meta.length) {
     blocks.push(context(meta));
@@ -2800,6 +2801,9 @@ function googleChatMessage(content) {
       }
     }
   };
+  if (content.note) {
+    push(paragraph(escapeGoogleChat(content.note)));
+  }
   walk(content.blocks);
   const link = safeUrl3(content.link);
   if (link) {
@@ -2966,6 +2970,7 @@ async function renderEmail(content, { subject, preheader, png, attachments = [] 
     pre ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">${escapeHtml2(pre)}</div>` : "",
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.page}"><tr><td align="center" style="padding:24px 8px">`,
     `<table role="presentation" width="${WIDTH}" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${WIDTH}px;background:#ffffff;border:1px solid ${C.line}"><tr><td style="padding:${PAD}px">`,
+    content.note ? `<p style="${P};margin-bottom:12px;font-size:13px;color:${C.muted}">${escapeHtml2(content.note)}</p>` : "",
     `<h1 style="margin:0 0 6px;font-family:${FONT};font-size:24px;line-height:30px;font-weight:600;color:${C.text}">${escapeHtml2(content.title)}</h1>`,
     content.selectionText ? `<p style="${P};margin-bottom:2px;font-size:14px;color:${C.muted}">${escapeHtml2(content.selectionText)}</p>` : "",
     content.dataAt ? `<p style="${P};font-size:13px;color:${C.muted}">${escapeHtml2(content.dataAt)}</p>` : "",
@@ -2996,6 +3001,8 @@ import { fillPlaceholders, shortPeriod, dayText as dayText2, todayIn as todayIn2
 import { fileName } from "../../src/export.js";
 import { checkAnswersFile as checkAnswersFile2 } from "../../src/outputs/answers_file.js";
 import { linksOf } from "../../src/outputs/links.js";
+import { clip as clip3 } from "../../src/outputs/escape.js";
+import { msg as msg6 } from "../../src/i18n.js";
 var encoder = new TextEncoder();
 var json = (value) => encoder.encode(`${JSON.stringify(value, null, 2)}
 `);
@@ -3003,6 +3010,13 @@ var DATE2 = /^\d{4}-\d{2}-\d{2}$/;
 function computedAt(answers) {
   const times = [answers?.computed_at, ...Object.values(answers?.answers || {}).map((answer) => answer?.computed_at)].filter(Boolean);
   return times.sort()[0] || null;
+}
+function noteText(note, lang) {
+  if (!note || typeof note === "string") {
+    return clip3((note || "").trim(), 500);
+  }
+  const said = msg6(note.scheduled ? "note.scheduled_by" : "note.sent_by", { name: note.by }, lang);
+  return note.rights_of ? msg6("note.rights_of", { note: said, name: note.rights_of }, lang) : said;
 }
 async function renderOutputs(html, answers, options = {}) {
   checkAnswersFile2(answers);
@@ -3066,6 +3080,7 @@ async function renderOutputs(html, answers, options = {}) {
         ref,
         allowErrors: Boolean(options.allowErrors)
       });
+      content.note = noteText(options.note, content.lang);
       content.renderedAt = dateTimeText2(now.toISOString(), content.lang, content.timezone);
       messages.push(...content.problems.map((problem) => message(output, problem)));
       const fill = (template) => fillPlaceholders(template, { period: shortPeriod(period, content.lang), asOf: dayText2(today, content.lang), title: content.title });

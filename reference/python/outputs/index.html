@@ -4827,8 +4827,8 @@
 <td>A page with a <a href="../../outputs/#dashboard-script">dashboard script</a> takes several plans: while <code>complete</code> is false, <code>plan = plan.next(answers)</code> gives the queries that follow, and its <code>answers</code> hold every answer so far.</td>
 </tr>
 <tr>
-<td><code>plan.render(answers, *, outputs=None, link=None, link_hosts=None, allow_errors=False, today=None, timezone=None, lang=None, now=None)</code></td>
-<td>The <code>RenderResult</code>, with the options of <a href="../../cli/#render"><code>bi-components render</code></a>.</td>
+<td><code>plan.render(answers, *, outputs=None, link=None, link_hosts=None, allow_errors=False, today=None, timezone=None, lang=None, now=None, note=None)</code></td>
+<td>The <code>RenderResult</code>, with the options of <a href="../../cli/#render"><code>bi-components render</code></a>. <code>note</code>: what an email or a card says first, a text, or <code>{"by", "scheduled", "rights_of"}</code>, who sends it.</td>
 </tr>
 <tr>
 <td><code>RenderResult</code></td>
