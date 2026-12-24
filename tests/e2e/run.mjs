@@ -4245,6 +4245,7 @@ await checkInEachBrowser('chat kit: history: an artifact sent, tested, and the d
   const now = dialog.getByRole('button', { name: 'Send now' });
   const status = dialog.locator('form [role="alert"]');
   const box = (name) => dialog.getByLabel(name);
+  await now.waitFor();
   assert.equal(await dialog.getByRole('button', { name: 'Save' }).count() + await dialog.getByLabel('Repeat').count() + await dialog.getByLabel('Version').count(), 0);
   assert.deepEqual(await dialog.locator('.bic-chat-choices label').allTextContents(), ['Email → My email', 'Slack → Sales']);
   assert.equal(await now.isDisabled(), true);

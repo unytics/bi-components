@@ -38,8 +38,8 @@ function computedAt(answers) {
 // What a message says first: a text of the host, or { by, scheduled, rights_of }, who sends it, in the language of the render
 export function noteText(note, lang) {
   if (!note || typeof note === 'string') { return clip((note || '').trim(), 500); }
-  const said = msg(note.scheduled ? 'output.scheduled_by' : 'output.sent_by', { name: note.by }, lang);
-  return note.rights_of ? msg('output.rights_of', { note: said, name: note.rights_of }, lang) : said;
+  const said = msg(note.scheduled ? 'note.scheduled_by' : 'note.sent_by', { name: note.by }, lang);
+  return note.rights_of ? msg('note.rights_of', { note: said, name: note.rights_of }, lang) : said;
 }
 
 // answers: the file of the answers ({ contract, computed_at, as_of, state, answers, errors }), checked by

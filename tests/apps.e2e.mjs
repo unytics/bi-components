@@ -365,6 +365,7 @@ if (API_URL && !SITE) {
     // viewer of the page
     await page.locator('[data-action="send-artifact"]').click();
     const send = page.getByRole('dialog', { name: /^Schedule “/ });
+    await send.getByRole('button', { name: 'Send now' }).waitFor({ timeout: 10000 });
     assert.deepEqual(await send.locator('.bic-chat-choices label').allTextContents(), ['Slack → Sales']);
     await send.getByRole('button', { name: 'Send now' }).click();
     await send.getByText('✓ Sent to Slack').waitFor({ timeout: 10000 });
