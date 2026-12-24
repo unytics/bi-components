@@ -23,6 +23,7 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 
 - Query anything the viewer is allowed to see (your engine and row-level security apply to the viewer, not to the author), and display whatever it wants inside its frame, including wrong numbers or a fake form.
 - Send messages to the Host: queries, filter changes, error reports.
+- Write the clipboard when the viewer clicks in it, or change what their Ctrl+C copies, as any web page: a copy button of its own works, and a hostile dashboard may replace the text. It sends nothing out; look at a text before pasting it in a terminal.
 
 **What it cannot do**
 
@@ -177,7 +178,7 @@ The outputs (`<output-email>`, `<output-teams>`, `<output-slack>`, `<output-goog
 
 ### Copy the code of a card
 
-A sandboxed frame may not write the clipboard. **Copy**, in the Code view of a card, asks the Host with a `COPY_REQ` message holding the text, and the Host writes it from its own page. On by default: what is copied is a card the viewer sees and asked for, and a dashboard could as well show any text to copy by hand. `clipboard: false` turns it off; the message is then ignored like any unknown one. The threat is a dashboard that replaces what the viewer copied with a text of its choice, to be pasted in a terminal or a form. So the Host:
+A browser may refuse the Clipboard API to a sandboxed frame (Chromium does). **Copy**, in the Code view of a card, therefore asks the Host with a `COPY_REQ` message holding the text, and the Host writes it from its own page. On by default: what is copied is a card the viewer sees and asked for, and a dashboard could as well show any text to copy by hand. `clipboard: false` turns it off; the message is then ignored like any unknown one. A dashboard can write the clipboard [without the Host](#the-case-to-design-for), for a click; the Host gives it no more than that:
 
 - copies only while its page has the activation of a click: the click of the viewer in the frame activates every frame above it, up to your page (`navigator.userActivation.isActive`); a script that sends the message on its own copies nothing;
 - copies only a string of 1 MB at most that is a JSON object or list, never a line of text;
