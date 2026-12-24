@@ -4243,14 +4243,13 @@ await checkInEachBrowser('chat kit: history: an artifact sent, tested, and the d
   assert.equal(await button.getAttribute('title'), 'Send');   // no schedule is kept here
   const dialog = page.getByRole('dialog', { name: 'Send “Countries”' });
   const now = dialog.getByRole('button', { name: 'Send now' });
-  const status = dialog.locator('form [role="alert"]');
-  const box = (name) => dialog.getByLabel(name);
+  const status = dialog.locator('.bic-chat-to li [role="alert"]');
+  const rows = dialog.locator('.bic-chat-to li');
   await now.waitFor();
   assert.equal(await dialog.getByRole('button', { name: 'Save' }).count() + await dialog.getByLabel('Repeat').count() + await dialog.getByLabel('Version').count(), 0);
-  assert.deepEqual(await dialog.locator('.bic-chat-choices label').allTextContents(), ['Email → My email', 'Slack → Sales']);
-  assert.equal(await now.isDisabled(), true);
+  // To oneself by email, first; the addresses of the others are not theirs to type here
+  assert.deepEqual([await rows.locator('b').allTextContents(), await dialog.locator('.bic-chat-chip').allTextContents(), await dialog.locator('[name="emails"]').count()], [['Email'], ['ana@x.com'], 0]);
   // The button clicked turns until the answer, and is not clicked twice
-  await box('Email → My email').check();
   await page.evaluate(() => { window.held = new Promise((resolve) => { window.release = resolve; }); });
   await now.click();
   const clicked = dialog.locator('[data-do="send-now"][aria-busy="true"]');
@@ -4261,9 +4260,10 @@ await checkInEachBrowser('chat kit: history: an artifact sent, tested, and the d
   assert.deepEqual([await clicked.count(), await now.isEnabled()], [0, true]);
   assert.deepEqual(await page.evaluate(() => window.sent[0].body), { viewer: 'me', version: 1, deliveries: [{ output: 'email', destination: 'me' }] });
   // To others: they read with the rights of the person
-  await box('Email → My email').uncheck();
   assert.equal(await dialog.locator('[data-others]').textContent(), '');
-  await box('Slack → Sales').check();
+  await dialog.getByRole('button', { name: 'Remove: Email' }).click();
+  assert.equal(await rows.count(), 0);
+  await dialog.getByLabel('Add a destination').selectOption({ label: 'Slack → Sales' });
   assert.equal(await dialog.locator('[data-others]').textContent(), 'They will receive the figures as you see them, with your rights.');
   await now.click();
   await status.filter({ hasText: '✕ Slack refused the message' }).waitFor();
@@ -4276,14 +4276,27 @@ await checkInEachBrowser('chat kit: history: an artifact sent, tested, and the d
   assert.match(await sends.first().textContent(), /Slack → Sales.*ana@x\.com · Version 1.*Slack refused the message/);
   assert.match(await sends.nth(1).textContent(), /Email → My email/);
   await dialog.getByRole('tab', { name: 'Send', exact: true }).click();
-  // No destination for the Teams card: one is added from there, then the window of the send again
-  await dialog.getByRole('button', { name: 'Destinations' }).click();
+  // A webhook made in the form, for the Teams card; what is refused is said, and nothing typed is lost
+  await dialog.getByLabel('Add a destination').selectOption('new');
+  const made = dialog.getByRole('group', { name: 'New webhook...' });
+  assert.equal(await dialog.evaluate((node) => { const box = node.querySelector('.bic-chat-webhook'); return box.scrollHeight <= box.clientHeight + 1 && node.querySelector('.bic-chat-to ul').getBoundingClientRect().left === node.querySelector('.bic-chat-to').getBoundingClientRect().left; }), true);
+  await made.getByLabel('Name').fill('Board');
+  await made.getByLabel('Webhook address').fill('https://hooks.example/T9/a');
+  await made.getByLabel('Webhook address').press('Enter');
+  await made.getByText('This webhook is not of our company').waitFor();
+  await made.getByLabel('Webhook address').fill('https://hooks.example/T0/a');
+  await made.getByRole('button', { name: 'Add a destination' }).click();
+  await rows.filter({ hasText: 'Teams (card) → Board' }).waitFor();
+  assert.equal(await rows.count(), 2);
+  assert.deepEqual(await page.evaluate(() => { const made = window.places.pop(); return [made.kind, window.posted.findLast(([method]) => method === 'POST')[2]]; }), ['teams', { name: 'Board', kind: 'teams', url: 'https://hooks.example/T0/a' }]);
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await page.evaluate(() => { window.chat.openDestinations(); });
   const places = page.getByRole('dialog', { name: 'Destinations' });
-  const rows = places.locator('.bic-chat-people > li');
-  assert.match(await rows.nth(1).textContent(), /SalesSlack · hooks\.slack\.com\/…cret · User · bob@x\.com/);
-  assert.equal(await rows.locator('[data-do="edit"], [data-do="share"], [data-do="ask-delete"]').count(), 0);   // not theirs
-  await rows.nth(1).getByRole('button', { name: 'Test' }).click();
-  await rows.nth(1).getByText('✓ Sent to Slack').waitFor();
+  const kept = places.locator('.bic-chat-people > li');
+  assert.match(await kept.nth(1).textContent(), /SalesSlack · hooks\.slack\.com\/…cret · User · bob@x\.com/);
+  assert.equal(await kept.locator('[data-do="edit"], [data-do="share"], [data-do="ask-delete"]').count(), 0);   // not theirs
+  await kept.nth(1).getByRole('button', { name: 'Test' }).click();
+  await kept.nth(1).getByText('✓ Sent to Slack').waitFor();
   await places.getByRole('button', { name: 'Add a destination' }).click();
   await places.getByLabel('Name').fill('Stores');
   await places.getByLabel('Webhook address').fill('https://hooks.example/T9/a');
@@ -4291,18 +4304,16 @@ await checkInEachBrowser('chat kit: history: an artifact sent, tested, and the d
   await places.getByText('This webhook is not of our company').waitFor();   // what was typed is kept
   await places.getByLabel('Webhook address').fill('https://hooks.example/T0/last');
   await places.getByLabel('Webhook address').press('Enter');
-  await rows.nth(2).filter({ hasText: /StoresTeams · hooks\/…last · Owner/ }).waitFor();
+  await kept.nth(2).filter({ hasText: /StoresTeams · hooks\/…last · Owner/ }).waitFor();
   await places.getByRole('button', { name: 'Edit: Stores' }).click();
   await places.getByLabel('Name').fill('Shops');
   await places.getByRole('button', { name: 'Save' }).click();
-  await rows.nth(2).filter({ hasText: 'Shops' }).waitFor();
+  await kept.nth(2).filter({ hasText: 'Shops' }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.posted.findLast(([method]) => method === 'PATCH')), ['PATCH', '/destinations/d2', { name: 'Shops' }]);
   await places.getByRole('button', { name: 'Share: Shops' }).click();
   await page.getByRole('dialog', { name: 'Share “Shops”' }).getByRole('button', { name: 'Close' }).click();
   await places.waitFor();
   await places.getByRole('button', { name: 'Close' }).click();
-  await box('Teams (card) → Shops').waitFor();
-  await dialog.getByRole('button', { name: 'Close' }).click();
   // From the sidebar, and from a menu of the host (chat.openDestinations)
   await page.evaluate(() => { window.chat.openDestinations(); });
   await places.getByRole('button', { name: 'Delete: Shops' }).click();
@@ -4369,34 +4380,40 @@ await checkInEachBrowser('chat kit: history: an artifact scheduled, sent at once
   await button.waitFor();
   assert.equal(await button.getAttribute('title'), 'Schedule');
   await button.click();
-  // None yet: a new one, at once. The latest version for oneself, this one for others, until it is chosen
+  // None yet: a new one, at once, to oneself. The latest version for oneself, this one for others, until it is chosen
   const save = dialog.getByRole('button', { name: 'Save' });
   const version = dialog.getByLabel('Version');
   const said = dialog.locator('[data-others]');
-  assert.equal(await save.isDisabled(), true);
-  assert.equal(await dialog.getByLabel('Friday').isVisible(), false);
-  await dialog.getByLabel('Email → My email').check();
+  const emails = dialog.locator('[name="emails"]');
+  const chips = dialog.locator('.bic-chat-chip');
+  await save.waitFor();
+  assert.deepEqual([await chips.allTextContents(), await save.isEnabled(), await dialog.getByLabel('Friday').isVisible()], [['ana@x.com'], true, false]);
   assert.deepEqual([await version.inputValue(), await said.textContent()], ['', 'Sent with your rights, as they are at that moment.']);
-  await dialog.getByLabel('Slack → Sales').check();
+  await dialog.getByRole('button', { name: 'Remove: ana@x.com' }).click();
+  assert.deepEqual([await save.isDisabled(), await dialog.getByRole('button', { name: 'Send now' }).isDisabled()], [true, true]);
+  // One field for every address: a separator or Enter adds it, what is no address is said and stays
+  await emails.pressSequentially('b@x.com,');
+  await chips.nth(0).filter({ hasText: 'b@x.com' }).waitFor();
   assert.deepEqual([await version.inputValue(), await said.textContent()], ['1', 'They will receive the figures as you see them, with your rights.']);
   await version.selectOption('');
   assert.match(await said.textContent(), /Later versions, those of bob@x\.com included, are sent to them without your review\.$/);
-  await dialog.getByLabel('Email → My email').uncheck();
-  await dialog.getByLabel('Slack → Sales').uncheck();
   await version.selectOption('1');
-  // Sent at once, to a list of addresses, as the form says: nothing of it is kept
-  await dialog.getByLabel('Email → Email addresses').check();
-  await dialog.locator('[name="emails"]').fill('b@x.com, c@x.com');
+  await emails.fill('carl');
+  await emails.press('Enter');
+  await dialog.getByText('Not an email address: carl').waitFor();
+  assert.equal(await emails.inputValue(), 'carl');
+  // Sent at once, to the addresses of the row, the one being typed too: nothing of it is kept
+  await emails.fill('ana@x.com');
   await dialog.getByRole('button', { name: 'Send now' }).click();
   await dialog.getByText('✓ Sent').waitFor();
-  assert.deepEqual(await page.evaluate(() => window.sent[0].body), { viewer: 'me', version: 1, deliveries: [{ output: 'email', emails: ['b@x.com', 'c@x.com'] }] });
+  assert.deepEqual(await page.evaluate(() => window.sent[0].body), { viewer: 'me', version: 1, deliveries: [{ output: 'email', emails: ['b@x.com', 'ana@x.com'] }] });
   assert.equal(await page.evaluate(() => window.planned.some(([method]) => method === 'POST')), false);
+  await emails.press('Backspace');
+  assert.deepEqual(await chips.allTextContents(), ['b@x.com']);
   // A schedule: some days, two places; what the server refuses is said, and what was typed is kept
   await dialog.getByLabel('Repeat').selectOption('week');
   await dialog.locator('.bic-chat-days span').nth(4).click();   // and Monday, by default
-  await dialog.getByLabel('Slack → Sales').check();
-  await dialog.getByLabel('Email → Email addresses').check();
-  await dialog.locator('[name="emails"]').fill('b@x.com');
+  await dialog.getByLabel('Add a destination').selectOption({ label: 'Slack → Sales' });
   await dialog.getByLabel('Time zone').fill('Europe/Paris');
   await dialog.getByLabel('Time', { exact: true }).fill('03:00');
   await save.click();
@@ -4420,7 +4437,7 @@ await checkInEachBrowser('chat kit: history: an artifact scheduled, sent at once
   await row.filter({ hasText: 'next' }).waitFor();
   // Changed: the form as it was kept
   await row.getByRole('button', { name: 'Edit' }).click();
-  assert.deepEqual([await dialog.getByLabel('Friday').isChecked(), await dialog.getByLabel('Tuesday').isChecked(), await dialog.getByLabel('Slack → Sales').isChecked(), await dialog.getByLabel('Email → My email').isChecked()], [true, false, true, false]);
+  assert.deepEqual([await dialog.getByLabel('Friday').isChecked(), await dialog.getByLabel('Tuesday').isChecked(), await dialog.locator('.bic-chat-to li b').allTextContents(), await chips.allTextContents()], [true, false, ['Email', 'Slack → Sales'], ['b@x.com']]);
   await dialog.getByLabel('Repeat').selectOption('month');
   await dialog.getByLabel('Day (1 to 28)').fill('5');
   await save.click();

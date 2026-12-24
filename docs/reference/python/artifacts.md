@@ -252,8 +252,8 @@ A dashboard goes from the page to a channel of [`bi_components.channels`](output
 - **A personal destination** is given by the host to each person, always there, never shared. Its `channel` is one made for them, a `Channel` of yours (`send(output)` answers a `SendResult`), or a function that makes it, called for a send only. `off` says why nothing can be sent to it.
 - **A send** renders the artifact once, with the rights of the person who sends, then posts each output to its destination: `[{"output": "teams", "destination": id}]`. A channel takes its own card; an email takes the email, the Excel file and the images. What is refused is refused before anything is rendered; an output that cannot be rendered is not sent, and does not stop the others.
 - **It says who sent it**, first, in the language of the render: "Sent by ana@example.com", "Scheduled by ...", and ", figures read with the rights of ..." when `Caller.rights_of` names someone else than `user`. Your own text: `note="..."` in `render_options`; none: `note=""`.
-- **The log** keeps each send once done, the refusals of a channel too, by the name of the destination.
-- **An email to a list of addresses**, for whoever has the action `email_list` (the owner, by default): `Caller(email_list=lambda emails: SmtpEmail("smtp.example.com", "bi@example.com", emails))` makes the channel, `Policy.validate_recipients` refuses an address, and `Policy.directory` completes what is typed. Its delivery is `{"output": "email", "emails": ["ana@example.com"]}`, 50 addresses at most. The log says how many, not which.
+- **The log**, shown to each person for their own sends, and whole with `manage_schedules`, keeps each send once done, the refusals of a channel too, by the name of the destination.
+- **An email to a list of addresses**, for whoever has the action `email_list` (the owner, by default): `Caller(email_list=lambda emails: SmtpEmail("smtp.example.com", "bi@example.com", emails))` makes the channel, `Policy.validate_recipients` refuses an address, and `Policy.directory` completes what is typed. Its delivery is `{"output": "email", "emails": ["ana@example.com"]}`, 50 addresses at most. The log says how many, not which. The page has one field for them, with the address of the person first: that of their personal destination of kind `email`, when `address` holds it whole.
 - Without a store, a personal destination and `email_list`, the page shows nothing of this.
 
 ### Schedules { #schedules }
@@ -290,7 +290,7 @@ for run in run_due_schedules(engine, schedules, caller_of):  # every 5 minutes: 
         alert(run.schedule.id, run.error.code, str(run.error))
 ```
 
-**Schedule**, in the frame of a dashboard, lists the schedules of the person and adds one: when, in which time zone, what goes where. **Send now**, in the same form, sends it at once, saved or not. The library keeps them and sends; your scheduler calls it.
+**Schedule**, in the frame of a dashboard, lists the schedules of the person and adds one: when, in which time zone, what goes where. Each recipient has its row: the addresses of an email, or a destination, added there too; **Send now**, on a row, sends to it at once, saved or not. The library keeps them and sends; your scheduler calls it.
 
 - **Theirs only**: whoever may `send` the artifact makes schedules, sees and changes theirs. `manage_schedules` sees them all, suspends one (`suspended_by` says who) or deletes it, and never changes it.
 - **The version** it sends: one of them (`version`), or the latest at each run (`None`), whoever writes it. An editor who is among the recipients may then write a version with figures they may not see, sent with the rights of the author: the page proposes the latest for oneself, a given version for others, and says so.

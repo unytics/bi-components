@@ -354,7 +354,15 @@ class RouteTest(Base):
         found = self.client("ana").get(f"/api/artifacts/{self.saved.id}/send").json()
         self.assertLessEqual({"send", "manage_schedules", "email_list"}, set(found["actions"]))
         self.assertEqual((found["directory"], found["schedules"], found["editors"]), (False, True, ["bob"]))
+        self.assertEqual((found["may_add"], [one["id"] for one in found["kinds"]]), (True, ["teams", "slack", "google_chat"]))
         self.assertIn("no test", self.client("ana").post(f"/api/artifacts/{self.saved.id}/send", json={"test": True, "deliveries": [{"output": "teams", "destination": "me"}]}).text)
+
+    def test_the_sends_of_the_others_are_for_who_manages(self):
+        to = [{"output": "teams", "destination": "me"}]
+        for user in ("ana", "bob"):
+            self.client(user).post(f"/api/artifacts/{self.saved.id}/send", json={"deliveries": to})
+        seen = lambda user: [one["person"] for one in self.client(user).get(f"/api/artifacts/{self.saved.id}/send").json()["sends"]]
+        self.assertEqual((seen("ana"), seen("bob")), (["bob", "ana"], ["bob"]))
 
 
 if __name__ == "__main__":

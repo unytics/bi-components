@@ -114,6 +114,7 @@
         if (method === 'POST') {
           if (!body.url.includes('/T0/')) { return reply({ detail: 'This webhook is not of our company' }, 400); }
           places.push({ id: 'd2', name: body.name, kind: body.kind, label: 'Teams', address: 'hooks/…last', owner: 'ana@x.com', level: null, actions: ['use', 'edit', 'delete', 'share', 'transfer'], outputs: [body.kind], personal: false, off: null });
+          return reply(places.at(-1));
         }
         if (method === 'PATCH') { Object.assign(places.find((one) => one.id === id), { name: body.name }); }
         if (method === 'DELETE') { places = places.filter((one) => one.id !== id); }
@@ -123,7 +124,7 @@
         window.sent ??= [];
         if (method === 'GET') {
           return reply({ outputs: [{ name: 'card', kind: 'teams' }, { name: 'email', kind: 'email' }, { name: 'slack', kind: 'slack' }], person: 'ana@x.com', actions: ['view', ...sending()], directory: true, schedules: Boolean(window.CHAT_SETTINGS.schedules), editors: ['bob@x.com'], sends: sent.map((one) => one.record),
-            destinations: (await (await window.fetch('/fake-api/destinations')).json()).destinations });
+            ...await (await window.fetch('/fake-api/destinations')).json() });
         }
         await window.held;
         if (window.quota) { return reply({ detail: 'You sent your 5 sends of the day' }, 429); }

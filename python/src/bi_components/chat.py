@@ -535,8 +535,8 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
         return await on_store(request, "destinations", work)
 
     async def send(request: Request) -> Response:
-        """GET ?version=: what the window of a send shows, `{outputs, destinations, sends, person,
-        schedules, editors}`. POST `{version, deliveries: [{output, destination}]}`: sent now, with the rights of the
+        """GET ?version=: what the window of a send shows, `{outputs, destinations, may_add, kinds,
+        sends, person, schedules, editors}`: `sends`, those of the person, or all with `manage_schedules`. POST `{version, deliveries: [{output, destination}]}`: sent now, with the rights of the
         caller, `{ok, sends}`."""
         body = await _json_body(request) if request.method == "POST" else {}
         if isinstance(body, Response):
@@ -553,9 +553,10 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | dict[str, Callable[
                 access = DestinationAccess(who)
                 return {"outputs": [{"name": one["name"], "kind": one["kind"]} for one in store.get(artifact_id, _version_of(request)).outputs],
                         "destinations": [told(access, one) for one in access.list() if "use" in one.actions], "person": who.user, "actions": list(actions),
+                        "may_add": access.may_add(), "kinds": [{"id": kind, "label": LABELS[kind]} for kind in access.kinds()],
                         "schedules": _schedules(who), "editors": _editors(who, store.summary(artifact_id)),
                         "directory": type(who.policy).directory is not Policy.directory,
-                        "sends": [_logged(one) for one in who.sends.list(artifact_id)] if who.sends is not None else None}
+                        "sends": _sends_seen(who, artifact_id, "manage_schedules" in actions)}
             store.summary(artifact_id, "send")
             fields = body if isinstance(body, dict) else {}
             if "test" in fields:
@@ -815,6 +816,14 @@ ACCESS = {"artifacts": ArtifactAccess, "skills": SkillAccess, "destinations": De
 def _shown(summary: Any) -> dict:
     """A summary as a page reads it: with what the person may do, without whom it is shared with (GET .../sharing)."""
     return {key: value for key, value in summary.to_dict().items() if key != "shares"}
+
+
+def _sends_seen(who: Caller, artifact_id: str, every: bool) -> list[dict] | None:
+    """The last sends of an artifact: all of them, or those of the person; None without a log."""
+    if who.sends is None:
+        return None
+    found = who.sends.list(artifact_id) if every else [one for one in who.sends.list(artifact_id, limit=1000) if one.person == who.user][:50]
+    return [_logged(one) for one in found]
 
 
 def _logged(record: Any) -> dict:
